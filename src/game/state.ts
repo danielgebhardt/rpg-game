@@ -275,13 +275,15 @@ export interface Settings {
   music: boolean;
   sound: boolean;
   textSpeed: number;
+  /** the party status strip at the top while exploring */
+  partyBar: boolean;
 }
 const SKEY = 'dawnshard.settings.v1';
 export function loadSettings(): Settings {
   try {
-    return { music: true, sound: true, textSpeed: 2, ...JSON.parse(localStorage.getItem(SKEY) ?? '{}') };
+    return { music: true, sound: true, textSpeed: 2, partyBar: true, ...JSON.parse(localStorage.getItem(SKEY) ?? '{}') };
   } catch {
-    return { music: true, sound: true, textSpeed: 2 };
+    return { music: true, sound: true, textSpeed: 2, partyBar: true };
   }
 }
 export function saveSettings(s: Settings) {

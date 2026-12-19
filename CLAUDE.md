@@ -24,6 +24,9 @@
   `scripts.ts` (story/dialogue as async functions over a Ctx), `session.ts` (current game + settings).
 - Scenes: Boot (builds textures), Title, World (exploration, tap-to-walk A*, joystick, encounters),
   Battle (animates battle events), GameOver. UI: `src/ui/ui.ts` (windows, dialogue, menus), `fieldmenu.ts`, `shop.ts`.
+- Party strip while exploring: `src/ui/partyhud.ts` (redraws when `hudKey` changes; layout/colours in `hudlayout.ts`,
+  tested in `tests/partyhud.test.ts`, `e2e/partybar.ts`). Hidden behind the field menu and shops (`withoutHud`), off via
+  Settings `partyBar`; `ui.topInset` keeps toasts below it.
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
 - Story so far: chapter 1 (Brindle, Mosslight Cave, flags `met_elder` > `beat_mossback` > `shard1` > `pass_open`),
   chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
