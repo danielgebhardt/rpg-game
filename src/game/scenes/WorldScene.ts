@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
 import { ITEMS } from '../../data/items';
 import { MAPS, type Dir, type MapDef, type NpcDef } from '../../data/maps';
-import { cellAt, type Cell } from '../../world/legend';
+import { cellAt, fillerFor, type Cell } from '../../world/legend';
 import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
 import { innFlow, shopFlow } from '../../ui/shop';
@@ -146,6 +146,11 @@ export class WorldScene extends Phaser.Scene {
       objs.push(orow);
     }
     for (const ch of m.chests) objs[ch.y][ch.x] = TILESET.index[hasFlag(st, 'chest:' + ch.id) ? 'chestOpen' : 'chest'];
+    for (const o of m.objects ?? [])
+      if (o.emptyIf && o.emptyTile && hasFlag(st, o.emptyIf)) {
+        this.cells[o.y][o.x].obj = o.emptyTile;
+        objs[o.y][o.x] = TILESET.index[o.emptyTile];
+      }
 
     const tmG = this.make.tilemap({ data: ground, tileWidth: T, tileHeight: T });
     const tsG = tmG.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
@@ -154,6 +159,7 @@ export class WorldScene extends Phaser.Scene {
     const tsO = tmO.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
     this.objLayer = (tmO.createLayer(0, tsO, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-5);
     void TILE_COLS;
+    this.buildFiller(W, H);
 
     // people
     this.npcs = [];
@@ -169,6 +175,7 @@ export class WorldScene extends Phaser.Scene {
     const leader = st.party[0];
     this.player = this.newWalker(`ch_${leader.id}`, st.x, st.y, st.dir);
     this.player.bias = 0.4;
+    this.syncWalker(this.player);
     this.followers = [];
     this.trail = [];
     this.refreshParty();
@@ -197,6 +204,7 @@ export class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: img, scale: 2.5, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
     }
     // soft glows on light sources
+    this.glows.clear();
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const o = this.cells[y][x].obj;
@@ -209,6 +217,7 @@ export class WorldScene extends Phaser.Scene {
             .setScale(o === 'crystal' ? 1.6 : 1.1)
             .setDepth(501);
           this.tweens.add({ targets: gl, alpha: gl.alpha * 0.6, yoyo: true, repeat: -1, duration: 700 + Math.random() * 400 });
+          this.glows.set(`${x},${y}`, gl);
         }
       }
     }
@@ -216,6 +225,39 @@ export class WorldScene extends Phaser.Scene {
 
     this.layoutCamera();
     playMusic(m.music);
+  }
+
+  /** Scenery outside the map's edges (see fillerFor), as far as the largest view could show. */
+  private buildFiller(W: number, H: number) {
+    const f = fillerFor(this.map.kind);
+    if (!f) return;
+    // big enough for either orientation, so turning the phone doesn't uncover the edge
+    const pad = Math.ceil(Math.max(this.scale.gameSize.width, this.scale.gameSize.height) / T / 2) + 2;
+    const px = pad;
+    const py = pad;
+    const ground: number[][] = [];
+    const objs: number[][] = [];
+    for (let y = -py; y < H + py; y++) {
+      const g: number[] = [];
+      const o: number[] = [];
+      for (let x = -px; x < W + px; x++) {
+        const inside = x >= 0 && x < W && y >= 0 && y < H;
+        // a way out at the map's edge (an open edge cell) carries on into the scenery
+        const ex = Math.max(0, Math.min(W - 1, x));
+        const ey = Math.max(0, Math.min(H - 1, y));
+        const edge = (x < 0 || x >= W) !== (y < 0 || y >= H) ? this.cells[ey][ex] : null;
+        const open = edge && !edge.solid;
+        g.push(inside ? -1 : (TILESET.index[open ? edge.base : f.base] ?? -1));
+        o.push(inside || open || !f.obj ? -1 : TILESET.index[f.obj]);
+      }
+      ground.push(g);
+      objs.push(o);
+    }
+    for (const [data, depth] of [[ground, -12], [objs, -11]] as const) {
+      const tm = this.make.tilemap({ data: data as number[][], tileWidth: T, tileHeight: T });
+      const ts = tm.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
+      tm.createLayer(0, ts, -px * T, -py * T)!.setDepth(depth);
+    }
   }
 
   private addClouds(W: number, H: number) {
@@ -288,6 +330,7 @@ export class WorldScene extends Phaser.Scene {
       if (!f) {
         f = this.newWalker(`ch_${h.id}`, this.player.x, this.player.y, this.player.dir);
         f.bias = 0.3 - i * 0.1;
+        this.syncWalker(f);
         this.followers.push(f);
       }
       f.spr.setTexture(`ch_${h.id}`, FRAME_BASE[f.dir]);
@@ -542,6 +585,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private frameAnim = 0;
+  private glows = new Map<string, Phaser.GameObjects.Image>();
   private animateTiles() {
     this.frameAnim++;
     const tex = this.textures.get('tiles');
@@ -763,6 +807,17 @@ export class WorldScene extends Phaser.Scene {
     const obj = this.map.objects?.find((o) => o.x === tx && o.y === ty);
     if (obj) {
       await this.runScript(obj.script);
+      // a taken object (the shard's crystal) leaves its empty tile behind
+      if (obj.emptyIf && obj.emptyTile && hasFlag(game(), obj.emptyIf) && this.cells[ty][tx].obj !== obj.emptyTile) {
+        this.cells[ty][tx].obj = obj.emptyTile;
+        this.objLayer.putTileAt(TILESET.index[obj.emptyTile], tx, ty);
+        const gl = this.glows.get(`${tx},${ty}`);
+        if (gl) {
+          this.tweens.killTweensOf(gl);
+          gl.destroy();
+          this.glows.delete(`${tx},${ty}`);
+        }
+      }
       return;
     }
   }

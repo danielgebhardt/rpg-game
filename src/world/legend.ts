@@ -96,6 +96,17 @@ const WORLD: Legend = {
   V: { base: 'bridgeV', solid: false, enc: 0 },
 };
 
+/**
+ * What fills the screen around a map that is smaller than the view, so small maps don't sit in
+ * black bands on tall phones: woods round a town, solid rock round a cave. Rooms and the world
+ * map keep their plain background (a lit room in the dark is the classic look).
+ */
+export function fillerFor(kind: MapKind): { base: string; obj?: string } | null {
+  if (kind === 'town') return { base: GROUND.town, obj: 'tree' };
+  if (kind === 'cave' || kind === 'tower' || kind === 'keep') return { base: WALLS[kind][0] };
+  return null;
+}
+
 export function cellAt(map: MapDef, x: number, y: number, flags: Set<string>): Cell {
   const row = map.rows[y];
   if (row === undefined || x < 0 || x >= row.length) return { base: 'void', solid: true, enc: 0 };
