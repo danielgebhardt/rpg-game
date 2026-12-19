@@ -32,7 +32,8 @@
   chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
   `shard2` > `chapter2_done`; optional Gullcliff Grotto side quest from Fisher Nell: `grotto_quest` > `beat_tidemaw` > `corin_home` >
   `grotto_reward`), chapter 3 (`src/game/scripts3.ts`: Bram's ship `ship_ready` > Cinder Hamlet `cinder_met` >
-  `met_marra` > Emberdeep `sluice_a`, `sluice_b` > `beat_pyreclaw` > `keeperseal` > `chapter3_done`; Duskhold road gated by
+  `met_marra` > Emberdeep `sluice_a`, `sluice_b` > `beat_pyreclaw` > `keeperseal` > `chapter3_done`; optional Glass Barrow side quest from the Cinder pilgrim: `barrow_quest` > `beat_warden` >
+  Keeper's Lamp chest > `barrow_reward`; Duskhold road gated by
   `duskroad_open` for chapter 4). Boss balance is checked by simulated fights in `tests/battle.test.ts`,
   `tests/chapter2.test.ts`, `tests/chapter3.test.ts` (helpers in `tests/sim.ts`).
 - Ship: `state.ship` {x,y} on the world map and `state.sailing`; WorldScene moves it on water tiles only, landing on
