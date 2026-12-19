@@ -7,6 +7,7 @@ import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
 import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, ownedShards, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
 import { SHARDS, nodesOpen } from '../data/shards';
+import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
 import { COLORS, DEPTH_UI, ROW, UI, wrap } from './ui';
 
 const D = DEPTH_UI + 3;
@@ -141,20 +142,30 @@ export async function openFieldMenu(ui: UI, place: string) {
   try {
     let start = 0;
     for (;;) {
-      const r = await ui.choose(['Items', 'Skills', 'Equip', 'Shards', 'Status', 'Save', 'Settings', 'Close'], { x: ui.panelX, y: menuY, w: 80, start });
-      if (r < 0 || r === 7) break;
+      // Quick Heal joins the menu once Tobin (the Cleric) is in the party
+      const opts = ['Items', ...(quickHealUnlocked(st) ? ['Quick Heal'] : []), 'Skills', 'Equip', 'Shards', 'Status', 'Save', 'Settings', 'Close'];
+      // rows a little taller than text so they're easy to tap on a phone
+      const r = await ui.choose(opts, { x: ui.panelX, y: menuY, w: 84, start, row: 16 });
+      const pick = opts[r];
+      if (r < 0 || pick === 'Close') break;
       start = r;
-      if (r === 0) await itemsMenu(ui, panel, top, menuY);
-      else if (r === 1) await skillsMenu(ui, panel, top, menuY);
-      else if (r === 2) await equipMenu(ui, panel, top, menuY);
-      else if (r === 3) await shardsMenu(ui, panel, top, menuY);
-      else if (r === 4) await statusMenu(ui, panel, top);
-      else if (r === 5) {
+      if (pick === 'Items') await itemsMenu(ui, panel, top, menuY);
+      else if (pick === 'Quick Heal') {
+        const res = quickHeal(st);
+        if (res.casts.length) sfx('heal');
+        else sfx('bump');
+        panel.redraw();
+        ui.toast(quickHealMessage(res), 2200);
+      } else if (pick === 'Skills') await skillsMenu(ui, panel, top, menuY);
+      else if (pick === 'Equip') await equipMenu(ui, panel, top, menuY);
+      else if (pick === 'Shards') await shardsMenu(ui, panel, top, menuY);
+      else if (pick === 'Status') await statusMenu(ui, panel, top);
+      else if (pick === 'Save') {
         if (saveGame(st)) {
           sfx('chest');
           msg('Game saved.');
         } else msg('Could not save!');
-      } else if (r === 6) await settingsMenu(ui, menuY);
+      } else if (pick === 'Settings') await settingsMenu(ui, menuY);
       panel.redraw();
       updInfo();
     }
@@ -225,7 +236,7 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
     caster.mp -= s.mp;
     for (const h of targets) {
       const hs = heroStats(h);
-      if (s.kind === 'heal') h.hp = Math.min(hs.hp, h.hp + Math.round(s.power + heroStats(caster).mag));
+      if (s.kind === 'heal') h.hp = Math.min(hs.hp, h.hp + healAmount(s, caster));
       if (s.status === 'cure') h.poison = false;
       if (s.status === 'revive') h.hp = Math.max(1, Math.round(hs.hp * 0.4));
     }
