@@ -20,6 +20,8 @@ export interface EnemyDef {
   drop?: [string, number];
   steal?: string;
   boss?: boolean;
+  /** how far each of its actions pushes the Dawn Tide (negative = toward Dusk); default by move */
+  tide?: number;
 }
 
 const e = (d: EnemyDef) => d;
@@ -47,7 +49,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     e({ id: 'wisp', name: 'Will-o-Wisp', art: 'wisp', tint: 0x8ad8ff, hp: 60, atk: 12, def: 20, mag: 18, spd: 16, xp: 30, gold: 24, weak: ['holy'], resist: ['bolt'], moves: [['chill', 2], ['spark', 1]], steal: 'ether' }),
     e({ id: 'harpy', name: 'Harpy', art: 'harpy', tint: 0xc87a4a, hp: 82, atk: 22, def: 10, mag: 14, spd: 17, xp: 36, gold: 32, weak: ['bolt'], moves: [['attack', 2], ['gust', 1]], steal: 'plume' }),
     e({ id: 'rustknight', name: 'Rust Knight', art: 'knight', tint: 0xa06a4a, hp: 140, atk: 28, def: 22, mag: 2, spd: 6, xp: 48, gold: 50, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['chain', 0.08], steal: 'tonic' }),
-    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1500, atk: 30, def: 15, mag: 24, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
+    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1850, atk: 30, def: 15, mag: 24, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
     // Ashlands
     e({ id: 'ashgolem', name: 'Ash Golem', art: 'golem', tint: 0x7a6a64, hp: 230, atk: 36, def: 26, mag: 4, spd: 5, xp: 80, gold: 70, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['quake', 1]], steal: 'tonic' }),
     e({ id: 'imp', name: 'Cinder Imp', art: 'imp', tint: 0xd04a2a, hp: 120, atk: 24, def: 14, mag: 26, spd: 16, xp: 64, gold: 60, weak: ['ice'], resist: ['fire'], moves: [['attack', 1], ['ember', 2], ['blaze', 1]], steal: 'fireflask' }),

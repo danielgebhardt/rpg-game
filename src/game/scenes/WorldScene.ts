@@ -862,7 +862,7 @@ export class WorldScene extends Phaser.Scene {
           await this.fade(false, 500);
         }),
       battle: async (troop, o) => {
-        const r = await this.battle(troop, o?.music);
+        const r = await this.battle(troop, o?.music, o?.tide);
         if (r === 'lose') this.gameOver();
         return r;
       },
@@ -905,7 +905,7 @@ export class WorldScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ battle + menu
 
-  battle(troop: string, music?: string): Promise<'win' | 'lose' | 'escape'> {
+  battle(troop: string, music?: string, tide?: number): Promise<'win' | 'lose' | 'escape'> {
     return new Promise((resolve) => {
       this.busy = true;
       sfx('encounter');
@@ -920,6 +920,7 @@ export class WorldScene extends Phaser.Scene {
           troop,
           bg: this.map.battleBg,
           music,
+          tide,
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;
             if (r === 'lose') {

@@ -7,7 +7,7 @@ import { CLASSES } from '../data/classes';
 import { ENEMIES, TROOPS, type EnemyDef } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import { SKILLS, type Element, type Fx, type Skill } from '../data/skills';
-import { addItem, heroStats, type GameState, type Hero } from './state';
+import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
 
 export interface Status {
   poison?: boolean;
@@ -37,6 +37,12 @@ export interface Unit {
   hero?: Hero;
   enemy?: EnemyDef;
   stolen?: boolean;
+  /** elements this unit deals 25% more of (shard affinity) */
+  boost?: Element[];
+  /** attuned to a shard: plain attacks pull harder toward the Dawn */
+  attuned?: boolean;
+  /** Gale Shard capstone: gets back up once */
+  secondWind?: boolean;
 }
 
 export type Action =
@@ -58,7 +64,8 @@ export type Ev =
   | { t: 'status'; side: Unit['side']; idx: number; status: keyof Status | 'cure'; on: boolean }
   | { t: 'msg'; text: string }
   | { t: 'escape' }
-  | { t: 'fail'; text: string };
+  | { t: 'fail'; text: string }
+  | { t: 'tide'; tide: number; from: number };
 
 export interface Battle {
   heroes: Unit[];
@@ -68,6 +75,59 @@ export interface Battle {
   over: null | 'win' | 'lose' | 'escape';
   rand: () => number;
   round: number;
+  /** the Dawn Tide, -100 (Dusk) .. 100 (Dawn) */
+  tide: number;
+}
+
+// ------------------------------------------------------------------ the Dawn Tide
+
+export type TidePhase = 'dawn' | 'dusk' | 'twilight';
+export const TIDE_PHASE = 50;
+export const tidePhase = (v: number): TidePhase => (v >= TIDE_PHASE ? 'dawn' : v <= -TIDE_PHASE ? 'dusk' : 'twilight');
+
+/** How far actions move the Tide. */
+export const TIDE = {
+  heroAttack: 4,
+  attunedAttack: 8,
+  enemyAttack: -6,
+  light: 12,
+  shadow: -12,
+  support: 6,
+  enemyDown: 8,
+  heroDown: -12,
+  kindle: 30,
+};
+
+function shiftTide(b: Battle, d: number, evs: Ev[]) {
+  if (!d) return;
+  const from = b.tide;
+  b.tide = Math.max(-100, Math.min(100, b.tide + d));
+  if (b.tide !== from) evs.push({ t: 'tide', tide: b.tide, from });
+}
+
+/** Damage/heal multiplier the Tide gives a unit's action. */
+function tideMul(b: Battle, a: Unit, el?: Element) {
+  const p = tidePhase(b.tide);
+  let m = 1;
+  if (a.side === 'hero') {
+    if (p === 'dawn') m *= 1.2;
+    if (p === 'dusk' && el === 'dark') m *= 1.3;
+  } else {
+    if (p === 'dusk') m *= 1.2;
+    if (p === 'dawn') m *= 0.9;
+  }
+  if (el && a.boost?.includes(el)) m *= 1.25;
+  return m;
+}
+
+/** Which way a skill pushes the Tide when used. */
+function skillTide(u: Unit, sk: Skill) {
+  if (u.side === 'enemy' && u.enemy?.tide !== undefined) return u.enemy.tide;
+  if (sk.element === 'fire' || sk.element === 'holy' || sk.kind === 'heal') return TIDE.light;
+  if (sk.element === 'ice' || sk.element === 'dark') return TIDE.shadow;
+  if (u.side === 'hero' && sk.kind === 'status' && sk.status !== 'poison' && sk.status !== 'sleep') return TIDE.support;
+  if (u.side === 'enemy') return TIDE.enemyAttack / 2;
+  return 0;
 }
 
 export function heroUnit(h: Hero, idx: number): Unit {
@@ -87,10 +147,13 @@ export function heroUnit(h: Hero, idx: number): Unit {
     mag: s.mag,
     spd: s.spd,
     weak: [],
-    resist: [],
+    resist: heroAffinities(h),
     status: { poison: h.poison },
     defending: false,
     hero: h,
+    boost: heroAffinities(h),
+    attuned: !!h.attuned,
+    secondWind: heroPerks(h).includes('secondWind'),
   };
 }
 
@@ -125,10 +188,12 @@ export function enemyUnits(troop: string): Unit[] {
   });
 }
 
-export function startBattle(st: GameState, troop: string, rand: () => number = Math.random): Battle {
+export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number } = {}): Battle {
   const enemies = enemyUnits(troop);
   const boss = enemies.some((e) => e.enemy?.boss);
-  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0 };
+  const kindle = st.party.filter((h) => h.hp > 0 && heroPerks(h).includes('kindle')).length * TIDE.kindle;
+  const tide = Math.max(-100, Math.min(100, (opts.tide ?? 0) + kindle));
+  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide };
 }
 
 const alive = (u: Unit) => u.hp > 0;
@@ -160,7 +225,7 @@ export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Elem
   let d = (eff(a, 'atk') * power - def / 3) * (0.88 + b.rand() * 0.12);
   if (crit) d *= 1.6;
   const e = elementMul(t, el);
-  d *= e.mul;
+  d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.5;
   return { miss: false as const, amount: Math.max(1, Math.round(d)), crit, weak: e.weak, resist: e.resist };
 }
@@ -168,7 +233,7 @@ export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Elem
 export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Element) {
   let d = (power + a.mag * 1.1) * (0.9 + b.rand() * 0.1) - eff(t, 'def') * 0.2;
   const e = elementMul(t, el);
-  d *= e.mul;
+  d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.7;
   return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist };
 }
@@ -183,6 +248,14 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
   if (t.hp <= 0) {
     t.status = {};
     evs.push({ t: 'ko', side: t.side, idx: t.idx });
+    if (t.secondWind) {
+      t.secondWind = false;
+      t.hp = Math.max(1, Math.round(t.mhp * 0.25));
+      evs.push({ t: 'msg', text: `${t.name} gets a second wind!` });
+      evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
+      return;
+    }
+    shiftTide(b, t.side === 'enemy' ? TIDE.enemyDown : TIDE.heroDown, evs);
   }
 }
 
@@ -242,9 +315,10 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       hurt(b, t, r.amount, evs, { weak: r.weak, resist: r.resist });
       if (sk.id === 'drain' && alive(u)) heal(u, Math.round(r.amount / 2), evs);
     } else if (sk.kind === 'heal') {
-      heal(t, Math.round(sk.power + u.mag * 1.0), evs);
+      heal(t, Math.round((sk.power + u.mag * 1.0) * (u.side === 'hero' && tidePhase(b.tide) === 'dawn' ? 1.2 : 1)), evs);
     } else if (sk.kind === 'status' && sk.status) {
       tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
+      if (sk.id === 'tailwind') tryStatus(b, t, 'defUp', 1, evs);
     } else if (sk.id === 'steal') {
       const item = t.enemy?.steal;
       if (!item || t.stolen) evs.push({ t: 'fail', text: 'Nothing to steal.' });
@@ -315,6 +389,7 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
       const e = elementMul(t, fx.element);
       hurt(b, t, Math.round(fx.damage * e.mul * (0.9 + b.rand() * 0.2)), evs, { weak: e.weak, resist: e.resist });
     }
+    if (fx.element === 'fire') shiftTide(b, TIDE.light, evs);
     return;
   }
   if (fx.escape) {
@@ -432,19 +507,30 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       const r = physDamage(b, u, t, 1);
       if (r.miss) evs.push({ t: 'miss', side: t.side, idx: t.idx });
       else hurt(b, t, r.amount, evs, { crit: r.crit, weak: r.weak, resist: r.resist });
+      const push = u.side === 'enemy' ? (u.enemy?.tide ?? TIDE.enemyAttack) : u.attuned ? TIDE.attunedAttack : TIDE.heroAttack;
+      shiftTide(b, push, evs);
     } else if (a.kind === 'skill') {
       const sk = SKILLS[a.skill];
       if (!sk) continue;
       if (u.side === 'hero') {
-        if (u.mp < sk.mp) {
+        if (sk.tide && tidePhase(b.tide) !== sk.tide) {
+          evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
+          evs.push({ t: 'fail', text: sk.tide === 'dawn' ? 'The Tide has turned from the Dawn.' : 'The Tide has turned from the Dusk.' });
+          continue;
+        }
+        const cost = skillCost(b, sk);
+        if (u.mp < cost) {
           evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
           evs.push({ t: 'fail', text: 'Not enough MP.' });
           continue;
         }
-        u.mp -= sk.mp;
+        u.mp -= cost;
         evs.push({ t: 'spend', side: u.side, idx: u.idx, mp: u.mp });
       }
       applySkill(b, u, sk, a.target, evs);
+      // a Shard Art spends the Tide it needed; anything else pushes it
+      if (sk.tide) shiftTide(b, -b.tide, evs);
+      else shiftTide(b, skillTide(u, sk), evs);
     } else if (a.kind === 'item') {
       useItem(b, st, u, a.item, a.target, evs);
     }
@@ -471,6 +557,17 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
   }
   syncHeroes(b);
   return evs;
+}
+
+/** MP a hero pays for a skill: shadow skills cost half at Dusk. */
+export function skillCost(b: Battle, sk: Skill) {
+  return sk.element === 'dark' && tidePhase(b.tide) === 'dusk' ? Math.ceil(sk.mp / 2) : sk.mp;
+}
+
+/** Can a hero use this skill right now (Tide phase and MP)? */
+export function canUseSkill(b: Battle, u: Unit, sk: Skill) {
+  if (sk.tide && tidePhase(b.tide) !== sk.tide) return false;
+  return u.mp >= skillCost(b, sk);
 }
 
 function checkOver(b: Battle) {

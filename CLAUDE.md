@@ -29,6 +29,12 @@
   chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
   `shard2` > `chapter2_done`). Boss balance is checked by simulated fights in `tests/battle.test.ts`, `tests/chapter2.test.ts`.
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
+- Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
+  <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
+  can start leaning with `c.battle(troop, { tide })`.
+- Shard Attunement (`src/data/shards.ts`): each shard has 6 nodes unlocked by Shard Points (`spForXp` = XP/10) on
+  the attuned hero (`hero.attuned`); swapped in the field menu's Shards entry. Balance tests attune Kael with the SP
+  a player would have (`tests/chapter2.test.ts`).
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

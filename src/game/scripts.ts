@@ -5,7 +5,8 @@
 import { CLASSES } from '../data/classes';
 import { ITEMS } from '../data/items';
 import type { Dir } from '../data/maps';
-import { addItem, hasFlag, healAll, newHero, setFlag, type GameState } from './state';
+import { addItem, attune, hasFlag, healAll, newHero, setFlag, shardHolder, type GameState } from './state';
+import { SHARDS } from '../data/shards';
 
 export interface Ctx {
   st: GameState;
@@ -14,7 +15,7 @@ export interface Ctx {
   choose(options: string[], title?: string): Promise<number>;
   shop(id: string, who: string): Promise<void>;
   inn(price: number, who: string): Promise<void>;
-  battle(troop: string, opts?: { music?: string; noRun?: boolean }): Promise<'win' | 'lose' | 'escape'>;
+  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number }): Promise<'win' | 'lose' | 'escape'>;
   refresh(): void;
   fadeOut(ms?: number): Promise<void>;
   fadeIn(ms?: number): Promise<void>;
@@ -42,6 +43,22 @@ async function give(c: Ctx, item: string, n = 1) {
 }
 
 /** A new hero joins at `level`, or close to the leader's level if the party is further along. */
+/** The story hands a newly found shard to a hero, and explains Attunement the first time. */
+async function attuneScene(c: Ctx, id: string) {
+  if (shardHolder(c.st, id)) return;
+  const def = SHARDS[id];
+  const hero = c.st.party.find((h) => h.id === def.defaultHero && !h.attuned) ?? c.st.party.find((h) => !h.attuned) ?? c.st.party[0];
+  attune(c.st, id, hero.id);
+  c.sfx('holy');
+  c.flash(0xfff0c0);
+  await c.say(`The ${def.name} glows and settles against ${CLASSES[hero.id].hero}'s heart. ${CLASSES[hero.id].hero} is now attuned to it.`, '');
+  if (!has(c, 'tut_attune')) {
+    flag(c, 'tut_attune');
+    await c.say('An attuned shard grows with its bearer. Winning battles earns Shard Points, which unlock new strengths and skills.', '');
+    await c.say('You can see a shard\'s path, or hand it to someone else, from Shards in the menu. What it has learned goes with it.', '');
+  }
+}
+
 async function join(c: Ctx, id: string, level: number) {
   if (c.st.party.some((h) => h.id === id)) return;
   c.st.party.push(newHero(id, Math.max(level, (c.st.party[0]?.level ?? 1) - 1)));
@@ -189,7 +206,9 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     flag(c, 'shard1');
     c.flash(0xffd080);
     await give(c, 'shard1');
-    await c.say('It\'s warm, like holding a little sun. We should take it back to the Elder.', 'Lyra');
+    await c.say('It\'s warm, like holding a little sun. Kael, it\'s... leaning toward you?', 'Lyra');
+    await attuneScene(c, 'shard1');
+    await c.say('We should take it back to the Elder.', 'Lyra');
   },
   // ------------------------------------------------------------ chapter 2: Port Wyn
   async wynGuard(c) {
@@ -359,6 +378,8 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     c.flash(0xd0f0ff);
     await give(c, 'shard2');
     await c.say('It\'s humming. Like it\'s singing to the other one.', 'Lyra');
+    await c.say('Oh no. No no. It likes me. Shiny rocks aren\'t supposed to like me back.', 'Vex');
+    await attuneScene(c, 'shard2');
     await c.say('Back to Port Wyn, then. Odile will want to see this.', 'Kael');
     await c.say('And the harbour will want to buy us drinks. I\'m very good at accepting drinks.', 'Vex');
   },

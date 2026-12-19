@@ -1,0 +1,69 @@
+/**
+ * Shard Attunement: each recovered piece of the Dawnshard is attuned to one hero and grows with them.
+ * Winning battles earns Shard Points (SP) for every attuned shard whose hero is still standing; each
+ * shard has a track of six nodes that open in order. The bonuses follow the shard, so moving it to
+ * another hero moves everything it has learned.
+ */
+import type { Stats } from './classes';
+import type { Element } from './skills';
+
+export interface ShardNode {
+  /** SP needed to open this node */
+  sp: number;
+  name: string;
+  desc: string;
+  stats?: Partial<Stats>;
+  /** element this hero now resists, and deals 25% more of */
+  affinity?: Element;
+  /** a skill the hero can use while holding the shard */
+  skill?: string;
+  /** special passives, read by the battle rules */
+  perk?: 'kindle' | 'secondWind' | 'umbra';
+}
+
+export interface ShardDef {
+  id: string;
+  name: string;
+  /** who the story hands the shard to; the player can move it */
+  defaultHero: string;
+  blurb: string;
+  nodes: ShardNode[];
+}
+
+export const SHARDS: Record<string, ShardDef> = {
+  shard1: {
+    id: 'shard1',
+    name: 'Ember Shard',
+    defaultHero: 'kael',
+    blurb: 'Warmth and flame. Turns its bearer into a fire striker who pulls battles toward the Dawn.',
+    nodes: [
+      { sp: 20, name: 'Warm Blood', desc: 'ATK +3, MAG +3', stats: { atk: 3, mag: 3 } },
+      { sp: 60, name: 'Fire Affinity', desc: 'Resist fire; fire damage +25%', affinity: 'fire' },
+      { sp: 130, name: 'Ember Strike', desc: 'Skill: a burning blow at one foe', skill: 'emberstrike' },
+      { sp: 230, name: 'Hearthguard', desc: 'HP +30, DEF +3', stats: { hp: 30, def: 3 } },
+      { sp: 360, name: 'Sunburst', desc: 'Shard Art (Dawn): fire on every foe', skill: 'sunburst' },
+      { sp: 520, name: 'Kindle', desc: 'Battles start 30 toward the Dawn', perk: 'kindle' },
+    ],
+  },
+  shard2: {
+    id: 'shard2',
+    name: 'Gale Shard',
+    defaultHero: 'vex',
+    blurb: 'Wind and speed. Its bearer moves first, cuts through crowds, and refuses to stay down.',
+    nodes: [
+      { sp: 20, name: 'Light Step', desc: 'SPD +5', stats: { spd: 5 } },
+      { sp: 60, name: 'Storm Affinity', desc: 'Resist lightning; lightning damage +25%', affinity: 'bolt' },
+      { sp: 130, name: 'Gale Slash', desc: 'Skill: a cutting wind across every foe', skill: 'galeslash' },
+      { sp: 230, name: 'Windrunner', desc: 'ATK +4, SPD +4', stats: { atk: 4, spd: 4 } },
+      { sp: 360, name: 'Tailwind', desc: 'Shard Art (Dawn): raise the party\'s ATK and DEF', skill: 'tailwind' },
+      { sp: 520, name: 'Second Wind', desc: 'Once a battle, get back up from a knockout', perk: 'secondWind' },
+    ],
+  },
+};
+
+/** How many of a shard's nodes are open at this many SP. */
+export const nodesOpen = (shard: string, sp: number) => SHARDS[shard]?.nodes.filter((n) => sp >= n.sp).length ?? 0;
+
+/** Shard Points for winning a battle worth this much XP: about a tenth, so the Ember Shard reaches
+ *  its Shard Art around level 11 (Stormwing) and its last node early in chapter 3. */
+export const spForXp = (xp: number) => Math.max(1, Math.ceil(xp / 10));

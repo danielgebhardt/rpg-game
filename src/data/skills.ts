@@ -21,6 +21,8 @@ export interface Skill {
   desc: string;
   /** usable on the field menu (heals) */
   field?: boolean;
+  /** a Shard Art: only while the Dawn Tide is at this phase, and it spends the Tide */
+  tide?: 'dawn' | 'dusk';
 }
 
 export const SKILLS: Record<string, Skill> = {
@@ -52,6 +54,11 @@ export const SKILLS: Record<string, Skill> = {
   smoke: { id: 'smoke', name: 'Smoke Bomb', mp: 2, target: 'self', kind: 'special', power: 0, fx: 'smoke', desc: 'Escape from any normal battle.' },
   twinfang: { id: 'twinfang', name: 'Twin Fang', mp: 6, target: 'enemy', kind: 'phys', power: 1.0, hits: 2, fx: 'slash', desc: 'Strike twice.' },
   shadow: { id: 'shadow', name: 'Shadowstep', mp: 10, target: 'enemy', kind: 'phys', power: 3.0, element: 'dark', fx: 'dark', desc: 'A deadly strike from the shadows.' },
+  // Shard skills (from Shard Attunement)
+  emberstrike: { id: 'emberstrike', name: 'Ember Strike', mp: 4, target: 'enemy', kind: 'phys', power: 1.6, element: 'fire', fx: 'fire', desc: 'A burning blow at one foe.' },
+  sunburst: { id: 'sunburst', name: 'Sunburst', mp: 0, target: 'enemies', kind: 'magic', power: 70, element: 'fire', fx: 'meteor', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: fire on every foe.' },
+  galeslash: { id: 'galeslash', name: 'Gale Slash', mp: 5, target: 'enemies', kind: 'phys', power: 0.75, element: 'bolt', fx: 'bolt', desc: 'A cutting wind across every foe.' },
+  tailwind: { id: 'tailwind', name: 'Tailwind', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'atkUp', fx: 'buff', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: raise the party\'s ATK and DEF.' },
   // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
   spores: { id: 'spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
