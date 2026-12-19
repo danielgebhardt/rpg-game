@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
 import { ITEMS } from '../../data/items';
 import { MAPS, type Dir, type MapDef, type NpcDef } from '../../data/maps';
-import { cellAt, type Cell } from '../../world/legend';
+import { cellAt, fillerFor, type Cell } from '../../world/legend';
 import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
 import { innFlow, shopFlow } from '../../ui/shop';
@@ -159,6 +159,7 @@ export class WorldScene extends Phaser.Scene {
     const tsO = tmO.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
     this.objLayer = (tmO.createLayer(0, tsO, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-5);
     void TILE_COLS;
+    this.buildFiller(W, H);
 
     // people
     this.npcs = [];
@@ -224,6 +225,39 @@ export class WorldScene extends Phaser.Scene {
 
     this.layoutCamera();
     playMusic(m.music);
+  }
+
+  /** Scenery outside the map's edges (see fillerFor), as far as the largest view could show. */
+  private buildFiller(W: number, H: number) {
+    const f = fillerFor(this.map.kind);
+    if (!f) return;
+    // big enough for either orientation, so turning the phone doesn't uncover the edge
+    const pad = Math.ceil(Math.max(this.scale.gameSize.width, this.scale.gameSize.height) / T / 2) + 2;
+    const px = pad;
+    const py = pad;
+    const ground: number[][] = [];
+    const objs: number[][] = [];
+    for (let y = -py; y < H + py; y++) {
+      const g: number[] = [];
+      const o: number[] = [];
+      for (let x = -px; x < W + px; x++) {
+        const inside = x >= 0 && x < W && y >= 0 && y < H;
+        // a way out at the map's edge (an open edge cell) carries on into the scenery
+        const ex = Math.max(0, Math.min(W - 1, x));
+        const ey = Math.max(0, Math.min(H - 1, y));
+        const edge = (x < 0 || x >= W) !== (y < 0 || y >= H) ? this.cells[ey][ex] : null;
+        const open = edge && !edge.solid;
+        g.push(inside ? -1 : (TILESET.index[open ? edge.base : f.base] ?? -1));
+        o.push(inside || open || !f.obj ? -1 : TILESET.index[f.obj]);
+      }
+      ground.push(g);
+      objs.push(o);
+    }
+    for (const [data, depth] of [[ground, -12], [objs, -11]] as const) {
+      const tm = this.make.tilemap({ data: data as number[][], tileWidth: T, tileHeight: T });
+      const ts = tm.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
+      tm.createLayer(0, ts, -px * T, -py * T)!.setDepth(depth);
+    }
   }
 
   private addClouds(W: number, H: number) {
