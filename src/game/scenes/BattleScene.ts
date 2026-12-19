@@ -9,9 +9,10 @@ import { SKILLS, type Fx } from '../../data/skills';
 import { textWidth, FONT } from '../../engine/textures';
 import { COLORS, DEPTH_UI, UI, drawWindow } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
-import { canAct, rewards, runRound, startBattle, syncHeroes, takeStolen, type Action, type Battle, type Ev, type Unit } from '../battle';
+import { canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
+import { spForXp } from '../../data/shards';
 import { game } from '../session';
-import { addItem, gainXp, heroSkills } from '../state';
+import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../state';
 
 type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep';
 
@@ -19,6 +20,8 @@ interface BattleData {
   troop: string;
   bg: Bg;
   music?: string;
+  /** where the Dawn Tide starts (story battles can open leaning one way) */
+  tide?: number;
   onDone: (r: 'win' | 'lose' | 'escape') => void;
 }
 
@@ -48,6 +51,11 @@ export class BattleScene extends Phaser.Scene {
   private heroCursor!: Phaser.GameObjects.Image;
   private backBtn!: Phaser.GameObjects.Container;
   private backRect = { x: 0, y: 0, w: 0, h: 0 };
+  private tideMarker!: Phaser.GameObjects.Image;
+  private tideBar = { x: 0, w: 0 };
+  private tideLabel!: Phaser.GameObjects.BitmapText;
+  private tideTint!: Phaser.GameObjects.Rectangle;
+  private tidePhaseNow: TidePhase = 'twilight';
 
   constructor() {
     super('battle');
@@ -67,7 +75,7 @@ export class BattleScene extends Phaser.Scene {
     this.data0 = data;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
-    this.b = startBattle(game(), data.troop);
+    this.b = startBattle(game(), data.troop, Math.random, { tide: data.tide });
     this.prevMusic = currentMusic();
     playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
     const W = this.scale.gameSize.width;
@@ -79,6 +87,7 @@ export class BattleScene extends Phaser.Scene {
     this.placeEnemies(W);
     this.placeHeroes(W);
     this.buildPanel(W, panelH);
+    this.buildTide(W);
     this.heroCursor = this.add.image(0, 0, 'cursorDown').setDepth(DEPTH_UI - 5).setVisible(false);
     this.tweens.add({ targets: this.heroCursor, y: '+=2', yoyo: true, repeat: -1, duration: 260 });
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.battle = this;
@@ -218,7 +227,7 @@ export class BattleScene extends Phaser.Scene {
     drawWindow(eg, x, this.panelY, 82, panelH);
     this.enemyList = this.add.bitmapText(x + 7, this.panelY + 7, FONT, '').setDepth(DEPTH_UI - 9).setMaxWidth(72);
     this.msgG = this.add.graphics().setDepth(DEPTH_UI - 8).setVisible(false);
-    this.msgT = this.add.bitmapText(W / 2, 13, FONT, '').setOrigin(0.5, 0).setDepth(DEPTH_UI - 7).setVisible(false);
+    this.msgT = this.add.bitmapText(W / 2, 31, FONT, '').setOrigin(0.5, 0).setDepth(DEPTH_UI - 7).setVisible(false);
     // a visible Back button above the status window (tapping anywhere outside a menu also goes back)
     const bw = textWidth('< Back') + 16;
     const bh = 18;
@@ -251,6 +260,76 @@ export class BattleScene extends Phaser.Scene {
     );
   }
 
+  // ------------------------------------------------------------------ the Dawn Tide
+
+  /** The Tide bar across the top: a moon at the Dusk end, a sun at the Dawn end, a marker between. */
+  private buildTide(W: number) {
+    const w = Math.min(150, W - 56);
+    const x = Math.floor((W - w) / 2);
+    const y = 6;
+    this.tideBar = { x, w };
+    const g = this.add.graphics().setDepth(DEPTH_UI - 12);
+    g.fillStyle(0x080818, 0.85).fillRect(x - 13, y - 5, w + 26, 11);
+    // the bar: violet at Dusk, warm gold at Dawn, the middle third dim
+    const seg = 24;
+    for (let i = 0; i < seg; i++) {
+      const t = i / (seg - 1);
+      const c = Phaser.Display.Color.Interpolate.ColorWithColor(
+        Phaser.Display.Color.ValueToColor(0x6a4ad0),
+        Phaser.Display.Color.ValueToColor(0xffc040),
+        100,
+        Math.round(t * 100),
+      );
+      const mid = Math.abs(t - 0.5) < 0.25;
+      g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), mid ? 0.45 : 1);
+      g.fillRect(x + Math.floor((i * w) / seg), y - 1, Math.ceil(w / seg), 3);
+    }
+    // phase ticks
+    g.fillStyle(0xffffff, 0.7);
+    g.fillRect(x + Math.round(w * 0.25), y - 2, 1, 5);
+    g.fillRect(x + Math.round(w * 0.75), y - 2, 1, 5);
+    // moon (left) and sun (right)
+    g.fillStyle(0xd8d0ff, 1).fillCircle(x - 7, y, 3.5);
+    g.fillStyle(0x080818, 1).fillCircle(x - 5.5, y - 1, 3);
+    g.fillStyle(0xffd040, 1).fillCircle(x + w + 7, y, 3);
+    g.fillStyle(0xfff0a0, 1).fillCircle(x + w + 7, y, 1.5);
+    this.tideMarker = this.add.image(this.tideX(this.b.tide), y, 'cursorDown').setDepth(DEPTH_UI - 11).setOrigin(0.5, 1);
+    this.tideLabel = this.add.bitmapText(W / 2, y + 6, FONT, '').setOrigin(0.5, 0).setDepth(DEPTH_UI - 11).setVisible(false);
+    this.tideTint = this.add.rectangle(0, 0, W, this.fieldH, 0xffc040, 0).setOrigin(0, 0).setDepth(-50);
+    this.setTidePhase(tidePhase(this.b.tide), false);
+  }
+
+  private tideX(v: number) {
+    return Math.round(this.tideBar.x + ((v + 100) / 200) * this.tideBar.w);
+  }
+
+  private setTidePhase(p: TidePhase, announce: boolean) {
+    const was = this.tidePhaseNow;
+    this.tidePhaseNow = p;
+    const col = p === 'dawn' ? 0xffc040 : 0x6a3ad0;
+    this.tweens.killTweensOf(this.tideTint);
+    this.tweens.add({ targets: this.tideTint, fillAlpha: p === 'twilight' ? 0 : 0.14, duration: 400 });
+    if (p !== 'twilight') this.tideTint.setFillStyle(col, this.tideTint.fillAlpha);
+    this.tideLabel
+      .setText(p === 'dawn' ? 'DAWN' : p === 'dusk' ? 'DUSK' : '')
+      .setTint(p === 'dawn' ? 0xffe080 : 0xc8b0ff)
+      .setVisible(p !== 'twilight');
+    if (announce && p !== was && p !== 'twilight') {
+      sfx(p === 'dawn' ? 'holy' : 'dark');
+      this.tideLabel.setScale(2);
+      this.tweens.add({ targets: this.tideLabel, scale: 1, duration: 300, ease: 'Back.out' });
+    }
+  }
+
+  private async animTide(e: Extract<Ev, { t: 'tide' }>) {
+    this.tweens.add({ targets: this.tideMarker, x: this.tideX(e.tide), duration: 220, ease: 'Quad.out' });
+    const p = tidePhase(e.tide);
+    if (p !== this.tidePhaseNow) {
+      this.setTidePhase(p, true);
+      await this.wait(260);
+    }
+  }
+
   private message(text: string) {
     const W = this.scale.gameSize.width;
     if (!text) {
@@ -260,7 +339,7 @@ export class BattleScene extends Phaser.Scene {
     }
     const w = Math.min(this.ui.panelW, textWidth(text) + 24);
     this.msgG.clear();
-    drawWindow(this.msgG, Math.floor((W - w) / 2), 6, w, 20);
+    drawWindow(this.msgG, Math.floor((W - w) / 2), 24, w, 20);
     this.msgG.setVisible(true);
     this.msgT.setText(text).setVisible(true);
   }
@@ -274,6 +353,7 @@ export class BattleScene extends Phaser.Scene {
     this.message(this.b.boss ? `${first} attacks!` : names.length > 1 ? 'Monsters appeared!' : `A ${first} appeared!`);
     await this.wait(900);
     this.message('');
+    await this.tideTutorial();
     while (!this.b.over) {
       const actions = await this.chooseActions();
       const evs = runRound(this.b, game(), actions);
@@ -281,6 +361,16 @@ export class BattleScene extends Phaser.Scene {
       this.refreshPanel();
     }
     await this.finish();
+  }
+
+  /** The first battle explains the Tide bar, once per save. */
+  private async tideTutorial() {
+    const st = game();
+    if (hasFlag(st, 'tut_tide')) return;
+    setFlag(st, 'tut_tide');
+    this.tweens.add({ targets: this.tideMarker, scale: 1.6, yoyo: true, repeat: 3, duration: 200 });
+    await this.ui.say('The bar at the top is the Dawn Tide. Attacks, fire and healing push it toward the sun; monsters drag it toward the moon.');
+    await this.ui.say('At DAWN your party hits and heals harder. At DUSK the monsters do. Keep the light on your side!');
   }
 
   private async chooseActions(): Promise<(Action | undefined)[]> {
@@ -364,7 +454,7 @@ export class BattleScene extends Phaser.Scene {
         const ids = heroSkills(u.hero!);
         const sk = ids.map((id) => SKILLS[id]);
         const r = await this.ui.choose(
-          sk.map((s) => ({ label: s.name, right: `${s.mp}`, disabled: s.mp > u.mp })),
+          sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
           { x: this.ui.panelX, y: this.panelY - Math.min(8, sk.length) * 12 - 10 - 14, w: Math.min(this.ui.panelW, 150), maxRows: Math.min(8, sk.length), title: `MP ${u.mp}/${u.mmp}`, onMove: (k) => this.message(sk[k].desc) },
         );
         this.message('');
@@ -554,6 +644,9 @@ export class BattleScene extends Phaser.Scene {
           this.message(e.text);
           await this.wait(800);
           this.message('');
+          break;
+        case 'tide':
+          await this.animTide(e);
           break;
         case 'escape':
           sfx('run');
@@ -848,6 +941,10 @@ export class BattleScene extends Phaser.Scene {
       for (const h of st.party) lv.push(...gainXp(h, rw.xp));
       for (const m of lv) {
         sfx('levelup');
+        await this.ui.say(m);
+      }
+      for (const m of gainShardSp(st, spForXp(rw.xp))) {
+        sfx('holy');
         await this.ui.say(m);
       }
       for (const d of [...rw.drops, ...takeStolen()]) {

@@ -5,8 +5,9 @@ import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
-import { addItem, canEquip, equip, heroSkills, heroStats, saveGame, type Hero } from '../game/state';
-import { COLORS, DEPTH_UI, UI } from './ui';
+import { addItem, attune, canEquip, equip, heroSkills, heroStats, ownedShards, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
+import { SHARDS, nodesOpen } from '../data/shards';
+import { COLORS, DEPTH_UI, ROW, UI, wrap } from './ui';
 
 const D = DEPTH_UI + 3;
 
@@ -140,19 +141,20 @@ export async function openFieldMenu(ui: UI, place: string) {
   try {
     let start = 0;
     for (;;) {
-      const r = await ui.choose(['Items', 'Skills', 'Equip', 'Status', 'Save', 'Settings', 'Close'], { x: ui.panelX, y: menuY, w: 80, start });
-      if (r < 0 || r === 6) break;
+      const r = await ui.choose(['Items', 'Skills', 'Equip', 'Shards', 'Status', 'Save', 'Settings', 'Close'], { x: ui.panelX, y: menuY, w: 80, start });
+      if (r < 0 || r === 7) break;
       start = r;
       if (r === 0) await itemsMenu(ui, panel, top, menuY);
       else if (r === 1) await skillsMenu(ui, panel, top, menuY);
       else if (r === 2) await equipMenu(ui, panel, top, menuY);
-      else if (r === 3) await statusMenu(ui, panel, top);
-      else if (r === 4) {
+      else if (r === 3) await shardsMenu(ui, panel, top, menuY);
+      else if (r === 4) await statusMenu(ui, panel, top);
+      else if (r === 5) {
         if (saveGame(st)) {
           sfx('chest');
           msg('Game saved.');
         } else msg('Could not save!');
-      } else if (r === 5) await settingsMenu(ui, menuY);
+      } else if (r === 6) await settingsMenu(ui, menuY);
       panel.redraw();
       updInfo();
     }
@@ -256,6 +258,83 @@ async function equipMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
   }
 }
 
+/** Shard Attunement: see each shard's track and choose who carries it. */
+async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+  const st = game();
+  let start = 0;
+  for (;;) {
+    const ids = ownedShards(st);
+    if (!ids.length) {
+      ui.toast('No shards recovered yet.');
+      return;
+    }
+    const r = await ui.choose(
+      ids.map((id) => {
+        const h = shardHolder(st, id);
+        return { label: SHARDS[id].name, right: h ? CLASSES[h.id].hero : '-', color: 0xffe080 };
+      }),
+      { x: ui.panelX + 84, y, w: Math.min(ui.panelW - 84, 150), start },
+    );
+    if (r < 0) return;
+    start = r;
+    const id = ids[r];
+    for (;;) {
+      const close = shardCard(ui, id);
+      const holder = shardHolder(st, id);
+      const opts = ['Attune to...', ...(holder ? ['Set it down'] : []), 'Back'];
+      const a = await ui.choose(opts, { x: ui.panelX, y: ui.H - opts.length * ROW - 16, w: 110 });
+      close();
+      if (a < 0 || opts[a] === 'Back') break;
+      if (opts[a] === 'Set it down') {
+        attune(st, id, null);
+        sfx('cancel');
+        panel.redraw();
+        continue;
+      }
+      const who = await pickHero(ui, panel, top);
+      if (who < 0) continue;
+      const h = st.party[who];
+      const had = h.attuned && h.attuned.id !== id ? SHARDS[h.attuned.id].name : null;
+      attune(st, id, h.id);
+      sfx('holy');
+      ui.toast(`${CLASSES[h.id].hero} attuned to the ${SHARDS[id].name}${had ? ` (set down the ${had})` : ''}.`, 2200);
+      panel.redraw();
+    }
+  }
+}
+
+/** A window describing one shard: blurb, Shard Points and its six nodes. Returns a closer. */
+function shardCard(ui: UI, id: string) {
+  const st = game();
+  const def = SHARDS[id];
+  const sp = shardSp(st, id);
+  const open = nodesOpen(id, sp);
+  const holder = shardHolder(st, id);
+  const w = ui.panelW;
+  const x = ui.panelX;
+  const blurb = wrap(def.blurb, w - 16);
+  const lines = def.nodes.length * 2 + blurb.length + 3;
+  const h = lines * ROW + 12;
+  const top = 8;
+  const objs: Phaser.GameObjects.GameObject[] = [ui.win(x, top, w, h).setDepth(D + 5)];
+  let ty = top + 6;
+  const line = (t: string, color: number = COLORS.text, dx = 0) => {
+    objs.push(ui.text(x + 8 + dx, ty, t, color, D + 6));
+    ty += ROW;
+  };
+  objs.push(ui.text(x + w - 8, ty, holder ? CLASSES[holder.id].hero : 'Not attuned', holder ? COLORS.name : COLORS.dim, D + 6).setOrigin(1, 0));
+  line(def.name, 0xffe080);
+  for (const b of blurb) line(b, COLORS.dim);
+  const next = def.nodes[open];
+  line(`Shard Points ${sp}${next ? `  (next at ${next.sp})` : '  (complete)'}`, COLORS.mp);
+  def.nodes.forEach((n, i) => {
+    const got = i < open;
+    line(`${got ? '*' : '-'} ${n.name}`, got ? COLORS.text : COLORS.dim);
+    line(n.desc, COLORS.dim, 10);
+  });
+  return () => objs.forEach((o) => o.destroy());
+}
+
 async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
   const st = game();
   const who = await pickHero(ui, panel, top);
@@ -276,11 +355,12 @@ async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
     `Accessory: ${h.equip.accessory ? ITEMS[h.equip.accessory].name : '-'}`,
     '',
     `Skills: ${heroSkills(h).map((k) => SKILLS[k].name).join(', ')}`,
+    h.attuned ? `Attuned: ${SHARDS[h.attuned.id].name} (${h.attuned.sp} SP)` : 'Attuned: -',
   ];
   await ui.say(lines.slice(0, 3).join('\n'));
   await ui.say(lines.slice(3, 6).join('\n'));
   await ui.say(lines.slice(7, 10).join('\n'));
-  await ui.say(lines[11]);
+  await ui.say(`${lines[11]}\n${lines[12]}`);
 }
 
 async function settingsMenu(ui: UI, y: number) {

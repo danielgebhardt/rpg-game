@@ -6,6 +6,8 @@ import { CLASSES, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats } from '../
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { Dir } from '../data/maps';
+import { SHARDS, nodesOpen, type ShardNode } from '../data/shards';
+import type { Element } from '../data/skills';
 
 export interface Hero {
   id: string;
@@ -15,6 +17,8 @@ export interface Hero {
   mp: number;
   equip: { weapon?: string; armor?: string; accessory?: string };
   poison?: boolean;
+  /** the Dawnshard piece this hero is attuned to, and the Shard Points it has earned */
+  attuned?: { id: string; sp: number };
 }
 
 export interface GameState {
@@ -29,6 +33,8 @@ export interface GameState {
   dir: Dir;
   steps: number;
   playtime: number;
+  /** Shard Points of shards no hero is holding right now */
+  shardSp?: Record<string, number>;
 }
 
 export function newHero(id: string, level = 1): Hero {
@@ -56,19 +62,91 @@ export function newGame(): GameState {
   };
 }
 
-/** Stats including equipment. */
+/** The shard nodes this hero has open. */
+export function shardNodes(h: Hero): ShardNode[] {
+  if (!h.attuned) return [];
+  const def = SHARDS[h.attuned.id];
+  return def ? def.nodes.slice(0, nodesOpen(h.attuned.id, h.attuned.sp)) : [];
+}
+
+/** Stats including equipment and shard bonuses. */
 export function heroStats(h: Hero): Stats {
   const s = statsAt(CLASSES[h.id], h.level);
-  for (const id of Object.values(h.equip)) {
-    if (!id) continue;
-    const b = ITEMS[id]?.bonus;
-    if (!b) continue;
-    for (const k of Object.keys(b) as (keyof Stats)[]) s[k] += b[k] ?? 0;
-  }
+  const add = (b?: Partial<Stats>) => {
+    if (b) for (const k of Object.keys(b) as (keyof Stats)[]) s[k] += b[k] ?? 0;
+  };
+  for (const id of Object.values(h.equip)) if (id) add(ITEMS[id]?.bonus);
+  for (const n of shardNodes(h)) add(n.stats);
   return s;
 }
 
-export const heroSkills = (h: Hero) => skillsAt(CLASSES[h.id], h.level);
+/** Class skills by level, then the attuned shard's skills. */
+export const heroSkills = (h: Hero) => [...skillsAt(CLASSES[h.id], h.level), ...shardNodes(h).flatMap((n) => (n.skill ? [n.skill] : []))];
+export const heroAffinities = (h: Hero): Element[] => shardNodes(h).flatMap((n) => (n.affinity ? [n.affinity] : []));
+export const heroPerks = (h: Hero) => shardNodes(h).flatMap((n) => (n.perk ? [n.perk] : []));
+
+// ------------------------------------------------------------------ shards
+
+/** Shards the party has recovered (they are key items in the bag). */
+export const ownedShards = (st: GameState) => Object.keys(SHARDS).filter((id) => (st.inv[id] ?? 0) > 0);
+export const shardHolder = (st: GameState, id: string) => st.party.find((h) => h.attuned?.id === id);
+export const shardSp = (st: GameState, id: string) => shardHolder(st, id)?.attuned?.sp ?? st.shardSp?.[id] ?? 0;
+
+/** Attune a shard to a hero (or to nobody), carrying its Shard Points; the hero's old shard is set down. */
+export function attune(st: GameState, id: string, heroId: string | null) {
+  const sp = shardSp(st, id);
+  const from = shardHolder(st, id);
+  if (from) delete from.attuned;
+  st.shardSp = { ...(st.shardSp ?? {}) };
+  delete st.shardSp[id];
+  const to = heroId ? st.party.find((h) => h.id === heroId) : undefined;
+  if (!to) {
+    st.shardSp[id] = sp;
+    return;
+  }
+  if (to.attuned) st.shardSp[to.attuned.id] = to.attuned.sp;
+  const before = heroStats(to);
+  to.attuned = { id, sp };
+  const after = heroStats(to);
+  if (from && from !== to) clampHero(from);
+  to.hp = Math.max(1, Math.min(after.hp, to.hp + Math.max(0, after.hp - before.hp)));
+  to.mp = Math.min(after.mp, to.mp);
+}
+
+function clampHero(h: Hero) {
+  const s = heroStats(h);
+  h.hp = Math.min(h.hp, s.hp);
+  h.mp = Math.min(h.mp, s.mp);
+}
+
+/** Shard Points for every attuned hero still standing; returns messages for newly opened nodes. */
+export function gainShardSp(st: GameState, sp: number): string[] {
+  const msgs: string[] = [];
+  for (const h of st.party) {
+    if (!h.attuned || h.hp <= 0) continue;
+    const def = SHARDS[h.attuned.id];
+    const before = nodesOpen(h.attuned.id, h.attuned.sp);
+    h.attuned.sp += sp;
+    const after = nodesOpen(h.attuned.id, h.attuned.sp);
+    for (let i = before; i < after; i++) msgs.push(`${def.name}: ${CLASSES[h.id].hero} gained ${def.nodes[i].name}! (${def.nodes[i].desc})`);
+  }
+  return msgs;
+}
+
+/**
+ * Bring an older save up to date: shards picked up before Attunement existed go to the hero the
+ * story would have given them to (or the leader).
+ */
+export function migrate(st: GameState): GameState {
+  for (const id of ownedShards(st)) {
+    if (shardHolder(st, id) || st.shardSp?.[id] !== undefined) continue;
+    const want = SHARDS[id].defaultHero;
+    const h = st.party.find((x) => x.id === want && !x.attuned) ?? st.party.find((x) => !x.attuned);
+    if (h) attune(st, id, h.id);
+    else st.shardSp = { ...(st.shardSp ?? {}), [id]: 0 };
+  }
+  return st;
+}
 
 /** Adds experience; returns the level-ups as messages (new level and any new skills). */
 export function gainXp(h: Hero, xp: number): string[] {
@@ -154,7 +232,7 @@ export function loadGame(): GameState | null {
     if (!raw) return null;
     const st = JSON.parse(raw) as GameState;
     if (st.version !== 1 || !Array.isArray(st.party)) return null;
-    return st;
+    return migrate(st);
   } catch {
     return null;
   }
