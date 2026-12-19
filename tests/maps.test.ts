@@ -56,6 +56,42 @@ describe('maps', () => {
     });
   }
 
+  it('every chest can be reached from where the party arrives', () => {
+    const flags = ['met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'ship_ready', 'cinder_met', 'met_marra', 'sluice_a', 'sluice_b', 'beat_pyreclaw', 'keeperseal', 'chapter3_done', 'duskroad_open'];
+    // arrival points per map: warp targets and exits from every other map
+    const starts: Record<string, [number, number][]> = {};
+    const add = (id: string, x: number, y: number) => (starts[id] ??= []).push([x, y]);
+    for (const m of Object.values(MAPS)) {
+      for (const w of m.warps) add(w.to, w.tx, w.ty);
+      if (m.exit) add(m.exit.to, m.exit.tx, m.exit.ty);
+    }
+    const bad: string[] = [];
+    for (const m of Object.values(MAPS)) {
+      if (!m.chests.length || !starts[m.id]) continue;
+      const ok = walk(m.id, flags);
+      const W = m.rows[0].length;
+      const H = m.rows.length;
+      const seen = new Set<number>();
+      const q = starts[m.id].filter(([x, y]) => ok(x, y));
+      for (const [x, y] of q) seen.add(y * W + x);
+      while (q.length) {
+        const [x, y] = q.pop()!;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(ny * W + nx) || !ok(nx, ny)) continue;
+          seen.add(ny * W + nx);
+          q.push([nx, ny]);
+        }
+      }
+      for (const c of m.chests) {
+        const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen.has((c.y + dy) * W + c.x + dx));
+        if (!near) bad.push(`${m.id} ${c.id} at ${c.x},${c.y}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('the first chapter can be walked: Brindle to the cave and down to the shard', () => {
     const W = MAPS.world;
     const path = findPath({ x: 11, y: 16 }, { x: 11, y: 2 }, walk('world'), W.rows[0].length, W.rows.length, 5000);
