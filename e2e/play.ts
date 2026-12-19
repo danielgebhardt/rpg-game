@@ -59,22 +59,45 @@ try {
   await shot('03-menu');
   await page.keyboard.press('Escape');
   await sleep(300);
-  // a fight, all attacks
-  await page.evaluate(() => {
-    void (window as any).__rpg.world.battle('f1');
-  });
-  await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
-  await sleep(1500);
-  await shot('04-battle');
-  for (let i = 0; i < 80; i++) {
-    await page.keyboard.press('z');
+  // two fights in a row, all attacks: the battle scene is reused, so the second one checks that
+  // nothing from the first (status rows, views) leaks into it
+  const fight = async (troop: string, n: number) => {
+    await page.evaluate((t) => {
+      const st = (window as any).__rpg.world.ctx().st;
+      for (const h of st.party) h.hp = 999; // full health (clamped by the battle) so the fight is about the flow
+      void (window as any).__rpg.world.battle(t);
+    }, troop);
+    await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
+    await sleep(1500);
+    if (n === 1) await shot('04-battle');
+    for (let i = 0; i < 150; i++) {
+      await page.keyboard.press('z');
+      await sleep(200);
+      const back = await page.evaluate(() => (window as any).__rpg.game.scene.isActive('world') && !(window as any).__rpg.game.scene.isActive('battle'));
+      if (back) break;
+    }
+    const won = await page.evaluate(() => (window as any).__rpg.game.scene.isActive('world') && !(window as any).__rpg.game.scene.isActive('battle'));
+    if (!won) {
+      await shot(`fail-battle-${n}`);
+      fail(`battle ${n} (${troop}) did not end back on the map`);
+    } else console.log(`ok: battle ${n} (${troop}) was fought and won`);
+  };
+  await fight('f1', 1);
+  await fight('c3', 2);
+  // the map still takes input after battles
+  const pos = () => page.evaluate(() => { const st = (window as any).__rpg.world.ctx().st; return `${st.map}:${st.x},${st.y}`; });
+  const before = await pos();
+  for (const k of ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) {
+    await page.keyboard.down(k);
+    await sleep(400);
+    await page.keyboard.up(k);
     await sleep(200);
-    const back = await page.evaluate(() => (window as any).__rpg.game.scene.isActive('world') && !(window as any).__rpg.game.scene.isActive('battle'));
-    if (back) break;
   }
-  const won = await page.evaluate(() => (window as any).__rpg.game.scene.isActive('world'));
-  if (!won) fail('the battle did not end back on the map');
-  else console.log('ok: a battle was fought and won');
+  const moved = (await pos()) !== before;
+  await tapGame(page, W / 2, H / 2 - 40);
+  await sleep(1200);
+  if (!moved && (await pos()) === before) fail('the hero could not move after the battles');
+  else console.log('ok: the map takes input after battles');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } finally {
   await browser.close();
