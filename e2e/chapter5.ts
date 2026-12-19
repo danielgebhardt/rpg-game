@@ -57,7 +57,7 @@ try {
     const r = (window as any).__rpg;
     const s = r.world.ctx().st;
     (window as any).__noEnc = true;
-    s.flags.push('met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'tut_tide', 'tut_attune');
+    s.flags.push('met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_open', 'tut_tide', 'tut_attune');
     s.inv.shard1 = 1;
     s.inv.shard2 = 1;
     s.party.length = 0;
@@ -115,11 +115,12 @@ try {
   await warp('siege4', 10, 7, 'up');
   await ev(() => { const r = (window as any).__rpg; r.healAll(r.world.ctx().st); });
   await page.evaluate(() => void (window as any).__rpg.world.runScript('sable'));
-  await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 30000 }).catch(() => {});
+  // talk through Sable's lines until the fight starts
+  for (let i = 0; i < 60 && !(await ev(() => (window as any).__rpg.game.scene.isActive('battle'))); i++) await key('z', 300);
   await sleep(2000);
   await shot('c5-13-sable');
   // the e2e party only ever picks Attack; the balance tests check the real fight, so soften her here
-  await ev(() => { const b = (window as any).__rpg.battle?.b; if (b) for (const e of b.enemies) e.hp = Math.min(e.hp, 300); });
+  await ev(() => { for (const e of (window as any).__rpg.battle.b.enemies) e.hp = Math.min(e.hp, 300); });
   await settle(1500);
   const dbg = await ev(() => { const r = (window as any).__rpg; return { scenes: r.game.scene.getScenes(true).map((x: any) => x.scene.key), hp: r.world.ctx().st.party.map((h: any) => h.hp), top: r.world.ui.top }; });
   ok((await st()).flags.includes('beat_sable'), 'Sable beaten', `Sable not beaten ${JSON.stringify(dbg)}`);

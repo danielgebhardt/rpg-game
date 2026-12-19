@@ -9,7 +9,7 @@ import { BOUNTIES5 } from '../src/data/bounties5';
 import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { ITEMS } from '../src/data/items';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
-import { takeShards } from '../src/game/scripts5';
+import { CH5_OPEN, takeShards } from '../src/game/scripts5';
 import { isNight, nightRedirect, nightTide, nightTroop, nightWash, NIGHT_TIDE } from '../src/game/night';
 import { cellAt } from '../src/world/legend';
 import { findPath } from '../src/world/path';
@@ -275,7 +275,7 @@ describe('chapter 5 story', () => {
     st.inv.shard2 = 1;
     st.party[0].attuned = { id: 'shard1', sp: 900 };
     st.party[3].attuned = { id: 'shard2', sp: 500 };
-    st.flags.push('chapter4_done', 'dusk_taken');
+    st.flags.push('chapter4_done', 'dusk_taken', 'ch5_open');
     const { c, log } = ctx(st);
     const run = (id: string) => SCRIPTS[id](c);
 
@@ -328,6 +328,15 @@ describe('chapter 5 story', () => {
     st.party = [newHero('kael', 18), newHero('lyra', 18), newHero('tobin', 18), newHero('vex', 18)];
     st.flags.push('chapter4_done', 'dusk_taken');
     const { c } = ctx(st);
+    // closed (the default while chapter 5 is tuned): chapter 4 ends as before and no night falls
+    if (!CH5_OPEN) {
+      await SCRIPTS.innWake(c);
+      expect(isNight(st)).toBe(false);
+      await SCRIPTS.ch5Begin(c);
+      expect(isNight(st)).toBe(false);
+      st.flags = st.flags.filter((f) => f !== 'ch4_woke');
+    }
+    st.flags.push('ch5_open');
     await SCRIPTS.innWake(c);
     expect(hasFlag(st, 'ch4_woke')).toBe(true);
     expect(isNight(st)).toBe(true);

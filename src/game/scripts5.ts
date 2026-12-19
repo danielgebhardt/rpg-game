@@ -22,6 +22,13 @@ const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
 const inParty = (c: Ctx, id: string) => c.st.party.some((h) => h.id === id);
 
+/**
+ * Chapter 5 is a scaffold being tuned. Until this is true, chapter 4 keeps its old "on the way" ending and
+ * nothing in normal play starts the night; tests and e2e open it with the `ch5_open` flag.
+ */
+export const CH5_OPEN = false;
+export const ch5Open = (st: GameState) => CH5_OPEN || hasFlag(st, 'ch5_open');
+
 /** Long Night story fights open deep in the Dusk. */
 const DUSK = -60;
 
@@ -73,7 +80,8 @@ async function squad(c: Ctx, f: string, troop: string, line: string) {
 export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the night falls (called by chapter 4's ending)
   async ch5Begin(c) {
-    if (has(c, 'ch5_start')) return;
+    // still being tuned: chapter 5 stays closed in normal play until CH5_OPEN is switched on
+    if (has(c, 'ch5_start') || !ch5Open(c.st)) return;
     flag(c, 'ch5_start');
     flag(c, 'long_night');
     c.music(null);

@@ -14,7 +14,7 @@ import { SKILLS } from '../data/skills';
 import { attune, addItem, hasFlag, healAll, saveGame, setFlag } from './state';
 import { attuneScene, type Ctx } from './scripts';
 import { bountyBoard, hunt } from './scripts3';
-import { CH5 } from './scripts5';
+import { CH5, ch5Open } from './scripts5';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -358,7 +358,8 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The glass wall came down when he left. The road home to the Ashlands is open. That has to mean something.', 'Lyra');
     if (inParty(c, 'tobin')) await c.say('It means he doesn\'t need to keep anyone out any more. That\'s what frightens me.', 'Tobin');
     await c.say('Then we get stronger. And we go back to Brindle, and we warn the Elder. Morvane has two shards now. We still have two.', 'Kael');
-    await CH5.ch5Begin(c);
+    if (ch5Open(c.st)) await CH5.ch5Begin(c);
+    else await c.say('That is the end of Chapter 4. Chapter 5, the Long Night, is on the way!', '');
   },
 };
 
