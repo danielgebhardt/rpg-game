@@ -131,3 +131,50 @@ export function cellAt(map: MapDef, x: number, y: number, flags: Set<string>): C
   const enc = c.enc ?? (c.solid ? 0 : map.kind === 'town' || map.kind === 'interior' ? 0 : 1);
   return { base: c.base, obj: c.obj, solid: c.solid, enc };
 }
+
+export type ExitDir = 'up' | 'down' | 'left' | 'right';
+
+/** One way out of a map: the walkable cells that lead out, side by side, and which way they lead. */
+export interface ExitGroup {
+  cells: { x: number; y: number }[];
+  dir: ExitDir;
+}
+
+/**
+ * The ways out of a dungeon or room (maps with an `exit`), so they can be marked: 'X' tiles (a gap in the
+ * outer wall) and open cells on the map's edge (walking off the edge leaves). Neighbouring cells that lead
+ * the same way form one group. Towns and the world map have none (their roads run off the edge).
+ */
+export function exitGroups(map: MapDef, flags: Set<string>): ExitGroup[] {
+  if (!map.exit || map.kind === 'world' || map.kind === 'town') return [];
+  const H = map.rows.length;
+  const W = map.rows[0].length;
+  const found: { x: number; y: number; dir: ExitDir }[] = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let dir: ExitDir | null = null;
+      if (map.rows[y][x] === 'X') {
+        // the nearest edge is the way out
+        const d: [number, ExitDir][] = [
+          [H - 1 - y, 'down'],
+          [y, 'up'],
+          [x, 'left'],
+          [W - 1 - x, 'right'],
+        ];
+        dir = d.reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+      } else if (x === 0 || y === 0 || x === W - 1 || y === H - 1) {
+        if (cellAt(map, x, y, flags).solid) continue;
+        dir = y === H - 1 ? 'down' : y === 0 ? 'up' : x === 0 ? 'left' : 'right';
+      }
+      if (dir) found.push({ x, y, dir });
+    }
+  }
+  const groups: ExitGroup[] = [];
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+  for (const c of found) {
+    const g = groups.find((g) => g.dir === c.dir && g.cells.some((o) => near(o, c)));
+    if (g) g.cells.push({ x: c.x, y: c.y });
+    else groups.push({ cells: [{ x: c.x, y: c.y }], dir: c.dir });
+  }
+  return groups;
+}

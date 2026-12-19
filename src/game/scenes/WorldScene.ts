@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
 import { ITEMS } from '../../data/items';
 import { MAPS, type Dir, type MapDef, type NpcDef } from '../../data/maps';
-import { cellAt, fillerFor, type Cell } from '../../world/legend';
+import { cellAt, exitGroups, fillerFor, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
 import { innFlow, shopFlow } from '../../ui/shop';
@@ -156,6 +156,19 @@ export class WorldScene extends Phaser.Scene {
       ground.push(grow);
       objs.push(orow);
     }
+    // ways out: the floor runs on through the outer wall beyond an 'X' gap, so it reads as a passage
+    this.exits = exitGroups(m, flags);
+    this.exitOpen.clear();
+    for (const g of this.exits)
+      for (const c of g.cells) {
+        if (m.rows[c.y][c.x] !== 'X') continue;
+        const [dx, dy] = DIRS[g.dir];
+        for (let x = c.x + dx, y = c.y + dy; x >= 0 && y >= 0 && x < W && y < H; x += dx, y += dy) {
+          ground[y][x] = TILESET.index[this.cells[c.y][c.x].base] ?? 0;
+          this.exitOpen.add(`${x},${y}`);
+        }
+        this.exitOpen.add(`${c.x},${c.y}`);
+      }
     for (const ch of m.chests) objs[ch.y][ch.x] = TILESET.index[hasFlag(st, 'chest:' + ch.id) ? 'chestOpen' : 'chest'];
     for (const o of m.objects ?? [])
       if (o.emptyIf && o.emptyTile && hasFlag(st, o.emptyIf)) {
@@ -237,6 +250,7 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+    this.exitMarks = this.exits.map((g) => this.markExit(g));
     if (m.kind === 'world') this.addClouds(W, H);
 
     this.layoutCamera();
@@ -274,7 +288,7 @@ export class WorldScene extends Phaser.Scene {
         const ex = Math.max(0, Math.min(W - 1, x));
         const ey = Math.max(0, Math.min(H - 1, y));
         const edge = (x < 0 || x >= W) !== (y < 0 || y >= H) ? this.cells[ey][ex] : null;
-        const open = edge && (!edge.solid || edge.base === 'water');
+        const open = edge && (!edge.solid || edge.base === 'water' || this.exitOpen.has(`${ex},${ey}`));
         g.push(inside ? -1 : (TILESET.index[open ? edge.base : f.base] ?? -1));
         o.push(inside || open || !f.obj ? -1 : TILESET.index[f.obj]);
       }
@@ -286,6 +300,42 @@ export class WorldScene extends Phaser.Scene {
       const ts = tm.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
       tm.createLayer(0, ts, -px * T, -py * T)!.setDepth(depth);
     }
+  }
+
+  /**
+   * Make a way out easy to spot: daylight spilling in from outside (shows through a dark cave's gloom)
+   * and a bobbing arrow pointing out.
+   */
+  private markExit(g: ExitGroup) {
+    const [dx, dy] = DIRS[g.dir];
+    const cx = g.cells.reduce((a, c) => a + c.x, 0) / g.cells.length;
+    const cy = g.cells.reduce((a, c) => a + c.y, 0) / g.cells.length;
+    const x = cx * T + 8;
+    const y = cy * T + 8;
+    const across = g.cells.length;
+    const glow = this.add
+      .image(x + dx * 8, y + dy * 8, 'glow')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0xffe8b0)
+      .setScale(dx ? 0.7 : 0.45 + across * 0.3, dy ? 0.7 : 0.45 + across * 0.3)
+      .setAlpha(this.map.dark ? 0.85 : 0.65)
+      .setDepth(501);
+    // and a wider, softer patch of daylight further out, like light at the end of a tunnel
+    const spill = this.add
+      .image(x + dx * 26, y + dy * 26, 'glow')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0xfff0c8)
+      .setScale(dx ? 1.1 : 0.8 + across * 0.35, dy ? 1.1 : 0.8 + across * 0.35)
+      .setAlpha(this.map.dark ? 0.45 : 0.3)
+      .setDepth(501);
+    this.tweens.add({ targets: [glow, spill], alpha: '*=0.55', yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.inOut' });
+    const ANGLE: Record<ExitDir, number> = { down: 0, up: 180, left: 90, right: -90 };
+    const arrow = this.add
+      .image(x - dx * 2, y - dy * 2 - (dy ? 0 : 1), 'exitArrow')
+      .setAngle(ANGLE[g.dir])
+      .setDepth(502);
+    this.tweens.add({ targets: arrow, x: arrow.x + dx * 3, y: arrow.y + dy * 3, yoyo: true, repeat: -1, duration: 500, ease: 'Sine.inOut' });
+    return { glow, arrow, group: g };
   }
 
   private addClouds(W: number, H: number) {
@@ -688,6 +738,10 @@ export class WorldScene extends Phaser.Scene {
 
   private frameAnim = 0;
   private glows = new Map<string, Phaser.GameObjects.Image>();
+  private exits: ExitGroup[] = [];
+  /** cells past an 'X' gap that are drawn as floor (still solid) so the way out reads as a passage */
+  private exitOpen = new Set<string>();
+  exitMarks: { glow: Phaser.GameObjects.Image; arrow: Phaser.GameObjects.Image; group: ExitGroup }[] = [];
   private animateTiles() {
     this.frameAnim++;
     const tex = this.textures.get('tiles');
