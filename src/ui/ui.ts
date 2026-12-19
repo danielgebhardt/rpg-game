@@ -239,15 +239,18 @@ export class UI {
    */
   choose(
     rows: (Row | string)[],
-    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom' } = {},
+    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height (taller rows are easier to tap) */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean } = {},
   ): Promise<number> {
+    const R = o.row ?? ROW;
+    // text and cursor sit in the middle of a taller row
+    const pad = Math.floor((R - ROW) / 2);
     return new Promise((resolve) => {
       const items: Row[] = rows.map((r) => (typeof r === 'string' ? { label: r } : r));
       const maxRows = Math.min(o.maxRows ?? 10, items.length || 1);
       const contentW = Math.max(...items.map((r) => textWidth(r.label) + (r.right ? textWidth(r.right) + 12 : 0)), o.title ? textWidth(o.title) : 0, 40);
       const w = o.w ?? Math.min(this.panelW, contentW + 28);
       const titleH = o.title ? ROW + 2 : 0;
-      const h = maxRows * ROW + 10 + titleH;
+      const h = maxRows * R + 10 + titleH;
       const x = o.x ?? Math.floor((this.W - w) / 2);
       let y = o.y ?? Math.floor((this.H - h) / 2);
       if (o.anchor === 'bottom') y -= h;
@@ -260,8 +263,8 @@ export class UI {
       const labels: Phaser.GameObjects.BitmapText[] = [];
       const rights: Phaser.GameObjects.BitmapText[] = [];
       for (let i = 0; i < maxRows; i++) {
-        labels.push(this.text(x + 18, top + i * ROW, ''));
-        rights.push(this.text(x + w - 8, top + i * ROW, '').setOrigin(1, 0));
+        labels.push(this.text(x + 18, top + i * R + pad, ''));
+        rights.push(this.text(x + w - 8, top + i * R + pad, '').setOrigin(1, 0));
       }
       objs.push(...labels, ...rights);
       const cursor = this.scene.add.image(x + 9, 0, 'cursor').setScrollFactor(0).setDepth(DEPTH_UI + 2);
@@ -280,7 +283,7 @@ export class UI {
           labels[i].setText(it ? it.label : '').setTint(it?.disabled ? COLORS.dim : (it?.color ?? COLORS.text));
           rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.dim : COLORS.text);
         }
-        cursor.setY(top + (sel - scroll) * ROW + 4);
+        cursor.setY(top + (sel - scroll) * R + pad + 4);
         cursor.setVisible(items.length > 0);
         upArrow.setVisible(scroll > 0);
         downArrow.setVisible(scroll + maxRows < items.length);
@@ -334,17 +337,23 @@ export class UI {
               render();
               return;
             }
-            if (py > top + maxRows * ROW && scroll + maxRows < items.length) {
+            if (py > top + maxRows * R && scroll + maxRows < items.length) {
               scroll = Math.min(items.length - maxRows, scroll + maxRows);
               sel = scroll;
               sfx('cursor');
               render();
               return;
             }
-            const i = Math.floor((py - top + 1) / ROW);
+            const i = Math.floor((py - top + 1) / R);
             if (i < 0 || i >= maxRows) return;
             const idx = scroll + i;
             if (idx >= items.length) return;
+            if (o.tapSelects && idx !== sel) {
+              sel = idx;
+              sfx('cursor');
+              render();
+              return;
+            }
             sel = idx;
             render();
             pick();

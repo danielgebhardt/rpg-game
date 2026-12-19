@@ -1,0 +1,62 @@
+/**
+ * Shops on a phone: one tap on an item only shows it (who it suits, and whether you can afford it);
+ * tapping it again asks before buying gear. Usage: npm run build && npx tsx e2e/shop.ts [--shots]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { phone, serve, sleep, tapGame } from './lib.ts';
+
+const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const { url, close } = await serve();
+const { browser, page, errors } = await phone();
+const shot = async (name: string) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+const fail = (m: string) => {
+  console.error('FAIL:', m);
+  process.exitCode = 1;
+};
+const gold = () => page.evaluate(() => (window as any).__rpg.world.ctx().st.gold as number);
+const vests = () => page.evaluate(() => ((window as any).__rpg.world.ctx().st.inv.leather ?? 0) + ((window as any).__rpg.world.ctx().st.party as any[]).filter((h) => h.equip.armor === 'leather').length);
+const top = () => page.evaluate(() => (window as any).__rpg.world.ui.top as string | undefined);
+try {
+  await page.goto(url);
+  await page.waitForFunction(() => (window as any).__rpg?.game?.scene.isActive('title'), null, { timeout: 15000 });
+  const [W, H] = await page.evaluate(() => { const g = (window as any).__rpg.game; return [g.scale.gameSize.width, g.scale.gameSize.height]; });
+  await tapGame(page, W / 2, H / 2);
+  await sleep(500);
+  await page.keyboard.press('z');
+  await sleep(800);
+  await page.keyboard.press('z');
+  await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('world'), null, { timeout: 10000 });
+  for (let i = 0; i < 10; i++) { await page.keyboard.press('z'); await sleep(250); }
+  await page.evaluate(() => { const s = (window as any).__rpg.world.ctx().st; s.gold = 150; (window as any).__noEnc = true; });
+  await page.evaluate(() => void (window as any).__rpg.world.runScript('smith'));
+  // past the greeting to Buy / Sell / Leave, then Buy
+  for (let i = 0; i < 10 && (await top()) !== 'choose'; i++) { await page.keyboard.press('z'); await sleep(300); }
+  await page.keyboard.press('z');
+  await sleep(500);
+  // the Leather Vest row: list starts at y=36, rows of 16, window padding 6; it's the 5th item
+  const ui = await page.evaluate(() => { const u = (window as any).__rpg.world.ui; return { x: u.panelX }; });
+  const rowY = 36 + 6 + 4 * 16 + 8;
+  const g0 = await gold();
+  await tapGame(page, ui.x + 40, rowY);
+  await sleep(500);
+  await shot('shop-01-one-tap');
+  if ((await gold()) !== g0 || (await vests()) !== 0) fail('one tap bought the vest');
+  else console.log('ok: one tap only shows the item');
+  await tapGame(page, ui.x + 40, rowY);
+  await sleep(500);
+  await shot('shop-02-confirm');
+  if ((await gold()) !== g0) fail('the second tap bought without asking');
+  else console.log('ok: tapping again asks before buying gear');
+  await page.keyboard.press('z'); // Buy for 120 G
+  await sleep(500);
+  if ((await gold()) !== g0 - 120) fail(`confirming did not buy (gold ${await gold()})`);
+  else console.log('ok: confirming buys it, then offers to equip');
+  if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
+} catch (e) {
+  fail(String(e));
+} finally {
+  await browser.close();
+  close();
+}
