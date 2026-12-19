@@ -25,6 +25,16 @@ describe('battle', () => {
     expect(st.party[1].mp).toBe(heroStats(st.party[1]).mp - 3);
   });
 
+  it('monster group attacks hit the party, not the monsters', () => {
+    const st = newGame();
+    st.party.push(newHero('lyra'));
+    for (let seed = 1; seed < 40; seed++) {
+      const b = startBattle(st, 'boss_stormwing', rng(seed));
+      const evs = runRound(b, st, [{ kind: 'defend' }, { kind: 'defend' }]);
+      for (const e of evs) if (e.t === 'dmg' || (e.t === 'status' && e.on)) expect(e.side, JSON.stringify(e)).toBe('hero');
+    }
+  });
+
   it('bosses cannot be fled from', () => {
     const st = newGame();
     const b = startBattle(st, 'boss_mossback', rng(3));

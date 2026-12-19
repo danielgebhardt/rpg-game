@@ -74,6 +74,28 @@ describe('maps', () => {
     expect(after).not.toBeNull();
   });
 
+  it('the second chapter can be walked: Port Wyn, the north bridge, and up the tower', () => {
+    const W = MAPS.world;
+    const ww = W.rows[0].length;
+    const wh = W.rows.length;
+    // the tower is cut off until Bram rebuilds the bridge
+    expect(findPath({ x: 39, y: 16 }, { x: 38, y: 2 }, walk('world', ['pass_open']), ww, wh, 20000)).toBeNull();
+    expect(findPath({ x: 39, y: 16 }, { x: 38, y: 2 }, walk('world', ['pass_open', 'bridge_fixed']), ww, wh, 20000)).not.toBeNull();
+    const route = (id: string, a: [number, number], b: [number, number], flags: string[] = []) => {
+      const m = MAPS[id];
+      return findPath({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, walk(id, flags), m.rows[0].length, m.rows.length, 20000);
+    };
+    // Port Wyn: from the west road to every door
+    for (const w of MAPS.wyn.warps) expect(route('wyn', [0, 11], [w.x, w.y]), `wyn door ${w.to}`).not.toBeNull();
+    expect(route('wyn_chapel', [5, 7], [5, 6])).not.toBeNull();
+    expect(route('tower1', [10, 14], [10, 3])).not.toBeNull();
+    // the upper hall: Vex's scene is reachable, the stairs up only open once she has joined
+    expect(route('tower2', [10, 12], [11, 7])).not.toBeNull();
+    expect(route('tower2', [10, 12], [9, 2])).toBeNull();
+    expect(route('tower2', [10, 12], [9, 2], ['vex_joined'])).not.toBeNull();
+    expect(route('tower3', [9, 8], [9, 3])).not.toBeNull();
+  });
+
   it('every shop sells real items and every troop has real monsters', () => {
     for (const list of Object.values(SHOPS)) for (const i of list) expect(ITEMS[i], i).toBeDefined();
     for (const t of Object.values(TROOPS)) for (const e of t) expect(ENEMIES[e], e).toBeDefined();

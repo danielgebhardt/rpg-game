@@ -10,8 +10,9 @@ Install it from the browser ("Add to Home Screen" / "Install app") and it runs f
 - Shops, inns, equipment, skills, levelling, bosses, and a chiptune soundtrack.
 - Every sprite, tile, font and sound is generated in code: no image or audio files.
 
-Chapter 1 (Brindle, the fields and Mosslight Cave) is playable; later chapters (Port Wyn,
-Windspire Tower, the Ashlands and Duskhold Keep) have their monsters, items and world map in place.
+Chapters 1 (Brindle, the fields and Mosslight Cave) and 2 (Port Wyn and Windspire Tower) are
+playable; the later chapters (the Ashlands and Duskhold Keep) have their monsters, items and world
+map in place.
 
 ## Develop
 

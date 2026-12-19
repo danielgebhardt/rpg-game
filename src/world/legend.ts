@@ -79,6 +79,11 @@ function common(kind: MapKind): Legend {
     L: { base: 'lava', solid: true },
     d: { base: 'ash', obj: 'deadtree', solid: true },
     v: o('vines'),
+    Y: { base: 'dock', solid: false },
+    y: { base: 'water', obj: 'boat', solid: true },
+    j: o('torch'),
+    a: { base: g, obj: 'arch', solid: false },
+    n: o('shrine'),
   };
 }
 
@@ -111,7 +116,8 @@ export function cellAt(map: MapDef, x: number, y: number, flags: Set<string>): C
   const row = map.rows[y];
   if (row === undefined || x < 0 || x >= row.length) return { base: 'void', solid: true, enc: 0 };
   let ch = row[x];
-  if (map.gates?.some((g) => g.x === x && g.y === y && flags.has(g.flag))) ch = map.kind === 'world' ? '=' : '.';
+  const gate = map.gates?.find((g) => g.x === x && g.y === y && flags.has(g.flag));
+  if (gate) ch = gate.to ?? (map.kind === 'world' ? '=' : '.');
   if (ch === '#') {
     const [top, face] = WALLS[map.kind];
     const below = map.rows[y + 1]?.[x];

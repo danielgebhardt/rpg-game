@@ -41,9 +41,10 @@ async function give(c: Ctx, item: string, n = 1) {
   await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
 }
 
+/** A new hero joins at `level`, or close to the leader's level if the party is further along. */
 async function join(c: Ctx, id: string, level: number) {
   if (c.st.party.some((h) => h.id === id)) return;
-  c.st.party.push(newHero(id, level));
+  c.st.party.push(newHero(id, Math.max(level, (c.st.party[0]?.level ?? 1) - 1)));
   c.sfx('levelup');
   await c.say(`${CLASSES[id].hero} the ${CLASSES[id].className} joined the party!`);
   c.refresh();
@@ -103,12 +104,15 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
       flag(c, 'pass_open');
       await c.say('The Ember Shard... you found it! Feel how warm it is.', 'Elder Maren');
       await c.say('When you lifted it, the whole valley shook. A scout says the rockslide blocking the eastern pass has tumbled away.', 'Elder Maren');
-      await c.say('The next fragment fell near Port Wyn, beyond the pass. The harbour folk will know more.', 'Elder Maren');
+      await c.say('The next fragment fell near Port Wyn, beyond the pass. Sister Odile keeps the chapel there. She has studied the Dawnshard longer than I have.', 'Elder Maren');
       await c.say('This is only the beginning, both of you. I am proud of you.', 'Elder Maren');
-      await c.say('The road east is open now. That is as far as this chapter goes for now. More of the story is on the way!', '');
       return;
     }
-    await c.say('Port Wyn lies east, through the pass. May the dawn light your way.', 'Elder Maren');
+    if (has(c, 'shard2')) {
+      await c.say('Two shards! And the storm over the eastern sea is gone. Odile wrote to me by gull. She speaks well of you.', 'Elder Maren');
+      return;
+    }
+    await c.say('Port Wyn lies east, through the pass. Find Sister Odile at the chapel. May the dawn light your way.', 'Elder Maren');
   },
 
   // ------------------------------------------------------------ Brindle people
@@ -186,5 +190,176 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     c.flash(0xffd080);
     await give(c, 'shard1');
     await c.say('It\'s warm, like holding a little sun. We should take it back to the Elder.', 'Lyra');
+  },
+  // ------------------------------------------------------------ chapter 2: Port Wyn
+  async wynGuard(c) {
+    if (has(c, 'beat_stormwing')) await c.say('The sky\'s clear over the tower for the first time in weeks. Was that you? Drinks are on me.', 'Guard');
+    else if (has(c, 'bridge_fixed')) await c.say('Bram\'s crew got the north bridge up. The tower is past it, up in the hills. Mind the harpies.', 'Guard');
+    else await c.say('Welcome to Port Wyn. Mind the gulls. Ever since the sky cracked there\'s been a storm parked over Windspire Tower, and no ship will sail.', 'Guard');
+  },
+  async wynSmith(c) {
+    await c.say('Steel from the southern forges, before the storm cut us off. Best you\'ll find this side of the sea.', 'Smith Ilse');
+    await c.shop('wynSmith', 'Smith Ilse');
+  },
+  async wynGrocer(c) {
+    await c.say('Tonics, feathers, flasks of fire. Sailors swear by all three.', 'Marta');
+    await c.shop('wynItems', 'Marta');
+  },
+  async wynInn(c) {
+    await c.inn(20, 'Innkeeper');
+  },
+  async bard(c) {
+    await c.say('I\'m writing a ballad about the storm. So far it rhymes "Windspire" with "rather dire". Work in progress.', 'Bard');
+  },
+  async fisher(c) {
+    if (has(c, 'beat_stormwing')) await c.say('The fish are back! Thousands of them. Whatever you did up there, thank you.', 'Fisher Nell');
+    else await c.say('Three weeks without a catch. The wind off that tower blows every boat straight back to the dock.', 'Fisher Nell');
+  },
+  async oldsalt(c) {
+    if (has(c, 'shard2')) await c.say('With the storm gone, ships can sail south again. The old route goes past the Ashlands. Nobody likes that route.', 'Old Salt');
+    else await c.say('Forty years at sea and I never saw a storm sit still. Something up in that tower is breathing it out, mark my words.', 'Old Salt');
+  },
+  async tess(c) {
+    await c.say('Sister Odile has a big book with drawings of the Dawnshard. She let me look once. It had pictures of monsters too!', 'Tess');
+  },
+  async rowan(c) {
+    await c.say('There\'s a chest on the far dock. The boards are wobbly though. I\'m not scared. I just don\'t want to.', 'Rowan');
+  },
+  async netter(c) {
+    await c.say('Fire flasks from the market work a treat on anything hairy. Wolves, mostly. And my brother-in-law.', 'Netmender');
+  },
+  async gran(c) {
+    await c.say('Tobin? Odile\'s boy at the chapel. Sweet lad, heals a scraped knee in a blink. Faints at the sight of a spider.', 'Granny Wyn');
+  },
+  async homeSailor(c) {
+    if (has(c, 'pass_open')) await c.say('Made it home! Thanks for clearing that pass. I owe you one, Brindle folk.', 'Sailor');
+  },
+
+  async odileIntro(c) {
+    flag(c, 'met_odile');
+    c.face('player', 'up');
+    await c.say('Travellers from Brindle? Maren\'s letter said to expect you. And you carry the Ember Shard... I can feel it from here.', 'Sister Odile');
+    await c.say('The second shard fell on Windspire Tower, the old watchtower north of the harbour. The same night, the storm began.', 'Sister Odile');
+    await c.say('Something up there is feeding on the shard\'s power. A great beast of wind. Our fishermen have seen its wings in the lightning.', 'Sister Odile');
+    await c.say('The storm also tore down the bridge on the north road. Bram, the harbourmaster, has the timber, but his crew won\'t work in the open with beasts about.', 'Sister Odile');
+    await c.say('I\'ll come too. I mean... if you\'ll have me. I can heal, I know the old prayers, and I\'ve read everything about the shards.', 'Tobin');
+    await c.say('Tobin, you have never been further than the fish market.', 'Sister Odile');
+    await c.say('That\'s why I want to go!', 'Tobin');
+    await c.say('A healer? Please, yes. Kael keeps walking into things that bite.', 'Lyra');
+    await c.say('...Very well. Go with my blessing, and come back to me in one piece.', 'Sister Odile');
+    await join(c, 'tobin', 6);
+    await give(c, 'tonic', 2);
+    await c.say('Speak to Bram at the harbour house, the one south of the square. With a guard of three, his crew might be brave enough.', 'Sister Odile');
+    c.refresh();
+  },
+  async odile(c) {
+    if (!has(c, 'met_odile')) return SCRIPTS.odileIntro(c);
+    if (has(c, 'shard2') && !has(c, 'chapter2_done')) {
+      flag(c, 'chapter2_done');
+      await c.say('The Gale Shard! And the sky is clear. You did it, all four of you.', 'Sister Odile');
+      await c.say('Look how the two shards hum when they\'re close. They want to be whole again.', 'Tobin');
+      await c.say('The third fragment fell far to the south, in the Ashlands, near the old fortress of Duskhold. Ships can sail again, but no captain will go there lightly.', 'Sister Odile');
+      await c.say('Rest now. When you are ready, the sea will be waiting.', 'Sister Odile');
+      await c.say('That is the end of Chapter 2. Chapter 3, across the sea to the Ashlands, is on the way!', '');
+      return;
+    }
+    if (has(c, 'chapter2_done')) {
+      await c.say('The sea route south is open again. May the tide carry you.', 'Sister Odile');
+      return;
+    }
+    if (!has(c, 'bridge_fixed')) {
+      await c.say('Bram is at the harbour house, south of the square. Ask him about the north bridge.', 'Sister Odile');
+      return;
+    }
+    await c.say('Windspire is north, over the new bridge. Rest whenever you need to, the chapel is always open to you.', 'Sister Odile');
+    await c.fadeOut(400);
+    healAll(c.st);
+    c.sfx('inn');
+    await c.wait(700);
+    await c.fadeIn(400);
+    await c.say('There. The tide\'s blessing on you.', 'Sister Odile');
+  },
+  async bram(c) {
+    if (!has(c, 'met_odile')) {
+      await c.say('Bridge? Aye, the storm took it. I\'ve the timber stacked and ready, but my lads won\'t go out there with wolves on the road. Can\'t blame them.', 'Harbourmaster Bram');
+      return;
+    }
+    if (!has(c, 'bridge_fixed')) {
+      flag(c, 'bridge_fixed');
+      await c.say('Odile sent you? And young Tobin with a mace! Well, if the chapel\'s behind it...', 'Harbourmaster Bram');
+      await c.say('Right, lads! Timber on the cart! These four will keep the wolves off us!', 'Harbourmaster Bram');
+      await c.fadeOut(500);
+      c.sfx('chest');
+      await c.wait(900);
+      await c.fadeIn(500);
+      await c.say('There she stands. A bridge you could march an army over. The north road is open, friends.', 'Harbourmaster Bram');
+      await c.say('Four? There are three of us.', 'Kael');
+      await c.say('Ha! Count again when you come back. Folk have a way of turning up on that road.', 'Harbourmaster Bram');
+      return;
+    }
+    if (has(c, 'shard2')) await c.say('The harbour\'s alive again. If you ever need a ship, you come to Bram.', 'Harbourmaster Bram');
+    else await c.say('The tower\'s up in the northern hills. Bring tonics. And bring them back, if you can.', 'Harbourmaster Bram');
+  },
+
+  // ------------------------------------------------------------ Windspire Tower
+  async rubble(c) {
+    if (has(c, 'vex_joined')) return;
+    await c.say('Fallen stones block the stairs up. They look freshly piled, almost on purpose.');
+  },
+  async vexScene(c) {
+    if (has(c, 'vex_joined')) return;
+    c.face('player', 'up');
+    await c.say('Hey! You! With the sword! Mind giving me a hand with this walking kettle?', '???');
+    c.shake();
+    await c.say('*CLANK. CLANK. CLANK.*', 'Rust Knight');
+    await c.say('Who is that?', 'Tobin');
+    await c.say('Doesn\'t matter. Kettle first!', 'Kael');
+    const r = await c.battle('t3', { music: 'boss' });
+    if (r !== 'win') return;
+    await c.say('Not bad! The name\'s Vex. Treasure hunter. Professional. Mostly.', 'Vex');
+    await c.say('I came up for the shiny rock everyone\'s talking about. Got as far as the top floor, saw what\'s sitting on it, and came right back down.', 'Vex');
+    await c.say('Then I piled up the stairs so the knights couldn\'t follow. Which also means I couldn\'t leave. Bit of a flaw in the plan.', 'Vex');
+    await c.say('You\'re a thief.', 'Lyra');
+    await c.say('I\'m a finder. And you lot look like you\'re going up there anyway. Split the loot? Fine, keep the rock. I\'ll take the gold.', 'Vex');
+    flag(c, 'vex_joined');
+    await join(c, 'vex', 8);
+    c.refresh();
+    c.sfx('bump');
+    c.shake();
+    await c.say('Vex kicks a stone loose and the rubble on the stairs tumbles away.', '');
+    await c.say('Up we go. Fair warning: it\'s big, it\'s loud, and it really doesn\'t like visitors.', 'Vex');
+  },
+  async stormwing(c) {
+    if (has(c, 'beat_stormwing')) return;
+    c.face('player', 'up');
+    c.shake();
+    await c.say('*SCREEEAAAAK*', 'Stormwing');
+    await c.say('Its feathers are crackling. The shard\'s right behind it, I can feel it.', 'Tobin');
+    await c.say('Frost should ground it. Lightning will just make it angrier.', 'Lyra');
+    await c.say('Everyone stay close. Tobin, keep us standing.', 'Kael');
+    const r = await c.battle('boss_stormwing', { music: 'boss' });
+    if (r === 'win') {
+      flag(c, 'beat_stormwing');
+      c.refresh();
+      c.flash(0xd0e8ff);
+      await c.say('The great bird tumbles out over the edge and glides away on the last of the wind. Above, the clouds tear open into blue sky.', '');
+      await c.say('Look! The storm\'s breaking up!', 'Tobin');
+    }
+  },
+  async crystal2(c) {
+    if (!has(c, 'beat_stormwing')) {
+      await c.say('A humming fragment rests on the old beacon stone. Something enormous is perched in front of it.');
+      return;
+    }
+    if (has(c, 'shard2')) {
+      await c.say('The beacon stone is quiet now. Wind whistles over it, nothing more.');
+      return;
+    }
+    flag(c, 'shard2');
+    c.flash(0xd0f0ff);
+    await give(c, 'shard2');
+    await c.say('It\'s humming. Like it\'s singing to the other one.', 'Lyra');
+    await c.say('Back to Port Wyn, then. Odile will want to see this.', 'Kael');
+    await c.say('And the harbour will want to buy us drinks. I\'m very good at accepting drinks.', 'Vex');
   },
 };

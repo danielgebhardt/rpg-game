@@ -14,7 +14,7 @@ interface Song {
   intro?: Partial<Record<Chan, string>>;
 }
 
-const SONGS: Record<string, Song> = {
+export const SONGS: Record<string, Song> = {
   title: {
     bpm: 84,
     loop: true,
@@ -42,6 +42,26 @@ const SONGS: Record<string, Song> = {
       harm: 'f#4:16 | b4:16 | c#5:16 | a4:16 | f#4:16 | d4:16 | a4:8 g4:8 | f#4:12 .:4',
       bass: 'd3:2 d3:2 a3:2 d3:2 d3:2 d3:2 a3:2 d3:2 | g2:2 g2:2 d3:2 g2:2 g2:2 g2:2 d3:2 g2:2 | a2:2 a2:2 e3:2 a2:2 a2:2 a2:2 e3:2 a2:2 | d3:2 d3:2 a3:2 d3:2 d3:2 d3:2 a3:2 d3:2 | b2:2 b2:2 f#3:2 b2:2 b2:2 b2:2 f#3:2 b2:2 | g2:2 g2:2 d3:2 g2:2 g2:2 g2:2 d3:2 g2:2 | a2:2 a2:2 e3:2 a2:2 a2:2 a2:2 e3:2 a2:2 | d3:2 d3:2 a3:2 d3:2 d3:4 .:4',
       drum: 'k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 s:2 s:2 s:2',
+    },
+  },
+  harbor: {
+    bpm: 104,
+    loop: true,
+    parts: {
+      lead: 'd5:4 g5:2 g5:2 g5:4 b5:4 | a5:4 g5:2 e5:2 d5:8 | e5:4 c5:2 e5:2 g5:4 e5:4 | d5:12 .:4 | d5:4 g5:2 g5:2 g5:4 b5:4 | d6:4 b5:2 g5:2 a5:8 | b5:4 a5:2 g5:2 f#5:4 a5:4 | g5:12 .:4',
+      harm: 'b4:16 | c5:8 b4:8 | c5:16 | b4:8 a4:8 | b4:16 | b4:8 c5:8 | d5:8 c5:8 | b4:12 .:4',
+      bass: 'g2:4 d3:4 g3:4 d3:4 | c3:4 g3:4 g2:4 d3:4 | c3:4 g3:4 e3:4 g3:4 | d3:4 a3:4 d3:4 f#3:4 | g2:4 d3:4 g3:4 d3:4 | g2:4 d3:4 d3:4 a3:4 | c3:4 g3:4 d3:4 f#3:4 | g2:4 d3:4 g2:8',
+      drum: 'k:4 h:2 h:2 s:4 h:4 | k:4 h:2 h:2 s:4 h:2 h:2',
+    },
+  },
+  tower: {
+    bpm: 96,
+    loop: true,
+    parts: {
+      lead: 'd5:4 f5:4 a5:6 g5:2 | f5:4 e5:4 d5:8 | c5:4 e5:4 g5:6 f5:2 | e5:12 .:4 | d5:4 f5:4 a5:4 d6:4 | c6:6 bb5:2 a5:8 | bb5:4 a5:4 g5:4 e5:4 | d5:12 .:4',
+      harm: 'a4:2 d5:2 f5:2 d5:2 a4:2 d5:2 f5:2 d5:2 | bb4:2 d5:2 f5:2 d5:2 a4:2 d5:2 f5:2 d5:2 | g4:2 c5:2 e5:2 c5:2 g4:2 c5:2 e5:2 c5:2 | a4:2 c#5:2 e5:2 c#5:2 a4:2 c#5:2 e5:2 c#5:2 | a4:2 d5:2 f5:2 d5:2 a4:2 d5:2 f5:2 d5:2 | f4:2 a4:2 c5:2 a4:2 f4:2 a4:2 c5:2 a4:2 | g4:2 bb4:2 d5:2 bb4:2 a4:2 c#5:2 e5:2 c#5:2 | a4:2 d5:2 f5:2 d5:2 d5:8',
+      bass: 'd3:16 | bb2:8 d3:8 | c3:16 | a2:16 | d3:16 | f3:16 | g3:8 a3:8 | d3:16',
+      drum: 'k:8 h:4 h:4 | k:8 h:4 s:4',
     },
   },
   dungeon: {
