@@ -1,4 +1,4 @@
-/** Chapter 5 bounties, posted on the Lanternrest board (rewards are first-pass). Kept apart from BOUNTIES (the Cinder board) until the boards are generalised. */
+/** Chapter 5 bounties, posted on the Lanternrest board (rewards are first-pass). */
 import type { Bounty } from './bounties';
 
 export const BOUNTIES5: Bounty[] = [

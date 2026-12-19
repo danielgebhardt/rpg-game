@@ -829,6 +829,115 @@ const ART: Record<string, Art> = {
     p.outline(INK);
     return p;
   },
+  spider(t) {
+    // a long-legged cave spider, seen from the front
+    const p = new PixelCanvas(40, 30);
+    p.ellipse(20, 28, 15, 2, darken(t, 0.65));
+    const leg = (x0: number, y0: number, kx: number, ky: number, x1: number, y1: number) => {
+      p.line(x0, y0, kx, ky, darken(t, 0.35), 2);
+      p.line(kx, ky, x1, y1, darken(t, 0.45), 1);
+    };
+    for (const s of [-1, 1]) {
+      leg(20 + s * 5, 16, 20 + s * 13, 7, 20 + s * 18, 27);
+      leg(20 + s * 5, 18, 20 + s * 15, 12, 20 + s * 19, 27);
+      leg(20 + s * 4, 20, 20 + s * 11, 16, 20 + s * 14, 28);
+      leg(20 + s * 4, 21, 20 + s * 8, 19, 20 + s * 9, 28);
+    }
+    p.ellipse(20, 12, 9, 8, shade3(t, 0.3, 0.35));
+    p.ellipse(20, 20, 6, 5, shade3(darken(t, 0.1), 0.3, 0.35));
+    for (const [x, y] of [
+      [16, 18],
+      [18, 17],
+      [22, 17],
+      [24, 18],
+    ])
+      eye(p, x, y, 0xff3a3a, 1);
+    p.rect(18, 24, 1, 3, 0xe8e0d0);
+    p.rect(22, 24, 1, 3, 0xe8e0d0);
+    p.px(16, 9, lighten(t, 0.4));
+    p.px(17, 8, lighten(t, 0.4));
+    p.outline(INK);
+    return p;
+  },
+  worm(t) {
+    // a great segmented rockworm rearing out of the ground
+    const p = new PixelCanvas(48, 52);
+    p.ellipse(24, 49, 20, 3, 0x1a1410);
+    p.ellipse(24, 47, 16, 4, 0x4a3a30);
+    const segs: [number, number, number][] = [
+      [30, 42, 9],
+      [26, 35, 9.5],
+      [22, 28, 10],
+      [21, 20, 10],
+      [24, 12, 10.5],
+    ];
+    segs.forEach(([x, y, r], i) => {
+      p.ellipse(x, y, r, r * 0.8, shade3(i % 2 ? t : darken(t, 0.12), 0.3, 0.35));
+      p.line(x - r + 2, y + 1, x + r - 2, y + 1, darken(t, 0.45));
+    });
+    // a ring of jaws
+    p.ellipse(25, 10, 8, 6, 0x2a1410);
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      p.line(25 + Math.cos(ang) * 4, 10 + Math.sin(ang) * 3, 25 + Math.cos(ang) * 8, 10 + Math.sin(ang) * 6, 0xe8e0c8);
+    }
+    p.ellipse(25, 10, 3, 2, 0xc83a2a);
+    p.px(17, 6, 0xffe080);
+    p.px(33, 6, 0xffe080);
+    p.outline(INK);
+    return p;
+  },
+  eye(t) {
+    // a floating eye wreathed in tendrils
+    const p = new PixelCanvas(36, 38);
+    p.ellipse(18, 36, 10, 2, 0x100818);
+    for (let i = 0; i < 6; i++) {
+      const x = 8 + i * 4;
+      p.line(x, 24, x + (i % 2 ? 3 : -3), 31, darken(t, 0.35), 2);
+      p.line(x + (i % 2 ? 3 : -3), 31, x, 34, darken(t, 0.5));
+    }
+    p.ellipse(18, 16, 13, 12, shade3(t, 0.3, 0.35));
+    p.ellipse(18, 16, 9, 8, 0xf0e8f0);
+    p.ellipse(18, 17, 5, 5.5, shade3(0xd03050, 0.3, 0.3));
+    p.ellipse(18, 17, 2, 3, 0x100818);
+    p.px(15, 13, 0xffffff);
+    p.px(16, 13, 0xffffff);
+    p.line(6, 10, 10, 8, darken(t, 0.4));
+    p.line(30, 10, 26, 8, darken(t, 0.4));
+    p.outline(INK);
+    return p;
+  },
+  bandit(t) {
+    // a hooded smuggler with a cutlass
+    const p = new PixelCanvas(34, 44);
+    p.ellipse(17, 42, 11, 2, 0x201820);
+    p.rect(11, 30, 5, 11, 0x3a2e2a);
+    p.rect(18, 30, 5, 11, 0x2e2420);
+    p.poly(
+      [
+        [8, 32],
+        [10, 15],
+        [24, 15],
+        [26, 32],
+      ],
+      (x) => (x < 13 ? lighten(t, 0.15) : x > 21 ? darken(t, 0.3) : t),
+    );
+    p.rect(9, 25, 16, 2, 0x8a6a3a);
+    // hood and masked face
+    p.ellipse(17, 9, 7, 7.5, shade3(darken(t, 0.15), 0.3, 0.35));
+    p.ellipse(17, 10, 4.5, 4.5, 0xd8a880);
+    p.rect(12, 11, 10, 3, 0x2a2228);
+    eye(p, 14, 8, 0xffffff, 1);
+    eye(p, 19, 8, 0xffffff, 1);
+    // arms and cutlass
+    p.ellipse(8, 18, 3.5, 3, shade3(t, 0.3, 0.3));
+    p.ellipse(26, 18, 3.5, 3, shade3(t, 0.3, 0.3));
+    p.line(28, 24, 33, 4, 0xd8dde8, 2);
+    p.line(26, 24, 31, 25, 0xc8a040);
+    p.rect(3, 22, 3, 3, 0x8a6a3a);
+    p.outline(INK);
+    return p;
+  },
   wyrm(t) {
     const p = new PixelCanvas(110, 80);
     p.ellipse(55, 77, 45, 3, 0x0a0614);

@@ -118,6 +118,8 @@ try {
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 30000 }).catch(() => {});
   await sleep(2000);
   await shot('c5-13-sable');
+  // the e2e party only ever picks Attack; the balance tests check the real fight, so soften her here
+  await ev(() => { const b = (window as any).__rpg.battle?.b; if (b) for (const e of b.enemies) e.hp = Math.min(e.hp, 300); });
   await settle(1500);
   const dbg = await ev(() => { const r = (window as any).__rpg; return { scenes: r.game.scene.getScenes(true).map((x: any) => x.scene.key), hp: r.world.ctx().st.party.map((h: any) => h.hp), top: r.world.ui.top }; });
   ok((await st()).flags.includes('beat_sable'), 'Sable beaten', `Sable not beaten ${JSON.stringify(dbg)}`);

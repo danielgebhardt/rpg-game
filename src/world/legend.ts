@@ -32,20 +32,21 @@ const WALLS: Record<MapKind, [string, string]> = {
   keep: ['keepTop', 'keepFace'],
 };
 
-function common(kind: MapKind, theme?: 'ash'): Legend {
-  const g = theme === 'ash' ? 'ash' : GROUND[kind];
+function common(kind: MapKind, theme?: 'ash' | 'moor'): Legend {
+  const g = theme === 'ash' ? 'ash' : theme === 'moor' ? 'moor' : GROUND[kind];
   const ash = theme === 'ash';
+  const moorT = theme === 'moor';
   const o = (obj: string, base = g) => ({ base, obj, solid: true });
   return {
     '.': { base: g, solid: false },
-    ',': { base: ash ? 'ash' : kind === 'world' || kind === 'town' ? 'grass2' : g, solid: false },
-    '*': { base: ash ? 'ash' : 'flowers', solid: false },
+    ',': { base: ash ? 'ash' : moorT ? 'moor2' : kind === 'world' || kind === 'town' ? 'grass2' : g, solid: false },
+    '*': { base: ash ? 'ash' : moorT ? 'moor2' : 'flowers', solid: false },
     '=': { base: 'path', solid: false },
     ':': { base: 'sand', solid: false },
     '~': { base: 'water', solid: true },
     H: { base: 'bridgeH', solid: false },
     V: { base: 'bridgeV', solid: false },
-    T: o(ash ? 'deadtree' : 'tree'),
+    T: o(ash ? 'deadtree' : moorT ? 'gnarl' : 'tree'),
     P: o('pine'),
     b: o('bush'),
     q: o('rock'),
@@ -86,6 +87,16 @@ function common(kind: MapKind, theme?: 'ash'): Legend {
     a: { base: g, obj: 'arch', solid: false },
     n: o('shrine'),
     z: o('sluice'),
+    // chapter 4: Hollow Mine props, campfires, bog
+    i: o('ore'),
+    '|': { base: g, obj: 'rails', solid: false },
+    '-': { base: g, obj: 'railsH', solid: false },
+    '&': o('cart'),
+    $: o('lever'),
+    '@': o('campfire'),
+    '!': o('portcullis'),
+    '%': { base: 'bog', solid: false },
+    G: o('gnarl', moorT ? 'moor' : g),
   };
 }
 
@@ -99,6 +110,15 @@ const WORLD: Legend = {
   h: { base: 'ash', obj: 'hamlet', solid: false, enc: 0 },
   K: { base: 'ash', obj: 'castle', solid: false, enc: 0 },
   E: { base: 'ash', obj: 'caveIcon', solid: false, enc: 0 },
+  // the Duskmoor
+  ';': { base: 'moor', solid: false, enc: 1.1 },
+  '%': { base: 'bog', solid: false, enc: 1.4 },
+  '^': { base: 'moorwood', solid: false, enc: 1.6 },
+  m: { base: 'moorpeak', solid: true },
+  G: { base: 'moor', obj: 'town', solid: false, enc: 0 },
+  J: { base: 'moor', obj: 'caveIcon', solid: false, enc: 0 },
+  g: { base: 'moor', obj: 'gnarl', solid: true },
+  '"': { base: 'ash', obj: 'blackglass', solid: true },
   '=': { base: 'path', solid: false, enc: 0.3 },
   H: { base: 'bridgeH', solid: false, enc: 0 },
   V: { base: 'bridgeV', solid: false, enc: 0 },
@@ -109,8 +129,8 @@ const WORLD: Legend = {
  * black bands on tall phones: woods round a town, solid rock round a cave. Rooms and the world
  * map keep their plain background (a lit room in the dark is the classic look).
  */
-export function fillerFor(kind: MapKind, theme?: 'ash'): { base: string; obj?: string } | null {
-  if (kind === 'town') return theme === 'ash' ? { base: 'ash', obj: 'deadtree' } : { base: GROUND.town, obj: 'tree' };
+export function fillerFor(kind: MapKind, theme?: 'ash' | 'moor'): { base: string; obj?: string } | null {
+  if (kind === 'town') return theme === 'ash' ? { base: 'ash', obj: 'deadtree' } : theme === 'moor' ? { base: 'moor', obj: 'gnarl' } : { base: GROUND.town, obj: 'tree' };
   if (kind === 'cave' || kind === 'tower' || kind === 'keep') return { base: WALLS[kind][0] };
   return null;
 }

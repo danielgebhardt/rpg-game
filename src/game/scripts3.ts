@@ -22,8 +22,10 @@ async function give(c: Ctx, item: string, n = 1) {
 /** Where Bram's ship waits at first: the beach south of Port Wyn. */
 export const SHIP_HOME = { x: 37, y: 22 };
 
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest' };
+
 /** Fight a bounty monster standing on the map. */
-async function hunt(c: Ctx, id: string, growl: string) {
+export async function hunt(c: Ctx, id: string, growl: string) {
   const b = BOUNTIES.find((x) => x.id === id)!;
   if (bountyStatus(c.st, id) !== 'hunting') return;
   c.shake();
@@ -32,7 +34,7 @@ async function hunt(c: Ctx, id: string, growl: string) {
   if (r !== 'win') return;
   flag(c, `bounty_slain:${id}`);
   c.refresh();
-  await c.say(`${b.name} is beaten! Report back to the bounty board in Cinder Hamlet to claim the reward.`, '');
+  await c.say(`${b.name} is beaten! Report back to the bounty board in ${BOARD_TOWN[b.board] ?? 'town'} to claim the reward.`, '');
 }
 
 export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
@@ -106,12 +108,24 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
       }
       await c.say('The shard isn\'t lost, though. I can still feel it, faintly. North of here, under the ridge.', 'Tobin');
       await c.say('Under the black glass? Then you want the old miners\' road. Hollow Mine runs beneath the ridge all the way to the Duskhold side. It\'s been shut since my father\'s day.', 'Headwoman Marra');
-      await c.say('Rest first. You\'ve earned that much from us, and more.', 'Headwoman Marra');
-      await c.say('That is the end of Chapter 3. Chapter 4, the Dusk Shard, is on the way!', '');
+      await c.say('My father kept the key. I never could bring myself to throw it in the sea. Take it.', 'Headwoman Marra');
+      flag(c, 'mine_key');
+      await give(c, 'minekey');
+      await c.say('The mine mouth is north-east of here, at the foot of the ridge, past the end of the road. Rest first. You\'ve earned that much from us, and more.', 'Headwoman Marra');
+      return;
+    }
+    if (has(c, 'chapter3_done') && !has(c, 'mine_key')) {
+      flag(c, 'mine_key');
+      await c.say('You\'ll need this for Hollow Mine. My father\'s key. The mine mouth is north-east of here, at the foot of the ridge, past the end of the road.', 'Headwoman Marra');
+      await give(c, 'minekey');
+      return;
+    }
+    if (has(c, 'dusk_taken')) {
+      await c.say('The glass wall is gone, and you came home down the Duskhold road. Whatever happened up there, I am glad you are alive.', 'Headwoman Marra');
       return;
     }
     if (has(c, 'chapter3_done')) {
-      await c.say('Rest well. Hollow Mine will still be there in the morning, more\'s the pity.', 'Headwoman Marra');
+      await c.say('Hollow Mine is north-east, at the foot of the ridge. Mind the deep tunnels. Old Bek swears they whisper.', 'Headwoman Marra');
       return;
     }
     await c.say('Emberdeep is south-east, down the old road. Throw the frost at anything that burns, and turn the sluice wheels to drain the channels.', 'Headwoman Marra');
@@ -207,38 +221,7 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
 
   // ------------------------------------------------------------ the bounty board
   async bountyBoard(c) {
-    if (!has(c, 'tut_bounty')) {
-      flag(c, 'tut_bounty');
-      await c.say('A bounty board! Take a notice, beat the beast where it says, then come back to be paid.', '');
-    }
-    for (;;) {
-      const list = bountiesOn('cinder');
-      const label = (id: string) => ({ open: 'New', hunting: 'Hunting', slain: 'Claim!', paid: 'Done' })[bountyStatus(c.st, id)];
-      const pick = await c.choose([...list.map((b) => `${b.name}  ${label(b.id)}`), 'Leave'], 'Bounties');
-      if (pick < 0 || pick >= list.length) return;
-      const b = list[pick];
-      const s = bountyStatus(c.st, b.id);
-      if (s === 'open') {
-        await c.say(b.blurb, b.name);
-        await c.say(`Last seen: ${b.where}. Reward: ${b.gold} gold and a ${ITEMS[b.item].name}.`, b.name);
-        if (await c.ask('Take this bounty?')) {
-          flag(c, `bounty:${b.id}`);
-          c.sfx('confirm');
-          c.refresh();
-          await c.say(`You took the notice for ${b.name}. Hunt it down at ${b.where}.`, '');
-        }
-      } else if (s === 'hunting') {
-        await c.say(`${b.name} was last seen at ${b.where}.`, '');
-      } else if (s === 'slain') {
-        flag(c, `bounty_paid:${b.id}`);
-        c.st.gold += b.gold;
-        c.sfx('chest');
-        await c.say(`The bounty on ${b.name} is paid: ${b.gold} gold!`, '');
-        await give(c, b.item);
-      } else {
-        await c.say(`${b.name}: claimed. Someone has scrawled "THANK YOU" across the notice.`, '');
-      }
-    }
+    await bountyBoard(c, 'cinder');
   },
   async huntSaltjaw(c) {
     await hunt(c, 'saltjaw', '*CLACK. CLACK.* The sand heaves, and a shell the size of a cart rises out of it.');
@@ -303,4 +286,41 @@ async function sluice(c: Ctx, f: string) {
   flag(c, f);
   c.refresh();
   await c.say('With a shriek of iron the wheel turns. Somewhere, a gate grinds open. The lava drains from a channel, and its crust cools to black stone.', '');
+}
+
+/** A town's bounty board: take notices, and claim the reward for beasts slain. */
+export async function bountyBoard(c: Ctx, board: string) {
+  if (!has(c, 'tut_bounty')) {
+    flag(c, 'tut_bounty');
+    flag(c, 'tut_bounty');
+    await c.say('A bounty board! Take a notice, beat the beast where it says, then come back to be paid.', '');
+  }
+  for (;;) {
+    const list = bountiesOn(board);
+    const label = (id: string) => ({ open: 'New', hunting: 'Hunting', slain: 'Claim!', paid: 'Done' })[bountyStatus(c.st, id)];
+    const pick = await c.choose([...list.map((b) => `${b.name}  ${label(b.id)}`), 'Leave'], 'Bounties');
+    if (pick < 0 || pick >= list.length) return;
+    const b = list[pick];
+    const s = bountyStatus(c.st, b.id);
+    if (s === 'open') {
+      await c.say(b.blurb, b.name);
+      await c.say(`Last seen: ${b.where}. Reward: ${b.gold} gold and a ${ITEMS[b.item].name}.`, b.name);
+      if (await c.ask('Take this bounty?')) {
+        flag(c, `bounty:${b.id}`);
+        c.sfx('confirm');
+        c.refresh();
+        await c.say(`You took the notice for ${b.name}. Hunt it down at ${b.where}.`, '');
+      }
+    } else if (s === 'hunting') {
+      await c.say(`${b.name} was last seen at ${b.where}.`, '');
+    } else if (s === 'slain') {
+      flag(c, `bounty_paid:${b.id}`);
+      c.st.gold += b.gold;
+      c.sfx('chest');
+      await c.say(`The bounty on ${b.name} is paid: ${b.gold} gold!`, '');
+      await give(c, b.item);
+    } else {
+      await c.say(`${b.name}: claimed. Someone has scrawled "THANK YOU" across the notice.`, '');
+    }
+  }
 }

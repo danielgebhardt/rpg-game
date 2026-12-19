@@ -49,6 +49,8 @@ export interface WorldData {
   y?: number;
   dir?: Dir;
   intro?: boolean;
+  /** a script to carry on with once the new map is up (a script's own warp ends its scene) */
+  then?: string;
 }
 
 export class WorldScene extends Phaser.Scene {
@@ -117,7 +119,10 @@ export class WorldScene extends Phaser.Scene {
     });
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.world = this;
     if (data.intro) void this.runScript('intro');
-    else autosave(st);
+    else {
+      autosave(st);
+      if (data.then) void this.runScript(data.then);
+    }
   }
 
   private onWake() {
@@ -956,7 +961,7 @@ export class WorldScene extends Phaser.Scene {
     await this.warp(ex.to, ex.tx, ex.ty, 'down');
   }
 
-  async warp(to: string, x: number, y: number, dir: Dir) {
+  async warp(to: string, x: number, y: number, dir: Dir, then?: string) {
     this.busy = true;
     await this.fade(true, 220);
     const st = game();
@@ -965,7 +970,7 @@ export class WorldScene extends Phaser.Scene {
     st.y = y;
     st.dir = dir;
     this.busy = false;
-    this.scene.restart({});
+    this.scene.restart(then ? { then } : {});
   }
 
   private fade(out: boolean, ms = 300): Promise<void> {
@@ -1060,8 +1065,8 @@ export class WorldScene extends Phaser.Scene {
           await this.fade(false, 500);
         }),
       battle: async (troop, o) => {
-        const r = await this.battle(troop, o?.music, o?.tide);
-        if (r === 'lose') this.gameOver();
+        const r = await this.battle(troop, o?.music, o?.tide, o?.loseOk);
+        if (r === 'lose' && !o?.loseOk) this.gameOver();
         return r;
       },
       refresh: () => {
@@ -1075,7 +1080,7 @@ export class WorldScene extends Phaser.Scene {
       music: (n) => playMusic(n),
       sfx: (n) => sfx(n as Parameters<typeof sfx>[0]),
       toast: (s) => ui.toast(s),
-      warp: (m, x, y, d) => this.warp(m, x, y, d ?? 'down'),
+      warp: (m, x, y, d, then) => this.warp(m, x, y, d ?? 'down', then),
       face: (id, d) => {
         const w = id === 'player' ? this.player : this.npcs.find((n) => n.def.id === id);
         if (w) this.face(w, d);
@@ -1103,7 +1108,7 @@ export class WorldScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ battle + menu
 
-  battle(troop: string, music?: string, tide?: number): Promise<'win' | 'lose' | 'escape'> {
+  battle(troop: string, music?: string, tide?: number, loseOk?: boolean): Promise<'win' | 'lose' | 'escape'> {
     return new Promise((resolve) => {
       this.busy = true;
       sfx('encounter');
@@ -1119,9 +1124,10 @@ export class WorldScene extends Phaser.Scene {
           bg: this.map.battleBg,
           music,
           tide,
+          loseOk,
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;
-            if (r === 'lose') {
+            if (r === 'lose' && !loseOk) {
               resolve(r);
               return;
             }

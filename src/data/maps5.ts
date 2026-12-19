@@ -350,7 +350,7 @@ export const MAPS5: Record<string, MapDef> = {
   },
   lantern_inn: {
     id: 'lantern_inn',
-    name: 'The Last Wick',
+    name: 'The Wick and Willow',
     kind: 'interior',
     rows: L_INN,
     music: 'town',

@@ -12,11 +12,11 @@
  * wick_reward (Lanternrest), lighthouse_quest > beat_drownedkeeper > lighthouse_lit > lighthouse_reward
  * (the Drowned Lighthouse), and the Lanternrest bounties (bounty:<id>, bounty_slain:<id>, bounty_paid:<id>).
  */
-import { bountyStatus } from '../data/bounties';
-import { BOUNTIES5 } from '../data/bounties5';
+import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
 import { addItem, attune, hasFlag, healAll, ownedShards, setFlag, type GameState } from './state';
 import type { Ctx } from './scripts';
+import { bountyBoard } from './scripts3';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -46,9 +46,9 @@ export function takeShards(st: GameState): string[] {
   return taken;
 }
 
-/** Fight a Lanternrest bounty monster standing on the map. */
+/** Fight a Lanternrest bounty monster standing on the map (like scripts3's hunt, but from the Dusk). */
 async function hunt(c: Ctx, id: string, growl: string) {
-  const b = BOUNTIES5.find((x) => x.id === id)!;
+  const b = BOUNTIES.find((x) => x.id === id)!;
   if (bountyStatus(c.st, id) !== 'hunting') return;
   c.shake();
   await c.say(growl, b.name);
@@ -81,7 +81,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     c.flash(0x200030);
     await c.say('Outside, the morning bell is ringing. But the window stays black.', '');
     await c.say('The sun... where is the sun? It should be up by now.', 'Lyra');
-    await c.say('He has three pieces now. The Dusk Shard was the one that held the night back. It\'s gone, so the night isn\'t going anywhere.', 'Tobin');
+    await c.say('It\'s the Dusk Shard. It was the piece that held the night back. Now he has it, and the night isn\'t going anywhere.', 'Tobin');
     await c.say('The other two are pulling. West. Hard. Like something is calling them home.', 'Tobin');
     await c.say('West is Brindle.', 'Kael');
     await c.say('My mother is in Brindle.', 'Kael');
@@ -164,10 +164,13 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('He is gone, as if he had never been there.', '');
     await c.say('Run along to your lamplighters. I will be waiting in my Siegeworks when you have found your courage. North of Thornveil. Bring the whole village, if you like.', 'Sable');
     c.refresh();
-    await c.fadeOut(500);
-    await c.warp('thornveil', 1, 10, 'right');
-    await c.fadeIn(500);
+    // a warp restarts the map and ends this script; the rest plays on arrival
+    await c.warp('thornveil', 1, 10, 'right', 'shardsGone');
+  },
+  async shardsGone(c) {
     await c.say('Morvane has taken every shard. Without them, Shard Arts and Attunement are lost for now. Their Shard Points are kept for the day you win them back.', '');
+    await c.say('Sable let us go. She wants us to come to her.', 'Kael');
+    await c.say('Then let\'s not keep her waiting long. But first, the townsfolk. Lanternrest is east.', 'Lyra');
   },
 
   // ------------------------------------------------------------ Thornveil Wood
@@ -214,7 +217,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('So it did. And you have lost your shards to it. I can see it in your faces.', 'Warden Ysolde');
       await c.say('The first Long Night ended when the Dawnshard was made. Light can be kindled again. But not tonight, and not by us. First, Sable.', 'Warden Ysolde');
       await c.say('Her Siegeworks lies north of Thornveil. She forges black glass there, chains of it, and sends them east to Duskhold. While she holds Brindle, nobody can go home.', 'Warden Ysolde');
-      await c.say('Rest at the Last Wick. Buy what you need. Brindle\'s smith fled here with half her forge. And when you go, take sun flasks. The night creatures hate them.', 'Warden Ysolde');
+      await c.say('Rest at the Wick and Willow. Buy what you need. Brindle\'s smith fled here with half her forge. And when you go, take sun flasks. The night creatures hate them.', 'Warden Ysolde');
       await give(c, 'sunflask', 3);
       return;
     }
@@ -296,34 +299,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     else await c.say('The lighthouse stands on a rock off Port Wyn. You\'ll need a boat. And a flame that won\'t drown.', 'Keeper Fen');
   },
   async lanternBoard(c) {
-    for (;;) {
-      const list = BOUNTIES5;
-      const label = (id: string) => ({ open: 'New', hunting: 'Hunting', slain: 'Claim!', paid: 'Done' })[bountyStatus(c.st, id)];
-      const pick = await c.choose([...list.map((b) => `${b.name}  ${label(b.id)}`), 'Leave'], 'Bounties');
-      if (pick < 0 || pick >= list.length) return;
-      const b = list[pick];
-      const s = bountyStatus(c.st, b.id);
-      if (s === 'open') {
-        await c.say(b.blurb, b.name);
-        await c.say(`Last seen: ${b.where}. Reward: ${b.gold} gold and a ${ITEMS[b.item].name}.`, b.name);
-        if (await c.ask('Take this bounty?')) {
-          flag(c, `bounty:${b.id}`);
-          c.sfx('confirm');
-          c.refresh();
-          await c.say(`You took the notice for ${b.name}. Hunt it down at ${b.where}.`, '');
-        }
-      } else if (s === 'hunting') {
-        await c.say(`${b.name} was last seen at ${b.where}.`, '');
-      } else if (s === 'slain') {
-        flag(c, `bounty_paid:${b.id}`);
-        c.st.gold += b.gold;
-        c.sfx('chest');
-        await c.say(`The bounty on ${b.name} is paid: ${b.gold} gold!`, '');
-        await give(c, b.item);
-      } else {
-        await c.say(`${b.name}: claimed. Someone has drawn a little sun on the notice.`, '');
-      }
-    }
+    await bountyBoard(c, 'lanternrest');
   },
 
   // ------------------------------------------------------------ the Siegeworks

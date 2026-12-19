@@ -30,8 +30,12 @@ function kit(st: GameState, gear: string[]) {
   }
 }
 
-/** The party in the Long Night: no shards (Morvane has them all), Lanternrest gear. */
-function party(L: number, gear = ['duskbane', 'lanternstaff', 'morningstar', 'moonfang', 'nightplate', 'lampweave', 'shadeleather', 'heartstone', 'lanterncharm']): GameState {
+/** Gear on arrival (bought in Greyfen, chapter 4) and after shopping in Lanternrest. */
+const GREYFEN = ['mithrilsword', 'sorcstaff', 'runemace', 'nightfang', 'mithrilmail', 'mysticrobe', 'nightgarb', 'huntereye', 'moonstone'];
+const LANTERN = ['duskbane', 'lanternstaff', 'morningstar', 'moonfang', 'nightplate', 'lampweave', 'shadeleather', 'huntereye', 'lanterncharm'];
+
+/** The party in the Long Night: no shards (Morvane has them all). */
+function party(L: number, gear = LANTERN): GameState {
   const st = newGame();
   st.party = [newHero('kael', L), newHero('lyra', L), newHero('tobin', L), newHero('vex', L - 1)];
   kit(st, gear);
@@ -45,12 +49,12 @@ const tg = (b: Battle) => b.enemies.findIndex((e) => e.hp > 0);
 const several = (b: Battle) => b.enemies.filter((e) => e.hp > 0).length > 1;
 
 /** Fight a troop n times from deep Dusk (the Long Night); returns wins and the average number of rounds. */
-function fight(troop: string, L: number, n: number, tide = NIGHT_TIDE) {
+function fight(troop: string, L: number, n: number, gear = LANTERN, tide = NIGHT_TIDE) {
   let wins = 0;
   let rounds = 0;
   const boss = !!ENEMIES[TROOPS[troop][0]].boss;
   for (let seed = 1; seed <= n; seed++) {
-    const st = party(L);
+    const st = party(L, gear);
     const b = startBattle(st, troop, rng(seed), { tide });
     let r = 0;
     while (!b.over && r++ < 80)
@@ -72,9 +76,17 @@ function fight(troop: string, L: number, n: number, tide = NIGHT_TIDE) {
 }
 
 describe('chapter 5 balance (first pass, no shards, every battle from Dusk)', () => {
-  it('night and Siegeworks monsters are fair at level 19 but take a few rounds', () => {
-    for (const t of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 'siege_a', 'siege_b', 'siege_c', 'jailer']) {
-      const r = fight(t, 19, 10);
+  it('Brindle\'s squads and the night forest are fair at level 18 in Greyfen gear, the end of chapter 4', () => {
+    for (const t of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'siege_a', 'siege_b', 'siege_c']) {
+      const r = fight(t, 18, 10, GREYFEN);
+      expect(r.wins, t).toBe(10);
+      expect(r.rounds, t).toBeGreaterThanOrEqual(1.4);
+    }
+  });
+
+  it('Siegeworks monsters are fair at level 20 in Lanternrest gear but take a few rounds', () => {
+    for (const t of ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 'jailer']) {
+      const r = fight(t, 20, 10);
       expect(r.wins, t).toBe(10);
       expect(r.rounds, t).toBeGreaterThanOrEqual(1.4);
     }
@@ -86,7 +98,7 @@ describe('chapter 5 balance (first pass, no shards, every battle from Dusk)', ()
 
   it('Sable is hard but beatable: most fights won at level 22, few when rushed at 19', () => {
     expect(fight('boss_sable', 22, 30).wins).toBeGreaterThanOrEqual(18);
-    expect(fight('boss_sable', 19, 30).wins).toBeLessThanOrEqual(15);
+    expect(fight('boss_sable', 19, 30).wins).toBeLessThanOrEqual(14);
   });
 
   it('the Drowned Keeper (optional) is beatable around level 21', () => {
@@ -206,10 +218,10 @@ describe('chapter 5 maps', () => {
     expect(route('lighthouse2', [10, 6], [10, 3])).not.toBeNull();
   });
 
-  it('Lanternrest bounties stay off the Cinder board and each has a monster on a map', () => {
+  it('Lanternrest bounties are on their own board and each has a monster on a map', () => {
     const npcs = Object.values(MAPS).flatMap((m) => m.npcs);
     for (const b of BOUNTIES5) {
-      expect(BOUNTIES.some((x) => x.id === b.id)).toBe(false);
+      expect(BOUNTIES.find((x) => x.id === b.id)?.board).toBe('lanternrest');
       expect(TROOPS[b.troop], b.troop).toBeDefined();
       expect(ITEMS[b.item], b.item).toBeDefined();
       const n = npcs.find((x) => x.showIf === `bounty:${b.id}`);
@@ -240,10 +252,11 @@ function ctx(st: GameState) {
     music: () => {},
     sfx: () => {},
     toast: () => {},
-    warp: async (m, x, y) => {
+    warp: async (m, x, y, _d, then) => {
       st.map = m;
       st.x = x;
       st.y = y;
+      if (then) await SCRIPTS[then](c);
     },
     face: () => {},
     walk: async () => {},
@@ -308,6 +321,19 @@ describe('chapter 5 story', () => {
     st.flags.push('bounty:thornmaw');
     await run('huntThornmaw');
     expect(hasFlag(st, 'bounty_slain:thornmaw')).toBe(true);
+  });
+
+  it('chapter 4\'s wake-up in the Greyfen inn lets the night fall; older saves get it on the way out', async () => {
+    const st = newGame();
+    st.party = [newHero('kael', 18), newHero('lyra', 18), newHero('tobin', 18), newHero('vex', 18)];
+    st.flags.push('chapter4_done', 'dusk_taken');
+    const { c } = ctx(st);
+    await SCRIPTS.innWake(c);
+    expect(hasFlag(st, 'ch4_woke')).toBe(true);
+    expect(isNight(st)).toBe(true);
+    const t = MAPS.greyfen_inn.triggers.filter((x) => x.script === 'ch5Begin');
+    expect(t.length).toBeGreaterThan(0);
+    expect(t.every((x) => x.if === 'ch4_woke' && x.unless === 'ch5_start')).toBe(true);
   });
 
   it('takeShards does nothing harmful when the party holds no shards', () => {

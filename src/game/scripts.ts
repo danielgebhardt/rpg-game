@@ -8,6 +8,7 @@ import type { Dir } from '../data/maps';
 import { addItem, attune, hasFlag, healAll, newHero, setFlag, shardHolder, type GameState } from './state';
 import { SHARDS } from '../data/shards';
 import { CH3 } from './scripts3';
+import { CH4 } from './scripts4';
 import { CH5 } from './scripts5';
 
 export interface Ctx {
@@ -17,7 +18,8 @@ export interface Ctx {
   choose(options: string[], title?: string): Promise<number>;
   shop(id: string, who: string): Promise<void>;
   inn(price: number, who: string): Promise<void>;
-  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number }): Promise<'win' | 'lose' | 'escape'>;
+  /** loseOk: a story fight the party is meant to lose; losing doesn't end the game */
+  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number; loseOk?: boolean }): Promise<'win' | 'lose' | 'escape'>;
   refresh(): void;
   fadeOut(ms?: number): Promise<void>;
   fadeIn(ms?: number): Promise<void>;
@@ -25,7 +27,8 @@ export interface Ctx {
   music(name: string | null): void;
   sfx(name: string): void;
   toast(s: string): void;
-  warp(map: string, x: number, y: number, dir?: Dir): Promise<void>;
+  /** move to another map; this ends the running script, so `then` names a script to carry on with there */
+  warp(map: string, x: number, y: number, dir?: Dir, then?: string): Promise<void>;
   /** turn the speaking NPC (or the player) */
   face(id: 'player' | string, dir: Dir): void;
   /** walk an NPC by steps, e.g. ['left','left'] */
@@ -46,7 +49,7 @@ async function give(c: Ctx, item: string, n = 1) {
 
 /** A new hero joins at `level`, or close to the leader's level if the party is further along. */
 /** The story hands a newly found shard to a hero, and explains Attunement the first time. */
-async function attuneScene(c: Ctx, id: string) {
+export async function attuneScene(c: Ctx, id: string) {
   if (shardHolder(c.st, id)) return;
   const def = SHARDS[id];
   const hero = c.st.party.find((h) => h.id === def.defaultHero && !h.attuned) ?? c.st.party.find((h) => !h.attuned) ?? c.st.party[0];
@@ -437,5 +440,6 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('And the harbour will want to buy us drinks. I\'m very good at accepting drinks.', 'Vex');
   },
   ...CH3,
+  ...CH4,
   ...CH5,
 };
