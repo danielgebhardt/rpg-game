@@ -52,6 +52,9 @@ const list: Item[] = [
   use('fireflask', 'Fire Flask', 30, 'Burns all foes.', { damage: 45, element: 'fire', all: true }, true),
   use('frostflask', 'Frost Flask', 45, 'Freezes all foes.', { damage: 55, element: 'ice', all: true }, true),
   use('smokeball', 'Smoke Ball', 25, 'Escape from a battle.', { escape: true }, true),
+  use('megatonic', 'Hi-Tonic', 110, 'Restores 400 HP.', { hp: 400 }),
+  use('hiether', 'Hi-Ether', 180, 'Restores 60 MP.', { mp: 60 }),
+  use('sunflask', 'Sun Flask', 80, 'Holy light on all foes.', { damage: 90, element: 'holy', all: true }, true),
 
   weapon('shortsword', 'Short Sword', 'sword', 60, 5),
   weapon('bronzesword', 'Bronze Sword', 'sword', 180, 10),
@@ -68,6 +71,15 @@ const list: Item[] = [
   weapon('knife', 'Knife', 'dagger', 50, 5, { spd: 1 }),
   weapon('dirk', 'Dirk', 'dagger', 280, 11, { spd: 2 }),
   weapon('fang', 'Viper Fang', 'dagger', 1100, 20, { spd: 4 }),
+  // chapter 4
+  weapon('mithrilsword', 'Mithril Sword', 'sword', 2400, 38),
+  weapon('sorcstaff', 'Sorcerer Staff', 'staff', 2200, 8, { mag: 18 }),
+  weapon('runemace', 'Rune Mace', 'mace', 2300, 24, { mag: 9 }),
+  weapon('nightfang', 'Night Fang', 'dagger', 2300, 31, { spd: 6 }),
+  weapon('gullkiss', "Gull's Kiss", 'dagger', 0, 40, { spd: 8 }),
+  weapon('prismrod', 'Prism Rod', 'staff', 0, 10, { mag: 26 }),
+  weapon('lumenmace', 'Lumen Mace', 'mace', 0, 30, { mag: 12 }),
+  weapon('minersaxe', 'Delver\'s Blade', 'sword', 0, 44, { spd: 2 }),
 
   armor('tunic', 'Tunic', 'light', 30, 3),
   armor('cloth', 'Cloth Robe', 'robe', 30, 2, { mag: 1 }),
@@ -79,6 +91,10 @@ const list: Item[] = [
   armor('scale', 'Scale Vest', 'light', 520, 11),
   armor('drakescale', 'Drake Scale', 'light', 0, 20, { spd: 2 }),
   armor('shadowgarb', 'Shadow Garb', 'light', 1300, 17),
+  armor('mithrilmail', 'Mithril Mail', 'heavy', 2400, 30),
+  armor('mysticrobe', 'Mystic Robe', 'robe', 2100, 19, { mag: 9 }),
+  armor('nightgarb', 'Night Garb', 'light', 2200, 24),
+  armor('moonmail', 'Moon Mail', 'heavy', 0, 36, { hp: 30 }),
 
   acc('ring', 'Copper Ring', 150, { def: 2 }, 'DEF +2'),
   acc('charm', 'Swift Charm', 400, { spd: 5 }, 'SPD +5'),
@@ -89,13 +105,23 @@ const list: Item[] = [
   acc('emberheart', 'Emberheart', 0, { atk: 5, mag: 5 }, 'ATK +5, MAG +5'),
   acc('pearlcharm', 'Pearl Charm', 0, { mag: 5, mp: 15 }, 'MAG +5, MP +15'),
   acc('keeperband', "Keeper's Band", 0, { atk: 5, def: 5, spd: 3 }, 'ATK +5, DEF +5, SPD +3'),
+  acc('aldriclocket', "Aldric's Locket", 0, { atk: 3, def: 3, hp: 30 }, 'ATK +3, DEF +3, HP +30'),
   acc('heartstone', 'Heartstone', 900, { hp: 40, def: 3 }, 'HP +40, DEF +3'),
+  acc('huntereye', "Hunter's Eye", 1400, { atk: 4, spd: 4 }, 'ATK +4, SPD +4'),
+  acc('moonstone', 'Moonstone', 1400, { mag: 8, mp: 20 }, 'MAG +8, MP +20'),
+  acc('ironheart', 'Ironheart', 0, { def: 8, hp: 40 }, 'DEF +8, HP +40'),
+  acc('bogcharm', 'Bog Charm', 0, { hp: 60, mag: 4 }, 'HP +60, MAG +4'),
+  acc('nightcloak', 'Night Cloak', 0, { spd: 6, def: 4 }, 'SPD +6, DEF +4'),
+  acc('gloamcrown', 'Gloam Crown', 0, { atk: 6, def: 6, mag: 6, spd: 6 }, 'ATK, DEF, MAG, SPD +6'),
+  acc('minerlamp', "Miner's Lamp", 0, { def: 4, mag: 4 }, 'DEF +4, MAG +4'),
 
   key('shard1', 'Ember Shard', 'A warm fragment of the Dawnshard.'),
   key('shard2', 'Gale Shard', 'A humming fragment of the Dawnshard.'),
   key('shard3', 'Dusk Shard', 'A cold fragment of the Dawnshard.'),
   key('keeperseal', "Keeper's Seal", 'A black wax seal: a tower under a violet eye.'),
   key('keeperlamp', "Keeper's Lamp", 'A brass lamp from the Glass Barrow. Its wick is cold.'),
+  key('minekey', 'Hollow Mine Key', 'An iron key on a leather cord, black with old coal dust.'),
+  key('gullbook', 'Black Gull Ledger', 'The Black Gull\'s book of debts. Vex\'s name is on page nine.'),
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
@@ -108,4 +134,6 @@ export const SHOPS: Record<string, string[]> = {
   wynSmith: ['steelsword', 'moonstaff', 'holymace', 'fang', 'chain', 'scale', 'silkrobe', 'charm', 'bracer'],
   cinderItems: ['tonic', 'salve', 'ether', 'plume', 'antidote', 'frostflask', 'smokeball'],
   cinderSmith: ['runeblade', 'plate', 'sagerobe', 'shadowgarb', 'amulet', 'heartstone'],
+  greyfenItems: ['megatonic', 'tonic', 'salve', 'hiether', 'ether', 'plume', 'antidote', 'sunflask', 'smokeball'],
+  greyfenSmith: ['mithrilsword', 'sorcstaff', 'runemace', 'nightfang', 'mithrilmail', 'mysticrobe', 'nightgarb', 'huntereye', 'moonstone'],
 };

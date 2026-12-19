@@ -95,8 +95,8 @@ describe('chapter 3 balance', () => {
     expect(start - lowest).toBeGreaterThanOrEqual(40);
   });
 
-  it('every bounty is a real fight that a level 14 party usually wins', () => {
-    for (const bo of BOUNTIES) {
+  it('every Cinder bounty is a real fight that a level 14 party usually wins', () => {
+    for (const bo of BOUNTIES.filter((b) => b.board === 'cinder')) {
       const r = fight(bo.troop, 14, 1000, 540, 10);
       expect(r.wins, bo.id).toBeGreaterThanOrEqual(8);
       expect(r.rounds, bo.id).toBeGreaterThanOrEqual(5);

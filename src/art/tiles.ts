@@ -591,6 +591,159 @@ def('rubble', (p) => {
   p.outline(0x22222a);
 });
 
+// the Duskmoor (chapter 4): purple heath, black bog, gnarled trees
+const MOOR = 0x5a5a48;
+function moor(p: PixelCanvas, seed = 31) {
+  speckle(p, MOOR, seed, [
+    [0x4a4a3c, 28],
+    [0x6a6852, 16],
+    [0x7a5a7a, 6],
+  ]);
+  const r = rng(seed + 7);
+  for (let i = 0; i < 3; i++) {
+    const x = Math.floor(r() * 14) + 1;
+    const y = Math.floor(r() * 13) + 2;
+    p.px(x, y, 0x3c3c30);
+    p.px(x + 1, y - 1, 0x3c3c30);
+  }
+}
+def('moor', (p) => moor(p, 31));
+def('moor2', (p) => {
+  moor(p, 32);
+  const r = rng(33);
+  for (let i = 0; i < 6; i++) {
+    const x = Math.floor(r() * 14) + 1;
+    const y = Math.floor(r() * 14) + 1;
+    p.px(x, y, 0x9a6aa8);
+    p.px(x, y + 1, 0x6a4a7a);
+  }
+});
+def('bog', (p) => {
+  moor(p, 34);
+  p.ellipse(8, 9, 6.5, 4.5, 0x2a3028);
+  p.ellipse(7, 8, 4.5, 2.8, 0x3a4a3c);
+  p.px(5, 7, 0x6a8a6a);
+  p.px(10, 10, 0x6a8a6a);
+});
+def('moorwood', (p) => {
+  moor(p, 35);
+  const crown = (cx: number, cy: number, r: number) => {
+    p.ellipse(cx, cy + 1, r + 0.5, r + 0.5, 0x141a18);
+    p.ellipse(cx, cy, r, r, shade3(0x3a4a3a, 0.25, 0.35));
+  };
+  crown(4, 5, 4);
+  crown(12, 4, 4);
+  crown(8, 11, 4.5);
+});
+def('moorpeak', (p) => {
+  moor(p, 36);
+  p.poly(
+    [
+      [0, 16],
+      [8, 1],
+      [16, 16],
+    ],
+    (x, y) => (x < 8 - (16 - y) * 0.1 ? 0x6a6478 : 0x484258),
+  );
+  p.poly(
+    [
+      [6, 4.5],
+      [8, 1],
+      [10, 4.5],
+    ],
+    0xc8c0d8,
+  );
+  p.line(0, 15, 8, 1, 0x241e2c);
+  p.line(8, 1, 15, 15, 0x241e2c);
+});
+def('gnarl', (p) => {
+  // a bare, twisted moor tree
+  p.rect(7, 8, 2, 8, 0x3a2a24);
+  p.line(8, 9, 3, 4, 0x3a2a24);
+  p.line(8, 8, 13, 3, 0x3a2a24);
+  p.line(4, 5, 2, 2, 0x3a2a24);
+  p.line(12, 4, 14, 1, 0x3a2a24);
+  p.line(8, 8, 8, 2, 0x3a2a24);
+  p.ellipse(5, 4, 2.5, 1.5, 0x4a5a3a);
+  p.ellipse(12, 3, 2.5, 1.5, 0x4a5a3a);
+  p.outline(0x140e10);
+});
+// Hollow Mine props
+def('rails', (p) => {
+  p.rect(4, 0, 1, 16, 0x8a8a98);
+  p.rect(11, 0, 1, 16, 0x8a8a98);
+  for (let y = 1; y < 16; y += 4) p.rect(2, y, 12, 2, 0x5a3a24);
+  p.rect(4, 0, 1, 16, 0x9a9aa8);
+  p.rect(11, 0, 1, 16, 0x9a9aa8);
+});
+def('railsH', (p) => {
+  for (let x = 1; x < 16; x += 4) p.rect(x, 2, 2, 12, 0x5a3a24);
+  p.rect(0, 4, 16, 1, 0x9a9aa8);
+  p.rect(0, 11, 16, 1, 0x9a9aa8);
+});
+def('ore', (p) => {
+  p.ellipse(8, 9, 7, 6, shade3(0x5a4e48, 0.2, 0.35));
+  const r = rng(81);
+  for (let i = 0; i < 5; i++) {
+    const x = 3 + Math.floor(r() * 10);
+    const y = 5 + Math.floor(r() * 8);
+    p.rect(x, y, 2, 2, 0x8ad8f0);
+    p.px(x, y, 0xe0f8ff);
+  }
+  p.outline(0x1a1410);
+});
+def('cart', (p) => {
+  p.rect(2, 5, 12, 7, 0x6a5a50);
+  p.rect(2, 5, 12, 2, 0x8a7a6a);
+  p.rect(3, 3, 10, 3, 0x3a3a44);
+  p.ellipse(5, 13, 2, 2, 0x2a2a30);
+  p.ellipse(11, 13, 2, 2, 0x2a2a30);
+  p.outline(0x140e10);
+});
+def('lever', (p) => {
+  p.rect(4, 11, 8, 4, 0x5a5a66);
+  p.line(8, 12, 4, 3, 0x8a6a3a);
+  p.ellipse(4, 3, 1.8, 1.8, 0xc83a2a);
+  p.outline(0x140e10);
+});
+def('leverDown', (p) => {
+  p.rect(4, 11, 8, 4, 0x5a5a66);
+  p.line(8, 12, 12, 3, 0x8a6a3a);
+  p.ellipse(12, 3, 1.8, 1.8, 0x3ac84a);
+  p.outline(0x140e10);
+});
+def('portcullis', (p) => {
+  for (let x = 1; x < 16; x += 3) p.rect(x, 0, 2, 16, 0x5a5a66);
+  p.rect(0, 3, 16, 2, 0x4a4a54);
+  p.rect(0, 11, 16, 2, 0x4a4a54);
+  for (let x = 1; x < 16; x += 3) p.rect(x, 0, 1, 16, 0x7a7a88);
+  p.outline(0x140e10);
+});
+def('campfire', (p, f) => {
+  p.line(3, 14, 13, 11, 0x5a3a1e);
+  p.line(3, 11, 13, 14, 0x6a4422);
+  p.ellipse(8, 14, 5, 1.5, 0x3a3a3a);
+  const h = f % 2 ? 6 : 7;
+  p.ellipse(8, 12 - h / 2, 3.5, h / 2 + 0.5, 0xff7a20);
+  p.ellipse(8, 12 - h / 2 + 1, 2, h / 3, 0xffd050);
+  p.px(8, 12 - h, 0xffd050);
+}, 2);
+def('blackglass', (p) => {
+  p.poly(
+    [
+      [1, 16],
+      [3, 2],
+      [7, 6],
+      [10, 0],
+      [15, 16],
+    ],
+    (x, y) => (x + y < 16 ? 0x3a2a4a : 0x1a1024),
+  );
+  p.line(10, 0, 9, 10, 0x8a6ac8);
+  p.line(3, 2, 4, 9, 0x6a4aa8);
+  p.outline(0x0a0610);
+});
+
 // world-map landmarks
 def('town', (p) => {
   const house = (x: number, y: number, roof: RGB) => {

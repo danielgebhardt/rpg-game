@@ -43,6 +43,8 @@ export interface Unit {
   attuned?: boolean;
   /** Gale Shard capstone: gets back up once */
   secondWind?: boolean;
+  /** Dusk Shard capstone: plain attacks drink a quarter of the damage dealt */
+  umbra?: boolean;
 }
 
 export type Action =
@@ -50,7 +52,9 @@ export type Action =
   | { kind: 'skill'; skill: string; target: number }
   | { kind: 'item'; item: string; target: number }
   | { kind: 'defend' }
-  | { kind: 'run' };
+  | { kind: 'run' }
+  /** this hero's turn goes to a Dawn Art started by hero `by` */
+  | { kind: 'assist'; by: number };
 
 export type Ev =
   | { t: 'act'; side: Unit['side']; idx: number; label: string; fx: Fx | 'attack' | 'item' | 'defend'; targets: { side: Unit['side']; idx: number }[] }
@@ -155,6 +159,7 @@ export function heroUnit(h: Hero, idx: number): Unit {
     boost: heroAffinities(h),
     attuned: !!h.attuned,
     secondWind: heroPerks(h).includes('secondWind'),
+    umbra: heroPerks(h).includes('umbra'),
   };
 }
 
@@ -296,6 +301,10 @@ function resolveTargets(b: Battle, u: Unit, target: Skill['target'], chosen: num
 }
 
 function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
+  if (sk.id === 'secondchance') {
+    // raise every fallen ally first, so the heal reaches them too
+    for (const t of friendsOf(b, u)) if (!alive(t)) tryStatus(b, t, 'revive', 1, evs);
+  }
   const targets = resolveTargets(b, u, sk.target, chosen);
   evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: sk.fx, targets: targets.map((t) => ({ side: t.side, idx: t.idx })) });
   if (!targets.length) {
@@ -311,12 +320,18 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
         else hurt(b, t, r.amount, evs, { crit: r.crit, weak: r.weak, resist: r.resist });
       }
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
+      if (sk.id === 'siphon' && alive(u)) {
+        const last = evs[evs.length - 1];
+        if (last && last.t === 'dmg' && last.side === t.side) heal(u, Math.round(last.amount / 3), evs);
+      }
     } else if (sk.kind === 'magic') {
       const r = magicDamage(b, u, t, sk.power, sk.element);
       hurt(b, t, r.amount, evs, { weak: r.weak, resist: r.resist });
       if (sk.id === 'drain' && alive(u)) heal(u, Math.round(r.amount / 2), evs);
+      if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
     } else if (sk.kind === 'heal') {
       heal(t, Math.round((sk.power + u.mag * 1.0) * (u.side === 'hero' && tidePhase(b.tide) === 'dawn' ? 1.2 : 1)), evs);
+      if (sk.status) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
     } else if (sk.kind === 'status' && sk.status) {
       tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
       if (sk.id === 'tailwind') tryStatus(b, t, 'defUp', 1, evs);
@@ -385,12 +400,12 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
   const fx = it.effect ?? {};
   if (fx.damage) {
     const targets = living(b.enemies);
-    evs.push({ t: 'act', side: u.side, idx: u.idx, label: it.name, fx: fx.element === 'fire' ? 'fire' : 'slash', targets: targets.map((t) => ({ side: t.side, idx: t.idx })) });
+    evs.push({ t: 'act', side: u.side, idx: u.idx, label: it.name, fx: fx.element === 'fire' ? 'fire' : fx.element === 'holy' ? 'holy' : fx.element === 'ice' ? 'ice' : 'slash', targets: targets.map((t) => ({ side: t.side, idx: t.idx })) });
     for (const t of targets) {
       const e = elementMul(t, fx.element);
       hurt(b, t, Math.round(fx.damage * e.mul * (0.9 + b.rand() * 0.2)), evs, { weak: e.weak, resist: e.resist });
     }
-    if (fx.element === 'fire') shiftTide(b, TIDE.light, evs);
+    if (fx.element === 'fire' || fx.element === 'holy') shiftTide(b, TIDE.light, evs);
     return;
   }
   if (fx.escape) {
@@ -495,7 +510,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
   for (const { u, a } of turns) {
     if (b.over) break;
     if (!canAct(u)) continue;
-    if (a.kind === 'run') continue;
+    if (a.kind === 'run' || a.kind === 'assist') continue;
     if (a.kind === 'defend') {
       evs.push({ t: 'act', side: u.side, idx: u.idx, label: 'Defend', fx: 'defend', targets: [] });
       continue;
@@ -507,7 +522,10 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       evs.push({ t: 'act', side: u.side, idx: u.idx, label: '', fx: 'attack', targets: [{ side: t.side, idx: t.idx }] });
       const r = physDamage(b, u, t, 1);
       if (r.miss) evs.push({ t: 'miss', side: t.side, idx: t.idx });
-      else hurt(b, t, r.amount, evs, { crit: r.crit, weak: r.weak, resist: r.resist });
+      else {
+        hurt(b, t, r.amount, evs, { crit: r.crit, weak: r.weak, resist: r.resist });
+        if (u.umbra && alive(u)) heal(u, Math.max(1, Math.round(r.amount / 4)), evs);
+      }
       const push = u.side === 'enemy' ? (u.enemy?.tide ?? TIDE.enemyAttack) : u.attuned ? TIDE.attunedAttack : TIDE.heroAttack;
       shiftTide(b, push, evs);
     } else if (a.kind === 'skill') {
@@ -520,6 +538,12 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           continue;
         }
         const cost = skillCost(b, sk);
+        const partner = sk.pair ? artPartner(b, u, sk) : undefined;
+        if (sk.pair && (!partner || !canAct(partner) || partner.mp < cost)) {
+          evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
+          evs.push({ t: 'fail', text: partner && alive(partner) && partner.mp < cost ? 'Not enough MP.' : `${partner?.name ?? 'The partner'} can't join in!` });
+          continue;
+        }
         if (u.mp < cost) {
           evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
           evs.push({ t: 'fail', text: 'Not enough MP.' });
@@ -527,6 +551,15 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         }
         u.mp -= cost;
         evs.push({ t: 'spend', side: u.side, idx: u.idx, mp: u.mp });
+        if (partner) {
+          partner.mp -= cost;
+          evs.push({ t: 'spend', side: partner.side, idx: partner.idx, mp: partner.mp });
+          // the pair strikes with the better of their two arms
+          applySkill(b, { ...u, atk: Math.max(u.atk, partner.atk), mag: Math.max(u.mag, partner.mag), status: { ...u.status, atkUp: u.status.atkUp || partner.status.atkUp } }, sk, a.target, evs);
+          shiftTide(b, -b.tide, evs);
+          checkOver(b);
+          continue;
+        }
       }
       applySkill(b, u, sk, a.target, evs);
       // a Shard Art spends the Tide it needed; anything else pushes it
@@ -565,9 +598,20 @@ export function skillCost(b: Battle, sk: Skill) {
   return sk.element === 'dark' && tidePhase(b.tide) === 'dusk' ? Math.ceil(sk.mp / 2) : sk.mp;
 }
 
-/** Can a hero use this skill right now (Tide phase and MP)? */
+/** The other hero of a Dawn Art. */
+export function artPartner(b: Battle, u: Unit, sk: Skill): Unit | undefined {
+  if (!sk.pair) return undefined;
+  const other = sk.pair[0] === u.id ? sk.pair[1] : sk.pair[0];
+  return b.heroes.find((h) => h.id === other);
+}
+
+/** Can a hero use this skill right now (Tide phase and MP; a Dawn Art also needs its partner ready)? */
 export function canUseSkill(b: Battle, u: Unit, sk: Skill) {
   if (sk.tide && tidePhase(b.tide) !== sk.tide) return false;
+  if (sk.pair) {
+    const p = artPartner(b, u, sk);
+    if (!p || !canAct(p) || p.mp < skillCost(b, sk)) return false;
+  }
   return u.mp >= skillCost(b, sk);
 }
 

@@ -3,6 +3,8 @@
  * Entities (people, chests, doors, triggers) are listed by tile coordinate (x right, y down).
  */
 import type { Look } from '../art/chars';
+import { ELDER_HOUSE, INN, KAEL_HOUSE, SHOP } from './interiors';
+import { MAPS4 } from './maps4';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -77,53 +79,53 @@ export interface MapDef {
   gates?: { x: number; y: number; flag: string; /** the map character shown once open (default: ground) */ to?: string }[];
   dark?: boolean;
   /** ash country: ash underfoot and dead trees instead of grass and green trees */
-  theme?: 'ash';
-  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep';
+  theme?: 'ash' | 'moor';
+  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine';
 }
 
 const WORLD = [
-    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-    '~~~~~MMMMMMMMMMMMM~~~~~~~~~~~~~~~~MMMMMMMMMM~~~~',
-    '~~~~MMMMMMMCMMMMMMM~~~~~~~~~~~~~~MMMMMZMMMMMM~~~',
-    '~~~MMMMMMMM=MMMMMMMM~~~~~~~~~~~~MMMMMM=MMMMMMM~~',
-    '~~~MMMFFFFF=FFFFMMMMM~~~~~~~~~~~MMFFFF=FFFFMMM~~',
-    '~~MMFFFFFFF=FFFFFFMMMM~~~~~~~~~~MFFFFF=FFFFFMM~~',
-    '~~MFFFF,,..=..,,FFFMMMM~~~~~~~~MMFF,..=..,FFFM~~',
-    '~~MFF,....,=,....,FFMMM~~~~~~~~MFF,...=...,FFM~~',
-    '~~MF,......=.......FFMMMM~~~~~MMF,....=....,FM~~',
-    '~~MF...,...=...,....FMMMMM~~~MMMF.....=.....FM~~',
-    '~~MF.......=.........MMMMMMMMMMF~~~~~~~~~~~~~M~~',
-    '~~MF..**...=.........MMMMMMMMMF~~~~~~~~~~~~~~~~~',
-    '~~MF.......=........FMMMMMMMMF,.......=.......~~',
-    '~~MF,......=........FMMF..MM,.........=.......~~',
-    '~~MFF......=....,,..FMMF...........,..=....,..~~',
-    '~~MFF,.....=....,...FMMF...................,..~~',
-    '~~MFF......B=========o=================W......~~',
-    '~~MF,..........,....FMMF.CMM.................,~~',
-    '~~MF.......,........FMMF.MMMM..........::::::.~~',
-    '~~MFF...,.....**....FMMF.MMMM.........:::::::~~~',
-    '~~MFFF..............FMMF.MMM........:::::::~~~~~',
-    '~~~MFFF..,.....,....FMMF.MM.......::::::~~~~~~~~',
-    '~~~MMFFFF............MMFFMM.....:::::~~~~~~~~~~~',
-    '~~~~MMFFFFFF......FFFMMFMMM~~~::::~~~~~~~~~~~~~~',
-    '~~~~~MMMMFFFFFFFFFFFFMMMMM~~~~~~~~~~~~~~~~~~~~~~',
-    '~~~~~~~MMMMMMMMMMMMMMMMM~~~~~~~~~~~~~~~~~~~~~~~~',
-    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-    '~~~~~~~~~~~~~~~~~~~~~~~~~~x::::::xxxAAAAKAAAAA~~',
-    '~~~~~~~~~~~~~~~~~~~~~~xxxxxxxxxxxxxxAALL=LLLAA~~',
-    '~~~~~~~~~~~~~~~~~~~xxxxxxxxxxxxxxxxxAALL=LLLAA~~',
-    '~~~~~~~~~~~~~~~~~~xxxxxdxxxxhxxxxxxxAALL=LLLAA~~',
-    '~~~~~~~~~~~~~~~~~xdxxxxxxAAx=xxxxxxxAAAAAAAAAA~~',
-    '~~~~~~~~~~~~~~~LLxxxxxxxxxxx=============xxxxx~~',
-    '~~~~~~~~~~~~~~~LLxxEAdxxxxxxxxxxxx=xxxxxxxxxdx~~',
-    '~~~~~~~~~~~~~~~~xxxAAxxxxxdxxxxxxx=xdxxxxdxxxx~~',
-    '~~~~~~~~~~~~~~~~xdxxxxAxxxxxxxxxxx=xxxxxxxxxxx~~',
-    '~~~~~~~~~~~~~~~~~xxxxxxxdxxxxxAAAA=AAAAxxxdxx~~~',
-    '~~~~~~~~~~~~~~~~~~xxdxxxxxxxxxAALLELLAAdxxxx~~~~',
-    '~~~~~~~~~~~~~~~~~~~xxxxxxxxdxxAALLLLLAAxxxx~~~~~',
-    '~~~~~~~~~~~~~~~~~~~~~~xxxxxxxxAALLLLLAAx~~~~~~~~',
-    '~~~~~~~~~~~~~~~~~~~~~~~~~~xxxxAAAAAAAAA~~~~~~~~~',
-    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~~~~MMMMMMMMMMMMM~~~~~~~~~~~~~~~~MMMMMMMMMM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~~~MMMMMMMCMMMMMMM~~~~~~~~~~~~~~MMMMMZMMMMMM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~~MMMMMMMM=MMMMMMMM~~~~~~~~~~~~MMMMMM=MMMMMMM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~~MMMFFFFF=FFFFMMMMM~~~~~~~~~~~MMFFFF=FFFFMMM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MMFFFFFFF=FFFFFFMMMM~~~~~~~~~~MFFFFF=FFFFFMM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MFFFF,,..=..,,FFFMMMM~~~~~~~~MMFF,..=..,FFFM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MFF,....,=,....,FFMMM~~~~~~~~MFF,...=...,FFM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MF,......=.......FFMMMM~~~~~MMF,....=....,FM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MF...,...=...,....FMMMMM~~~MMMF.....=.....FM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MF.......=.........MMMMMMMMMMF~~~~~~~~~~~~~M~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MF..**...=.........MMMMMMMMMF~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MF.......=........FMMMMMMMMF,.......=.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MF,......=........FMMF..MM,.........=.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MFF......=....,,..FMMF...........,..=....,..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MFF,.....=....,...FMMF...................,..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MFF......B=========o=================W......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~MF,..........,....FMMF.CMM.................,~~~~~~~~~~mmmmmmmmmmm~~~~~~~~~',
+    '~~MF.......,........FMMF.MMMM..........::::::.~~~~~~~~mmm;;;;;;;;;mmm~~~~~~~',
+    '~~MFF...,.....**....FMMF.MMMM.........:::::::~~~~~~~mmm;;;;;;^^^^^^^mmm~~~~~',
+    '~~MFFF..............FMMF.MMM........:::::::~~~~~~~mmm^^^^;;;;^^^^^^^;;Jmm~~~',
+    '~~~MFFF..,.....,....FMMF.MM.......::::::~~~~~~~~~mm;^^^^^;g;;^^^^^^^;;;;mm~~',
+    '~~~MMFFFF............MMFFMM.....:::::~~~~~~~~~~~mm;;^^^^^;;;;^^^^^^^;;;;;mm~',
+    '~~~~MMFFFFFF......FFFMMFMMM~~~::::~~~~~~~~~~~~~~m;;;^^^^^;;;;^^^^^^^;;;;;;m~',
+    '~~~~~MMMMFFFFFFFFFFFFMMMMM~~~~~~~~~~~~~~~~~~~~~mmg;;;;;;;;;;;;;;;;;;;;;;;;mm',
+    '~~~~~~~MMMMMMMMMMMMMMMMM~~~~~~~~~~~~~~~~~~~~~~~m;;;;;;;;;;;;g;;;;;;;%%%%;;;m',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~mm;;;;g;;;;;;;;;mm;;;;%%%%;;;m',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~x::::::xxxAAAAKAAAAAmm;;;;;;;;;G;;;;m;;;;;%%%%;;;m',
+    '~~~~~~~~~~~~~~~~~~~~~~xxxxxxxxxxxxxxAALL=LLLAA;;;;;;;;;;;=;;;;;g;;;;;;;;;;;m',
+    '~~~~~~~~~~~~~~~~~~~xxxxxxxxxxxxxxxxxAALL==================;;;;;;;;g;;;;;;;;m',
+    '~~~~~~~~~~~~~~~~~~xxxxxdxxxxhxxxxxxxAALL=LLLAA;;;;=;;;;;;;;;;;;;;;;;;;g;;;;m',
+    '~~~~~~~~~~~~~~~~~xdxxxxxxAAx=xxxxxxxAAAA"AAAEAmm;;=;;;g;;;;g;;;;;^^^^^^;;;;m',
+    '~~~~~~~~~~~~~~~LLxxxxxxxxxxx=============xxxxx~mmm=;;%%%%%;;;;;;;^^^^^^;;;;m',
+    '~~~~~~~~~~~~~~~LLxxEAdxxxxxxxxxxxx=xxxxxxxxxdx~mm;=;;%%%%%;;%%%%;^^^^^^;;;mm',
+    '~~~~~~~~~~~~~~~~xxxAAxxxxxdxxxxxxx=xdxxxxdxxxx~~m;=;;%%%%%;;%%%%;^^^^^^;;;m~',
+    '~~~~~~~~~~~~~~~~xdxxxxAxxxxxxxxxxx=xxxxxxxxxxx~~mmJ;;%%%%%;;%%%%;^^^^^^;;mm~',
+    '~~~~~~~~~~~~~~~~~xxxxxxxdxxxxxAAAA=AAAAxxxdxx~~~~mm;;%%%%%;;%%%%;;;;;;;;mm~~',
+    '~~~~~~~~~~~~~~~~~~xxdxxxxxxxxxAALLELLAAdxxxx~~~~~~mmm;;;;;;;%%%%;;;;;;mmm~~~',
+    '~~~~~~~~~~~~~~~~~~~xxxxxxxxdxxAALLLLLAAxxxx~~~~~~~~~mmm;;;;;;;;;;;;;mmm~~~~~',
+    '~~~~~~~~~~~~~~~~~~~~~~xxxxxxxxAALLLLLAAx~~~~~~~~~~~~~~mmm;;;;;;;;;mmm~~~~~~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~xxxxAAAAAAAAA~~~~~~~~~~~~~~~~~mmmmmmmmmmm~~~~~~~~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
   ];
 
 const BRINDLE = [
@@ -298,51 +300,9 @@ const CAVE2 = [
     '##########################',
   ];
 
-const KAEL_HOUSE = [
-  '##########',
-  '##########',
-  '#ss...p.e#',
-  '#.......e#',
-  '#..tt....#',
-  '#........#',
-  '#B......p#',
-  '####XX####',
-];
 
-const ELDER_HOUSE = [
-  '############',
-  '############',
-  '#ss.CCCC.ss#',
-  '#...CCCC...#',
-  '#p..CCCC..p#',
-  '#...CCCC...#',
-  '#t..CCCC..e#',
-  '#...CCCC...#',
-  '#####XX#####',
-];
 
-const INN = [
-  '############',
-  '############',
-  '#e.e.e..B.p#',
-  '#..........#',
-  '#ccc...tt..#',
-  '#......tt..#',
-  '#p.........#',
-  '#.........B#',
-  '#####XX#####',
-];
 
-const SHOP = [
-  '##########',
-  '##########',
-  '#ssss..pp#',
-  '#........#',
-  '#cccc....#',
-  '#........#',
-  '#B......k#',
-  '####XX####',
-];
 
 // ------------------------------------------------------------------ chapter 2: Port Wyn and Windspire Tower
 
@@ -464,7 +424,7 @@ const CINDER = [
   'T...=.....=LL.....=......T',
   'T...=======HH======......T',
   'T.....,....LL.=......k.B.T',
-  'T..O.......LL.=..........T',
+  'T..O.......LL.=......@...T',
   'T.....d....LL.=....,.....T',
   'TT.........LL.=.........TT',
   'TTTTTTTTTTTTTT=TTTTTTTTTTT',
@@ -554,6 +514,10 @@ export const MAPS: Record<string, MapDef> = {
     npcs: [
       // bounty: Saltjaw lurks on the beach south of Port Wyn once the hunt is on
       { id: 'saltjaw', x: 41, y: 19, look: 'mon:saltjaw', talk: 'huntSaltjaw', showIf: 'bounty:saltjaw', hideIf: 'bounty_slain:saltjaw' },
+      // chapter 4: bounties on the Duskmoor, and Lord Morvane waiting at the gate of Duskhold
+      { id: 'bogking', x: 55, y: 34, look: 'mon:bogking', talk: 'huntBogking', showIf: 'bounty:bogking', hideIf: 'bounty_slain:bogking' },
+      { id: 'nightmare', x: 67, y: 33, look: 'mon:nightmare', talk: 'huntNightmare', showIf: 'bounty:nightmare', hideIf: 'bounty_slain:nightmare' },
+      { id: 'morvane', x: 40, y: 27, look: 'mon:morvane_gate', talk: 'duskGate', showIf: 'dusk_found', hideIf: 'dusk_taken' },
     ],
     warps: [
       { x: 11, y: 16, to: 'brindle', tx: 15, ty: 19, dir: 'up' },
@@ -564,10 +528,18 @@ export const MAPS: Record<string, MapDef> = {
       { x: 28, y: 30, to: 'cinder', tx: 14, ty: 17, dir: 'up' },
       { x: 34, y: 37, to: 'caldera1', tx: 11, ty: 15, dir: 'up' },
       { x: 19, y: 33, to: 'barrow1', tx: 11, ty: 17, dir: 'up' },
+      { x: 44, y: 31, to: 'mine1', tx: 10, ty: 17, dir: 'up', showIf: 'mine_key' },
+      { x: 50, y: 35, to: 'mine4', tx: 10, ty: 1, dir: 'down' },
+      { x: 57, y: 27, to: 'greyfen', tx: 12, ty: 17, dir: 'up' },
+      { x: 70, y: 20, to: 'cove1', tx: 5, ty: 17, dir: 'up' },
     ],
     chests: [],
     // the caldera's heat turns travellers back until the hamlet has told them what lives there
-    triggers: [{ x: 34, y: 36, script: 'calderaHeat', unless: 'met_marra' }],
+    triggers: [
+      { x: 34, y: 36, script: 'calderaHeat', unless: 'met_marra' },
+      { x: 44, y: 31, script: 'mineSealed', unless: 'mine_key' },
+      { x: 40, y: 28, script: 'duskGate', if: 'dusk_found', unless: 'dusk_taken' },
+    ],
     gates: [
       { x: 21, y: 16, flag: 'pass_open' },
       // the storm tore down the bridge north of Port Wyn; Bram's crew rebuilds it
@@ -577,6 +549,9 @@ export const MAPS: Record<string, MapDef> = {
       { x: 40, y: 31, flag: 'duskroad_open', to: '=' },
     ],
     zones: [
+      // chapter 4: the Duskmoor, and the Duskhold valley under the black glass
+      { x0: 46, y0: 17, x1: 75, y1: 41, troops: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'] },
+      { x0: 36, y0: 26, x1: 45, y1: 30, troops: ['k1', 'k2', 'k3', 'k4'] },
       { x0: 0, y0: 0, x1: 23, y1: 24, troops: F_TROOPS },
       { x0: 24, y0: 0, x1: 47, y1: 24, troops: ['w1', 'w2', 'w3', 'w4', 'w5'] },
       { x0: 0, y0: 25, x1: 47, y1: 45, troops: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'] },
@@ -1001,7 +976,10 @@ export const MAPS: Record<string, MapDef> = {
     triggers: [
       { x: 14, y: 16, script: 'cinderArrive', unless: 'cinder_met' },
     ],
-    objects: [{ x: 16, y: 8, script: 'bountyBoard' }],
+    objects: [
+      { x: 16, y: 8, script: 'bountyBoard' },
+      { x: 21, y: 15, script: 'campfire' },
+    ],
   },
   cinder_inn: {
     id: 'cinder_inn',
@@ -1123,4 +1101,5 @@ export const MAPS: Record<string, MapDef> = {
     triggers: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map((x) => ({ x, y: 9, script: 'pyreclaw', unless: 'beat_pyreclaw' })),
     objects: [{ x: 11, y: 2, script: 'nestAltar' }],
   },
+  ...MAPS4,
 };

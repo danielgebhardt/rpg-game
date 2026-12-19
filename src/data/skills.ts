@@ -25,6 +25,8 @@ export interface Skill {
   tide?: 'dawn' | 'dusk';
   /** how far this skill pushes the Tide (overrides the usual push for its element) */
   push?: number;
+  /** a Dawn Art: two heroes act together (both spend their turn and pay the MP); either can start it */
+  pair?: [string, string];
 }
 
 export const SKILLS: Record<string, Skill> = {
@@ -61,6 +63,16 @@ export const SKILLS: Record<string, Skill> = {
   sunburst: { id: 'sunburst', name: 'Sunburst', mp: 0, target: 'enemies', kind: 'magic', power: 70, element: 'fire', fx: 'meteor', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: fire on every foe.' },
   galeslash: { id: 'galeslash', name: 'Gale Slash', mp: 5, target: 'enemies', kind: 'phys', power: 0.75, element: 'bolt', fx: 'bolt', desc: 'A cutting wind across every foe.' },
   tailwind: { id: 'tailwind', name: 'Tailwind', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'atkUp', fx: 'buff', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: raise the party\'s ATK and DEF.' },
+  // Shard skills: the Dusk Shard
+  siphon: { id: 'siphon', name: 'Soul Siphon', mp: 6, target: 'enemy', kind: 'phys', power: 1.5, element: 'dark', fx: 'dark', desc: 'A shadow cut that drinks the foe\'s life.' },
+  eclipse: { id: 'eclipse', name: 'Eclipse', mp: 0, target: 'enemies', kind: 'magic', power: 95, element: 'dark', fx: 'dark', tide: 'dusk', desc: 'Shard Art. Needs the Dusk: darkness swallows every foe.' },
+  // Dawn Arts: unlocked by campfire Bonds; both heroes act and pay the MP
+  dawnbreaker: { id: 'dawnbreaker', name: 'Dawnbreaker', mp: 8, target: 'enemies', kind: 'magic', power: 110, element: 'fire', fx: 'meteor', tide: 'dawn', pair: ['kael', 'lyra'], desc: 'Dawn Art (Kael + Lyra): a blade of sunfire across every foe.' },
+  aegis: { id: 'aegis', name: 'Aegis Oath', mp: 8, target: 'allies', kind: 'heal', power: 150, status: 'defUp', fx: 'heal', tide: 'dawn', pair: ['kael', 'tobin'], desc: 'Dawn Art (Kael + Tobin): heal and shield the whole party.' },
+  crossfang: { id: 'crossfang', name: 'Crossfang', mp: 6, target: 'enemy', kind: 'phys', power: 1.4, hits: 4, fx: 'slash', tide: 'dawn', pair: ['kael', 'vex'], desc: 'Dawn Art (Kael + Vex): four blows from two sides at one foe.' },
+  radiance: { id: 'radiance', name: 'Radiance', mp: 8, target: 'enemies', kind: 'magic', power: 100, element: 'holy', fx: 'holy', tide: 'dawn', pair: ['lyra', 'tobin'], desc: 'Dawn Art (Lyra + Tobin): holy light floods every foe.' },
+  wildfire: { id: 'wildfire', name: 'Wildfire', mp: 7, target: 'enemies', kind: 'magic', power: 75, element: 'fire', fx: 'fire', status: 'poison', chance: 0.7, tide: 'dawn', pair: ['lyra', 'vex'], desc: 'Dawn Art (Lyra + Vex): burning smoke that poisons every foe.' },
+  secondchance: { id: 'secondchance', name: 'Second Chance', mp: 10, target: 'allies', kind: 'heal', power: 120, fx: 'heal', tide: 'dawn', pair: ['tobin', 'vex'], desc: 'Dawn Art (Tobin + Vex): raise the fallen and heal the party.' },
   // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
   spores: { id: 'spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
@@ -76,5 +88,14 @@ export const SKILLS: Record<string, Skill> = {
   magmaclaw: { id: 'magmaclaw', name: 'Magma Claw', mp: 0, target: 'enemy', kind: 'phys', power: 1.7, element: 'fire', fx: 'slash', desc: '' },
   brine: { id: 'brine', name: 'Brine Spray', mp: 0, target: 'enemies', kind: 'magic', power: 24, element: 'ice', fx: 'ice', desc: '' },
   shriek: { id: 'shriek', name: 'Shriek', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.3, fx: 'sleep', desc: '' },
+  venombite: { id: 'venombite', name: 'Venom Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, status: 'poison', chance: 0.6, fx: 'poison', desc: '' },
+  rockfall: { id: 'rockfall', name: 'Rockfall', mp: 0, target: 'enemies', kind: 'phys', power: 1.0, fx: 'slash', desc: '' },
+  gloom: { id: 'gloom', name: 'Gloom', mp: 0, target: 'enemies', kind: 'magic', power: 20, element: 'dark', fx: 'dark', push: -30, desc: '' },
+  stare: { id: 'stare', name: 'Dread Gaze', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.35, fx: 'sleep', desc: '' },
+  cutlass: { id: 'cutlass', name: 'Cutlass Flurry', mp: 0, target: 'enemy', kind: 'phys', power: 0.8, hits: 2, fx: 'slash', desc: '' },
+  hex: { id: 'hex', name: 'Hex Bolt', mp: 0, target: 'enemy', kind: 'magic', power: 30, element: 'dark', fx: 'dark', desc: '' },
+  duskblade: { id: 'duskblade', name: 'Dusk Blade', mp: 0, target: 'enemy', kind: 'phys', power: 1.8, element: 'dark', fx: 'dark', desc: '' },
+  nightfall: { id: 'nightfall', name: 'Nightfall', mp: 0, target: 'enemies', kind: 'magic', power: 140, element: 'dark', fx: 'dark', push: -60, desc: '' },
+  crystalbeam: { id: 'crystalbeam', name: 'Prism Beam', mp: 0, target: 'enemies', kind: 'magic', power: 42, element: 'holy', fx: 'holy', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

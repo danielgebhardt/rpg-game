@@ -9,8 +9,9 @@ import { SKILLS, type Fx } from '../../data/skills';
 import { textWidth, FONT } from '../../engine/textures';
 import { COLORS, DEPTH_UI, UI, drawWindow } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
-import { canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
+import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
 import { spForXp } from '../../data/shards';
+import { heroArts } from '../../data/bonds';
 import { game } from '../session';
 import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../state';
 
@@ -18,7 +19,7 @@ import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../s
 const CMD_ROW = 20;
 const LIST_ROW = 18;
 
-type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep';
+type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine';
 
 interface BattleData {
   troop: string;
@@ -27,6 +28,8 @@ interface BattleData {
   /** where the Dawn Tide starts (story battles can open leaning one way) */
   tide?: number;
   onDone: (r: 'win' | 'lose' | 'escape') => void;
+  /** a story fight meant to be lost: no game-over music, everyone gets back up */
+  loseOk?: boolean;
 }
 
 interface View {
@@ -126,6 +129,8 @@ export class BattleScene extends Phaser.Scene {
       tower: { sky: [0x3a4a6a, 0x8a9ab8], far: 0x5a6078, ground: [0x8a8a7a, 0x5a5a50], mid: 0x4a4a44 },
       ash: { sky: [0x3a1010, 0xc8502a], far: 0x4a2020, ground: [0x5c4c4c, 0x2e2424], mid: 0x201818 },
       keep: { sky: [0x100818, 0x3a2050], far: 0x22142e, ground: [0x3a3048, 0x1a1424], mid: 0x120c18 },
+      moor: { sky: [0x1a1a2e, 0x6a5a7a], far: 0x2a2a3a, ground: [0x5a5a48, 0x34342a], mid: 0x22221a },
+      mine: { sky: [0x0a0a10, 0x26222a], far: 0x16141a, ground: [0x4a4440, 0x26221e], mid: 0x161210 },
     };
     const p = pal[bg];
     const horizon = Math.floor(H * 0.5);
@@ -134,12 +139,18 @@ export class BattleScene extends Phaser.Scene {
     // far silhouettes
     g.fillStyle(p.far, 1);
     const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-    if (bg === 'cave' || bg === 'keep' || bg === 'tower') {
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine') {
       // pillars / stalactites
       for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
         const w = 10 + rnd.between(0, 8);
         if (bg === 'cave') {
           g.fillTriangle(x, 0, x + w, 0, x + w / 2, 30 + rnd.between(0, 40));
+        } else if (bg === 'mine') {
+          // timber props holding up the roof
+          g.fillStyle(0x4a3424, 1);
+          g.fillRect(x, 10, 5, horizon - 10);
+          g.fillRect(x - 6, 10, 17, 4);
+          g.fillStyle(p.far, 1);
         } else {
           g.fillRect(x, 0, w, horizon);
           g.fillStyle(0x000000, 0.2);
@@ -176,7 +187,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillRect(0, Math.floor(y), W, 1);
     }
     // ambient particles
-    const tint = bg === 'ash' ? 0xff8040 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    const tint = bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
     if (bg !== 'field' && bg !== 'tower') {
       for (let i = 0; i < 14; i++) {
         const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);
@@ -457,7 +468,7 @@ export class BattleScene extends Phaser.Scene {
     const st = game();
     const foe = Math.max(0, this.b.enemies.findIndex((e) => e.hp > 0));
     const last = this.lastActs ?? [];
-    return this.b.heroes.map((u, i) => {
+    const acts: (Action | undefined)[] = this.b.heroes.map((u, i) => {
       if (!canAct(u)) return undefined;
       const a = last[i];
       const attack: Action = { kind: 'attack', target: foe };
@@ -471,6 +482,12 @@ export class BattleScene extends Phaser.Scene {
       }
       if (a.kind === 'item') return (st.inv[a.item] ?? 0) > 0 ? a : attack;
       return a;
+    });
+    // a partner keeps assisting only if the Dawn Art they joined is still on
+    return acts.map((a, i) => {
+      if (a?.kind !== 'assist') return a;
+      const by = acts[a.by];
+      return by?.kind === 'skill' && SKILLS[by.skill]?.pair ? a : canAct(this.b.heroes[i]) ? { kind: 'attack', target: foe } : undefined;
     });
   }
 
@@ -489,6 +506,11 @@ export class BattleScene extends Phaser.Scene {
     let i = 0;
     while (i < this.b.heroes.length) {
       const u = this.b.heroes[i];
+      if (acts[i]?.kind === 'assist') {
+        // joining a Dawn Art an earlier hero started
+        i++;
+        continue;
+      }
       if (!canAct(u)) {
         acts[i] = undefined;
         i++;
@@ -513,11 +535,31 @@ export class BattleScene extends Phaser.Scene {
       if (a === 'back') {
         // step back to the previous hero who can act
         let j = i - 1;
-        while (j >= 0 && !canAct(this.b.heroes[j])) j--;
-        if (j >= 0) i = j;
+        while (j >= 0 && (!canAct(this.b.heroes[j]) || acts[j]?.kind === 'assist')) j--;
+        if (j >= 0) {
+          i = j;
+          // undo the Dawn Art partner that hero had claimed
+          acts.forEach((x, k) => {
+            if (x?.kind === 'assist' && x.by === j) acts[k] = undefined;
+          });
+        }
         continue;
       }
       acts[i] = a;
+      const art = a.kind === 'skill' ? SKILLS[a.skill] : undefined;
+      if (art?.pair) {
+        const p = artPartner(this.b, u, art);
+        if (p) {
+          // an earlier choice of the partner's is replaced; a Dawn Art they started is cancelled
+          const had = acts[p.idx];
+          if (had?.kind === 'skill' && SKILLS[had.skill]?.pair) {
+            acts.forEach((x, k) => {
+              if (x?.kind === 'assist' && x.by === p.idx) acts[k] = { kind: 'defend' };
+            });
+          }
+          acts[p.idx] = { kind: 'assist', by: i };
+        }
+      }
       i++;
     }
     this.setActive(-1);
@@ -592,7 +634,7 @@ export class BattleScene extends Phaser.Scene {
         return { kind: 'attack', target: t };
       }
       if (pick === 1) {
-        const ids = heroSkills(u.hero!);
+        const ids = [...heroSkills(u.hero!), ...heroArts(st, u.id)];
         const sk = ids.map((id) => SKILLS[id]);
         const r = await this.ui.choose(
           sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
@@ -1118,6 +1160,8 @@ export class BattleScene extends Phaser.Scene {
         addItem(st, d, 1);
         await this.ui.say(`Found ${ITEMS[d].name}!`);
       }
+    } else if (r === 'lose' && this.data0.loseOk) {
+      await this.wait(600);
     } else if (r === 'lose') {
       playMusic('gameover');
       await this.wait(600);
@@ -1126,7 +1170,7 @@ export class BattleScene extends Phaser.Scene {
       takeStolen().forEach((d) => addItem(st, d, 1));
     }
     // fainted heroes get back up with 1 HP after a won or fled battle
-    if (r !== 'lose') for (const h of st.party) if (h.hp <= 0) h.hp = 1;
+    if (r !== 'lose' || this.data0.loseOk) for (const h of st.party) if (h.hp <= 0) h.hp = 1;
     this.cameras.main.fadeOut(300, 0, 0, 0);
     await this.wait(320);
     if (r !== 'lose' && this.prevMusic) playMusic(this.prevMusic);
