@@ -58,6 +58,10 @@ export class BootScene extends Phaser.Scene {
       mk.px(x, y + 4, 0xffffff);
     }
     addTexture(this, 'marker', mk);
+    // the arrow over a dungeon's or room's way out (points down; turned for other sides)
+    const ea = new PixelCanvas(11, 7);
+    ea.pattern(0, 0, ['oooo...oooo', 'oWWWo.oWWWo', '.oWWWoWWWo.', '..oWWWWWo..', '...oWWWo...', '....oWo....', '.....o.....'], { W: 0xfff2c8, o: 0x2a1c10 });
+    addTexture(this, 'exitArrow', ea);
     // joystick ring and knob
     const ring = new PixelCanvas(48, 48);
     for (let a = 0; a < 96; a++) ring.px(24 + Math.cos((a / 96) * Math.PI * 2) * 22, 24 + Math.sin((a / 96) * Math.PI * 2) * 22, 0xffffff);
