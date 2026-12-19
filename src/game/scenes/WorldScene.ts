@@ -146,6 +146,11 @@ export class WorldScene extends Phaser.Scene {
       objs.push(orow);
     }
     for (const ch of m.chests) objs[ch.y][ch.x] = TILESET.index[hasFlag(st, 'chest:' + ch.id) ? 'chestOpen' : 'chest'];
+    for (const o of m.objects ?? [])
+      if (o.emptyIf && o.emptyTile && hasFlag(st, o.emptyIf)) {
+        this.cells[o.y][o.x].obj = o.emptyTile;
+        objs[o.y][o.x] = TILESET.index[o.emptyTile];
+      }
 
     const tmG = this.make.tilemap({ data: ground, tileWidth: T, tileHeight: T });
     const tsG = tmG.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
@@ -169,6 +174,7 @@ export class WorldScene extends Phaser.Scene {
     const leader = st.party[0];
     this.player = this.newWalker(`ch_${leader.id}`, st.x, st.y, st.dir);
     this.player.bias = 0.4;
+    this.syncWalker(this.player);
     this.followers = [];
     this.trail = [];
     this.refreshParty();
@@ -197,6 +203,7 @@ export class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: img, scale: 2.5, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
     }
     // soft glows on light sources
+    this.glows.clear();
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const o = this.cells[y][x].obj;
@@ -209,6 +216,7 @@ export class WorldScene extends Phaser.Scene {
             .setScale(o === 'crystal' ? 1.6 : 1.1)
             .setDepth(501);
           this.tweens.add({ targets: gl, alpha: gl.alpha * 0.6, yoyo: true, repeat: -1, duration: 700 + Math.random() * 400 });
+          this.glows.set(`${x},${y}`, gl);
         }
       }
     }
@@ -288,6 +296,7 @@ export class WorldScene extends Phaser.Scene {
       if (!f) {
         f = this.newWalker(`ch_${h.id}`, this.player.x, this.player.y, this.player.dir);
         f.bias = 0.3 - i * 0.1;
+        this.syncWalker(f);
         this.followers.push(f);
       }
       f.spr.setTexture(`ch_${h.id}`, FRAME_BASE[f.dir]);
@@ -542,6 +551,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private frameAnim = 0;
+  private glows = new Map<string, Phaser.GameObjects.Image>();
   private animateTiles() {
     this.frameAnim++;
     const tex = this.textures.get('tiles');
@@ -763,6 +773,17 @@ export class WorldScene extends Phaser.Scene {
     const obj = this.map.objects?.find((o) => o.x === tx && o.y === ty);
     if (obj) {
       await this.runScript(obj.script);
+      // a taken object (the shard's crystal) leaves its empty tile behind
+      if (obj.emptyIf && obj.emptyTile && hasFlag(game(), obj.emptyIf) && this.cells[ty][tx].obj !== obj.emptyTile) {
+        this.cells[ty][tx].obj = obj.emptyTile;
+        this.objLayer.putTileAt(TILESET.index[obj.emptyTile], tx, ty);
+        const gl = this.glows.get(`${tx},${ty}`);
+        if (gl) {
+          this.tweens.killTweensOf(gl);
+          gl.destroy();
+          this.glows.delete(`${tx},${ty}`);
+        }
+      }
       return;
     }
   }

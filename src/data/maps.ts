@@ -70,7 +70,7 @@ export interface MapDef {
   /** encounter tables; on non-world maps a single zone covering everything */
   zones?: Zone[];
   /** tiles that run a script when examined (signs, crystals) */
-  objects?: { x: number; y: number; script: string }[];
+  objects?: { x: number; y: number; script: string; /** once this flag is set the tile shows `emptyTile` instead (a taken crystal) */ emptyIf?: string; emptyTile?: string }[];
   /** walking off the edge of the map (towns) */
   exit?: { to: string; tx: number; ty: number };
   /** tiles hidden (made ordinary ground) once a flag is set, such as a boulder */
@@ -385,7 +385,7 @@ export const MAPS: Record<string, MapDef> = {
       { x: 12, y: 8, script: 'mossback', unless: 'beat_mossback' },
       { x: 13, y: 8, script: 'mossback', unless: 'beat_mossback' },
     ],
-    objects: [{ x: 12, y: 4, script: 'crystal1' }],
+    objects: [{ x: 12, y: 4, script: 'crystal1', emptyIf: 'shard1', emptyTile: 'pedestal' }],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['c2', 'c4', 'c6'] }],
   },
 };

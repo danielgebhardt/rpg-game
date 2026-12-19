@@ -98,6 +98,28 @@ try {
   await sleep(1200);
   if (!moved && (await pos()) === before) fail('the hero could not move after the battles');
   else console.log('ok: the map takes input after battles');
+  // the Ember Shard: once taken, the crystal is gone and only its stone is left (also after reloading the map)
+  await page.evaluate(() => {
+    const w = (window as any).__rpg.world;
+    w.ctx().st.flags.push('beat_mossback');
+    w.warp('cave2', 12, 5, 'up');
+  });
+  await sleep(1200);
+  await page.keyboard.press('z');
+  await sleep(600);
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('z');
+    await sleep(300);
+  }
+  await shot('05-shard-taken');
+  const shardTile = () => page.evaluate(() => (window as any).__rpg.world.cells[4][12].obj);
+  const t1 = await shardTile();
+  await page.evaluate(() => (window as any).__rpg.world.warp('cave2', 12, 5, 'up'));
+  await sleep(1200);
+  const t2 = await shardTile();
+  const gotShard = await page.evaluate(() => (window as any).__rpg.world.ctx().st.flags.includes('shard1'));
+  if (!gotShard || t1 !== 'pedestal' || t2 !== 'pedestal') fail(`shard pickup: flag ${gotShard}, tile after ${t1}, after reload ${t2}`);
+  else console.log('ok: the Ember Shard leaves an empty stone behind');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } finally {
   await browser.close();
