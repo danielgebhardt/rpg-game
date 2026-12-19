@@ -4,10 +4,13 @@ import { GAME_NAME } from '../../name';
 import { COLORS, UI } from '../../ui/ui';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { applySettings, game, setGame } from '../session';
-import { hasSave, loadGame, newGame, saveInfo, type Slot } from '../state';
+import { hasSave, latestSave, loadGame, newGame, saveInfo, type SaveInfo, type Slot } from '../state';
 import { MAPS } from '../../data/maps';
 import { fmtTime } from '../../ui/fieldmenu';
 
+
+/** title menu row height: big targets for thumbs */
+const BTN_ROW = 26;
 
 const PROLOGUE = [
   'For three hundred years the Dawnshard,',
@@ -93,7 +96,12 @@ export class TitleScene extends Phaser.Scene {
     const H = this.scale.gameSize.height;
     for (;;) {
       const save = hasSave();
-      const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }], { x: Math.round(W / 2 - 45), y: Math.round(H * 0.66), w: 90, cancel: false, start: save ? 1 : 0 });
+      // big buttons for thumbs; under them, a snapshot of the save Continue loads
+      const bw = Math.min(W - 40, 150);
+      const by = Math.round(H * 0.6);
+      const card = this.saveCard(latestSave(), by + 2 * BTN_ROW + 10 + 6);
+      const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
+      for (const o of card) o.destroy();
       if (r === 0) {
         if (save && !(await this.ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
         setGame(newGame());
@@ -114,6 +122,31 @@ export class TitleScene extends Phaser.Scene {
         return;
       }
     }
+  }
+
+  /** A window with the party (sprite + level), where they are and the play time. */
+  private saveCard(info: SaveInfo | null, y: number): Phaser.GameObjects.GameObject[] {
+    if (!info) return [];
+    const W = this.scale.gameSize.width;
+    const w = Math.min(W - 16, 200);
+    const x = Math.round(W / 2 - w / 2);
+    const h = 58;
+    const objs: Phaser.GameObjects.GameObject[] = [this.ui.win(x, y, w, h)];
+    const n = info.party.length;
+    const step = Math.min(46, (w - 16) / Math.max(1, n));
+    const x0 = Math.round(W / 2 - (step * (n - 1)) / 2);
+    info.party.forEach((p, i) => {
+      const px = Math.round(x0 + i * step);
+      const key = `ch_${p.id}`;
+      if (this.textures.exists(key)) objs.push(this.add.sprite(px, y + 30, key, 0).setOrigin(0.5, 1));
+      objs.push(this.add.bitmapText(px, y + 31, FONT, `Lv${p.level}`).setOrigin(0.5, 0).setTint(COLORS.gold));
+    });
+    objs.push(this.add.bitmapText(x + 8, y + h - 15, FONT, MAPS[info.map]?.name ?? '').setTint(0xffffff));
+    objs.push(this.add.bitmapText(x + w - 8, y + h - 15, FONT, fmtTime(info.playtime)).setOrigin(1, 0).setTint(COLORS.dim));
+    // above the window
+    const d = (objs[0] as unknown as Phaser.GameObjects.Components.Depth).depth;
+    for (const o of objs.slice(1)) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(d + 1);
+    return objs;
   }
 
   /** Continue from the manual save, or offer the autosave when it is newer (or the only one). */

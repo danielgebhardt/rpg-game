@@ -273,10 +273,20 @@ export function loadGame(slot: Slot = 'manual'): GameState | null {
 }
 
 /** What the title screen shows about a slot: where, play time, leader level, when it was written. */
-export function saveInfo(slot: Slot): { map: string; playtime: number; level: number; savedAt: number } | null {
+export interface SaveInfo { slot: Slot; map: string; playtime: number; level: number; savedAt: number; party: { id: string; level: number }[] }
+export function saveInfo(slot: Slot): SaveInfo | null {
   const st = loadGame(slot);
   if (!st) return null;
-  return { map: st.map, playtime: st.playtime, level: st.party[0]?.level ?? 1, savedAt: st.savedAt ?? 0 };
+  return { slot, map: st.map, playtime: st.playtime, level: st.party[0]?.level ?? 1, savedAt: st.savedAt ?? 0, party: st.party.map((h) => ({ id: h.id, level: h.level })) };
+}
+
+/** The save Continue goes to first: the newer of the manual save and the autosave. */
+export function latestSave(): SaveInfo | null {
+  const man = saveInfo('manual');
+  const auto = saveInfo('auto');
+  if (!auto) return man;
+  if (!man) return auto;
+  return man.savedAt >= auto.savedAt ? man : auto;
 }
 
 export const hasSave = () => !!saveInfo('manual') || !!saveInfo('auto');
