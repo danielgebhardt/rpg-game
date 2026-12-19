@@ -24,7 +24,11 @@
   `scripts.ts` (story/dialogue as async functions over a Ctx), `session.ts` (current game + settings).
 - Scenes: Boot (builds textures), Title, World (exploration, tap-to-walk A*, joystick, encounters),
   Battle (animates battle events), GameOver. UI: `src/ui/ui.ts` (windows, dialogue, menus), `fieldmenu.ts`, `shop.ts`.
-- Test hooks: `window.__rpg` = { game, world, battle, title }; `window.__noEnc = true` turns off encounters.
+- Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
+- Story so far: chapter 1 (Brindle, Mosslight Cave, flags `met_elder` > `beat_mossback` > `shard1` > `pass_open`),
+  chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
+  `shard2` > `chapter2_done`). Boss balance is checked by simulated fights in `tests/battle.test.ts`, `tests/chapter2.test.ts`.
+- Enemy-only skills target from the caster's side: `enemies` = the whole party.
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

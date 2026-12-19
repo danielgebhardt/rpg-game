@@ -1,3 +1,4 @@
+import { newHero } from './game/state';
 import Phaser from 'phaser';
 import { BattleScene } from './game/scenes/BattleScene';
 import { BootScene } from './game/scenes/BootScene';
@@ -48,6 +49,8 @@ function boot() {
     });
   });
   (window as unknown as { __rpg: Record<string, unknown> }).__rpg.game = game;
+  // test hook: lets the browser checks build a party at a given level
+  (window as unknown as { __rpg: Record<string, unknown> }).__rpg.newHero = newHero;
 }
 
 /** Offline cache for the installed web app (sw.js is generated at build time). */

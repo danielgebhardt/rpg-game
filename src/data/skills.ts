@@ -52,16 +52,16 @@ export const SKILLS: Record<string, Skill> = {
   smoke: { id: 'smoke', name: 'Smoke Bomb', mp: 2, target: 'self', kind: 'special', power: 0, fx: 'smoke', desc: 'Escape from any normal battle.' },
   twinfang: { id: 'twinfang', name: 'Twin Fang', mp: 6, target: 'enemy', kind: 'phys', power: 1.0, hits: 2, fx: 'slash', desc: 'Strike twice.' },
   shadow: { id: 'shadow', name: 'Shadowstep', mp: 10, target: 'enemy', kind: 'phys', power: 3.0, element: 'dark', fx: 'dark', desc: 'A deadly strike from the shadows.' },
-  // Enemy-only
+  // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
-  spores: { id: 'spores', name: 'Spores', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
-  lullaby: { id: 'lullaby', name: 'Lullaby', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'sleep', chance: 0.35, fx: 'sleep', desc: '' },
+  spores: { id: 'spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
+  lullaby: { id: 'lullaby', name: 'Lullaby', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.35, fx: 'sleep', desc: '' },
   ember: { id: 'ember', name: 'Ember', mp: 0, target: 'enemy', kind: 'magic', power: 18, element: 'fire', fx: 'fire', desc: '' },
-  firebreath: { id: 'firebreath', name: 'Fire Breath', mp: 0, target: 'allies', kind: 'magic', power: 30, element: 'fire', fx: 'fire', desc: '' },
-  gust: { id: 'gust', name: 'Gale', mp: 0, target: 'allies', kind: 'magic', power: 26, element: 'bolt', fx: 'bolt', desc: '' },
+  firebreath: { id: 'firebreath', name: 'Fire Breath', mp: 0, target: 'enemies', kind: 'magic', power: 30, element: 'fire', fx: 'fire', desc: '' },
+  gust: { id: 'gust', name: 'Gale', mp: 0, target: 'enemies', kind: 'magic', power: 26, element: 'bolt', fx: 'bolt', desc: '' },
   chill: { id: 'chill', name: 'Chill Touch', mp: 0, target: 'enemy', kind: 'magic', power: 24, element: 'ice', fx: 'ice', desc: '' },
-  darkwave: { id: 'darkwave', name: 'Dark Wave', mp: 0, target: 'allies', kind: 'magic', power: 38, element: 'dark', fx: 'dark', desc: '' },
+  darkwave: { id: 'darkwave', name: 'Dark Wave', mp: 0, target: 'enemies', kind: 'magic', power: 38, element: 'dark', fx: 'dark', desc: '' },
   tackle: { id: 'tackle', name: 'Body Slam', mp: 0, target: 'enemy', kind: 'phys', power: 1.6, fx: 'bite', desc: '' },
-  quake: { id: 'quake', name: 'Tremor', mp: 0, target: 'allies', kind: 'phys', power: 0.9, fx: 'slash', desc: '' },
+  quake: { id: 'quake', name: 'Tremor', mp: 0, target: 'enemies', kind: 'phys', power: 0.9, fx: 'slash', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

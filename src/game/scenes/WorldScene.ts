@@ -54,6 +54,7 @@ export class WorldScene extends Phaser.Scene {
   map!: MapDef;
   private cells: Cell[][] = [];
   private objLayer!: Phaser.Tilemaps.TilemapLayer;
+  private groundLayer!: Phaser.Tilemaps.TilemapLayer;
   private player!: Walker;
   private followers: Walker[] = [];
   private trail: { x: number; y: number; dir: Dir }[] = [];
@@ -154,7 +155,7 @@ export class WorldScene extends Phaser.Scene {
 
     const tmG = this.make.tilemap({ data: ground, tileWidth: T, tileHeight: T });
     const tsG = tmG.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
-    tmG.createLayer(0, tsG, 0, 0)!.setDepth(-10);
+    this.groundLayer = (tmG.createLayer(0, tsG, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-10);
     const tmO = this.make.tilemap({ data: objs, tileWidth: T, tileHeight: T });
     const tsO = tmO.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
     this.objLayer = (tmO.createLayer(0, tsO, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-5);
@@ -227,6 +228,18 @@ export class WorldScene extends Phaser.Scene {
     playMusic(m.music);
   }
 
+  /** Re-draw gate tiles (rubble, a bridge) whose flag may have just been set. */
+  private refreshGates() {
+    const flags = new Set(game().flags);
+    for (const g of this.map.gates ?? []) {
+      const c = cellAt(this.map, g.x, g.y, flags);
+      this.cells[g.y][g.x] = c;
+      this.groundLayer.putTileAt(TILESET.index[c.base] ?? 0, g.x, g.y);
+      if (c.obj) this.objLayer.putTileAt(TILESET.index[c.obj], g.x, g.y);
+      else this.objLayer.removeTileAt(g.x, g.y);
+    }
+  }
+
   /** Scenery outside the map's edges (see fillerFor), as far as the largest view could show. */
   private buildFiller(W: number, H: number) {
     const f = fillerFor(this.map.kind);
@@ -246,7 +259,7 @@ export class WorldScene extends Phaser.Scene {
         const ex = Math.max(0, Math.min(W - 1, x));
         const ey = Math.max(0, Math.min(H - 1, y));
         const edge = (x < 0 || x >= W) !== (y < 0 || y >= H) ? this.cells[ey][ex] : null;
-        const open = edge && !edge.solid;
+        const open = edge && (!edge.solid || edge.base === 'water');
         g.push(inside ? -1 : (TILESET.index[open ? edge.base : f.base] ?? -1));
         o.push(inside || open || !f.obj ? -1 : TILESET.index[f.obj]);
       }
@@ -854,6 +867,7 @@ export class WorldScene extends Phaser.Scene {
         return r;
       },
       refresh: () => {
+        this.refreshGates();
         this.refreshNpcs();
         this.refreshParty();
       },
