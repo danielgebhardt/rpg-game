@@ -1,0 +1,402 @@
+/**
+ * Windows, dialogue and menus in the classic blue-window style. Works with touch (tap a row
+ * to pick it, tap outside to go back) and keys (arrows, Z/Enter/Space, X/Esc).
+ * Everything here is in logical pixels with scrollFactor 0, on top of the scene.
+ */
+import Phaser from 'phaser';
+import { sfx } from '../game/audio';
+import { FONT, textWidth } from '../engine/textures';
+import { LINE_HEIGHT } from '../engine/fontdata';
+import { settings } from '../game/session';
+
+export const DEPTH_UI = 1000;
+export const ROW = 12;
+
+export const COLORS = {
+  text: 0xffffff,
+  dim: 0x8890b0,
+  gold: 0xffd860,
+  hp: 0x7cf08a,
+  low: 0xff6a5a,
+  mp: 0x7ac8ff,
+  name: 0xffe8a0,
+};
+
+/** Draws the window frame and gradient into a Graphics object. */
+export function drawWindow(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, alpha = 1) {
+  g.fillStyle(0x080818, alpha);
+  g.fillRect(x + 1, y, w - 2, h);
+  g.fillRect(x, y + 1, w, h - 2);
+  g.fillGradientStyle(0x3448b8, 0x3448b8, 0x10185a, 0x10185a, alpha);
+  g.fillRect(x + 3, y + 3, w - 6, h - 6);
+  g.lineStyle(1, 0xe8ecff, alpha);
+  g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+  g.lineStyle(1, 0x8a96d8, alpha);
+  g.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+  // round off the corners
+  g.fillStyle(0x080818, alpha);
+  for (const [cx, cy] of [
+    [x + 1, y + 1],
+    [x + w - 2, y + 1],
+    [x + 1, y + h - 2],
+    [x + w - 2, y + h - 2],
+  ])
+    g.fillRect(cx, cy, 1, 1);
+}
+
+/** Splits text into lines that fit in `width` pixels. Honours \n. */
+export function wrap(text: string, width: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(' ')) {
+      const test = line ? line + ' ' + word : word;
+      if (textWidth(test) > width && line) {
+        out.push(line);
+        line = word;
+      } else line = test;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+export interface Row {
+  label: string;
+  right?: string;
+  disabled?: boolean;
+  color?: number;
+  icon?: string;
+}
+
+interface Modal {
+  key: (k: 'up' | 'down' | 'left' | 'right' | 'ok' | 'cancel') => void;
+  tap: (x: number, y: number) => void;
+}
+
+export class UI {
+  scene: Phaser.Scene;
+  private modals: Modal[] = [];
+  private objs: Phaser.GameObjects.GameObject[][] = [];
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+    const kb = scene.input.keyboard;
+    kb?.on('keydown', (e: KeyboardEvent) => {
+      const m = this.modals[this.modals.length - 1];
+      if (!m) return;
+      const map: Record<string, Parameters<Modal['key']>[0]> = {
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+        z: 'ok',
+        Z: 'ok',
+        Enter: 'ok',
+        ' ': 'ok',
+        x: 'cancel',
+        X: 'cancel',
+        Escape: 'cancel',
+        Backspace: 'cancel',
+      };
+      const k = map[e.key];
+      if (k) m.key(k);
+    });
+    scene.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const m = this.modals[this.modals.length - 1];
+      if (!m) return;
+      // ignore drags
+      if (Math.hypot(p.upX - p.downX, p.upY - p.downY) > 10) return;
+      m.tap(p.x, p.y);
+    });
+  }
+
+  get W() {
+    return this.scene.scale.gameSize.width;
+  }
+  get H() {
+    return this.scene.scale.gameSize.height;
+  }
+  get busy() {
+    return this.modals.length > 0;
+  }
+
+  /** The width that windows use: the screen, capped for wide screens. */
+  get panelW() {
+    return Math.min(this.W - 8, 320);
+  }
+  get panelX() {
+    return Math.floor((this.W - this.panelW) / 2);
+  }
+
+  win(x: number, y: number, w: number, h: number, alpha = 1) {
+    const g = this.scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI);
+    drawWindow(g, x, y, w, h, alpha);
+    return g;
+  }
+
+  text(x: number, y: number, s: string, color = COLORS.text, depth = DEPTH_UI + 1) {
+    return this.scene.add.bitmapText(x, y, FONT, s).setScrollFactor(0).setDepth(depth).setTint(color);
+  }
+
+  private push(m: Modal, objs: Phaser.GameObjects.GameObject[]) {
+    this.modals.push(m);
+    this.objs.push(objs);
+  }
+
+  private pop() {
+    this.modals.pop();
+    const objs = this.objs.pop() ?? [];
+    for (const o of objs) o.destroy();
+  }
+
+  /** Shows a line of dialogue; resolves when the player taps through it. */
+  say(text: string, speaker?: string): Promise<void> {
+    return new Promise((resolve) => {
+      const w = this.panelW;
+      const x = this.panelX;
+      const lines = wrap(text, w - 18);
+      const pages: string[][] = [];
+      for (let i = 0; i < lines.length; i += 3) pages.push(lines.slice(i, i + 3));
+      const h = 3 * LINE_HEIGHT + 14;
+      const y = this.H - h - 6;
+      const g = this.win(x, y, w, h);
+      const objs: Phaser.GameObjects.GameObject[] = [g];
+      let nameTag: Phaser.GameObjects.BitmapText | undefined;
+      if (speaker) {
+        const nw = textWidth(speaker) + 14;
+        const ng = this.win(x + 4, y - 14, nw, 16);
+        nameTag = this.text(x + 11, y - 10, speaker, COLORS.name);
+        objs.push(ng, nameTag);
+      }
+      const body = this.text(x + 9, y + 7, '');
+      body.setLineSpacing(LINE_HEIGHT - 11);
+      const arrow = this.scene.add.image(x + w - 10, y + h - 7, 'cursorDown').setScrollFactor(0).setDepth(DEPTH_UI + 2).setVisible(false);
+      this.scene.tweens.add({ targets: arrow, y: arrow.y + 2, yoyo: true, repeat: -1, duration: 300 });
+      objs.push(body, arrow);
+
+      let page = 0;
+      let shown = 0;
+      let full = '';
+      let timer: Phaser.Time.TimerEvent | undefined;
+      const speed = [40, 22, 10, 0][settings().textSpeed] ?? 22;
+      const startPage = () => {
+        full = pages[page].join('\n');
+        shown = 0;
+        arrow.setVisible(false);
+        timer?.remove();
+        if (speed === 0) {
+          shown = full.length;
+          body.setText(full);
+          arrow.setVisible(true);
+          return;
+        }
+        timer = this.scene.time.addEvent({
+          delay: speed,
+          loop: true,
+          callback: () => {
+            shown++;
+            body.setText(full.slice(0, shown));
+            if (shown % 3 === 0 && full[shown - 1] !== ' ') sfx('cursor');
+            if (shown >= full.length) {
+              timer?.remove();
+              arrow.setVisible(true);
+            }
+          },
+        });
+      };
+      const advance = () => {
+        if (shown < full.length) {
+          shown = full.length;
+          timer?.remove();
+          body.setText(full);
+          arrow.setVisible(true);
+          return;
+        }
+        page++;
+        if (page >= pages.length) {
+          timer?.remove();
+          this.pop();
+          resolve();
+          return;
+        }
+        startPage();
+      };
+      this.push({ key: (k) => (k === 'ok' || k === 'cancel') && advance(), tap: () => advance() }, objs);
+      startPage();
+    });
+  }
+
+  /**
+   * A list to pick from. Resolves with the chosen index, or -1 if cancelled.
+   * `onMove` fires as the cursor moves (for help text).
+   */
+  choose(
+    rows: (Row | string)[],
+    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom' } = {},
+  ): Promise<number> {
+    return new Promise((resolve) => {
+      const items: Row[] = rows.map((r) => (typeof r === 'string' ? { label: r } : r));
+      const maxRows = Math.min(o.maxRows ?? 10, items.length || 1);
+      const contentW = Math.max(...items.map((r) => textWidth(r.label) + (r.right ? textWidth(r.right) + 12 : 0)), o.title ? textWidth(o.title) : 0, 40);
+      const w = o.w ?? Math.min(this.panelW, contentW + 28);
+      const titleH = o.title ? ROW + 2 : 0;
+      const h = maxRows * ROW + 10 + titleH;
+      const x = o.x ?? Math.floor((this.W - w) / 2);
+      let y = o.y ?? Math.floor((this.H - h) / 2);
+      if (o.anchor === 'bottom') y -= h;
+      const g = this.win(x, y, w, h);
+      const objs: Phaser.GameObjects.GameObject[] = [g];
+      if (o.title) {
+        objs.push(this.text(x + 8, y + 6, o.title, COLORS.name));
+      }
+      const top = y + 6 + titleH;
+      const labels: Phaser.GameObjects.BitmapText[] = [];
+      const rights: Phaser.GameObjects.BitmapText[] = [];
+      for (let i = 0; i < maxRows; i++) {
+        labels.push(this.text(x + 18, top + i * ROW, ''));
+        rights.push(this.text(x + w - 8, top + i * ROW, '').setOrigin(1, 0));
+      }
+      objs.push(...labels, ...rights);
+      const cursor = this.scene.add.image(x + 9, 0, 'cursor').setScrollFactor(0).setDepth(DEPTH_UI + 2);
+      this.scene.tweens.add({ targets: cursor, x: cursor.x - 2, yoyo: true, repeat: -1, duration: 260 });
+      const upArrow = this.scene.add.image(x + w / 2, y + 2, 'cursorUp').setScrollFactor(0).setDepth(DEPTH_UI + 2);
+      const downArrow = this.scene.add.image(x + w / 2, y + h - 2, 'cursorDown').setScrollFactor(0).setDepth(DEPTH_UI + 2);
+      objs.push(cursor, upArrow, downArrow);
+
+      let sel = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
+      let scroll = 0;
+      const render = () => {
+        if (sel < scroll) scroll = sel;
+        if (sel >= scroll + maxRows) scroll = sel - maxRows + 1;
+        for (let i = 0; i < maxRows; i++) {
+          const it = items[scroll + i];
+          labels[i].setText(it ? it.label : '').setTint(it?.disabled ? COLORS.dim : (it?.color ?? COLORS.text));
+          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.dim : COLORS.text);
+        }
+        cursor.setY(top + (sel - scroll) * ROW + 4);
+        cursor.setVisible(items.length > 0);
+        upArrow.setVisible(scroll > 0);
+        downArrow.setVisible(scroll + maxRows < items.length);
+        o.onMove?.(sel);
+      };
+      const done = (v: number) => {
+        this.pop();
+        resolve(v);
+      };
+      const pick = () => {
+        if (!items.length) return;
+        if (items[sel].disabled) {
+          sfx('bump');
+          return;
+        }
+        sfx('confirm');
+        done(sel);
+      };
+      const move = (d: number) => {
+        if (!items.length) return;
+        sel = (sel + d + items.length) % items.length;
+        sfx('cursor');
+        render();
+      };
+      this.push(
+        {
+          key: (k) => {
+            if (k === 'up') move(-1);
+            else if (k === 'down') move(1);
+            else if (k === 'left' && maxRows < items.length) move(-maxRows);
+            else if (k === 'right' && maxRows < items.length) move(maxRows);
+            else if (k === 'ok') pick();
+            else if (k === 'cancel' && o.cancel !== false) {
+              sfx('cancel');
+              done(-1);
+            }
+          },
+          tap: (px, py) => {
+            if (px < x || px > x + w || py < y || py > y + h) {
+              if (o.cancel !== false) {
+                sfx('cancel');
+                done(-1);
+              }
+              return;
+            }
+            if (py < top - 2 && scroll > 0) {
+              sel = Math.max(0, scroll - maxRows);
+              scroll = sel;
+              sfx('cursor');
+              render();
+              return;
+            }
+            if (py > top + maxRows * ROW && scroll + maxRows < items.length) {
+              scroll = Math.min(items.length - maxRows, scroll + maxRows);
+              sel = scroll;
+              sfx('cursor');
+              render();
+              return;
+            }
+            const i = Math.floor((py - top + 1) / ROW);
+            if (i < 0 || i >= maxRows) return;
+            const idx = scroll + i;
+            if (idx >= items.length) return;
+            sel = idx;
+            render();
+            pick();
+          },
+        },
+        objs,
+      );
+      render();
+    });
+  }
+
+  /** Yes/no question after a line of dialogue. */
+  async ask(text: string, speaker?: string, yes = 'Yes', no = 'No'): Promise<boolean> {
+    const done = this.say(text, speaker);
+    // show the choice once the text is on screen: wait for the dialogue to finish first
+    await done;
+    const r = await this.choose([yes, no], { x: this.panelX + this.panelW - 60, y: this.H - 60, w: 54, anchor: 'bottom' });
+    return r === 0;
+  }
+
+  /** A brief banner at the top (location names, "Saved"). */
+  toast(s: string, ms = 1400) {
+    const w = textWidth(s) + 20;
+    const x = Math.floor((this.W - w) / 2);
+    const g = this.win(x, 8, w, 18, 0.92);
+    const t = this.text(x + 10, 12, s);
+    g.setDepth(DEPTH_UI + 5);
+    t.setDepth(DEPTH_UI + 6);
+    this.scene.tweens.add({ targets: [g, t], alpha: 0, delay: ms, duration: 400, onComplete: () => (g.destroy(), t.destroy()) });
+  }
+
+  /** Blocks input until tapped; used for "hold" moments. */
+  waitTap(): Promise<void> {
+    return new Promise((resolve) => {
+      this.push(
+        {
+          key: (k) => {
+            if (k === 'ok' || k === 'cancel') {
+              this.pop();
+              resolve();
+            }
+          },
+          tap: () => {
+            this.pop();
+            resolve();
+          },
+        },
+        [],
+      );
+    });
+  }
+
+  /** A custom modal: caller supplies handlers and the objects to destroy on close. */
+  modal(m: Modal, objs: Phaser.GameObjects.GameObject[]) {
+    this.push(m, objs);
+    return () => this.pop();
+  }
+
+  closeAll() {
+    while (this.modals.length) this.pop();
+  }
+}

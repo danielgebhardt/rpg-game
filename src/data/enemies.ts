@@ -1,0 +1,103 @@
+/** Monsters, bosses and the groups (troops) they appear in. */
+import type { Element } from './skills';
+
+export interface EnemyDef {
+  id: string;
+  name: string;
+  art: string;
+  tint?: number;
+  hp: number;
+  atk: number;
+  def: number;
+  mag: number;
+  spd: number;
+  xp: number;
+  gold: number;
+  weak?: Element[];
+  resist?: Element[];
+  /** skill ids with weights; 'attack' is a plain hit */
+  moves: [string, number][];
+  drop?: [string, number];
+  steal?: string;
+  boss?: boolean;
+}
+
+const e = (d: EnemyDef) => d;
+
+export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
+  [
+    // Brindle fields
+    e({ id: 'slime', name: 'Dew Slime', art: 'slime', tint: 0x5ac85a, hp: 14, atk: 7, def: 3, mag: 2, spd: 4, xp: 4, gold: 3, weak: ['fire'], moves: [['attack', 1]], drop: ['herb', 0.15], steal: 'herb' }),
+    e({ id: 'bat', name: 'Dusk Bat', art: 'bat', tint: 0x7a5aa8, hp: 12, atk: 8, def: 2, mag: 2, spd: 11, xp: 5, gold: 4, weak: ['bolt'], moves: [['attack', 2], ['bite', 1]], steal: 'herb' }),
+    e({ id: 'hare', name: 'Thornhare', art: 'hare', tint: 0xc8a070, hp: 19, atk: 9, def: 4, mag: 1, spd: 9, xp: 6, gold: 5, moves: [['attack', 3], ['tackle', 1]], drop: ['herb', 0.2], steal: 'antidote' }),
+    e({ id: 'goblin', name: 'Goblin', art: 'goblin', tint: 0x6a9a3a, hp: 26, atk: 11, def: 5, mag: 2, spd: 6, xp: 9, gold: 10, moves: [['attack', 1]], drop: ['antidote', 0.2], steal: 'herb' }),
+    // Mosslight Cave
+    e({ id: 'gel', name: 'Cave Gel', art: 'slime', tint: 0x4a8ad8, hp: 26, atk: 11, def: 6, mag: 4, spd: 5, xp: 10, gold: 8, weak: ['fire'], resist: ['ice'], moves: [['attack', 2], ['chill', 1]], steal: 'ether' }),
+    e({ id: 'fungoid', name: 'Fungoid', art: 'mushroom', tint: 0xc84a6a, hp: 30, atk: 10, def: 6, mag: 6, spd: 4, xp: 12, gold: 9, weak: ['fire'], moves: [['attack', 2], ['spores', 1]], drop: ['antidote', 0.3], steal: 'antidote' }),
+    e({ id: 'crab', name: 'Rockcrab', art: 'crab', tint: 0x9a7a6a, hp: 34, atk: 13, def: 14, mag: 2, spd: 3, xp: 14, gold: 14, weak: ['bolt'], resist: ['fire'], moves: [['attack', 1]], steal: 'herb' }),
+    e({ id: 'cavebat', name: 'Gloom Bat', art: 'bat', tint: 0x4a4a6a, hp: 22, atk: 12, def: 4, mag: 3, spd: 13, xp: 10, gold: 7, weak: ['bolt'], moves: [['attack', 2], ['bite', 1]], steal: 'herb' }),
+    e({ id: 'mossback', name: 'Old Mossback', art: 'toad', tint: 0x5a8a3a, hp: 300, atk: 17, def: 9, mag: 10, spd: 6, xp: 120, gold: 150, weak: ['fire'], resist: ['ice'], moves: [['attack', 3], ['tackle', 2], ['spores', 1]], boss: true, steal: 'tonic' }),
+    // Wyn plains
+    e({ id: 'wolf', name: 'Gray Wolf', art: 'wolf', tint: 0x8a8a9a, hp: 48, atk: 17, def: 7, mag: 2, spd: 14, xp: 18, gold: 12, weak: ['fire'], moves: [['attack', 2], ['bite', 1]], steal: 'herb' }),
+    e({ id: 'redslime', name: 'Ember Slime', art: 'slime', tint: 0xe05a2a, hp: 42, atk: 14, def: 8, mag: 10, spd: 7, xp: 17, gold: 14, weak: ['ice'], resist: ['fire'], moves: [['attack', 1], ['ember', 1]], steal: 'fireflask' }),
+    e({ id: 'hobgoblin', name: 'Hobgoblin', art: 'goblin', tint: 0xb06a3a, hp: 70, atk: 20, def: 10, mag: 3, spd: 8, xp: 24, gold: 26, moves: [['attack', 3], ['tackle', 1]], drop: ['tonic', 0.15], steal: 'tonic' }),
+    e({ id: 'pixie', name: 'Moth Pixie', art: 'pixie', tint: 0xe0a0f0, hp: 40, atk: 10, def: 6, mag: 14, spd: 15, xp: 20, gold: 18, weak: ['ice'], moves: [['attack', 1], ['lullaby', 1], ['gust', 1]], steal: 'ether' }),
+    // Windspire Tower
+    e({ id: 'skeleton', name: 'Bone Soldier', art: 'skeleton', tint: 0xe8e4d0, hp: 90, atk: 24, def: 12, mag: 4, spd: 9, xp: 34, gold: 30, weak: ['holy', 'fire'], resist: ['dark'], moves: [['attack', 1]], drop: ['tonic', 0.2], steal: 'tonic' }),
+    e({ id: 'wisp', name: 'Will-o-Wisp', art: 'wisp', tint: 0x8ad8ff, hp: 60, atk: 12, def: 20, mag: 18, spd: 16, xp: 30, gold: 24, weak: ['holy'], resist: ['bolt'], moves: [['chill', 2], ['spark', 1]], steal: 'ether' }),
+    e({ id: 'harpy', name: 'Harpy', art: 'harpy', tint: 0xc87a4a, hp: 82, atk: 22, def: 10, mag: 14, spd: 17, xp: 36, gold: 32, weak: ['bolt'], moves: [['attack', 2], ['gust', 1]], steal: 'plume' }),
+    e({ id: 'rustknight', name: 'Rust Knight', art: 'knight', tint: 0xa06a4a, hp: 140, atk: 28, def: 22, mag: 2, spd: 6, xp: 48, gold: 50, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['chain', 0.08], steal: 'tonic' }),
+    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 950, atk: 30, def: 15, mag: 24, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
+    // Ashlands
+    e({ id: 'ashgolem', name: 'Ash Golem', art: 'golem', tint: 0x7a6a64, hp: 230, atk: 36, def: 26, mag: 4, spd: 5, xp: 80, gold: 70, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['quake', 1]], steal: 'tonic' }),
+    e({ id: 'imp', name: 'Cinder Imp', art: 'imp', tint: 0xd04a2a, hp: 120, atk: 24, def: 14, mag: 26, spd: 16, xp: 64, gold: 60, weak: ['ice'], resist: ['fire'], moves: [['attack', 1], ['ember', 2], ['blaze', 1]], steal: 'fireflask' }),
+    e({ id: 'wraith', name: 'Wraith', art: 'wraith', tint: 0x6a5a9a, hp: 150, atk: 26, def: 18, mag: 28, spd: 14, xp: 72, gold: 64, weak: ['holy'], resist: ['dark', 'ice'], moves: [['drain', 2], ['sleep', 1]], steal: 'ether' }),
+    e({ id: 'drake', name: 'Ash Drake', art: 'drake', tint: 0xa04a3a, hp: 270, atk: 38, def: 20, mag: 24, spd: 12, xp: 100, gold: 90, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['firebreath', 1]], drop: ['tonic', 0.3], steal: 'salve' }),
+    // Duskhold Keep
+    e({ id: 'duskguard', name: 'Duskguard', art: 'knight', tint: 0x4a3a6a, hp: 300, atk: 44, def: 30, mag: 10, spd: 10, xp: 130, gold: 110, weak: ['holy'], resist: ['dark'], moves: [['attack', 2], ['tackle', 1]], steal: 'salve' }),
+    e({ id: 'gargoyle', name: 'Gargoyle', art: 'imp', tint: 0x6a6a7a, hp: 260, atk: 40, def: 28, mag: 20, spd: 15, xp: 120, gold: 100, weak: ['bolt'], resist: ['fire', 'ice'], moves: [['attack', 2], ['quake', 1]], steal: 'plume' }),
+    e({ id: 'bonemage', name: 'Bone Mage', art: 'skeleton', tint: 0xa898c8, hp: 220, atk: 20, def: 18, mag: 36, spd: 13, xp: 125, gold: 120, weak: ['holy'], resist: ['dark'], moves: [['darkwave', 1], ['glacier', 1], ['drain', 1]], steal: 'elixir' }),
+    e({ id: 'morvane', name: 'Lord Morvane', art: 'sorcerer', tint: 0x4a1a5a, hp: 2400, atk: 40, def: 26, mag: 42, spd: 20, xp: 2000, gold: 2000, weak: ['holy'], resist: ['dark'], moves: [['attack', 1], ['darkwave', 2], ['blaze', 1], ['glacier', 1], ['drain', 1]], boss: true, steal: 'elixir' }),
+    e({ id: 'wyrm', name: 'Umbral Wyrm', art: 'wyrm', tint: 0x3a2a5a, hp: 4600, atk: 54, def: 30, mag: 48, spd: 22, xp: 0, gold: 0, weak: ['holy'], resist: ['dark', 'fire'], moves: [['attack', 2], ['bite', 2], ['darkwave', 2], ['firebreath', 1]], boss: true }),
+  ].map((d) => [d.id, d]),
+);
+
+/** Groups of monsters that appear together. */
+export const TROOPS: Record<string, string[]> = {
+  f1: ['slime', 'slime'],
+  f2: ['bat', 'slime'],
+  f3: ['hare'],
+  f4: ['hare', 'bat'],
+  f5: ['goblin'],
+  f6: ['slime', 'slime', 'slime'],
+  f7: ['goblin', 'slime'],
+  c1: ['gel', 'gel'],
+  c2: ['fungoid', 'cavebat'],
+  c3: ['crab'],
+  c4: ['cavebat', 'cavebat', 'gel'],
+  c5: ['fungoid', 'fungoid'],
+  c6: ['crab', 'fungoid'],
+  w1: ['wolf', 'wolf'],
+  w2: ['redslime', 'pixie'],
+  w3: ['hobgoblin'],
+  w4: ['wolf', 'redslime', 'wolf'],
+  w5: ['hobgoblin', 'pixie'],
+  t1: ['skeleton', 'skeleton'],
+  t2: ['wisp', 'harpy'],
+  t3: ['rustknight'],
+  t4: ['harpy', 'harpy', 'wisp'],
+  t5: ['skeleton', 'rustknight'],
+  a1: ['ashgolem'],
+  a2: ['imp', 'imp'],
+  a3: ['wraith', 'imp'],
+  a4: ['drake'],
+  a5: ['ashgolem', 'wraith'],
+  k1: ['duskguard', 'bonemage'],
+  k2: ['gargoyle', 'gargoyle'],
+  k3: ['wraith', 'bonemage', 'wraith'],
+  k4: ['duskguard', 'gargoyle'],
+  boss_mossback: ['mossback'],
+  boss_stormwing: ['stormwing'],
+  boss_morvane: ['morvane'],
+  boss_wyrm: ['wyrm'],
+};

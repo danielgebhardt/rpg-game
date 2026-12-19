@@ -1,0 +1,63 @@
+import Phaser from 'phaser';
+import { BattleScene } from './game/scenes/BattleScene';
+import { BootScene } from './game/scenes/BootScene';
+import { GameOverScene } from './game/scenes/GameOverScene';
+import { TitleScene } from './game/scenes/TitleScene';
+import { WorldScene } from './game/scenes/WorldScene';
+
+/**
+ * Pixel-perfect scaling: the game draws at a low "logical" resolution (about 270 px wide on a
+ * phone) and the canvas is enlarged by a whole number of device pixels per game pixel.
+ */
+function metrics() {
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 4);
+  const devW = window.innerWidth * dpr;
+  const devH = window.innerHeight * dpr;
+  const S = Math.max(1, Math.floor(Math.min(devW / 216, devH / 320)));
+  return { dpr, S, w: Math.ceil(devW / S), h: Math.ceil(devH / S) };
+}
+
+(window as unknown as { __rpg: Record<string, unknown> }).__rpg = {};
+
+function boot() {
+  const m = metrics();
+  const game = new Phaser.Game({
+    type: Phaser.WEBGL,
+    parent: 'game',
+    width: m.w,
+    height: m.h,
+    backgroundColor: '#000000',
+    pixelArt: true,
+    roundPixels: true,
+    scale: { mode: Phaser.Scale.NONE, zoom: m.S / m.dpr },
+    input: { activePointers: 2 },
+    banner: false,
+    scene: [BootScene, TitleScene, WorldScene, BattleScene, GameOverScene],
+    callbacks: {
+      preBoot: (g) => g.registry.set('pxPerCss', m.dpr / m.S),
+    },
+  });
+  let pending = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      const n = metrics();
+      game.registry.set('pxPerCss', n.dpr / n.S);
+      game.scale.resize(n.w, n.h);
+      game.scale.setZoom(n.S / n.dpr);
+    });
+  });
+  (window as unknown as { __rpg: Record<string, unknown> }).__rpg.game = game;
+}
+
+/** Offline cache for the installed web app (sw.js is generated at build time). */
+function initWebApp() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+  navigator.storage?.persist?.().catch(() => {});
+}
+
+initWebApp();
+boot();

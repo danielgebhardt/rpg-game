@@ -1,0 +1,102 @@
+/** Items: consumables, equipment and key items. */
+import type { ArmorKind, Stats, WeaponKind } from './classes';
+import type { Element } from './skills';
+
+export type ItemKind = 'use' | 'weapon' | 'armor' | 'accessory' | 'key';
+
+export interface Item {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  price: number;
+  desc: string;
+  /** consumables */
+  effect?: { hp?: number; mp?: number; cure?: boolean; revive?: number; damage?: number; element?: Element; escape?: boolean; all?: boolean };
+  battleOnly?: boolean;
+  /** equipment */
+  weapon?: WeaponKind;
+  armor?: ArmorKind;
+  bonus?: Partial<Stats>;
+}
+
+const use = (id: string, name: string, price: number, desc: string, effect: Item['effect'], battleOnly = false): Item => ({ id, name, kind: 'use', price, desc, effect, battleOnly });
+const weapon = (id: string, name: string, w: WeaponKind, price: number, atk: number, extra: Partial<Stats> = {}): Item => ({
+  id,
+  name,
+  kind: 'weapon',
+  weapon: w,
+  price,
+  bonus: { atk, ...extra },
+  desc: `ATK +${atk}${extra.mag ? `, MAG +${extra.mag}` : ''}${extra.spd ? `, SPD +${extra.spd}` : ''}`,
+});
+const armor = (id: string, name: string, a: ArmorKind, price: number, def: number, extra: Partial<Stats> = {}): Item => ({
+  id,
+  name,
+  kind: 'armor',
+  armor: a,
+  price,
+  bonus: { def, ...extra },
+  desc: `DEF +${def}${extra.mag ? `, MAG +${extra.mag}` : ''}${extra.hp ? `, HP +${extra.hp}` : ''}`,
+});
+const acc = (id: string, name: string, price: number, bonus: Partial<Stats>, desc: string): Item => ({ id, name, kind: 'accessory', price, bonus, desc });
+const key = (id: string, name: string, desc: string): Item => ({ id, name, kind: 'key', price: 0, desc });
+
+const list: Item[] = [
+  use('herb', 'Herb', 8, 'Restores 40 HP.', { hp: 40 }),
+  use('tonic', 'Tonic', 40, 'Restores 150 HP.', { hp: 150 }),
+  use('salve', 'Grand Salve', 220, 'Restores all HP.', { hp: 9999 }),
+  use('ether', 'Ether', 60, 'Restores 25 MP.', { mp: 25 }),
+  use('antidote', 'Antidote', 6, 'Cures poison and sleep.', { cure: true }),
+  use('plume', 'Phoenix Plume', 120, 'Revives a fallen ally.', { revive: 0.5 }),
+  use('elixir', 'Elixir', 800, 'Restores all HP and MP.', { hp: 9999, mp: 999 }),
+  use('fireflask', 'Fire Flask', 30, 'Burns all foes.', { damage: 45, element: 'fire', all: true }, true),
+  use('smokeball', 'Smoke Ball', 25, 'Escape from a battle.', { escape: true }, true),
+
+  weapon('shortsword', 'Short Sword', 'sword', 60, 5),
+  weapon('bronzesword', 'Bronze Sword', 'sword', 180, 10),
+  weapon('steelsword', 'Steel Sword', 'sword', 620, 18),
+  weapon('runeblade', 'Rune Blade', 'sword', 1600, 28, { mag: 4 }),
+  weapon('dawnsword', 'Dawnbringer', 'sword', 0, 42, { spd: 4 }),
+  weapon('oakstaff', 'Oak Staff', 'staff', 50, 2, { mag: 3 }),
+  weapon('ashstaff', 'Ash Staff', 'staff', 260, 4, { mag: 7 }),
+  weapon('moonstaff', 'Moon Staff', 'staff', 900, 6, { mag: 13 }),
+  weapon('starrod', 'Star Rod', 'staff', 0, 9, { mag: 22 }),
+  weapon('club', 'Club', 'mace', 50, 4),
+  weapon('ironmace', 'Iron Mace', 'mace', 240, 9, { mag: 2 }),
+  weapon('holymace', 'Holy Mace', 'mace', 980, 16, { mag: 6 }),
+  weapon('knife', 'Knife', 'dagger', 50, 5, { spd: 1 }),
+  weapon('dirk', 'Dirk', 'dagger', 280, 11, { spd: 2 }),
+  weapon('fang', 'Viper Fang', 'dagger', 1100, 20, { spd: 4 }),
+
+  armor('tunic', 'Tunic', 'light', 30, 3),
+  armor('cloth', 'Cloth Robe', 'robe', 30, 2, { mag: 1 }),
+  armor('leather', 'Leather Vest', 'light', 120, 6),
+  armor('chain', 'Chain Mail', 'heavy', 400, 12),
+  armor('plate', 'Plate Armor', 'heavy', 1400, 22),
+  armor('silkrobe', 'Silk Robe', 'robe', 300, 7, { mag: 3 }),
+  armor('sagerobe', 'Sage Robe', 'robe', 1200, 14, { mag: 6 }),
+  armor('scale', 'Scale Vest', 'light', 520, 11),
+  armor('shadowgarb', 'Shadow Garb', 'light', 1300, 17),
+
+  acc('ring', 'Copper Ring', 150, { def: 2 }, 'DEF +2'),
+  acc('charm', 'Swift Charm', 400, { spd: 5 }, 'SPD +5'),
+  acc('amulet', 'Sage Amulet', 600, { mag: 6, mp: 10 }, 'MAG +6, MP +10'),
+  acc('bracer', 'Power Bracer', 600, { atk: 6 }, 'ATK +6'),
+  acc('heartstone', 'Heartstone', 900, { hp: 40, def: 3 }, 'HP +40, DEF +3'),
+
+  key('shard1', 'Ember Shard', 'A warm fragment of the Dawnshard.'),
+  key('shard2', 'Gale Shard', 'A humming fragment of the Dawnshard.'),
+  key('shard3', 'Dusk Shard', 'A cold fragment of the Dawnshard.'),
+  key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
+];
+
+export const ITEMS: Record<string, Item> = Object.fromEntries(list.map((i) => [i.id, i]));
+
+export const SHOPS: Record<string, string[]> = {
+  brindleItems: ['herb', 'antidote', 'ether', 'smokeball'],
+  brindleSmith: ['bronzesword', 'ashstaff', 'ironmace', 'dirk', 'leather', 'silkrobe', 'ring'],
+  wynItems: ['herb', 'tonic', 'antidote', 'ether', 'plume', 'fireflask', 'smokeball'],
+  wynSmith: ['steelsword', 'moonstaff', 'holymace', 'fang', 'chain', 'scale', 'silkrobe', 'charm', 'bracer'],
+  cinderItems: ['tonic', 'salve', 'ether', 'plume', 'antidote', 'fireflask'],
+  cinderSmith: ['runeblade', 'plate', 'sagerobe', 'shadowgarb', 'amulet', 'heartstone'],
+};

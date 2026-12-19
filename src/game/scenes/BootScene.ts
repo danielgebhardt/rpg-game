@@ -1,0 +1,164 @@
+import Phaser from 'phaser';
+import { battleFrames, characterFrames, LOOKS } from '../../art/chars';
+import { monsterArt } from '../../art/monsters';
+import { buildTileset, T, TILE_COLS, type Tileset } from '../../art/tiles';
+import { CLASSES } from '../../data/classes';
+import { ENEMIES } from '../../data/enemies';
+import { PixelCanvas } from '../../engine/pixel';
+import { addSheet, addTexture, buildFont, FONT, FONT_BIG } from '../../engine/textures';
+
+export let TILESET: Tileset;
+
+/** Draws every texture in code, then opens the title screen. */
+export class BootScene extends Phaser.Scene {
+  constructor() {
+    super('boot');
+  }
+
+  create() {
+    buildFont(this, FONT, 1);
+    buildFont(this, FONT_BIG, 2);
+
+    TILESET = buildTileset();
+    const tex = addTexture(this, 'tiles', TILESET.canvas);
+    void tex;
+    void TILE_COLS;
+    void T;
+
+    for (const [k, look] of Object.entries(LOOKS)) addSheet(this, `ch_${k}`, characterFrames(look));
+    for (const c of Object.values(CLASSES)) addSheet(this, `bt_${c.id}`, battleFrames(LOOKS[c.look], c.weapon));
+    for (const e of Object.values(ENEMIES)) addTexture(this, `mon_${e.id}`, monsterArt(e.art, e.tint ?? 0x888888));
+
+    this.uiTextures();
+    this.fxTextures();
+    this.scene.start('title');
+  }
+
+  private uiTextures() {
+    const cur = new PixelCanvas(8, 8);
+    cur.pattern(0, 0, ['ww......', 'wWww....', 'wWWWww..', 'wWWWWWw.', 'wWWWWWw.', 'wWWWww..', 'wWww....', 'ww......'], { w: 0x202030, W: 0xffffff });
+    addTexture(this, 'cursor', cur);
+    const dn = new PixelCanvas(7, 4);
+    dn.pattern(0, 0, ['WWWWWWW', '.WWWWW.', '..WWW..', '...W...'], { W: 0xffffff });
+    addTexture(this, 'cursorDown', dn);
+    const up = new PixelCanvas(7, 4);
+    up.pattern(0, 0, ['...W...', '..WWW..', '.WWWWW.', 'WWWWWWW'], { W: 0xffffff });
+    addTexture(this, 'cursorUp', up);
+    // menu button: three bars in a round badge
+    const mb = new PixelCanvas(20, 20);
+    mb.ellipse(10, 10, 9.5, 9.5, 0x080818);
+    mb.ellipse(10, 10, 8.5, 8.5, 0x2a3a9a);
+    for (const y of [6, 9, 12]) mb.rect(5, y, 10, 2, 0xffffff);
+    addTexture(this, 'menuBtn', mb);
+    // target marker for tap-to-walk
+    const mk = new PixelCanvas(16, 16);
+    for (let a = 0; a < 16; a++) {
+      const x = 8 + Math.cos((a / 16) * Math.PI * 2) * 6;
+      const y = 8 + Math.sin((a / 16) * Math.PI * 2) * 3;
+      mk.px(x, y + 4, 0xffffff);
+    }
+    addTexture(this, 'marker', mk);
+    // joystick ring and knob
+    const ring = new PixelCanvas(48, 48);
+    for (let a = 0; a < 96; a++) ring.px(24 + Math.cos((a / 96) * Math.PI * 2) * 22, 24 + Math.sin((a / 96) * Math.PI * 2) * 22, 0xffffff);
+    addTexture(this, 'joyRing', ring);
+    const knob = new PixelCanvas(16, 16);
+    knob.ellipse(8, 8, 7, 7, 0xffffff);
+    addTexture(this, 'joyKnob', knob);
+    // a tiny shadow under walkers
+    const sh = new PixelCanvas(12, 4);
+    sh.ellipse(6, 2, 6, 2, 0x000000);
+    addTexture(this, 'shadow', sh);
+    // status icons
+    const icon = (key: string, c: number, rows: string[]) => {
+      const p = new PixelCanvas(7, 7);
+      p.pattern(0, 0, rows, { x: c, o: 0x101018 });
+      addTexture(this, key, p);
+    };
+    icon('st_poison', 0x9a50e0, ['..o....', '.oxo...', 'oxxxo..', 'oxxxo..', '.ooo...', '.......', '.......']);
+    icon('st_sleep', 0x9ad0ff, ['ooooo..', '...o...', '..o....', '.o.....', 'ooooo..', '.......', '.......']);
+    icon('st_atkUp', 0xff7050, ['...o...', '..oxo..', '.oxxxo.', '...x...', '...x...', '...x...', '.......']);
+    icon('st_defUp', 0x70b0ff, ['.ooooo.', '.oxxxo.', '.oxxxo.', '..oxo..', '...o...', '.......', '.......']);
+  }
+
+  private fxTextures() {
+    // soft round glow (for lights, magic)
+    const S = 64;
+    const glow = document.createElement('canvas');
+    glow.width = glow.height = S;
+    const g = glow.getContext('2d')!;
+    const grad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.5)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, S, S);
+    this.textures.addCanvas('glow', glow);
+
+    // darkness with a hole (dark maps); edge fully black
+    const D = 256;
+    const dark = document.createElement('canvas');
+    dark.width = dark.height = D;
+    const d = dark.getContext('2d')!;
+    const dg = d.createRadialGradient(D / 2, D / 2, 0, D / 2, D / 2, D / 2);
+    dg.addColorStop(0, 'rgba(0,0,8,0)');
+    dg.addColorStop(0.3, 'rgba(0,0,8,0.05)');
+    dg.addColorStop(0.7, 'rgba(0,0,8,0.75)');
+    dg.addColorStop(1, 'rgba(0,0,8,0.94)');
+    d.fillStyle = dg;
+    d.fillRect(0, 0, D, D);
+    this.textures.addCanvas('darkness', dark);
+
+    // vignette for the whole screen
+    const vg = document.createElement('canvas');
+    vg.width = vg.height = D;
+    const v = vg.getContext('2d')!;
+    const vgr = v.createRadialGradient(D / 2, D / 2, D * 0.3, D / 2, D / 2, D * 0.72);
+    vgr.addColorStop(0, 'rgba(0,0,0,0)');
+    vgr.addColorStop(1, 'rgba(0,0,10,0.55)');
+    v.fillStyle = vgr;
+    v.fillRect(0, 0, D, D);
+    this.textures.addCanvas('vignette', vg);
+
+    // pixel particles
+    const px = new PixelCanvas(2, 2);
+    px.fill(0xffffff);
+    addTexture(this, 'px', px);
+    const spark = new PixelCanvas(5, 5);
+    spark.pattern(0, 0, ['..w..', '..w..', 'wwWww', '..w..', '..w..'], { w: 0xffffff, W: 0xffffff });
+    addTexture(this, 'spark', spark);
+    const star = new PixelCanvas(9, 9);
+    star.pattern(0, 0, ['....w....', '....w....', '...www...', 'wwwwWwwww', '...www...', '....w....', '....w....', '.........', '.........'], { w: 0xffffff, W: 0xffffff });
+    addTexture(this, 'star', star);
+    // slash arc
+    const sl = new PixelCanvas(32, 32);
+    for (let i = 0; i < 40; i++) {
+      const a = -0.3 + (i / 40) * 1.9;
+      const r = 13;
+      sl.rect(16 + Math.cos(a + Math.PI * 0.75) * r, 16 + Math.sin(a + Math.PI * 0.75) * r, 2, 2, 0xffffff);
+    }
+    addTexture(this, 'slash', sl);
+    // ice shard
+    const ice = new PixelCanvas(8, 14);
+    ice.poly(
+      [
+        [4, 0],
+        [8, 6],
+        [4, 14],
+        [0, 6],
+      ],
+      (x) => (x < 4 ? 0xe8fcff : 0x8ad8ff),
+    );
+    ice.outline(0x2a6aa8);
+    addTexture(this, 'iceShard', ice);
+    // bolt
+    const bolt = new PixelCanvas(12, 40);
+    let bx = 6;
+    for (let y = 0; y < 40; y += 4) {
+      const nx = 2 + ((y * 7) % 9);
+      bolt.line(bx, y, nx, y + 4, 0xffffff, 2);
+      bx = nx;
+    }
+    addTexture(this, 'bolt', bolt);
+  }
+}

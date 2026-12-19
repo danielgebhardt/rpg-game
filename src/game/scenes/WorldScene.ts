@@ -1,0 +1,876 @@
+/**
+ * Exploring: towns, the overworld and dungeons. Grid movement with tap-to-walk (pathfinding),
+ * a drag joystick and keys; NPCs, chests, doors, story triggers and random encounters.
+ */
+import Phaser from 'phaser';
+import { T, TILE_COLS } from '../../art/tiles';
+import { ITEMS } from '../../data/items';
+import { MAPS, type Dir, type MapDef, type NpcDef } from '../../data/maps';
+import { cellAt, type Cell } from '../../world/legend';
+import { findPath } from '../../world/path';
+import { openFieldMenu } from '../../ui/fieldmenu';
+import { innFlow, shopFlow } from '../../ui/shop';
+import { DEPTH_UI, UI } from '../../ui/ui';
+import { playMusic, sfx, unlockAudio } from '../audio';
+import { SCRIPTS, type Ctx } from '../scripts';
+import { game } from '../session';
+import { addItem, hasFlag, setFlag } from '../state';
+import { safeInsets } from '../platform';
+import { TILESET } from './BootScene';
+
+const STEP_MS = 165;
+const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const FRAME_BASE: Record<Dir, number> = { down: 0, up: 3, right: 6, left: 6 };
+
+interface Walker {
+  spr: Phaser.GameObjects.Sprite;
+  shadow: Phaser.GameObjects.Image;
+  x: number;
+  y: number;
+  dir: Dir;
+  stride: number;
+  /** draw order among walkers on the same row (the leader is drawn over followers) */
+  bias?: number;
+}
+
+interface NpcObj extends Walker {
+  def: NpcDef;
+  homeX: number;
+  homeY: number;
+  nextWander: number;
+  moving: boolean;
+}
+
+export interface WorldData {
+  map?: string;
+  x?: number;
+  y?: number;
+  dir?: Dir;
+  intro?: boolean;
+}
+
+export class WorldScene extends Phaser.Scene {
+  ui!: UI;
+  map!: MapDef;
+  private cells: Cell[][] = [];
+  private objLayer!: Phaser.Tilemaps.TilemapLayer;
+  private player!: Walker;
+  private followers: Walker[] = [];
+  private trail: { x: number; y: number; dir: Dir }[] = [];
+  private npcs: NpcObj[] = [];
+  private moving = false;
+  private path: { x: number; y: number }[] = [];
+  private pathGoal: { x: number; y: number } | null = null;
+  private marker!: Phaser.GameObjects.Image;
+  private busy = false;
+  private encCounter = 20;
+  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private joy: { active: boolean; ox: number; oy: number; dir: Dir | null; ring: Phaser.GameObjects.Image; knob: Phaser.GameObjects.Image; id: number } | null = null;
+  private menuBtn!: Phaser.GameObjects.Image;
+  private darkness?: Phaser.GameObjects.Container;
+  private animTick = 0;
+  private lastTime = 0;
+
+  constructor() {
+    super('world');
+  }
+
+  create(data: WorldData) {
+    const st = game();
+    if (data.map) {
+      st.map = data.map;
+      st.x = data.x ?? st.x;
+      st.y = data.y ?? st.y;
+      st.dir = data.dir ?? st.dir;
+    }
+    this.ui = new UI(this);
+    this.cameras.main.setRoundPixels(true);
+    this.buildMap();
+    this.buildHud();
+    this.setupInput();
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+    this.encCounter = 14 + Math.floor(Math.random() * 16);
+    this.lastTime = this.time.now;
+    this.events.on('wake', () => {
+      this.cameras.main.fadeIn(250, 0, 0, 0);
+      playMusic(this.map.music);
+      this.refreshParty();
+    });
+    this.scale.on('resize', this.onResize, this);
+    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
+    (window as unknown as { __rpg: Record<string, unknown> }).__rpg.world = this;
+    if (data.intro) void this.runScript('intro');
+  }
+
+  private onResize() {
+    this.cameras.main.setSize(this.scale.gameSize.width, this.scale.gameSize.height);
+    this.layoutCamera();
+    this.layoutHud();
+  }
+
+  // ------------------------------------------------------------------ map
+
+  private buildMap() {
+    const st = game();
+    this.map = MAPS[st.map];
+    const flags = new Set(st.flags);
+    const m = this.map;
+    const H = m.rows.length;
+    const W = m.rows[0].length;
+    this.cells = [];
+    const ground: number[][] = [];
+    const objs: number[][] = [];
+    for (let y = 0; y < H; y++) {
+      const crow: Cell[] = [];
+      const grow: number[] = [];
+      const orow: number[] = [];
+      for (let x = 0; x < W; x++) {
+        const c = cellAt(m, x, y, flags);
+        crow.push(c);
+        grow.push(TILESET.index[c.base] ?? 0);
+        orow.push(c.obj ? TILESET.index[c.obj] : -1);
+      }
+      this.cells.push(crow);
+      ground.push(grow);
+      objs.push(orow);
+    }
+    for (const ch of m.chests) objs[ch.y][ch.x] = TILESET.index[hasFlag(st, 'chest:' + ch.id) ? 'chestOpen' : 'chest'];
+
+    const tmG = this.make.tilemap({ data: ground, tileWidth: T, tileHeight: T });
+    const tsG = tmG.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
+    tmG.createLayer(0, tsG, 0, 0)!.setDepth(-10);
+    const tmO = this.make.tilemap({ data: objs, tileWidth: T, tileHeight: T });
+    const tsO = tmO.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
+    this.objLayer = (tmO.createLayer(0, tsO, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-5);
+    void TILE_COLS;
+
+    // people
+    this.npcs = [];
+    for (const def of m.npcs) {
+      const spr = this.makeWalkerSprite(def.look);
+      const n: NpcObj = { spr, shadow: this.add.image(0, 0, 'shadow').setAlpha(0.3), x: def.x, y: def.y, dir: def.dir ?? 'down', stride: 0, def, homeX: def.x, homeY: def.y, nextWander: this.time.now + 1000 + Math.random() * 2000, moving: false };
+      this.placeWalker(n);
+      this.npcs.push(n);
+    }
+    this.refreshNpcs();
+
+    // the party
+    const leader = st.party[0];
+    this.player = this.newWalker(`ch_${leader.id}`, st.x, st.y, st.dir);
+    this.player.bias = 0.4;
+    this.followers = [];
+    this.trail = [];
+    this.refreshParty();
+
+    this.marker = this.add.image(0, 0, 'marker').setVisible(false).setDepth(-4).setAlpha(0.8);
+    this.tweens.add({ targets: this.marker, alpha: 0.3, yoyo: true, repeat: -1, duration: 400 });
+
+    // lighting: dark dungeons get a lantern around the party, torches glow
+    this.darkness?.destroy();
+    this.darkness = undefined;
+    if (m.dark) {
+      const c = this.add.container(0, 0).setDepth(500);
+      const img = this.add.image(0, 0, 'darkness').setScale(2.4);
+      const R = 2.4 * 128;
+      const big = 2000;
+      const black = 0x000008;
+      const a = 0.94;
+      c.add([
+        img,
+        this.add.rectangle(-R - big / 2, 0, big, big * 2, black, a),
+        this.add.rectangle(R + big / 2, 0, big, big * 2, black, a),
+        this.add.rectangle(0, -R - big / 2, R * 2, big, black, a),
+        this.add.rectangle(0, R + big / 2, R * 2, big, black, a),
+      ]);
+      this.darkness = c;
+      this.tweens.add({ targets: img, scale: 2.5, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
+    }
+    // soft glows on light sources
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const o = this.cells[y][x].obj;
+        if (o === 'crystal' || o === 'lamp' || o === 'torch') {
+          const gl = this.add
+            .image(x * T + 8, y * T + 6, 'glow')
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setTint(o === 'crystal' ? 0x60c8ff : 0xffa040)
+            .setAlpha(m.dark ? 0.9 : 0.5)
+            .setScale(o === 'crystal' ? 1.6 : 1.1)
+            .setDepth(501);
+          this.tweens.add({ targets: gl, alpha: gl.alpha * 0.6, yoyo: true, repeat: -1, duration: 700 + Math.random() * 400 });
+        }
+      }
+    }
+    if (m.kind === 'world') this.addClouds(W, H);
+
+    this.layoutCamera();
+    playMusic(m.music);
+  }
+
+  private addClouds(W: number, H: number) {
+    for (let i = 0; i < 6; i++) {
+      const c = this.add
+        .image(Math.random() * W * T, Math.random() * H * T, 'glow')
+        .setTint(0x000020)
+        .setAlpha(0.16)
+        .setScale(3 + Math.random() * 2, 1.6 + Math.random())
+        .setDepth(400);
+      this.tweens.add({ targets: c, x: c.x + W * T, duration: 90000 + Math.random() * 60000, repeat: -1, onRepeat: () => (c.x = -200) });
+    }
+  }
+
+  private layoutCamera() {
+    const cam = this.cameras.main;
+    const mw = this.map.rows[0].length * T;
+    const mh = this.map.rows.length * T;
+    const sw = this.scale.gameSize.width;
+    const sh = this.scale.gameSize.height;
+    const bx = mw < sw ? -(sw - mw) / 2 : 0;
+    const by = mh < sh ? -(sh - mh) / 2 : 0;
+    cam.setBounds(Math.floor(bx), Math.floor(by), Math.max(mw, sw), Math.max(mh, sh));
+    cam.startFollow(this.player.spr, true, 1, 1, 0, 10);
+    cam.setBackgroundColor(this.map.kind === 'world' ? 0x2f5fc8 : 0x000000);
+  }
+
+  private makeWalkerSprite(look: NpcDef['look']) {
+    if (typeof look === 'string' && look.startsWith('mon:')) {
+      const id = look.slice(4);
+      return this.add.sprite(0, 0, `mon_${id}`).setOrigin(0.5, 1);
+    }
+    return this.add.sprite(0, 0, `ch_${typeof look === 'string' ? look : 'man'}`, 0).setOrigin(0.5, 1);
+  }
+
+  private newWalker(tex: string, x: number, y: number, dir: Dir): Walker {
+    const w: Walker = { spr: this.add.sprite(0, 0, tex, 0).setOrigin(0.5, 1), shadow: this.add.image(0, 0, 'shadow').setAlpha(0.3), x, y, dir, stride: 0 };
+    this.placeWalker(w);
+    return w;
+  }
+
+  private placeWalker(w: Walker) {
+    w.spr.setPosition(w.x * T + 8, w.y * T + 16);
+    this.syncWalker(w);
+    this.setFrame(w, 0);
+  }
+
+  private syncWalker(w: Walker) {
+    w.spr.setDepth(w.spr.y + (w.bias ?? 0));
+    w.shadow.setPosition(w.spr.x, w.spr.y - 1).setDepth(w.spr.y - 0.5).setVisible(w.spr.visible);
+  }
+
+  private setFrame(w: Walker, phase: number) {
+    if (w.spr.texture.key.startsWith('mon_')) return;
+    w.spr.setFrame(FRAME_BASE[w.dir] + phase);
+    w.spr.setFlipX(w.dir === 'left');
+  }
+
+  refreshParty() {
+    const st = game();
+    this.player.spr.setTexture(`ch_${st.party[0].id}`, FRAME_BASE[this.player.dir]);
+    const want = st.party.slice(1, 4);
+    while (this.followers.length > want.length) {
+      const f = this.followers.pop()!;
+      f.spr.destroy();
+      f.shadow.destroy();
+    }
+    want.forEach((h, i) => {
+      let f = this.followers[i];
+      if (!f) {
+        f = this.newWalker(`ch_${h.id}`, this.player.x, this.player.y, this.player.dir);
+        f.bias = 0.3 - i * 0.1;
+        this.followers.push(f);
+      }
+      f.spr.setTexture(`ch_${h.id}`, FRAME_BASE[f.dir]);
+    });
+    // followers stand in the trail, or on the leader
+    this.followers.forEach((f, i) => {
+      const p = this.trail[i] ?? { x: this.player.x, y: this.player.y, dir: this.player.dir };
+      f.x = p.x;
+      f.y = p.y;
+      f.dir = p.dir;
+      this.placeWalker(f);
+    });
+  }
+
+  refreshNpcs() {
+    const st = game();
+    for (const n of this.npcs) {
+      const vis = (!n.def.showIf || hasFlag(st, n.def.showIf)) && (!n.def.hideIf || !hasFlag(st, n.def.hideIf));
+      n.spr.setVisible(vis);
+      n.shadow.setVisible(vis);
+    }
+  }
+
+  private npcAt(x: number, y: number) {
+    return this.npcs.find((n) => n.spr.visible && n.x === x && n.y === y);
+  }
+
+  private chestAt(x: number, y: number) {
+    return this.map.chests.find((c) => c.x === x && c.y === y);
+  }
+
+  private blocked(x: number, y: number) {
+    const c = this.cells[y]?.[x];
+    if (!c || c.solid) return true;
+    if (this.chestAt(x, y)) return true;
+    if (this.npcAt(x, y)) return true;
+    return false;
+  }
+
+  /** Walkable for pathfinding: ignores wandering NPCs (they move), avoids still ones. */
+  private passable = (x: number, y: number) => {
+    const c = this.cells[y]?.[x];
+    if (!c || c.solid) return false;
+    if (this.chestAt(x, y)) return false;
+    const n = this.npcAt(x, y);
+    if (n && !n.def.wander) return false;
+    return true;
+  };
+
+  // ------------------------------------------------------------------ HUD + input
+
+  private buildHud() {
+    this.menuBtn = this.add.image(0, 0, 'menuBtn').setScrollFactor(0).setDepth(DEPTH_UI - 1).setAlpha(0.9);
+    this.layoutHud();
+    this.showLocation();
+  }
+
+  private layoutHud() {
+    const ins = safeInsets(this);
+    this.menuBtn.setPosition(this.scale.gameSize.width - 14 - ins.right, 14 + ins.top);
+  }
+
+  private showLocation() {
+    if (this.map.kind !== 'world') this.ui.toast(this.map.name);
+  }
+
+  private setupInput() {
+    const kb = this.input.keyboard!;
+    this.keys = kb.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D' }) as Record<string, Phaser.Input.Keyboard.Key>;
+    kb.on('keydown', (e: KeyboardEvent) => {
+      unlockAudio();
+      if (this.ui.busy || this.busy) return;
+      if (e.key === 'z' || e.key === 'Z' || e.key === 'Enter' || e.key === ' ') void this.interact();
+      if (e.key === 'x' || e.key === 'X' || e.key === 'Escape' || e.key === 'm') void this.openMenu();
+    });
+
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      unlockAudio();
+      if (this.ui.busy || this.busy) return;
+      this.joy?.ring.destroy();
+      this.joy?.knob.destroy();
+      this.joy = {
+        active: false,
+        ox: p.x,
+        oy: p.y,
+        dir: null,
+        id: p.id,
+        ring: this.add.image(p.x, p.y, 'joyRing').setScrollFactor(0).setDepth(DEPTH_UI - 2).setAlpha(0).setVisible(false),
+        knob: this.add.image(p.x, p.y, 'joyKnob').setScrollFactor(0).setDepth(DEPTH_UI - 2).setAlpha(0).setVisible(false),
+      };
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const j = this.joy;
+      if (!j || !p.isDown || p.id !== j.id) return;
+      const dx = p.x - j.ox;
+      const dy = p.y - j.oy;
+      const d = Math.hypot(dx, dy);
+      if (!j.active && d > 10) {
+        j.active = true;
+        this.path = [];
+        this.marker.setVisible(false);
+        j.ring.setVisible(true).setAlpha(0.35);
+        j.knob.setVisible(true).setAlpha(0.6);
+      }
+      if (j.active) {
+        const k = Math.min(d, 20);
+        j.knob.setPosition(j.ox + (dx / (d || 1)) * k, j.oy + (dy / (d || 1)) * k);
+        j.dir = d < 6 ? null : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+      }
+    });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const j = this.joy;
+      this.joy = null;
+      if (j) {
+        j.ring.destroy();
+        j.knob.destroy();
+      }
+      if (this.ui.busy || this.busy) return;
+      if (j?.active) return;
+      if (Math.hypot(p.upX - p.downX, p.upY - p.downY) > 10) return;
+      // menu button
+      if (Phaser.Math.Distance.Between(p.x, p.y, this.menuBtn.x, this.menuBtn.y) < 16) {
+        void this.openMenu();
+        return;
+      }
+      this.tapAt(p.worldX, p.worldY);
+    });
+  }
+
+  private tapAt(wx: number, wy: number) {
+    const tx = Math.floor(wx / T);
+    const ty = Math.floor(wy / T);
+    const pl = this.player;
+    if (tx === pl.x && ty === pl.y) {
+      void this.interact();
+      return;
+    }
+    const target = this.interactableAt(tx, ty);
+    const dist = Math.abs(tx - pl.x) + Math.abs(ty - pl.y);
+    if (target && dist === 1 && !this.moving) {
+      this.face(pl, tx > pl.x ? 'right' : tx < pl.x ? 'left' : ty > pl.y ? 'down' : 'up');
+      void this.interact();
+      return;
+    }
+    if (target && dist === 2 && (tx === pl.x || ty === pl.y) && !this.moving && this.cells[(ty + pl.y) / 2]?.[(tx + pl.x) / 2]?.obj === 'counter') {
+      this.faceToward(tx, ty);
+      void this.interact();
+      return;
+    }
+    // walk there (to a neighbouring tile if the tap was on something solid)
+    let goals: { x: number; y: number }[] = [{ x: tx, y: ty }];
+    if (!this.passable(tx, ty)) {
+      goals = (['up', 'down', 'left', 'right'] as Dir[])
+        .map((d) => ({ x: tx + DIRS[d][0], y: ty + DIRS[d][1] }))
+        .filter((g) => this.passable(g.x, g.y));
+      // shopkeepers: talk across the counter from the customer's side
+      const across = (['up', 'down', 'left', 'right'] as Dir[])
+        .filter((d) => this.cells[ty + DIRS[d][1]]?.[tx + DIRS[d][0]]?.obj === 'counter')
+        .map((d) => ({ x: tx + DIRS[d][0] * 2, y: ty + DIRS[d][1] * 2 }))
+        .filter((g) => this.passable(g.x, g.y));
+      if (across.length) goals = across;
+      if (this.cells[ty]?.[tx]?.obj === 'counter') goals = [];
+    }
+    const start = { x: pl.x, y: pl.y };
+    let best: { x: number; y: number }[] | null = null;
+    for (const g of goals) {
+      const p = findPath(start, g, this.passable, this.map.rows[0].length, this.map.rows.length, 400);
+      if (p && (!best || p.length < best.length)) best = p;
+    }
+    if (!best) {
+      sfx('bump');
+      return;
+    }
+    this.path = best;
+    this.pathGoal = target ? { x: tx, y: ty } : null;
+    const last = best[best.length - 1] ?? start;
+    this.marker.setPosition(last.x * T + 8, last.y * T + 8).setVisible(best.length > 0);
+    if (!best.length && target) {
+      this.faceToward(tx, ty);
+      void this.interact();
+    }
+  }
+
+  private interactableAt(x: number, y: number) {
+    return !!(this.npcAt(x, y) || this.chestAt(x, y) || this.map.objects?.some((o) => o.x === x && o.y === y) || this.cells[y]?.[x]?.obj === 'counter');
+  }
+
+  private faceToward(x: number, y: number) {
+    const pl = this.player;
+    const dx = x - pl.x;
+    const dy = y - pl.y;
+    this.face(pl, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+  }
+
+  private face(w: Walker, d: Dir) {
+    w.dir = d;
+    this.setFrame(w, 0);
+  }
+
+  // ------------------------------------------------------------------ update loop
+
+  update(time: number) {
+    const dt = time - this.lastTime;
+    this.lastTime = time;
+    game().playtime += dt / 1000;
+    this.animTick += dt;
+    if (this.animTick > 420) {
+      this.animTick = 0;
+      this.animateTiles();
+    }
+    if (this.darkness) this.darkness.setPosition(this.player.spr.x, this.player.spr.y - 8);
+    this.wanderNpcs(time);
+    if (this.busy || this.ui.busy || this.moving) return;
+
+    let dir: Dir | null = null;
+    const k = this.keys;
+    if (k.up.isDown || k.w.isDown) dir = 'up';
+    else if (k.down.isDown || k.s.isDown) dir = 'down';
+    else if (k.left.isDown || k.a.isDown) dir = 'left';
+    else if (k.right.isDown || k.d.isDown) dir = 'right';
+    if (this.joy?.active && this.joy.dir) dir = this.joy.dir;
+    if (dir) {
+      this.path = [];
+      this.marker.setVisible(false);
+      this.tryStep(dir);
+      return;
+    }
+    if (this.path.length) {
+      const next = this.path.shift()!;
+      const pl = this.player;
+      const d: Dir = next.x > pl.x ? 'right' : next.x < pl.x ? 'left' : next.y > pl.y ? 'down' : 'up';
+      if (!this.tryStep(d)) {
+        this.path = [];
+        this.marker.setVisible(false);
+      }
+      if (!this.path.length) this.marker.setVisible(false);
+      return;
+    }
+    if (this.pathGoal) {
+      const g = this.pathGoal;
+      this.pathGoal = null;
+      const pl = this.player;
+      const dx = g.x - pl.x;
+      const dy = g.y - pl.y;
+      const adjacent = Math.abs(dx) + Math.abs(dy) === 1;
+      const acrossCounter = (Math.abs(dx) === 2 && dy === 0) || (Math.abs(dy) === 2 && dx === 0) ? this.cells[pl.y + dy / 2]?.[pl.x + dx / 2]?.obj === 'counter' : false;
+      if (adjacent || acrossCounter) {
+        this.faceToward(g.x, g.y);
+        void this.interact();
+      }
+    }
+  }
+
+  private frameAnim = 0;
+  private animateTiles() {
+    this.frameAnim++;
+    const tex = this.textures.get('tiles');
+    const src = tex.getSourceImage() as HTMLCanvasElement;
+    const ctx = src.getContext('2d');
+    if (!ctx) return;
+    for (const a of TILESET.animated) {
+      const f = a.frames[this.frameAnim % a.frames.length];
+      const x = (a.slot % TILE_COLS) * T;
+      const y = Math.floor(a.slot / TILE_COLS) * T;
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(f.data), T, T), x, y);
+    }
+    (tex as Phaser.Textures.CanvasTexture).refresh?.();
+    // Phaser's addCanvas texture: push the update to the GPU
+    const source = tex.source[0];
+    if (source) source.update();
+  }
+
+  private wanderNpcs(time: number) {
+    if (this.busy || this.ui.busy) return;
+    for (const n of this.npcs) {
+      if (!n.def.wander || !n.spr.visible || n.moving || time < n.nextWander) continue;
+      n.nextWander = time + 1400 + Math.random() * 2600;
+      const d = (['up', 'down', 'left', 'right'] as Dir[])[Math.floor(Math.random() * 4)];
+      const nx = n.x + DIRS[d][0];
+      const ny = n.y + DIRS[d][1];
+      n.dir = d;
+      this.setFrame(n, 0);
+      if (Math.abs(nx - n.homeX) > 2 || Math.abs(ny - n.homeY) > 2) continue;
+      if (this.blocked(nx, ny) || (nx === this.player.x && ny === this.player.y) || this.followers.some((f) => f.x === nx && f.y === ny)) continue;
+      if (this.path.some((p) => p.x === nx && p.y === ny)) continue;
+      n.moving = true;
+      n.x = nx;
+      n.y = ny;
+      this.setFrame(n, 1 + (n.stride++ % 2));
+      this.tweens.add({
+        targets: n.spr,
+        x: nx * T + 8,
+        y: ny * T + 16,
+        duration: STEP_MS * 1.4,
+        onUpdate: () => this.syncWalker(n),
+        onComplete: () => {
+          n.moving = false;
+          this.setFrame(n, 0);
+          this.syncWalker(n);
+        },
+      });
+    }
+  }
+
+  private tryStep(dir: Dir): boolean {
+    const pl = this.player;
+    pl.dir = dir;
+    const nx = pl.x + DIRS[dir][0];
+    const ny = pl.y + DIRS[dir][1];
+    // stepping off the edge of a town leaves it
+    const W = this.map.rows[0].length;
+    const H = this.map.rows.length;
+    if ((nx < 0 || ny < 0 || nx >= W || ny >= H) && this.map.exit) {
+      void this.leave();
+      return true;
+    }
+    if (this.blocked(nx, ny)) {
+      this.setFrame(pl, 0);
+      return false;
+    }
+    this.moving = true;
+    this.trail.unshift({ x: pl.x, y: pl.y, dir: pl.dir });
+    this.trail.length = Math.min(this.trail.length, 4);
+    pl.x = nx;
+    pl.y = ny;
+    this.animateStep(pl, () => {
+      this.moving = false;
+      game().x = pl.x;
+      game().y = pl.y;
+      game().dir = pl.dir;
+      game().steps++;
+      void this.arrived();
+    });
+    this.followers.forEach((f, i) => {
+      const t = this.trail[i];
+      if (!t) return;
+      const d: Dir = t.x > f.x ? 'right' : t.x < f.x ? 'left' : t.y > f.y ? 'down' : t.y < f.y ? 'up' : f.dir;
+      f.dir = d;
+      f.x = t.x;
+      f.y = t.y;
+      this.animateStep(f);
+    });
+    return true;
+  }
+
+  private animateStep(w: Walker, done?: () => void) {
+    w.stride++;
+    this.setFrame(w, 1 + (w.stride % 2));
+    this.tweens.add({
+      targets: w.spr,
+      x: w.x * T + 8,
+      y: w.y * T + 16,
+      duration: STEP_MS,
+      onUpdate: (tw) => {
+        this.syncWalker(w);
+        if (tw.progress > 0.5) this.setFrame(w, 0);
+      },
+      onComplete: () => {
+        this.syncWalker(w);
+        done?.();
+      },
+    });
+  }
+
+  private async arrived() {
+    const st = game();
+    const m = this.map;
+    const pl = this.player;
+    const ch = m.rows[pl.y][pl.x];
+    // doors and stairs
+    const warp = m.warps.find((w) => w.x === pl.x && w.y === pl.y && (!w.showIf || hasFlag(st, w.showIf)));
+    if (warp) {
+      this.path = [];
+      this.marker.setVisible(false);
+      sfx('door');
+      await this.warp(warp.to, warp.tx, warp.ty, warp.dir ?? pl.dir);
+      return;
+    }
+    if (ch === 'X' && m.exit) {
+      this.path = [];
+      await this.leave();
+      return;
+    }
+    // story triggers
+    const trig = m.triggers.find((t) => t.x === pl.x && t.y === pl.y && (!t.unless || !hasFlag(st, t.unless)) && (!t.if || hasFlag(st, t.if)));
+    if (trig) {
+      this.path = [];
+      this.marker.setVisible(false);
+      await this.runScript(trig.script);
+      return;
+    }
+    // random encounters
+    const cell = this.cells[pl.y][pl.x];
+    const zone = m.zones?.find((z) => pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1);
+    if (zone && cell.enc > 0 && !(window as unknown as { __noEnc?: boolean }).__noEnc) {
+      this.encCounter -= cell.enc;
+      if (this.encCounter <= 0) {
+        this.encCounter = 14 + Math.floor(Math.random() * 18);
+        this.path = [];
+        this.marker.setVisible(false);
+        const troop = zone.troops[Math.floor(Math.random() * zone.troops.length)];
+        const r = await this.battle(troop);
+        if (r === 'lose') this.gameOver();
+      }
+    }
+  }
+
+  private async leave() {
+    const ex = this.map.exit!;
+    sfx('door');
+    await this.warp(ex.to, ex.tx, ex.ty, 'down');
+  }
+
+  async warp(to: string, x: number, y: number, dir: Dir) {
+    this.busy = true;
+    await this.fade(true, 220);
+    const st = game();
+    st.map = to;
+    st.x = x;
+    st.y = y;
+    st.dir = dir;
+    this.busy = false;
+    this.scene.restart({});
+  }
+
+  private fade(out: boolean, ms = 300): Promise<void> {
+    return new Promise((resolve) => {
+      const cam = this.cameras.main;
+      if (out) cam.fadeOut(ms, 0, 0, 0);
+      else cam.fadeIn(ms, 0, 0, 0);
+      this.time.delayedCall(ms + 10, () => resolve());
+    });
+  }
+
+  // ------------------------------------------------------------------ interaction
+
+  private async interact() {
+    if (this.busy || this.ui.busy || this.moving) return;
+    const pl = this.player;
+    let tx = pl.x + DIRS[pl.dir][0];
+    let ty = pl.y + DIRS[pl.dir][1];
+    if (this.cells[ty]?.[tx]?.obj === 'counter') {
+      tx += DIRS[pl.dir][0];
+      ty += DIRS[pl.dir][1];
+    }
+    const npc = this.npcAt(tx, ty);
+    if (npc) {
+      const opposite: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+      if (!npc.spr.texture.key.startsWith('mon_')) this.face(npc, opposite[pl.dir]);
+      await this.runScript(npc.def.talk, npc);
+      return;
+    }
+    const chest = this.chestAt(tx, ty);
+    if (chest) {
+      const st = game();
+      const key = 'chest:' + chest.id;
+      if (hasFlag(st, key)) {
+        await this.ui.say('It\'s empty.');
+        return;
+      }
+      setFlag(st, key);
+      this.objLayer.putTileAt(TILESET.index.chestOpen, tx, ty);
+      sfx('chest');
+      if (chest.gold) {
+        st.gold += chest.gold;
+        await this.ui.say(`Found ${chest.gold} gold!`);
+      } else if (chest.item) {
+        addItem(st, chest.item, chest.count ?? 1);
+        await this.ui.say(`Found ${chest.count && chest.count > 1 ? chest.count + ' x ' : ''}${ITEMS[chest.item].name}!`);
+      }
+      return;
+    }
+    const obj = this.map.objects?.find((o) => o.x === tx && o.y === ty);
+    if (obj) {
+      await this.runScript(obj.script);
+      return;
+    }
+  }
+
+  async runScript(id: string, npc?: NpcObj) {
+    const f = SCRIPTS[id];
+    if (!f) return;
+    this.busy = true;
+    try {
+      await f(this.ctx(npc));
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  ctx(npc?: NpcObj): Ctx {
+    const ui = this.ui;
+    return {
+      st: game(),
+      say: (t, who) => ui.say(t, who || undefined),
+      ask: (t, who) => ui.ask(t, who),
+      choose: (o, title) => ui.choose(o, { title }),
+      shop: (id, who) => shopFlow(ui, id, who),
+      inn: (price, who) =>
+        innFlow(ui, price, who, async () => {
+          await this.fade(true, 500);
+          sfx('inn');
+          await new Promise((r) => this.time.delayedCall(1200, r));
+          await this.fade(false, 500);
+        }),
+      battle: async (troop, o) => {
+        const r = await this.battle(troop, o?.music);
+        if (r === 'lose') this.gameOver();
+        return r;
+      },
+      refresh: () => {
+        this.refreshNpcs();
+        this.refreshParty();
+      },
+      fadeOut: (ms) => this.fade(true, ms),
+      fadeIn: (ms) => this.fade(false, ms),
+      wait: (ms) => new Promise((r) => this.time.delayedCall(ms, r)),
+      music: (n) => playMusic(n),
+      sfx: (n) => sfx(n as Parameters<typeof sfx>[0]),
+      toast: (s) => ui.toast(s),
+      warp: (m, x, y, d) => this.warp(m, x, y, d ?? 'down'),
+      face: (id, d) => {
+        const w = id === 'player' ? this.player : this.npcs.find((n) => n.def.id === id);
+        if (w) this.face(w, d);
+      },
+      walk: async (id, steps) => {
+        const n = this.npcs.find((x) => x.def.id === id);
+        if (!n) return;
+        for (const d of steps) {
+          n.dir = d;
+          n.x += DIRS[d][0];
+          n.y += DIRS[d][1];
+          await new Promise<void>((r) => this.animateStep(n, r));
+        }
+        this.setFrame(n, 0);
+      },
+      shake: () => this.cameras.main.shake(300, 0.01),
+      flash: (c = 0xffffff) => this.cameras.main.flash(400, (c >> 16) & 255, (c >> 8) & 255, c & 255),
+      ending: async () => {
+        await this.fade(true, 1200);
+        this.scene.start('title', { ending: true });
+      },
+    };
+    void npc;
+  }
+
+  // ------------------------------------------------------------------ battle + menu
+
+  battle(troop: string, music?: string): Promise<'win' | 'lose' | 'escape'> {
+    return new Promise((resolve) => {
+      this.busy = true;
+      sfx('encounter');
+      const cam = this.cameras.main;
+      cam.flash(90, 255, 255, 255);
+      this.time.delayedCall(140, () => cam.flash(90, 255, 255, 255));
+      this.tweens.add({ targets: cam, zoom: 1.6, duration: 420, ease: 'Quad.in' });
+      this.time.delayedCall(260, () => cam.fadeOut(180, 0, 0, 0));
+      this.time.delayedCall(460, () => {
+        cam.setZoom(1);
+        this.scene.launch('battle', {
+          troop,
+          bg: this.map.battleBg,
+          music,
+          onDone: (r: 'win' | 'lose' | 'escape') => {
+            this.busy = false;
+            if (r === 'lose') {
+              resolve(r);
+              return;
+            }
+            this.scene.wake('world');
+            this.refreshParty();
+            resolve(r);
+          },
+        });
+        this.scene.sleep('world');
+      });
+    });
+  }
+
+  private gameOver() {
+    this.scene.stop('world');
+    this.scene.start('gameover');
+  }
+
+  private async openMenu() {
+    if (this.busy || this.ui.busy || this.moving) return;
+    this.path = [];
+    this.marker.setVisible(false);
+    this.busy = true;
+    try {
+      await openFieldMenu(this.ui, this.map.name);
+    } finally {
+      this.busy = false;
+      this.refreshParty();
+    }
+  }
+}

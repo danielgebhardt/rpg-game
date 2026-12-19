@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+.DS_Store
+.claude/worktrees/
+*.log
+e2e/shots/
+scripts/*.tmp.ts
+scripts/out/

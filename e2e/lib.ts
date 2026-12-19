@@ -1,0 +1,59 @@
+/** Shared helpers for the browser checks: a static server for dist/ and a phone-sized Chromium. */
+import { chromium, type Browser, type Page } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const DIST = path.join(import.meta.dirname, '..', 'dist');
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+
+export function serve(prefix = '/rpg-game/'): Promise<{ url: string; close: () => void }> {
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent((req.url || '/').split('?')[0]);
+    if (!url.startsWith(prefix)) return void res.writeHead(404).end();
+    let file = path.join(DIST, url.slice(prefix.length));
+    if (url === prefix || file.endsWith(path.sep)) file = path.join(DIST, 'index.html');
+    if (!file.startsWith(DIST) || !fs.existsSync(file)) return void res.writeHead(404).end();
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise((resolve) =>
+    server.listen(0, '127.0.0.1', () => {
+      const port = (server.address() as { port: number }).port;
+      resolve({ url: `http://127.0.0.1:${port}${prefix}`, close: () => server.close() });
+    }),
+  );
+}
+
+export async function phone(): Promise<{ browser: Browser; page: Page; errors: string[] }> {
+  const exe = process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium';
+  const browser = await chromium.launch({
+    ...(fs.existsSync(exe) ? { executablePath: exe } : {}),
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+  });
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  return { browser, page, errors };
+}
+
+/** Logical game pixels -> CSS pixels on the page. */
+export async function toCss(page: Page, x: number, y: number) {
+  return page.evaluate(
+    ([x, y]) => {
+      const g = (window as any).__rpg.game;
+      const z = g.scale.zoom;
+      return { x: x * z, y: y * z };
+    },
+    [x, y],
+  );
+}
+
+export async function tapGame(page: Page, x: number, y: number) {
+  const p = await toCss(page, x, y);
+  await page.touchscreen.tap(p.x, p.y);
+}
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

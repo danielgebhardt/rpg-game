@@ -1,0 +1,32 @@
+# Dawnshard (rpg-game): notes for Claude
+
+## About
+- An original JRPG-style game (genre mechanics only: our own story, names, art and music; never copy an
+  existing game's look, characters, music or maps). Personal project, played on the owner's Android phone
+  as an installed web app from GitHub Pages.
+- Display name: `GAME_NAME` in `src/name.ts`. Save key `dawnshard.save.v1` (localStorage).
+
+## Stack and commands
+- TypeScript, Phaser 4, Vite, Vitest, tsx, Playwright (e2e). npm with exact versions. Node 24 in CI (`.nvmrc`).
+- No image/audio files: art is drawn in code (`src/engine/pixel.ts` PixelCanvas; `src/art/*`), the pixel font is
+  `src/engine/fontdata.ts`, music and sound are WebAudio (`src/game/audio.ts`, songs as note strings),
+  PWA icons are rasterised at build (`scripts/lib/icon.ts`, `scripts/lib/webapp.ts` emits manifest, icons, sw.js).
+- Pixel-perfect scaling: the game runs at a low logical resolution (~216 px wide on a phone) and is enlarged by
+  a whole number of device pixels (`src/main.ts`). Everything is laid out in logical pixels.
+- `npm test`, `npm run build`, `npm run e2e` (`e2e/play.ts --shots` saves screenshots to `e2e/shots/`).
+  The e2e scripts use `/opt/pw-browsers/chromium` or `PW_CHROMIUM` when present.
+- CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
+
+## Code map
+- `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).
+- `src/world/legend.ts`: what each map character means per map kind (walls auto-pick top/face tiles).
+- `src/game/state.ts` (save state, stats, equip, XP), `battle.ts` (pure battle rules -> events),
+  `scripts.ts` (story/dialogue as async functions over a Ctx), `session.ts` (current game + settings).
+- Scenes: Boot (builds textures), Title, World (exploration, tap-to-walk A*, joystick, encounters),
+  Battle (animates battle events), GameOver. UI: `src/ui/ui.ts` (windows, dialogue, menus), `fieldmenu.ts`, `shop.ts`.
+- Test hooks: `window.__rpg` = { game, world, battle, title }; `window.__noEnc = true` turns off encounters.
+
+## Workflow
+- Changes reach `main` through pull requests; keep `main` releasable (it deploys).
+- Story flags are strings in `state.flags`; chests use `chest:<id>`. Don't rename a shipped flag, map id or
+  item id (old saves use them).

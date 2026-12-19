@@ -1,0 +1,302 @@
+/** The menu opened from the map: items, skills, equipment, status, save, settings. */
+import Phaser from 'phaser';
+import { CLASSES, xpToNext } from '../data/classes';
+import { ITEMS } from '../data/items';
+import { SKILLS } from '../data/skills';
+import { sfx } from '../game/audio';
+import { game, settings, updateSettings } from '../game/session';
+import { addItem, canEquip, equip, heroSkills, heroStats, saveGame, type Hero } from '../game/state';
+import { COLORS, DEPTH_UI, UI } from './ui';
+
+const D = DEPTH_UI + 3;
+
+function bar(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, v: number, max: number, color: number) {
+  g.fillStyle(0x080818, 1);
+  g.fillRect(x, y, w, 3);
+  g.fillStyle(color, 1);
+  g.fillRect(x, y, Math.round((w * Math.max(0, v)) / Math.max(1, max)), 3);
+}
+
+/** Party panel: one card per hero. Returns a redraw function and the objects to destroy. */
+function partyPanel(ui: UI, top: number) {
+  const s = ui.scene;
+  const x = ui.panelX;
+  const w = ui.panelW;
+  const st = game();
+  const cardH = 30;
+  const h = st.party.length * cardH + 10;
+  const objs: Phaser.GameObjects.GameObject[] = [];
+  const win = ui.win(x, top, w, h).setDepth(D);
+  objs.push(win);
+  const g = s.add.graphics().setScrollFactor(0).setDepth(D + 1);
+  objs.push(g);
+  const texts: Phaser.GameObjects.BitmapText[] = [];
+  const sprites: Phaser.GameObjects.Sprite[] = [];
+  st.party.forEach((_, i) => {
+    const y = top + 6 + i * cardH;
+    const spr = s.add.sprite(x + 16, y + 24, `ch_${st.party[i].id}`, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 2);
+    sprites.push(spr);
+    objs.push(spr);
+    for (let k = 0; k < 4; k++) {
+      const t = ui.text(0, 0, '').setDepth(D + 2);
+      texts.push(t);
+      objs.push(t);
+    }
+  });
+  const redraw = (sel = -1) => {
+    g.clear();
+    st.party.forEach((h, i) => {
+      const y = top + 6 + i * cardH;
+      const s2 = heroStats(h);
+      const cls = CLASSES[h.id];
+      if (i === sel) {
+        g.fillStyle(0xffffff, 0.12);
+        g.fillRect(x + 4, y - 1, w - 8, cardH - 2);
+      }
+      const [tn, tl, thp, tmp] = texts.slice(i * 4, i * 4 + 4);
+      tn.setPosition(x + 30, y).setText(`${cls.hero}`).setTint(h.hp <= 0 ? COLORS.low : COLORS.name);
+      tl.setPosition(x + 30, y + 11).setText(`Lv ${h.level} ${cls.className}${h.poison ? ' (Psn)' : ''}`).setTint(COLORS.dim);
+      const bx = x + Math.max(110, w - 110);
+      thp.setPosition(bx, y).setText(`HP ${h.hp}/${s2.hp}`).setTint(h.hp <= s2.hp / 4 ? COLORS.low : COLORS.text);
+      tmp.setPosition(bx, y + 13).setText(`MP ${h.mp}/${s2.mp}`);
+      bar(g, bx, y + 9, 96, h.hp, s2.hp, COLORS.hp);
+      bar(g, bx, y + 22, 96, h.mp, s2.mp, COLORS.mp);
+      sprites[i].setTint(h.hp <= 0 ? 0x606070 : 0xffffff);
+    });
+  };
+  redraw();
+  return { redraw, objs, h };
+}
+
+async function pickHero(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, filter?: (h: Hero) => boolean): Promise<number> {
+  const st = game();
+  // a transparent chooser over the party cards
+  const rows = st.party.map((h) => ({ label: '', disabled: filter ? !filter(h) : false }));
+  void top;
+  return new Promise((resolve) => {
+    let sel = Math.max(0, rows.findIndex((r) => !r.disabled));
+    panel.redraw(sel);
+    const cardTop = top + 6;
+    const close = ui.modal(
+      {
+        key: (k) => {
+          if (k === 'up' || k === 'down') {
+            sel = (sel + (k === 'up' ? -1 : 1) + rows.length) % rows.length;
+            sfx('cursor');
+            panel.redraw(sel);
+          } else if (k === 'ok') {
+            if (rows[sel].disabled) return sfx('bump');
+            sfx('confirm');
+            close();
+            panel.redraw();
+            resolve(sel);
+          } else if (k === 'cancel') {
+            sfx('cancel');
+            close();
+            panel.redraw();
+            resolve(-1);
+          }
+        },
+        tap: (_x, y) => {
+          const i = Math.floor((y - cardTop) / 30);
+          if (i < 0 || i >= rows.length) {
+            sfx('cancel');
+            close();
+            panel.redraw();
+            resolve(-1);
+            return;
+          }
+          if (rows[i].disabled) return sfx('bump');
+          sfx('confirm');
+          close();
+          panel.redraw();
+          resolve(i);
+        },
+      },
+      [],
+    );
+  });
+}
+
+function fmtTime(sec: number) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return `${h}:${String(m).padStart(2, '0')}`;
+}
+
+export async function openFieldMenu(ui: UI, place: string) {
+  const st = game();
+  sfx('confirm');
+  const top = 34;
+  const panel = partyPanel(ui, top);
+  const infoG = ui.win(ui.panelX, 6, ui.panelW, 24).setDepth(D);
+  const infoL = ui.text(ui.panelX + 9, 13, place).setDepth(D + 1);
+  const infoR = ui.text(ui.panelX + ui.panelW - 9, 13, '').setOrigin(1, 0).setDepth(D + 1);
+  const updInfo = () => infoR.setText(`${st.gold} G   ${fmtTime(st.playtime)}`).setTint(COLORS.gold);
+  updInfo();
+  const objs = [...panel.objs, infoG, infoL, infoR];
+  const menuY = top + panel.h + 4;
+  const msg = (t: string) => ui.toast(t);
+  try {
+    let start = 0;
+    for (;;) {
+      const r = await ui.choose(['Items', 'Skills', 'Equip', 'Status', 'Save', 'Settings', 'Close'], { x: ui.panelX, y: menuY, w: 80, start });
+      if (r < 0 || r === 6) break;
+      start = r;
+      if (r === 0) await itemsMenu(ui, panel, top, menuY);
+      else if (r === 1) await skillsMenu(ui, panel, top, menuY);
+      else if (r === 2) await equipMenu(ui, panel, top, menuY);
+      else if (r === 3) await statusMenu(ui, panel, top);
+      else if (r === 4) {
+        if (saveGame(st)) {
+          sfx('chest');
+          msg('Game saved.');
+        } else msg('Could not save!');
+      } else if (r === 5) await settingsMenu(ui, menuY);
+      panel.redraw();
+      updInfo();
+    }
+  } finally {
+    objs.forEach((o) => o.destroy());
+  }
+}
+
+async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+  const st = game();
+  let start = 0;
+  for (;;) {
+    const ids = Object.keys(st.inv).filter((i) => ITEMS[i]);
+    ids.sort((a, b) => order(ITEMS[a].kind) - order(ITEMS[b].kind));
+    if (!ids.length) {
+      ui.toast('Your bag is empty.');
+      return;
+    }
+    let help: Phaser.GameObjects.BitmapText | undefined;
+    const helpG = ui.win(ui.panelX, ui.H - 28, ui.panelW, 22).setDepth(D);
+    help = ui.text(ui.panelX + 9, ui.H - 21, '').setDepth(D + 1);
+    const pick = await ui.choose(
+      ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: ITEMS[i].kind !== 'use' || !!ITEMS[i].battleOnly })),
+      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((ui.H - y - 50) / 12)), start, onMove: (i) => help?.setText(ITEMS[ids[i]].desc) },
+    );
+    helpG.destroy();
+    help.destroy();
+    help = undefined;
+    if (pick < 0) return;
+    start = pick;
+    const it = ITEMS[ids[pick]];
+    const fx = it.effect ?? {};
+    const who = await pickHero(ui, panel, top, (h) => (fx.revive ? h.hp <= 0 : h.hp > 0));
+    if (who < 0) continue;
+    const h = st.party[who];
+    const s = heroStats(h);
+    if (fx.revive) h.hp = Math.max(1, Math.round(s.hp * fx.revive));
+    if (fx.hp) h.hp = Math.min(s.hp, h.hp + fx.hp);
+    if (fx.mp) h.mp = Math.min(s.mp, h.mp + fx.mp);
+    if (fx.cure) h.poison = false;
+    addItem(st, it.id, -1);
+    sfx('heal');
+    panel.redraw();
+  }
+}
+
+const order = (k: string) => ['use', 'weapon', 'armor', 'accessory', 'key'].indexOf(k);
+
+async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+  const st = game();
+  const who = await pickHero(ui, panel, top, (h) => h.hp > 0);
+  if (who < 0) return;
+  const caster = st.party[who];
+  for (;;) {
+    const sk = heroSkills(caster).map((id) => SKILLS[id]);
+    const pick = await ui.choose(
+      sk.map((s) => ({ label: s.name, right: `${s.mp}`, disabled: !s.field || caster.mp < s.mp })),
+      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, sk.length), title: `${CLASSES[caster.id].hero}  MP ${caster.mp}` },
+    );
+    if (pick < 0) return;
+    const s = sk[pick];
+    const targets = s.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [];
+    if (s.target === 'ally' || s.target === 'deadAlly') {
+      const t = await pickHero(ui, panel, top, (h) => (s.target === 'deadAlly' ? h.hp <= 0 : h.hp > 0));
+      if (t < 0) continue;
+      targets.push(st.party[t]);
+    }
+    caster.mp -= s.mp;
+    for (const h of targets) {
+      const hs = heroStats(h);
+      if (s.kind === 'heal') h.hp = Math.min(hs.hp, h.hp + Math.round(s.power + heroStats(caster).mag));
+      if (s.status === 'cure') h.poison = false;
+      if (s.status === 'revive') h.hp = Math.max(1, Math.round(hs.hp * 0.4));
+    }
+    sfx('heal');
+    panel.redraw();
+  }
+}
+
+async function equipMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+  const st = game();
+  const who = await pickHero(ui, panel, top);
+  if (who < 0) return;
+  const h = st.party[who];
+  const slots = ['weapon', 'armor', 'accessory'] as const;
+  for (;;) {
+    const s = heroStats(h);
+    const slot = await ui.choose(
+      slots.map((sl) => ({ label: `${sl[0].toUpperCase()}${sl.slice(1)}: ${h.equip[sl] ? ITEMS[h.equip[sl]!].name : '-'}` })),
+      { x: ui.panelX + 84, y, w: ui.panelW - 84, title: `${CLASSES[h.id].hero}  ATK ${s.atk} DEF ${s.def} MAG ${s.mag}` },
+    );
+    if (slot < 0) return;
+    const sl = slots[slot];
+    const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(h.id, i));
+    const rows = [{ label: '(Remove)' }, ...opts.map((i) => ({ label: ITEMS[i].name, right: ITEMS[i].desc }))];
+    const pick = await ui.choose(rows, { x: ui.panelX, y: y + 10, w: ui.panelW, maxRows: Math.min(8, rows.length), title: 'Equip what?' });
+    if (pick < 0) continue;
+    equip(st, h, sl, pick === 0 ? undefined : opts[pick - 1]);
+    sfx('confirm');
+    panel.redraw();
+  }
+}
+
+async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
+  const st = game();
+  const who = await pickHero(ui, panel, top);
+  if (who < 0) return;
+  const h = st.party[who];
+  const cls = CLASSES[h.id];
+  const s = heroStats(h);
+  const lines = [
+    `${cls.hero}, ${cls.className}  Lv ${h.level}`,
+    cls.bio,
+    '',
+    `HP ${h.hp}/${s.hp}   MP ${h.mp}/${s.mp}`,
+    `ATK ${s.atk}  DEF ${s.def}  MAG ${s.mag}  SPD ${s.spd}`,
+    `Next level: ${xpToNext(h.level) - h.xp} XP`,
+    '',
+    `Weapon:    ${h.equip.weapon ? ITEMS[h.equip.weapon].name : '-'}`,
+    `Armor:     ${h.equip.armor ? ITEMS[h.equip.armor].name : '-'}`,
+    `Accessory: ${h.equip.accessory ? ITEMS[h.equip.accessory].name : '-'}`,
+    '',
+    `Skills: ${heroSkills(h).map((k) => SKILLS[k].name).join(', ')}`,
+  ];
+  await ui.say(lines.slice(0, 3).join('\n'));
+  await ui.say(lines.slice(3, 6).join('\n'));
+  await ui.say(lines.slice(7, 10).join('\n'));
+  await ui.say(lines[11]);
+}
+
+async function settingsMenu(ui: UI, y: number) {
+  for (;;) {
+    const c = settings();
+    const r = await ui.choose(
+      [
+        { label: 'Music', right: c.music ? 'On' : 'Off' },
+        { label: 'Sound', right: c.sound ? 'On' : 'Off' },
+        { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
+      ],
+      { x: ui.panelX + 84, y, w: 150 },
+    );
+    if (r < 0) return;
+    if (r === 0) updateSettings({ music: !c.music });
+    if (r === 1) updateSettings({ sound: !c.sound });
+    if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
+  }
+}

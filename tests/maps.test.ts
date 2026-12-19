@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { MAPS } from '../src/data/maps';
+import { TROOPS, ENEMIES } from '../src/data/enemies';
+import { SCRIPTS } from '../src/game/scripts';
+import { ITEMS, SHOPS } from '../src/data/items';
+import { cellAt } from '../src/world/legend';
+import { findPath } from '../src/world/path';
+import { buildTileset } from '../src/art/tiles';
+
+const tiles = buildTileset();
+const walk = (id: string, flags: string[] = []) => {
+  const m = MAPS[id];
+  const f = new Set(flags);
+  return (x: number, y: number) => {
+    const c = cellAt(m, x, y, f);
+    return !c.solid && !m.chests.some((ch) => ch.x === x && ch.y === y);
+  };
+};
+
+describe('maps', () => {
+  for (const m of Object.values(MAPS)) {
+    describe(m.id, () => {
+      it('is rectangular and every tile is known', () => {
+        const w = m.rows[0].length;
+        for (const r of m.rows) expect(r.length).toBe(w);
+        for (let y = 0; y < m.rows.length; y++)
+          for (let x = 0; x < w; x++) {
+            const c = cellAt(m, x, y, new Set());
+            expect(c.base, `${m.id} ${x},${y} '${m.rows[y][x]}'`).not.toBe('void');
+            expect(tiles.index[c.base], c.base).toBeDefined();
+            if (c.obj) expect(tiles.index[c.obj], c.obj).toBeDefined();
+          }
+      });
+      it('people, warps and triggers stand on walkable ground', () => {
+        const ok = walk(m.id, ['met_elder', 'pass_open']);
+        for (const n of m.npcs) if (!n.look.toString().startsWith('mon:')) expect(ok(n.x, n.y), `npc ${n.id}`).toBe(true);
+        for (const w of m.warps) {
+          expect(ok(w.x, w.y), `warp at ${w.x},${w.y}`).toBe(true);
+          expect(MAPS[w.to], w.to).toBeDefined();
+          expect(walk(w.to)(w.tx, w.ty), `warp target ${w.to} ${w.tx},${w.ty}`).toBe(true);
+        }
+        for (const t of m.triggers) {
+          expect(ok(t.x, t.y)).toBe(true);
+          expect(SCRIPTS[t.script], t.script).toBeDefined();
+        }
+        if (m.exit) expect(walk(m.exit.to)(m.exit.tx, m.exit.ty), `exit of ${m.id}`).toBe(true);
+      });
+      it('chests hold real items and scripts exist', () => {
+        for (const c of m.chests) {
+          if (c.item) expect(ITEMS[c.item], c.item).toBeDefined();
+          expect(cellAt(m, c.x, c.y, new Set()).solid).toBe(false);
+        }
+        for (const n of m.npcs) expect(SCRIPTS[n.talk], n.talk).toBeDefined();
+        for (const z of m.zones ?? []) for (const t of z.troops) expect(TROOPS[t], t).toBeDefined();
+      });
+    });
+  }
+
+  it('the first chapter can be walked: Brindle to the cave and down to the shard', () => {
+    const W = MAPS.world;
+    const path = findPath({ x: 11, y: 16 }, { x: 11, y: 2 }, walk('world'), W.rows[0].length, W.rows.length, 5000);
+    expect(path).not.toBeNull();
+    const c1 = MAPS.cave1;
+    expect(findPath({ x: 7, y: 21 }, { x: 24, y: 18 }, walk('cave1'), c1.rows[0].length, c1.rows.length, 5000)).not.toBeNull();
+    const c2 = MAPS.cave2;
+    expect(findPath({ x: 12, y: 13 }, { x: 12, y: 8 }, walk('cave2'), c2.rows[0].length, c2.rows.length, 5000)).not.toBeNull();
+  });
+
+  it('the eastern pass opens only after the rockslide flag', () => {
+    const W = MAPS.world;
+    const before = findPath({ x: 11, y: 16 }, { x: 39, y: 16 }, walk('world'), W.rows[0].length, W.rows.length, 20000);
+    const after = findPath({ x: 11, y: 16 }, { x: 39, y: 16 }, walk('world', ['pass_open']), W.rows[0].length, W.rows.length, 20000);
+    expect(before).toBeNull();
+    expect(after).not.toBeNull();
+  });
+
+  it('every shop sells real items and every troop has real monsters', () => {
+    for (const list of Object.values(SHOPS)) for (const i of list) expect(ITEMS[i], i).toBeDefined();
+    for (const t of Object.values(TROOPS)) for (const e of t) expect(ENEMIES[e], e).toBeDefined();
+  });
+});

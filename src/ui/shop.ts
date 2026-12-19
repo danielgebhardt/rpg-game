@@ -1,0 +1,152 @@
+/** Shops and inns. */
+import Phaser from 'phaser';
+import { CLASSES } from '../data/classes';
+import { ITEMS, SHOPS, type Item } from '../data/items';
+import { sfx } from '../game/audio';
+import { game } from '../game/session';
+import { addItem, canEquip, healAll, heroStats } from '../game/state';
+import { COLORS, DEPTH_UI, UI, wrap } from './ui';
+
+/** A small window with the party's gold, plus an info box; returns updaters and a destroy. */
+function shopChrome(ui: UI) {
+  const s = ui.scene;
+  const x = ui.panelX;
+  const w = ui.panelW;
+  const goldG = ui.win(x + w - 90, 8, 90, 20);
+  const goldT = ui.text(x + w - 10, 14, '', COLORS.gold).setOrigin(1, 0);
+  const infoY = ui.H - 62;
+  const infoG = ui.win(x, infoY, w, 56);
+  const infoT = ui.text(x + 9, infoY + 7, '');
+  const objs: Phaser.GameObjects.GameObject[] = [goldG, goldT, infoG, infoT];
+  for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(DEPTH_UI + 3);
+  const gold = () => goldT.setText(`${game().gold} G`);
+  const info = (t: string) => infoT.setText(wrap(t, w - 18).slice(0, 4).join('\n'));
+  gold();
+  void s;
+  return { gold, info, destroy: () => objs.forEach((o) => o.destroy()) };
+}
+
+/** Who can equip an item and how it changes their main stat. */
+function equipInfo(it: Item): string {
+  const st = game();
+  if (it.kind !== 'weapon' && it.kind !== 'armor' && it.kind !== 'accessory') return '';
+  const parts: string[] = [];
+  for (const h of st.party) {
+    if (!canEquip(h.id, it.id)) continue;
+    const slot = it.kind;
+    const cur = h.equip[slot];
+    const stat = it.kind === 'weapon' ? 'atk' : it.kind === 'armor' ? 'def' : null;
+    if (stat) {
+      const now = heroStats(h)[stat];
+      const delta = (it.bonus?.[stat] ?? 0) - ((cur && ITEMS[cur]?.bonus?.[stat]) || 0);
+      parts.push(`${CLASSES[h.id].hero} ${now}>${now + delta}`);
+    } else parts.push(CLASSES[h.id].hero);
+  }
+  return parts.length ? parts.join('  ') : 'Nobody in the party can use this.';
+}
+
+export async function shopFlow(ui: UI, id: string, who: string) {
+  const list = SHOPS[id] ?? [];
+  const chrome = shopChrome(ui);
+  const st = game();
+  try {
+    for (;;) {
+      chrome.info(`${who}: What can I do for you?`);
+      const top = await ui.choose(['Buy', 'Sell', 'Leave'], { x: ui.panelX, y: 8, w: 70 });
+      if (top === 0) {
+        let start = 0;
+        for (;;) {
+          const rows = list.map((i) => ({ label: ITEMS[i].name, right: `${ITEMS[i].price}`, disabled: ITEMS[i].price > st.gold }));
+          const pick = await ui.choose(rows, {
+            x: ui.panelX,
+            y: 36,
+            w: ui.panelW,
+            maxRows: Math.min(9, rows.length),
+            start,
+            onMove: (i) => {
+              const it = ITEMS[list[i]];
+              const owned = st.inv[it.id] ?? 0;
+              chrome.info(`${it.desc}  (Have ${owned})\n${equipInfo(it)}`);
+            },
+          });
+          if (pick < 0) break;
+          start = pick;
+          const it = ITEMS[list[pick]];
+          let qty = 1;
+          if (it.kind === 'use') {
+            const opts = [1, 3, 5, 10].filter((n) => n * it.price <= st.gold);
+            const q = await ui.choose(
+              opts.map((n) => ({ label: `x${n}`, right: `${n * it.price}` })),
+              { x: ui.panelX + ui.panelW - 80, y: 36, w: 80, title: 'How many?' },
+            );
+            if (q < 0) continue;
+            qty = opts[q];
+          }
+          st.gold -= it.price * qty;
+          addItem(st, it.id, qty);
+          sfx('buy');
+          chrome.gold();
+          chrome.info(`Thank you! (${it.name} x${qty})`);
+          // offer to equip new gear straight away
+          if (it.kind !== 'use' && it.kind !== 'key') {
+            const able = st.party.filter((h) => canEquip(h.id, it.id));
+            if (able.length) {
+              const r = await ui.choose([...able.map((h) => `Equip on ${CLASSES[h.id].hero}`), 'Keep in bag'], { title: 'Equip it now?' });
+              if (r >= 0 && r < able.length) {
+                const h = able[r];
+                const slot = it.kind;
+                const old = h.equip[slot];
+                addItem(st, it.id, -1);
+                if (old) addItem(st, old, 1);
+                h.equip[slot] = it.id;
+                const s = heroStats(h);
+                h.hp = Math.min(h.hp, s.hp);
+                h.mp = Math.min(h.mp, s.mp);
+                sfx('confirm');
+              }
+            }
+          }
+        }
+      } else if (top === 1) {
+        for (;;) {
+          const ids = Object.keys(st.inv).filter((i) => ITEMS[i] && ITEMS[i].kind !== 'key' && ITEMS[i].price > 0);
+          if (!ids.length) {
+            chrome.info('You have nothing I can buy.');
+            await ui.waitTap();
+            break;
+          }
+          const pick = await ui.choose(
+            ids.map((i) => ({ label: `${ITEMS[i].name} x${st.inv[i]}`, right: `${Math.floor(ITEMS[i].price / 2)}` })),
+            { x: ui.panelX, y: 36, w: ui.panelW, maxRows: Math.min(9, ids.length), onMove: (i) => chrome.info(`I'll give you ${Math.floor(ITEMS[ids[i]].price / 2)} G for that.`) },
+          );
+          if (pick < 0) break;
+          const it = ITEMS[ids[pick]];
+          addItem(st, it.id, -1);
+          st.gold += Math.floor(it.price / 2);
+          sfx('buy');
+          chrome.gold();
+        }
+      } else break;
+    }
+  } finally {
+    chrome.destroy();
+  }
+  await ui.say('Come again!', who);
+}
+
+export async function innFlow(ui: UI, price: number, who: string, sleep: () => Promise<void>) {
+  const st = game();
+  const yes = await ui.ask(`Welcome, travellers! A warm bed is ${price} gold a night per party. Would you like to rest?`, who);
+  if (!yes) {
+    await ui.say('Safe travels, then.', who);
+    return;
+  }
+  if (st.gold < price) {
+    await ui.say("Oh dear, you're a little short. Come back when you have the coin.", who);
+    return;
+  }
+  st.gold -= price;
+  await sleep();
+  healAll(st);
+  await ui.say('Good morning! You all look much better. Take care out there.', who);
+}

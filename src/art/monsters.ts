@@ -1,0 +1,779 @@
+/**
+ * Monster battle sprites, built from shaded shapes with a dark outline.
+ * Each takes the monster's tint so one shape serves several monsters.
+ */
+import { PixelCanvas, darken, lighten, mix, shade3, type RGB } from '../engine/pixel';
+
+const INK = 0x16101c;
+
+function eye(p: PixelCanvas, x: number, y: number, c: RGB = 0xffffff, size = 2) {
+  p.rect(x, y, size, size, c);
+  p.px(x + size - 1, y + size - 1, INK);
+}
+
+function glowEye(p: PixelCanvas, x: number, y: number, c: RGB) {
+  p.rect(x, y, 2, 1, c);
+  p.px(x, y, lighten(c, 0.6));
+}
+
+type Art = (t: RGB) => PixelCanvas;
+
+const ART: Record<string, Art> = {
+  slime(t) {
+    const p = new PixelCanvas(28, 24);
+    p.ellipse(14, 22, 12, 2, darken(t, 0.6));
+    p.poly(
+      [
+        [2, 22],
+        [5, 11],
+        [10, 5],
+        [14, 3],
+        [18, 5],
+        [23, 11],
+        [26, 22],
+      ],
+      (x, y) => {
+        const nx = (x - 14) / 12;
+        const ny = (y - 13) / 10;
+        return shade3(t, 0.3, 0.3)(nx, ny);
+      },
+    );
+    p.ellipse(9, 9, 2.5, 1.8, lighten(t, 0.7));
+    p.px(8, 8, 0xffffff);
+    eye(p, 9, 13, 0xffffff, 3);
+    eye(p, 16, 13, 0xffffff, 3);
+    p.rect(12, 18, 4, 1, darken(t, 0.5));
+    p.outline(INK);
+    return p;
+  },
+  bat(t) {
+    const p = new PixelCanvas(34, 22);
+    const wing = (dir: 1 | -1) => {
+      const cx = 17;
+      p.poly(
+        [
+          [cx, 8],
+          [cx + dir * 16, 3],
+          [cx + dir * 14, 10],
+          [cx + dir * 11, 8],
+          [cx + dir * 10, 14],
+          [cx + dir * 6, 11],
+          [cx + dir * 4, 15],
+        ],
+        (x) => (Math.abs(x - cx) > 9 ? darken(t, 0.25) : t),
+      );
+    };
+    wing(1);
+    wing(-1);
+    p.ellipse(17, 11, 5, 5.5, shade3(darken(t, 0.1), 0.3, 0.35));
+    p.poly(
+      [
+        [13, 7],
+        [13, 2],
+        [15, 6],
+      ],
+      t,
+    );
+    p.poly(
+      [
+        [21, 7],
+        [21, 2],
+        [19, 6],
+      ],
+      t,
+    );
+    glowEye(p, 14, 10, 0xffe040);
+    glowEye(p, 19, 10, 0xffe040);
+    p.px(15, 14, 0xffffff);
+    p.px(19, 14, 0xffffff);
+    p.outline(INK);
+    return p;
+  },
+  hare(t) {
+    const p = new PixelCanvas(30, 28);
+    p.ellipse(15, 26, 10, 1.8, darken(t, 0.7));
+    p.ellipse(16, 19, 10, 7, shade3(t, 0.25, 0.35));
+    p.ellipse(9, 13, 6, 5.5, shade3(t, 0.25, 0.35));
+    p.ellipse(7, 4.5, 1.8, 5, shade3(t, 0.2, 0.3));
+    p.ellipse(11, 4, 1.8, 5, shade3(t, 0.2, 0.3));
+    p.ellipse(7, 5, 0.8, 3.5, 0xe8a0a0);
+    p.ellipse(25.5, 17, 2.5, 2.5, 0xf0f0f0);
+    // thorns along the back
+    for (const [x, y] of [
+      [14, 11],
+      [18, 11],
+      [22, 13],
+    ])
+      p.poly(
+        [
+          [x - 2, y + 2],
+          [x, y - 3],
+          [x + 2, y + 2],
+        ],
+        0x4a7a2a,
+      );
+    eye(p, 6, 12, 0xc02020, 2);
+    p.px(4, 15, 0xf0a0a0);
+    p.rect(10, 24, 4, 2, darken(t, 0.2));
+    p.rect(19, 24, 4, 2, darken(t, 0.2));
+    p.outline(INK);
+    return p;
+  },
+  goblin(t) {
+    const p = new PixelCanvas(30, 38);
+    p.ellipse(15, 36, 9, 1.8, 0x201820);
+    // legs
+    p.rect(10, 28, 4, 7, 0x5a3a22);
+    p.rect(17, 28, 4, 7, 0x5a3a22);
+    // body (tunic)
+    p.poly(
+      [
+        [8, 28],
+        [10, 17],
+        [20, 17],
+        [22, 28],
+      ],
+      (x) => (x < 15 ? 0x8a5a30 : 0x6a4422),
+    );
+    p.rect(9, 25, 13, 2, 0x3a2418);
+    // head
+    p.ellipse(15, 11, 7, 6.5, shade3(t, 0.25, 0.35));
+    p.poly(
+      [
+        [8, 9],
+        [1, 6],
+        [8, 13],
+      ],
+      t,
+    );
+    p.poly(
+      [
+        [22, 9],
+        [29, 6],
+        [22, 13],
+      ],
+      darken(t, 0.2),
+    );
+    glowEye(p, 11, 10, 0xffe040);
+    glowEye(p, 17, 10, 0xffe040);
+    p.rect(12, 15, 6, 1, INK);
+    p.px(13, 16, 0xffffff);
+    p.px(16, 16, 0xffffff);
+    // club
+    p.line(24, 30, 27, 16, 0x7a4a22, 2);
+    p.ellipse(27.5, 15, 2.5, 3.5, 0x9a6a3a);
+    p.ellipse(7, 22, 2, 2, shade3(t, 0.2, 0.3));
+    p.ellipse(23, 24, 2, 2, shade3(t, 0.2, 0.3));
+    p.outline(INK);
+    return p;
+  },
+  mushroom(t) {
+    const p = new PixelCanvas(30, 32);
+    p.ellipse(15, 30, 9, 1.6, 0x201820);
+    p.poly(
+      [
+        [10, 30],
+        [11, 15],
+        [19, 15],
+        [20, 30],
+      ],
+      (x) => (x < 15 ? 0xf0e0c0 : 0xc8b898),
+    );
+    p.ellipse(15, 12, 14, 9, shade3(t, 0.25, 0.35));
+    p.rect(1, 12, 28, 3, darken(t, 0.4));
+    for (const [x, y, r] of [
+      [9, 8, 2.2],
+      [18, 6, 2.6],
+      [23, 11, 1.8],
+      [5, 12, 1.4],
+    ])
+      p.ellipse(x, y, r, r * 0.8, 0xfff0e8);
+    eye(p, 12, 19, INK, 2);
+    eye(p, 17, 19, INK, 2);
+    p.rect(13, 24, 4, 1, 0x8a6a5a);
+    p.outline(INK);
+    return p;
+  },
+  crab(t) {
+    const p = new PixelCanvas(38, 26);
+    p.ellipse(19, 24, 14, 2, 0x201820);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 3; k++) p.line(19 + s * (6 + k * 3), 18, 19 + s * (10 + k * 3), 23, darken(t, 0.3), 2);
+      p.line(19 + s * 9, 14, 19 + s * 14, 8, t, 2);
+      p.ellipse(19 + s * 15, 6, 4, 3.5, shade3(lighten(t, 0.1), 0.3, 0.35));
+      p.rect(19 + s * 15 - 1, 2, 2, 3, 0x000000 + INK);
+    }
+    p.ellipse(19, 15, 11, 7, shade3(t, 0.3, 0.35));
+    for (const x of [13, 18, 23]) p.ellipse(x, 12, 2, 1.5, lighten(t, 0.25));
+    p.line(16, 8, 15, 4, INK);
+    p.line(22, 8, 23, 4, INK);
+    eye(p, 14, 3, 0xffffff, 2);
+    eye(p, 22, 3, 0xffffff, 2);
+    p.outline(INK);
+    return p;
+  },
+  toad(t) {
+    const p = new PixelCanvas(72, 56);
+    p.ellipse(36, 53, 30, 3, 0x182014);
+    // back legs
+    p.ellipse(13, 42, 11, 10, shade3(darken(t, 0.1), 0.2, 0.35));
+    p.ellipse(59, 42, 11, 10, shade3(darken(t, 0.1), 0.2, 0.35));
+    // body
+    p.ellipse(36, 34, 28, 19, shade3(t, 0.25, 0.35));
+    // belly
+    p.ellipse(36, 42, 18, 10, shade3(0xd8d090, 0.15, 0.25));
+    // moss on the back
+    for (const [x, y, r] of [
+      [22, 20, 6],
+      [34, 16, 7],
+      [47, 19, 6],
+      [28, 24, 4],
+      [42, 24, 4],
+    ])
+      p.ellipse(x, y, r, r * 0.7, shade3(0x3a7a2a, 0.3, 0.3));
+    for (let i = 0; i < 12; i++) p.px(18 + ((i * 7) % 34), 15 + ((i * 5) % 10), 0x8ad05a);
+    // eyes on top
+    for (const x of [22, 50]) {
+      p.ellipse(x, 18, 6, 6, shade3(t, 0.3, 0.3));
+      p.ellipse(x, 18, 4, 4, 0xf0d040);
+      p.rect(x - 1, 16, 2, 5, INK);
+    }
+    // mouth
+    p.line(16, 34, 56, 34, INK);
+    p.line(16, 34, 14, 31, INK);
+    p.line(56, 34, 58, 31, INK);
+    // front feet
+    p.ellipse(24, 51, 5, 2.5, darken(t, 0.2));
+    p.ellipse(48, 51, 5, 2.5, darken(t, 0.2));
+    p.outline(INK);
+    return p;
+  },
+  wolf(t) {
+    const p = new PixelCanvas(42, 30);
+    p.ellipse(21, 28, 16, 2, 0x201820);
+    p.rect(9, 18, 3, 9, darken(t, 0.25));
+    p.rect(29, 18, 3, 9, darken(t, 0.25));
+    p.ellipse(22, 16, 13, 7, shade3(t, 0.25, 0.35));
+    p.rect(13, 19, 3, 8, t);
+    p.rect(25, 19, 3, 8, t);
+    // tail
+    p.poly(
+      [
+        [34, 13],
+        [41, 6],
+        [39, 15],
+      ],
+      darken(t, 0.1),
+    );
+    // head
+    p.ellipse(8, 11, 7, 6, shade3(t, 0.25, 0.35));
+    p.poly(
+      [
+        [3, 10],
+        [-1, 14],
+        [4, 16],
+      ],
+      lighten(t, 0.15),
+    );
+    p.poly(
+      [
+        [6, 6],
+        [7, 0],
+        [10, 6],
+      ],
+      t,
+    );
+    p.poly(
+      [
+        [10, 6],
+        [12, 1],
+        [14, 7],
+      ],
+      darken(t, 0.2),
+    );
+    glowEye(p, 5, 9, 0xffd030);
+    p.px(1, 13, INK);
+    p.px(3, 16, 0xffffff);
+    p.outline(INK);
+    return p;
+  },
+  pixie(t) {
+    const p = new PixelCanvas(30, 30);
+    for (const s of [-1, 1]) {
+      p.ellipse(15 + s * 8, 10, 7, 5, mix(t, 0xffffff, 0.4));
+      p.ellipse(15 + s * 6, 19, 5, 4, mix(t, 0xffffff, 0.2));
+      p.ellipse(15 + s * 9, 9, 2, 1.5, darken(t, 0.3));
+    }
+    p.ellipse(15, 18, 3, 6, shade3(darken(t, 0.2), 0.25, 0.3));
+    p.ellipse(15, 9, 4, 4, shade3(0xf8d8c0, 0.2, 0.25));
+    p.line(13, 5, 11, 1, INK);
+    p.line(17, 5, 19, 1, INK);
+    eye(p, 13, 8, INK, 1);
+    eye(p, 16, 8, INK, 1);
+    p.outline(INK);
+    return p;
+  },
+  skeleton(t) {
+    const p = new PixelCanvas(30, 42);
+    p.ellipse(15, 40, 9, 1.6, 0x201820);
+    p.line(12, 28, 10, 39, t, 2);
+    p.line(18, 28, 20, 39, t, 2);
+    p.rect(10, 26, 10, 3, darken(t, 0.15));
+    p.rect(14, 15, 2, 12, t);
+    for (let y = 16; y < 25; y += 3) p.rect(10, y, 10, 1, t);
+    p.line(10, 16, 5, 26, t, 2);
+    p.line(20, 16, 24, 24, t, 2);
+    // weapon / staff
+    p.line(25, 34, 26, 10, 0x9a9aa8, 2);
+    p.ellipse(15, 9, 6, 6, shade3(t, 0.2, 0.35));
+    p.rect(11, 12, 8, 3, t);
+    p.rect(11, 8, 3, 3, INK);
+    p.rect(16, 8, 3, 3, INK);
+    p.px(12, 9, 0xff4040);
+    p.px(17, 9, 0xff4040);
+    for (let x = 12; x < 19; x += 2) p.px(x, 13, INK);
+    p.outline(INK);
+    return p;
+  },
+  wisp(t) {
+    const p = new PixelCanvas(28, 34);
+    p.poly(
+      [
+        [14, 0],
+        [22, 12],
+        [24, 20],
+        [20, 28],
+        [14, 33],
+        [8, 28],
+        [4, 20],
+        [6, 12],
+      ],
+      (x, y) => mix(lighten(t, 0.6), t, Math.min(1, Math.hypot(x - 14, y - 20) / 12)),
+    );
+    p.ellipse(14, 21, 5, 5, 0xffffff);
+    eye(p, 11, 19, INK, 2);
+    eye(p, 15, 19, INK, 2);
+    p.outline(darken(t, 0.6));
+    return p;
+  },
+  harpy(t) {
+    const p = new PixelCanvas(44, 40);
+    for (const s of [-1, 1]) {
+      p.poly(
+        [
+          [22, 14],
+          [22 + s * 21, 4],
+          [22 + s * 20, 14],
+          [22 + s * 16, 13],
+          [22 + s * 15, 20],
+          [22 + s * 10, 18],
+          [22 + s * 7, 24],
+        ],
+        (x) => (Math.abs(x - 22) > 12 ? darken(t, 0.3) : t),
+      );
+    }
+    p.ellipse(22, 20, 6, 9, shade3(lighten(t, 0.2), 0.2, 0.3));
+    p.line(19, 28, 17, 36, 0xd8b040, 2);
+    p.line(25, 28, 27, 36, 0xd8b040, 2);
+    p.ellipse(22, 9, 5, 5, shade3(0xf0c8a8, 0.2, 0.3));
+    p.poly(
+      [
+        [17, 8],
+        [22, 2],
+        [27, 8],
+        [27, 14],
+        [25, 9],
+        [19, 9],
+        [17, 14],
+      ],
+      0x8a2a4a,
+    );
+    glowEye(p, 19, 9, 0xff3030);
+    glowEye(p, 23, 9, 0xff3030);
+    p.outline(INK);
+    return p;
+  },
+  knight(t) {
+    const p = new PixelCanvas(36, 46);
+    p.ellipse(18, 44, 12, 2, 0x201820);
+    p.rect(11, 31, 5, 12, darken(t, 0.25));
+    p.rect(20, 31, 5, 12, darken(t, 0.35));
+    p.poly(
+      [
+        [8, 32],
+        [9, 15],
+        [27, 15],
+        [28, 32],
+      ],
+      (x) => (x < 14 ? lighten(t, 0.2) : x > 23 ? darken(t, 0.3) : t),
+    );
+    p.ellipse(7, 17, 4.5, 3.5, shade3(t, 0.3, 0.3));
+    p.ellipse(29, 17, 4.5, 3.5, shade3(t, 0.3, 0.3));
+    // helmet
+    p.ellipse(18, 9, 7, 7.5, shade3(t, 0.3, 0.35));
+    p.rect(12, 9, 12, 2, INK);
+    glowEye(p, 14, 9, 0xff5030);
+    glowEye(p, 20, 9, 0xff5030);
+    p.poly(
+      [
+        [18, 1],
+        [20, -3],
+        [22, 2],
+      ],
+      0xc02030,
+    );
+    // shield and sword
+    p.poly(
+      [
+        [2, 20],
+        [11, 20],
+        [11, 30],
+        [6.5, 35],
+        [2, 30],
+      ],
+      (x) => (x < 6 ? 0x8a8a9a : 0x5a5a6a),
+    );
+    p.line(31, 30, 34, 4, 0xd8dde8, 2);
+    p.rect(28, 28, 7, 2, 0x8a6a2a);
+    p.outline(INK);
+    return p;
+  },
+  griffin(t) {
+    const p = new PixelCanvas(84, 64);
+    p.ellipse(42, 61, 30, 3, 0x141828);
+    // wings
+    for (const s of [-1, 1]) {
+      p.poly(
+        [
+          [42 + s * 6, 22],
+          [42 + s * 40, 2],
+          [42 + s * 38, 14],
+          [42 + s * 34, 12],
+          [42 + s * 33, 24],
+          [42 + s * 27, 22],
+          [42 + s * 24, 32],
+          [42 + s * 14, 34],
+        ],
+        (x, y) => mix(lighten(t, 0.35), darken(t, 0.3), Math.abs(x - 42) / 40 + (y % 5 === 0 ? 0.1 : 0)),
+      );
+    }
+    // body
+    p.ellipse(42, 38, 15, 15, shade3(t, 0.25, 0.35));
+    p.ellipse(42, 42, 9, 10, shade3(0xe8e4f0, 0.15, 0.25));
+    // legs
+    p.line(35, 50, 32, 60, 0xd8b040, 3);
+    p.line(49, 50, 52, 60, 0xd8b040, 3);
+    // head
+    p.ellipse(42, 17, 9, 9, shade3(0xf0f0f8, 0.15, 0.3));
+    p.poly(
+      [
+        [38, 20],
+        [46, 20],
+        [42, 30],
+      ],
+      0xf0b030,
+    );
+    p.poly(
+      [
+        [35, 10],
+        [31, 2],
+        [39, 9],
+      ],
+      lighten(t, 0.3),
+    );
+    p.poly(
+      [
+        [49, 10],
+        [53, 2],
+        [45, 9],
+      ],
+      lighten(t, 0.3),
+    );
+    glowEye(p, 37, 15, 0x60f0ff);
+    glowEye(p, 45, 15, 0x60f0ff);
+    // crackling sparks
+    for (const [x, y] of [
+      [14, 8],
+      [70, 10],
+      [20, 30],
+      [64, 28],
+    ]) {
+      p.line(x, y, x + 3, y + 3, 0xfff070);
+      p.line(x + 3, y + 3, x + 1, y + 6, 0xfff070);
+    }
+    p.outline(INK);
+    return p;
+  },
+  golem(t) {
+    const p = new PixelCanvas(48, 50);
+    p.ellipse(24, 48, 18, 2, 0x201820);
+    p.rect(13, 36, 8, 11, darken(t, 0.2));
+    p.rect(27, 36, 8, 11, darken(t, 0.35));
+    p.poly(
+      [
+        [8, 36],
+        [6, 14],
+        [16, 8],
+        [32, 8],
+        [42, 14],
+        [40, 36],
+      ],
+      (x, y) => shade3(t, 0.25, 0.35)((x - 24) / 18, (y - 22) / 14),
+    );
+    p.ellipse(4, 24, 5, 10, shade3(t, 0.25, 0.35));
+    p.ellipse(44, 24, 5, 10, shade3(t, 0.25, 0.35));
+    p.ellipse(24, 7, 8, 6, shade3(t, 0.25, 0.35));
+    // glowing cracks
+    p.line(18, 14, 22, 24, 0xff7030);
+    p.line(22, 24, 19, 32, 0xff7030);
+    p.line(30, 16, 28, 26, 0xff7030);
+    glowEye(p, 20, 6, 0xffa030);
+    glowEye(p, 26, 6, 0xffa030);
+    p.outline(INK);
+    return p;
+  },
+  imp(t) {
+    const p = new PixelCanvas(36, 36);
+    p.ellipse(18, 34, 9, 1.6, 0x201820);
+    for (const s of [-1, 1])
+      p.poly(
+        [
+          [18 + s * 4, 14],
+          [18 + s * 17, 3],
+          [18 + s * 15, 12],
+          [18 + s * 12, 11],
+          [18 + s * 10, 19],
+        ],
+        darken(t, 0.35),
+      );
+    p.ellipse(18, 21, 6, 8, shade3(t, 0.25, 0.35));
+    p.line(15, 28, 13, 33, darken(t, 0.2), 2);
+    p.line(21, 28, 23, 33, darken(t, 0.2), 2);
+    p.ellipse(18, 10, 6, 5.5, shade3(t, 0.25, 0.35));
+    p.poly(
+      [
+        [13, 7],
+        [11, 0],
+        [15, 5],
+      ],
+      0xe8dcc0,
+    );
+    p.poly(
+      [
+        [23, 7],
+        [25, 0],
+        [21, 5],
+      ],
+      0xe8dcc0,
+    );
+    glowEye(p, 14, 9, 0xfff040);
+    glowEye(p, 20, 9, 0xfff040);
+    p.rect(15, 13, 6, 1, INK);
+    p.line(24, 26, 31, 30, darken(t, 0.2));
+    p.poly(
+      [
+        [31, 28],
+        [34, 31],
+        [30, 32],
+      ],
+      darken(t, 0.2),
+    );
+    p.outline(INK);
+    return p;
+  },
+  wraith(t) {
+    const p = new PixelCanvas(38, 46);
+    p.poly(
+      [
+        [19, 1],
+        [28, 8],
+        [32, 22],
+        [36, 44],
+        [30, 38],
+        [25, 45],
+        [19, 38],
+        [13, 45],
+        [8, 38],
+        [2, 44],
+        [6, 22],
+        [10, 8],
+      ],
+      (x, y) => mix(lighten(t, 0.15), darken(t, 0.5), y / 46),
+    );
+    p.ellipse(19, 12, 6, 6.5, 0x0a0610);
+    glowEye(p, 16, 11, 0x80f0ff);
+    glowEye(p, 21, 11, 0x80f0ff);
+    for (const s of [-1, 1]) {
+      p.line(19 + s * 10, 20, 19 + s * 16, 28, mix(t, 0xffffff, 0.2), 2);
+      p.line(19 + s * 16, 28, 19 + s * 18, 32, 0xd8d0e8);
+    }
+    p.outline(darken(t, 0.7));
+    return p;
+  },
+  drake(t) {
+    const p = new PixelCanvas(60, 46);
+    p.ellipse(30, 44, 22, 2, 0x201820);
+    p.poly(
+      [
+        [22, 18],
+        [38, 2],
+        [48, 6],
+        [40, 12],
+        [50, 14],
+        [36, 20],
+      ],
+      darken(t, 0.3),
+    );
+    p.ellipse(32, 28, 15, 11, shade3(t, 0.25, 0.35));
+    p.ellipse(30, 32, 9, 7, shade3(0xd8b070, 0.15, 0.25));
+    // tail
+    p.poly(
+      [
+        [44, 30],
+        [59, 34],
+        [58, 38],
+        [44, 36],
+      ],
+      darken(t, 0.15),
+    );
+    p.rect(22, 36, 5, 8, darken(t, 0.2));
+    p.rect(36, 36, 5, 8, darken(t, 0.3));
+    // neck + head
+    p.poly(
+      [
+        [18, 26],
+        [10, 14],
+        [16, 12],
+        [26, 22],
+      ],
+      t,
+    );
+    p.ellipse(10, 12, 8, 6, shade3(t, 0.25, 0.35));
+    p.poly(
+      [
+        [3, 12],
+        [-1, 16],
+        [7, 17],
+      ],
+      lighten(t, 0.1),
+    );
+    p.poly(
+      [
+        [10, 6],
+        [14, 0],
+        [14, 7],
+      ],
+      0xe8dcc0,
+    );
+    glowEye(p, 7, 10, 0xffe040);
+    p.outline(INK);
+    return p;
+  },
+  sorcerer(t) {
+    const p = new PixelCanvas(54, 64);
+    p.ellipse(27, 62, 18, 2, 0x100818);
+    // cape
+    p.poly(
+      [
+        [27, 12],
+        [48, 60],
+        [6, 60],
+      ],
+      (x) => (x < 27 ? darken(t, 0.1) : darken(t, 0.45)),
+    );
+    p.poly(
+      [
+        [27, 16],
+        [36, 60],
+        [18, 60],
+      ],
+      0x8a1a30,
+    );
+    p.line(27, 18, 27, 58, 0xd0a030);
+    // shoulders
+    p.ellipse(17, 20, 6, 4, shade3(t, 0.3, 0.3));
+    p.ellipse(37, 20, 6, 4, shade3(t, 0.3, 0.3));
+    // face and hood
+    p.ellipse(27, 12, 7, 8, shade3(t, 0.25, 0.35));
+    p.ellipse(27, 13, 4.5, 5.5, 0xc8c0e0);
+    glowEye(p, 24, 12, 0xff2050);
+    glowEye(p, 28, 12, 0xff2050);
+    // staff with orb
+    p.line(46, 58, 46, 10, 0x2a1a20, 2);
+    p.ellipse(46, 8, 4, 4, shade3(0xa040ff, 0.4, 0.3));
+    p.ellipse(8, 32, 3, 3, 0xc8c0e0);
+    for (const [x, y] of [
+      [4, 26],
+      [12, 24],
+      [6, 38],
+    ])
+      p.px(x, y, 0xd080ff);
+    p.outline(INK);
+    return p;
+  },
+  wyrm(t) {
+    const p = new PixelCanvas(110, 80);
+    p.ellipse(55, 77, 45, 3, 0x0a0614);
+    for (const s of [-1, 1]) {
+      p.poly(
+        [
+          [55 + s * 10, 30],
+          [55 + s * 52, 4],
+          [55 + s * 50, 20],
+          [55 + s * 44, 16],
+          [55 + s * 42, 32],
+          [55 + s * 34, 28],
+          [55 + s * 30, 42],
+          [55 + s * 16, 44],
+        ],
+        (x) => mix(darken(t, 0.2), 0x6a2a8a, Math.abs(x - 55) / 55),
+      );
+    }
+    p.ellipse(55, 52, 22, 20, shade3(t, 0.25, 0.4));
+    p.ellipse(55, 58, 13, 14, shade3(0x8a6aa8, 0.2, 0.3));
+    for (let y = 48; y < 70; y += 4) p.rect(47, y, 16, 1, 0x5a4a7a);
+    p.rect(38, 66, 8, 10, darken(t, 0.3));
+    p.rect(64, 66, 8, 10, darken(t, 0.4));
+    // neck
+    p.poly(
+      [
+        [46, 40],
+        [48, 18],
+        [62, 18],
+        [64, 40],
+      ],
+      t,
+    );
+    // head
+    p.ellipse(55, 14, 12, 10, shade3(t, 0.25, 0.4));
+    p.poly(
+      [
+        [47, 18],
+        [55, 30],
+        [63, 18],
+      ],
+      darken(t, 0.2),
+    );
+    for (const s of [-1, 1])
+      p.poly(
+        [
+          [55 + s * 7, 7],
+          [55 + s * 18, -2],
+          [55 + s * 11, 10],
+        ],
+        0xd8d0e8,
+      );
+    glowEye(p, 49, 12, 0xff3060);
+    glowEye(p, 59, 12, 0xff3060);
+    for (let i = 0; i < 4; i++) p.px(51 + i * 2, 24, 0xffffff);
+    p.outline(INK);
+    return p;
+  },
+};
+
+export function monsterArt(art: string, tint: RGB): PixelCanvas {
+  const f = ART[art] ?? ART.slime;
+  return f(tint);
+}
+
+export const MONSTER_ARTS = Object.keys(ART);

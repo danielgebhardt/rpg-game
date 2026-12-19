@@ -1,0 +1,833 @@
+/**
+ * Side-view turn-based battles: monsters on the left, the party on the right, commands at the
+ * bottom. Rules live in ../battle.ts; this scene picks actions and animates the events.
+ */
+import Phaser from 'phaser';
+import { CLASSES } from '../../data/classes';
+import { ITEMS } from '../../data/items';
+import { SKILLS, type Fx } from '../../data/skills';
+import { textWidth, FONT } from '../../engine/textures';
+import { COLORS, DEPTH_UI, UI, drawWindow } from '../../ui/ui';
+import { currentMusic, playMusic, sfx } from '../audio';
+import { canAct, rewards, runRound, startBattle, syncHeroes, takeStolen, type Action, type Battle, type Ev, type Unit } from '../battle';
+import { game } from '../session';
+import { addItem, gainXp, heroSkills } from '../state';
+
+type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep';
+
+interface BattleData {
+  troop: string;
+  bg: Bg;
+  music?: string;
+  onDone: (r: 'win' | 'lose' | 'escape') => void;
+}
+
+interface View {
+  spr: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
+  homeX: number;
+  homeY: number;
+  scale: number;
+  icons: Phaser.GameObjects.Image[];
+}
+
+
+export class BattleScene extends Phaser.Scene {
+  private ui!: UI;
+  private b!: Battle;
+  private data0!: BattleData;
+  private heroViews: View[] = [];
+  private enemyViews: View[] = [];
+  private statusRows: { name: Phaser.GameObjects.BitmapText; hp: Phaser.GameObjects.BitmapText; mp: Phaser.GameObjects.BitmapText }[] = [];
+  private statusG!: Phaser.GameObjects.Graphics;
+  private msgG!: Phaser.GameObjects.Graphics;
+  private msgT!: Phaser.GameObjects.BitmapText;
+  private fieldH = 300;
+  private panelY = 0;
+  private prevMusic: string | null = null;
+  private activeHero = -1;
+  private heroCursor!: Phaser.GameObjects.Image;
+
+  constructor() {
+    super('battle');
+  }
+
+  private wait(ms: number) {
+    return new Promise<void>((r) => this.time.delayedCall(ms, r));
+  }
+
+  create(data: BattleData) {
+    this.data0 = data;
+    this.ui = new UI(this);
+    this.cameras.main.setRoundPixels(true);
+    this.b = startBattle(game(), data.troop);
+    this.prevMusic = currentMusic();
+    playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
+    const W = this.scale.gameSize.width;
+    const H = this.scale.gameSize.height;
+    const panelH = Math.max(5 * 12 + 12, this.b.heroes.length * 13 + 14);
+    this.panelY = H - panelH - 4;
+    this.fieldH = this.panelY - 4;
+    this.drawBackdrop(data.bg, W, this.fieldH);
+    this.placeEnemies(W);
+    this.placeHeroes(W);
+    this.buildPanel(W, panelH);
+    this.heroCursor = this.add.image(0, 0, 'cursorDown').setDepth(DEPTH_UI - 5).setVisible(false);
+    this.tweens.add({ targets: this.heroCursor, y: '+=2', yoyo: true, repeat: -1, duration: 260 });
+    (window as unknown as { __rpg: Record<string, unknown> }).__rpg.battle = this;
+    this.cameras.main.fadeIn(250, 0, 0, 0);
+    void this.run();
+  }
+
+  // ------------------------------------------------------------------ scenery
+
+  private drawBackdrop(bg: Bg, W: number, H: number) {
+    const g = this.add.graphics().setDepth(-100);
+    const pal: Record<Bg, { sky: [number, number]; far: number; ground: [number, number]; mid: number }> = {
+      field: { sky: [0x4a8ae8, 0xb8dcff], far: 0x5a8ab8, ground: [0x5aa83c, 0x3a7a2a], mid: 0x2f6a2a },
+      forest: { sky: [0x2a5a4a, 0x7aaa8a], far: 0x1e4a32, ground: [0x3a7a32, 0x24501e], mid: 0x163a18 },
+      cave: { sky: [0x0a0810, 0x2a2026], far: 0x1a1418, ground: [0x4a3e36, 0x2a221c], mid: 0x1a1410 },
+      tower: { sky: [0x3a4a6a, 0x8a9ab8], far: 0x5a6078, ground: [0x8a8a7a, 0x5a5a50], mid: 0x4a4a44 },
+      ash: { sky: [0x3a1010, 0xc8502a], far: 0x4a2020, ground: [0x5c4c4c, 0x2e2424], mid: 0x201818 },
+      keep: { sky: [0x100818, 0x3a2050], far: 0x22142e, ground: [0x3a3048, 0x1a1424], mid: 0x120c18 },
+    };
+    const p = pal[bg];
+    const horizon = Math.floor(H * 0.5);
+    g.fillGradientStyle(p.sky[0], p.sky[0], p.sky[1], p.sky[1], 1);
+    g.fillRect(0, 0, W, horizon);
+    // far silhouettes
+    g.fillStyle(p.far, 1);
+    const rnd = new Phaser.Math.RandomDataGenerator([bg]);
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower') {
+      // pillars / stalactites
+      for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
+        const w = 10 + rnd.between(0, 8);
+        if (bg === 'cave') {
+          g.fillTriangle(x, 0, x + w, 0, x + w / 2, 30 + rnd.between(0, 40));
+        } else {
+          g.fillRect(x, 0, w, horizon);
+          g.fillStyle(0x000000, 0.2);
+          g.fillRect(x + w - 3, 0, 3, horizon);
+          g.fillStyle(p.far, 1);
+        }
+      }
+    } else {
+      let y = horizon - 20;
+      const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(0, horizon)];
+      for (let x = 0; x <= W; x += 12) {
+        y = Phaser.Math.Clamp(y + rnd.between(-8, 8), horizon - 46, horizon - 8);
+        pts.push(new Phaser.Math.Vector2(x, y));
+      }
+      pts.push(new Phaser.Math.Vector2(W, horizon));
+      g.fillPoints(pts, true);
+      if (bg === 'field') {
+        // a few clouds
+        g.fillStyle(0xffffff, 0.8);
+        for (let i = 0; i < 4; i++) {
+          const cx = rnd.between(0, W);
+          const cy = rnd.between(10, horizon - 50);
+          g.fillEllipse(cx, cy, 40, 10);
+          g.fillEllipse(cx + 12, cy - 4, 24, 10);
+        }
+      }
+    }
+    // ground with perspective bands
+    g.fillGradientStyle(p.ground[1], p.ground[1], p.ground[0], p.ground[0], 1);
+    g.fillRect(0, horizon, W, H - horizon);
+    g.fillStyle(p.mid, 0.35);
+    for (let i = 1; i < 8; i++) {
+      const y = horizon + Math.pow(i / 8, 1.8) * (H - horizon);
+      g.fillRect(0, Math.floor(y), W, 1);
+    }
+    // ambient particles
+    const tint = bg === 'ash' ? 0xff8040 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    if (bg !== 'field' && bg !== 'tower') {
+      for (let i = 0; i < 14; i++) {
+        const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: d, y: d.y - 30 - rnd.between(0, 30), x: d.x + rnd.between(-20, 20), alpha: 0, duration: 3000 + rnd.between(0, 3000), repeat: -1, delay: rnd.between(0, 3000) });
+      }
+    }
+    this.add.image(W / 2, H / 2, 'vignette').setDisplaySize(W * 1.3, H * 1.3).setDepth(-40);
+  }
+
+  private placeEnemies(W: number) {
+    const es = this.b.enemies;
+    const n = es.length;
+    const areaX = W * 0.34;
+    const midY = this.fieldH * 0.7;
+    this.enemyViews = es.map((e, i) => {
+      const tex = this.textures.get(`mon_${e.id}`).getSourceImage() as HTMLCanvasElement;
+      const scale = Math.max(1, Math.min(2, Math.floor((Math.min(150, W * 0.5) / tex.width) * 2) / 2));
+      let x = areaX;
+      let y = midY;
+      if (n === 2) {
+        x = areaX + (i === 0 ? -W * 0.1 : W * 0.1);
+        y = midY + (i === 0 ? -24 : 24);
+      } else if (n >= 3) {
+        const col = i % 2;
+        x = areaX + (col === 0 ? -W * 0.14 : W * 0.08) + (i === 2 ? W * 0.12 : 0);
+        y = midY + (i - 1) * 38;
+        if (i === 2) x = areaX - W * 0.14 + W * 0.02;
+      }
+      const spr = this.add.image(Math.round(x), Math.round(y), `mon_${e.id}`).setOrigin(0.5, 1).setScale(scale).setDepth(y);
+      if (e.enemy?.boss) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
+      // idle bob
+      this.tweens.add({ targets: spr, scaleY: scale * 1.04, yoyo: true, repeat: -1, duration: 700 + i * 90, ease: 'Sine.inOut' });
+      spr.setInteractive({ useHandCursor: false });
+      return { spr, homeX: spr.x, homeY: spr.y, scale, icons: [] };
+    });
+  }
+
+  private placeHeroes(W: number) {
+    const hs = this.b.heroes;
+    const hs3 = this.fieldH > 300 ? 3 : 2;
+    const step = Math.min(hs3 === 3 ? 60 : 40, (this.fieldH * 0.55) / Math.max(1, hs.length));
+    const mid = this.fieldH * 0.7;
+    this.heroViews = hs.map((h, i) => {
+      const x = Math.round(W * 0.8 + (i % 2) * 10 - 5);
+      const y = Math.round(mid - ((hs.length - 1) / 2) * step + i * step + 16);
+      const spr = this.add.sprite(x, y, `bt_${h.id}`, h.hp > 0 ? 0 : 4).setOrigin(0.5, 1).setScale(hs3).setDepth(y);
+      return { spr, homeX: x, homeY: y, scale: hs3, icons: [] };
+    });
+  }
+
+  private buildPanel(W: number, panelH: number) {
+    const x = this.ui.panelX;
+    const w = this.ui.panelW;
+    const sx = x + 84;
+    const sw = w - 84;
+    this.statusG = this.add.graphics().setDepth(DEPTH_UI - 10);
+    drawWindow(this.statusG, sx, this.panelY, sw, panelH);
+    this.b.heroes.forEach((u, i) => {
+      const y = this.panelY + 7 + i * 13;
+      this.statusRows.push({
+        name: this.add.bitmapText(sx + 8, y, FONT, u.name).setDepth(DEPTH_UI - 9),
+        hp: this.add.bitmapText(sx + sw - 30, y, FONT, '').setOrigin(1, 0).setDepth(DEPTH_UI - 9),
+        mp: this.add.bitmapText(sx + sw - 8, y, FONT, '').setOrigin(1, 0).setDepth(DEPTH_UI - 9),
+      });
+    });
+    // the command area shows the enemy list while nothing is being chosen
+    const eg = this.add.graphics().setDepth(DEPTH_UI - 10);
+    drawWindow(eg, x, this.panelY, 82, panelH);
+    this.enemyList = this.add.bitmapText(x + 7, this.panelY + 7, FONT, '').setDepth(DEPTH_UI - 9).setMaxWidth(72);
+    this.msgG = this.add.graphics().setDepth(DEPTH_UI - 8).setVisible(false);
+    this.msgT = this.add.bitmapText(W / 2, 13, FONT, '').setOrigin(0.5, 0).setDepth(DEPTH_UI - 7).setVisible(false);
+    this.refreshPanel();
+    void W;
+  }
+  private enemyList!: Phaser.GameObjects.BitmapText;
+
+  private refreshPanel(hiHero = -1) {
+    this.b.heroes.forEach((u, i) => {
+      const r = this.statusRows[i];
+      const low = u.hp > 0 && u.hp <= u.mhp / 4;
+      r.name.setTint(u.hp <= 0 ? COLORS.low : i === hiHero ? COLORS.gold : COLORS.text);
+      r.hp.setText(`${u.hp}/${u.mhp}`).setTint(u.hp <= 0 ? COLORS.low : low ? 0xffd060 : COLORS.text);
+      r.mp.setText(`${u.mp}`).setTint(COLORS.mp);
+    });
+    const names: Record<string, number> = {};
+    for (const e of this.b.enemies) if (e.hp > 0) names[e.enemy!.name] = (names[e.enemy!.name] ?? 0) + 1;
+    this.enemyList.setText(
+      Object.entries(names)
+        .map(([n, c]) => `${n}${c > 1 ? ' x' + c : ''}`)
+        .join('\n'),
+    );
+  }
+
+  private message(text: string) {
+    const W = this.scale.gameSize.width;
+    if (!text) {
+      this.msgG.setVisible(false);
+      this.msgT.setVisible(false);
+      return;
+    }
+    const w = Math.min(this.ui.panelW, textWidth(text) + 24);
+    this.msgG.clear();
+    drawWindow(this.msgG, Math.floor((W - w) / 2), 6, w, 20);
+    this.msgG.setVisible(true);
+    this.msgT.setText(text).setVisible(true);
+  }
+
+  // ------------------------------------------------------------------ main loop
+
+  private async run() {
+    await this.wait(350);
+    const names = this.b.enemies.map((e) => e.enemy!.name);
+    const first = names[0];
+    this.message(this.b.boss ? `${first} attacks!` : names.length > 1 ? 'Monsters appeared!' : `A ${first} appeared!`);
+    await this.wait(900);
+    this.message('');
+    while (!this.b.over) {
+      const actions = await this.chooseActions();
+      const evs = runRound(this.b, game(), actions);
+      await this.play(evs);
+      this.refreshPanel();
+    }
+    await this.finish();
+  }
+
+  private async chooseActions(): Promise<(Action | undefined)[]> {
+    const acts: (Action | undefined)[] = [];
+    let i = 0;
+    while (i < this.b.heroes.length) {
+      const u = this.b.heroes[i];
+      if (!canAct(u)) {
+        acts[i] = undefined;
+        i++;
+        continue;
+      }
+      const a = await this.chooseFor(i);
+      if (a === 'back') {
+        // step back to the previous hero who can act
+        let j = i - 1;
+        while (j >= 0 && !canAct(this.b.heroes[j])) j--;
+        if (j >= 0) i = j;
+        continue;
+      }
+      acts[i] = a;
+      i++;
+    }
+    this.setActive(-1);
+    return acts;
+  }
+
+  private setActive(i: number) {
+    if (this.activeHero >= 0) {
+      const v = this.heroViews[this.activeHero];
+      this.tweens.add({ targets: v.spr, x: v.homeX, duration: 120 });
+    }
+    this.activeHero = i;
+    this.refreshPanel(i);
+    if (i < 0) {
+      this.heroCursor.setVisible(false);
+      return;
+    }
+    const v = this.heroViews[i];
+    this.tweens.add({ targets: v.spr, x: v.homeX - 12, duration: 120 });
+    this.heroCursor.setPosition(v.homeX - 12, v.homeY - v.spr.displayHeight - 4).setVisible(true);
+  }
+
+  private async chooseFor(i: number): Promise<Action | 'back'> {
+    const u = this.b.heroes[i];
+    this.setActive(i);
+    const st = game();
+    for (;;) {
+      const cmds = ['Attack', 'Skill', 'Item', 'Defend', this.b.canRun ? 'Run' : 'Run'];
+      const rows = cmds.map((c, k) => ({ label: c, disabled: (k === 4 && !this.b.canRun) || (k === 2 && !this.battleItems().length) }));
+      const pick = await this.ui.choose(rows, { x: this.ui.panelX, y: this.panelY, w: 82, maxRows: 5 });
+      if (pick < 0) {
+        if (i > 0) return 'back';
+        continue;
+      }
+      if (pick === 0) {
+        const t = await this.pickEnemy();
+        if (t < 0) continue;
+        return { kind: 'attack', target: t };
+      }
+      if (pick === 1) {
+        const ids = heroSkills(u.hero!);
+        const sk = ids.map((id) => SKILLS[id]);
+        const r = await this.ui.choose(
+          sk.map((s) => ({ label: s.name, right: `${s.mp}`, disabled: s.mp > u.mp })),
+          { x: this.ui.panelX, y: this.panelY - Math.min(8, sk.length) * 12 - 10 - 14, w: Math.min(this.ui.panelW, 150), maxRows: Math.min(8, sk.length), title: `MP ${u.mp}/${u.mmp}`, onMove: (k) => this.message(sk[k].desc) },
+        );
+        this.message('');
+        if (r < 0) continue;
+        const s = sk[r];
+        const t = await this.pickTarget(s.target);
+        if (t === null) continue;
+        return { kind: 'skill', skill: s.id, target: t };
+      }
+      if (pick === 2) {
+        const ids = this.battleItems();
+        const r = await this.ui.choose(
+          ids.map((id) => ({ label: ITEMS[id].name, right: `x${st.inv[id]}` })),
+          { x: this.ui.panelX, y: this.panelY - Math.min(8, ids.length) * 12 - 10, w: Math.min(this.ui.panelW, 150), maxRows: Math.min(8, ids.length), onMove: (k) => this.message(ITEMS[ids[k]].desc) },
+        );
+        this.message('');
+        if (r < 0) continue;
+        const it = ITEMS[ids[r]];
+        if (it.effect?.damage || it.effect?.escape) return { kind: 'item', item: it.id, target: 0 };
+        const t = await this.pickTarget(it.effect?.revive ? 'deadAlly' : 'ally');
+        if (t === null) continue;
+        return { kind: 'item', item: it.id, target: t };
+      }
+      if (pick === 3) return { kind: 'defend' };
+      return { kind: 'run' };
+    }
+  }
+
+  private battleItems() {
+    const st = game();
+    return Object.keys(st.inv).filter((id) => ITEMS[id]?.kind === 'use' && st.inv[id] > 0);
+  }
+
+  private async pickTarget(t: string): Promise<number | null> {
+    if (t === 'enemy') {
+      const r = await this.pickEnemy();
+      return r < 0 ? null : r;
+    }
+    if (t === 'ally' || t === 'deadAlly') {
+      const r = await this.pickHero(t === 'deadAlly');
+      return r < 0 ? null : r;
+    }
+    return 0;
+  }
+
+  /** Point at a monster: tap it, or arrows + confirm. */
+  private pickEnemy(): Promise<number> {
+    const live = this.b.enemies.filter((e) => e.hp > 0).map((e) => e.idx);
+    return this.pickFrom(live, this.enemyViews, 'right');
+  }
+
+  private pickHero(dead: boolean): Promise<number> {
+    const list = this.b.heroes.filter((h) => (dead ? h.hp <= 0 : h.hp > 0)).map((h) => h.idx);
+    return this.pickFrom(list, this.heroViews, 'left');
+  }
+
+  private pickFrom(list: number[], views: View[], side: 'left' | 'right'): Promise<number> {
+    return new Promise((resolve) => {
+      if (!list.length) {
+        resolve(-1);
+        return;
+      }
+      let k = 0;
+      const cur = this.add.image(0, 0, 'cursor').setDepth(DEPTH_UI).setFlipX(side === 'left');
+      const place = () => {
+        const v = views[list[k]];
+        const h = v.spr.displayHeight;
+        cur.setPosition(side === 'right' ? v.spr.x + v.spr.displayWidth / 2 + 4 : v.spr.x - 20, v.spr.y - h / 2);
+        const u = side === 'right' ? this.b.enemies[list[k]] : this.b.heroes[list[k]];
+        this.message(u.name);
+      };
+      place();
+      const done = (r: number) => {
+        close();
+        this.message('');
+        resolve(r);
+      };
+      const close = this.ui.modal(
+        {
+          key: (key) => {
+            if (key === 'up' || key === 'left') k = (k - 1 + list.length) % list.length;
+            else if (key === 'down' || key === 'right') k = (k + 1) % list.length;
+            else if (key === 'ok') {
+              sfx('confirm');
+              return done(list[k]);
+            } else if (key === 'cancel') {
+              sfx('cancel');
+              return done(-1);
+            }
+            sfx('cursor');
+            place();
+          },
+          tap: (x, y) => {
+            // nearest view to the tap
+            let best = -1;
+            let bd = 1e9;
+            list.forEach((idx, j) => {
+              const v = views[idx];
+              const d = Phaser.Math.Distance.Between(x, y, v.spr.x, v.spr.y - v.spr.displayHeight / 2);
+              if (d < bd) {
+                bd = d;
+                best = j;
+              }
+            });
+            if (best < 0 || bd > 60) {
+              if (y < this.panelY) return;
+              sfx('cancel');
+              return done(-1);
+            }
+            sfx('confirm');
+            done(list[best]);
+          },
+        },
+        [cur],
+      );
+    });
+  }
+
+  // ------------------------------------------------------------------ animation
+
+  private view(side: Unit['side'], idx: number) {
+    return side === 'hero' ? this.heroViews[idx] : this.enemyViews[idx];
+  }
+
+  private center(side: Unit['side'], idx: number) {
+    const v = this.view(side, idx);
+    return { x: v.spr.x, y: v.spr.y - v.spr.displayHeight / 2 };
+  }
+
+  private async play(evs: Ev[]) {
+    for (const e of evs) {
+      switch (e.t) {
+        case 'act':
+          await this.animAct(e);
+          break;
+        case 'dmg':
+          this.popNumber(e.side, e.idx, `${e.amount}`, e.crit ? 0xfff060 : 0xffffff, e.weak ? 'Weak!' : e.resist ? 'Resist' : e.crit ? 'Critical!' : undefined);
+          this.hurtAnim(e.side, e.idx, !!e.crit);
+          if (e.side === 'hero') this.b.heroes[e.idx].hp = e.hp;
+          this.refreshPanel();
+          await this.wait(e.crit ? 420 : 300);
+          break;
+        case 'miss':
+          this.popNumber(e.side, e.idx, 'Miss', 0xb0b8d0);
+          sfx('miss');
+          await this.wait(300);
+          break;
+        case 'heal':
+          this.popNumber(e.side, e.idx, `${e.amount}`, 0x80ff9a);
+          this.refreshPanel();
+          await this.wait(300);
+          break;
+        case 'mp':
+          this.popNumber(e.side, e.idx, `${e.amount}`, 0x80c8ff);
+          this.refreshPanel();
+          await this.wait(300);
+          break;
+        case 'spend':
+          this.refreshPanel();
+          break;
+        case 'ko':
+          await this.koAnim(e.side, e.idx);
+          break;
+        case 'revive': {
+          const v = this.heroViews[e.idx];
+          (v.spr as Phaser.GameObjects.Sprite).setFrame(0).clearTint();
+          this.popNumber('hero', e.idx, 'Revived', 0x80ff9a);
+          sfx('holy');
+          this.refreshPanel();
+          await this.wait(450);
+          break;
+        }
+        case 'status':
+          this.statusIcons(e.side, e.idx);
+          if (e.on && e.status !== 'cure') {
+            const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'DEF up' };
+            this.popNumber(e.side, e.idx, label[e.status] ?? '', 0xd0a0ff);
+          } else if (e.status === 'cure') this.popNumber(e.side, e.idx, 'Cured', 0x80ff9a);
+          await this.wait(320);
+          break;
+        case 'msg':
+        case 'fail':
+          this.message(e.text);
+          await this.wait(800);
+          this.message('');
+          break;
+        case 'escape':
+          sfx('run');
+          this.message('Escaped!');
+          for (const v of this.heroViews) this.tweens.add({ targets: v.spr, x: v.spr.x + 140, duration: 500 });
+          await this.wait(600);
+          break;
+      }
+    }
+    this.message('');
+  }
+
+  private async animAct(e: Extract<Ev, { t: 'act' }>) {
+    const actor = this.view(e.side, e.idx);
+    if (e.label) this.message(e.label);
+    if (e.side === 'hero') {
+      const spr = actor.spr as Phaser.GameObjects.Sprite;
+      const magic = e.fx !== 'attack' && e.fx !== 'slash' && e.fx !== 'bite' && e.fx !== 'defend' && e.fx !== 'steal' && e.fx !== 'poison';
+      spr.setFrame(magic || e.fx === 'item' ? 2 : 1);
+      await new Promise<void>((r) => this.tweens.add({ targets: spr, x: actor.homeX - 24, duration: 140, onComplete: () => r() }));
+      if (magic) await this.castGlow(spr.x, spr.y - 20, e.fx);
+    } else {
+      // monsters flash before acting
+      const spr = actor.spr;
+      for (let k = 0; k < 2; k++) {
+        spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+        await this.wait(60);
+        spr.clearTint();
+        await this.wait(60);
+      }
+      if (e.fx === 'attack' || e.fx === 'bite' || e.fx === 'slash') this.tweens.add({ targets: spr, x: actor.homeX + 16, yoyo: true, duration: 110 });
+    }
+    if (e.fx !== 'defend') await this.fxOn(e.fx, e.targets, e.side);
+    else sfx('buff');
+    if (e.side === 'hero') {
+      const spr = actor.spr as Phaser.GameObjects.Sprite;
+      this.tweens.add({ targets: spr, x: actor.homeX, duration: 140 });
+      if (this.b.heroes[e.idx].hp > 0) spr.setFrame(0);
+    }
+    if (e.label) {
+      await this.wait(120);
+      this.message('');
+    }
+  }
+
+  private castGlow(x: number, y: number, fx: Fx | string) {
+    const col = this.fxColor(fx);
+    const g = this.add.image(x, y, 'glow').setTint(col).setBlendMode(Phaser.BlendModes.ADD).setScale(0.2).setDepth(900);
+    return new Promise<void>((r) =>
+      this.tweens.add({
+        targets: g,
+        scale: 1.3,
+        alpha: 0,
+        duration: 320,
+        onComplete: () => {
+          g.destroy();
+          r();
+        },
+      }),
+    );
+  }
+
+  private fxColor(fx: string) {
+    return ({ fire: 0xff7030, ice: 0x80e0ff, bolt: 0xfff060, holy: 0xfff8c0, dark: 0xa040ff, heal: 0x80ff9a, buff: 0xffc060, poison: 0xa050e0, sleep: 0x90a0ff, meteor: 0xffd080, smoke: 0xc0c0c0, steal: 0xffe080 } as Record<string, number>)[fx] ?? 0xffffff;
+  }
+
+  private async fxOn(fx: Fx | 'attack' | 'item', targets: { side: Unit['side']; idx: number }[], from: Unit['side']) {
+    const pts = targets.map((t) => this.center(t.side, t.idx));
+    const col = this.fxColor(fx);
+    switch (fx) {
+      case 'attack':
+      case 'slash':
+        for (const p of pts) {
+          const s = this.add.image(p.x, p.y, 'slash').setDepth(900).setScale(from === 'hero' ? 1.4 : 1.1).setFlipX(from === 'enemy');
+          this.tweens.add({ targets: s, alpha: 0, angle: from === 'hero' ? 30 : -30, duration: 220, onComplete: () => s.destroy() });
+        }
+        sfx(from === 'hero' ? 'hit' : 'enemyHit');
+        if (from === 'enemy') this.cameras.main.shake(120, 0.006);
+        await this.wait(160);
+        break;
+      case 'bite':
+        for (const p of pts) {
+          for (const dy of [-6, 6]) {
+            const s = this.add.rectangle(p.x, p.y + dy * 2, 22, 3, 0xffffff).setDepth(900);
+            this.tweens.add({ targets: s, y: p.y + dy * 0.3, alpha: 0, duration: 200, onComplete: () => s.destroy() });
+          }
+        }
+        sfx('enemyHit');
+        this.cameras.main.shake(140, 0.008);
+        await this.wait(180);
+        break;
+      case 'fire':
+        sfx('fire');
+        for (const p of pts) this.burst(p.x, p.y + 10, col, 18, { vy: -60, spread: 14, life: 500, tex: 'px', scale: 2 });
+        for (const p of pts) this.flashAt(p.x, p.y, col);
+        await this.wait(380);
+        break;
+      case 'ice':
+        sfx('ice');
+        for (const p of pts) {
+          for (let k = 0; k < 4; k++) {
+            const s = this.add.image(p.x - 14 + k * 9, p.y - 50, 'iceShard').setDepth(900);
+            this.tweens.add({ targets: s, y: p.y - 4 + (k % 2) * 6, duration: 200 + k * 50, onComplete: () => this.tweens.add({ targets: s, alpha: 0, duration: 200, onComplete: () => s.destroy() }) });
+          }
+          this.flashAt(p.x, p.y, col);
+        }
+        await this.wait(420);
+        break;
+      case 'bolt':
+        sfx('bolt');
+        for (const p of pts) {
+          const s = this.add.image(p.x, p.y, 'bolt').setOrigin(0.5, 1).setScale(1, 2.5).setTint(0xfff8a0).setDepth(900).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: s, alpha: 0, duration: 260, delay: 60, onComplete: () => s.destroy() });
+          this.flashAt(p.x, p.y, col);
+        }
+        this.cameras.main.flash(80, 255, 255, 200);
+        await this.wait(360);
+        break;
+      case 'holy':
+        sfx('holy');
+        for (const p of pts) {
+          const pillar = this.add.rectangle(p.x, 0, 26, this.fieldH * 2, 0xfff8d0, 0.0).setOrigin(0.5, 0).setDepth(900).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: pillar, fillAlpha: 0.7, yoyo: true, duration: 220, onComplete: () => pillar.destroy() });
+          this.burst(p.x, p.y, 0xfff8c0, 12, { vy: -40, spread: 20, life: 600, tex: 'star', scale: 1 });
+        }
+        await this.wait(460);
+        break;
+      case 'dark':
+        sfx('dark');
+        for (const p of pts) {
+          for (let k = 0; k < 3; k++) {
+            const ring = this.add.image(p.x, p.y, 'glow').setTint(0x8030d0).setScale(1.6).setAlpha(0).setDepth(900);
+            this.tweens.add({ targets: ring, scale: 0.1, alpha: 0.9, duration: 300, delay: k * 90, onComplete: () => ring.destroy() });
+          }
+        }
+        await this.wait(480);
+        break;
+      case 'meteor':
+        sfx('bolt');
+        for (let k = 0; k < 10; k++) {
+          const p = pts[k % Math.max(1, pts.length)] ?? { x: 80, y: 100 };
+          const s = this.add.image(p.x + 60, p.y - 120, 'star').setTint(0xffd080).setScale(1.5).setDepth(900).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: s, x: p.x + Phaser.Math.Between(-12, 12), y: p.y + Phaser.Math.Between(-8, 8), duration: 240, delay: k * 50, onComplete: () => (this.flashAt(s.x, s.y, 0xffc060), s.destroy()) });
+        }
+        this.cameras.main.shake(500, 0.01);
+        await this.wait(800);
+        break;
+      case 'heal':
+      case 'item':
+        sfx('heal');
+        for (const p of pts) this.burst(p.x, p.y + 14, fx === 'item' ? 0xc0ffe0 : col, 14, { vy: -50, spread: 12, life: 600, tex: 'spark', scale: 1 });
+        await this.wait(400);
+        break;
+      case 'buff':
+        sfx('buff');
+        for (const p of pts) {
+          const ring = this.add.image(p.x, p.y + 16, 'glow').setTint(col).setScale(1.2, 0.4).setDepth(900).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: ring, y: p.y - 18, alpha: 0, duration: 500, onComplete: () => ring.destroy() });
+        }
+        await this.wait(420);
+        break;
+      case 'poison':
+        sfx(from === 'hero' ? 'hit' : 'dark');
+        for (const p of pts) this.burst(p.x, p.y, col, 10, { vy: -30, spread: 12, life: 500, tex: 'px', scale: 2 });
+        await this.wait(300);
+        break;
+      case 'sleep':
+        sfx('ice');
+        for (const p of pts) {
+          for (let k = 0; k < 3; k++) {
+            const z = this.add.bitmapText(p.x + k * 5, p.y, FONT, 'z').setTint(0xa0b0ff).setDepth(900);
+            this.tweens.add({ targets: z, y: p.y - 24, x: z.x + 8, alpha: 0, duration: 700, delay: k * 120, onComplete: () => z.destroy() });
+          }
+        }
+        await this.wait(500);
+        break;
+      case 'steal':
+        sfx('cursor');
+        for (const p of pts) this.burst(p.x, p.y, 0xffe080, 6, { vy: -20, spread: 8, life: 300, tex: 'spark', scale: 1 });
+        await this.wait(300);
+        break;
+      case 'smoke':
+        sfx('run');
+        for (const v of this.heroViews) this.burst(v.spr.x, v.spr.y - 10, 0xc0c0c8, 8, { vy: -20, spread: 18, life: 600, tex: 'glow', scale: 0.4 });
+        await this.wait(300);
+        break;
+    }
+  }
+
+  private flashAt(x: number, y: number, col: number) {
+    const g = this.add.image(x, y, 'glow').setTint(col).setBlendMode(Phaser.BlendModes.ADD).setScale(0.6).setDepth(899);
+    this.tweens.add({ targets: g, scale: 1.6, alpha: 0, duration: 350, onComplete: () => g.destroy() });
+  }
+
+  private burst(x: number, y: number, col: number, n: number, o: { vy: number; spread: number; life: number; tex: string; scale: number }) {
+    for (let i = 0; i < n; i++) {
+      const p = this.add
+        .image(x + Phaser.Math.Between(-o.spread, o.spread), y + Phaser.Math.Between(-6, 6), o.tex)
+        .setTint(col)
+        .setScale(o.scale)
+        .setDepth(900)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({
+        targets: p,
+        y: p.y + o.vy * (0.6 + Math.random() * 0.8),
+        x: p.x + Phaser.Math.Between(-8, 8),
+        alpha: 0,
+        duration: o.life * (0.6 + Math.random() * 0.6),
+        delay: Math.random() * 120,
+        onComplete: () => p.destroy(),
+      });
+    }
+  }
+
+  private popNumber(side: Unit['side'], idx: number, text: string, color: number, sub?: string) {
+    const c = this.center(side, idx);
+    const t = this.add.bitmapText(c.x, c.y - 4, FONT, text).setOrigin(0.5, 1).setTint(color).setDepth(950);
+    this.tweens.add({ targets: t, y: c.y - 16, duration: 160, ease: 'Quad.out', yoyo: true, hold: 0, onComplete: () => this.tweens.add({ targets: t, alpha: 0, delay: 380, duration: 200, onComplete: () => t.destroy() }) });
+    if (sub) {
+      const s = this.add.bitmapText(c.x, c.y - 18, FONT, sub).setOrigin(0.5, 1).setTint(sub === 'Weak!' || sub === 'Critical!' ? 0xffd040 : 0xa0a8c0).setDepth(950);
+      this.tweens.add({ targets: s, y: c.y - 30, alpha: 0, delay: 300, duration: 500, onComplete: () => s.destroy() });
+    }
+  }
+
+  private hurtAnim(side: Unit['side'], idx: number, crit: boolean) {
+    const v = this.view(side, idx);
+    if (side === 'hero') {
+      const spr = v.spr as Phaser.GameObjects.Sprite;
+      spr.setFrame(3);
+      this.tweens.add({ targets: spr, x: v.homeX + 6, yoyo: true, duration: 60, repeat: 1, onComplete: () => this.b.heroes[idx].hp > 0 && spr.setFrame(this.b.heroes[idx].hp <= this.b.heroes[idx].mhp / 4 ? 0 : 0) });
+    } else {
+      v.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      this.time.delayedCall(70, () => v.spr.clearTint());
+      this.tweens.add({ targets: v.spr, x: v.homeX - 4, yoyo: true, duration: 50, repeat: 2 });
+    }
+    if (crit) this.cameras.main.shake(180, 0.012);
+  }
+
+  private async koAnim(side: Unit['side'], idx: number) {
+    const v = this.view(side, idx);
+    if (side === 'hero') {
+      sfx('ko');
+      (v.spr as Phaser.GameObjects.Sprite).setFrame(4);
+      this.statusIcons(side, idx);
+      this.refreshPanel();
+      await this.wait(300);
+      return;
+    }
+    sfx('ko');
+    const spr = v.spr;
+    this.tweens.killTweensOf(spr);
+    spr.setTint(0xff4060).setTintMode(Phaser.TintModes.FILL);
+    this.burst(spr.x, spr.y - spr.displayHeight / 2, 0xffa0c0, 16, { vy: -30, spread: spr.displayWidth / 2, life: 500, tex: 'px', scale: 2 });
+    await new Promise<void>((r) => this.tweens.add({ targets: spr, alpha: 0, scaleY: v.scale * 0.2, duration: 380, onComplete: () => r() }));
+    spr.setVisible(false);
+    for (const ic of v.icons) ic.destroy();
+    v.icons = [];
+    this.refreshPanel();
+  }
+
+  private statusIcons(side: Unit['side'], idx: number) {
+    const v = this.view(side, idx);
+    const u = side === 'hero' ? this.b.heroes[idx] : this.b.enemies[idx];
+    for (const ic of v.icons) ic.destroy();
+    v.icons = [];
+    if (u.hp <= 0) return;
+    const keys = (['poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => u.status[k]);
+    keys.forEach((k, j) => {
+      const ic = this.add.image(v.homeX - 8 + j * 8, v.homeY - v.spr.displayHeight - 4, `st_${k}`).setDepth(960);
+      v.icons.push(ic);
+    });
+  }
+
+  // ------------------------------------------------------------------ the end
+
+  private async finish() {
+    const st = game();
+    syncHeroes(this.b);
+    const r = this.b.over!;
+    if (r === 'win') {
+      playMusic('victory');
+      this.heroViews.forEach((v, i) => {
+        if (this.b.heroes[i].hp <= 0) return;
+        const spr = v.spr as Phaser.GameObjects.Sprite;
+        spr.setFrame(2);
+        this.tweens.add({ targets: spr, y: v.homeY - 6, yoyo: true, repeat: 3, duration: 180 });
+      });
+      const rw = rewards(this.b);
+      st.gold += rw.gold;
+      await this.ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
+      const lv: string[] = [];
+      for (const h of st.party) lv.push(...gainXp(h, rw.xp));
+      for (const m of lv) {
+        sfx('levelup');
+        await this.ui.say(m);
+      }
+      for (const d of [...rw.drops, ...takeStolen()]) {
+        addItem(st, d, 1);
+        await this.ui.say(`Found ${ITEMS[d].name}!`);
+      }
+    } else if (r === 'lose') {
+      playMusic('gameover');
+      await this.wait(600);
+      await this.ui.say('The party has fallen...');
+    } else {
+      takeStolen().forEach((d) => addItem(st, d, 1));
+    }
+    // fainted heroes get back up with 1 HP after a won or fled battle
+    if (r !== 'lose') for (const h of st.party) if (h.hp <= 0) h.hp = 1;
+    this.cameras.main.fadeOut(300, 0, 0, 0);
+    await this.wait(320);
+    if (r !== 'lose' && this.prevMusic) playMusic(this.prevMusic);
+    const done = this.data0.onDone;
+    this.scene.stop();
+    done(r);
+    void CLASSES;
+  }
+}

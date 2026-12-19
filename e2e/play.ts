@@ -1,0 +1,82 @@
+/**
+ * Smoke test in a phone-sized Chromium: title -> new game -> the Elder's scene (Lyra joins) ->
+ * the field menu -> a battle fought to the end with the keyboard. Fails on any page error.
+ * Usage: npm run build && npx tsx e2e/play.ts [--shots]   (screenshots go to e2e/shots/)
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { phone, serve, sleep, tapGame } from './lib.ts';
+
+const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+
+const { url, close } = await serve();
+const { browser, page, errors } = await phone();
+const shot = async (name: string) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+const fail = (m: string) => {
+  console.error('FAIL:', m);
+  process.exitCode = 1;
+};
+try {
+  await page.goto(url);
+  await page.waitForFunction(() => (window as any).__rpg?.game?.scene.isActive('title'), null, { timeout: 15000 });
+  const [W, H] = await page.evaluate(() => {
+    const g = (window as any).__rpg.game;
+    return [g.scale.gameSize.width, g.scale.gameSize.height];
+  });
+  await shot('01-title');
+  await tapGame(page, W / 2, H / 2);
+  await sleep(500);
+  await page.keyboard.press('z'); // New Game
+  await sleep(800);
+  await page.keyboard.press('z'); // skip the prologue
+  await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('world'), null, { timeout: 10000 });
+  await sleep(1200);
+  await shot('02-intro');
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('z');
+    await sleep(300);
+  }
+  // to the Elder's house; the scene triggers on the carpet
+  await page.evaluate(() => {
+    (window as any).__noEnc = true;
+    (window as any).__rpg.world.warp('elder_house', 5, 7, 'up');
+  });
+  await sleep(1000);
+  await page.keyboard.down('ArrowUp');
+  await sleep(250);
+  await page.keyboard.up('ArrowUp');
+  await sleep(800);
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('z');
+    await sleep(250);
+  }
+  const party = await page.evaluate(() => (window as any).__rpg.world.ctx().st.party.length);
+  if (party !== 2) fail(`expected Lyra to join, party size ${party}`);
+  else console.log('ok: the Elder\'s scene ran and Lyra joined');
+  await tapGame(page, W - 14, 14);
+  await sleep(500);
+  await shot('03-menu');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  // a fight, all attacks
+  await page.evaluate(() => {
+    void (window as any).__rpg.world.battle('f1');
+  });
+  await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
+  await sleep(1500);
+  await shot('04-battle');
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press('z');
+    await sleep(200);
+    const back = await page.evaluate(() => (window as any).__rpg.game.scene.isActive('world') && !(window as any).__rpg.game.scene.isActive('battle'));
+    if (back) break;
+  }
+  const won = await page.evaluate(() => (window as any).__rpg.game.scene.isActive('world'));
+  if (!won) fail('the battle did not end back on the map');
+  else console.log('ok: a battle was fought and won');
+  if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
+} finally {
+  await browser.close();
+  close();
+}
