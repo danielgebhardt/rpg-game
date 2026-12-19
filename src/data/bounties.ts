@@ -48,6 +48,36 @@ export const BOUNTIES: Bounty[] = [
     item: 'emberheart',
     board: 'cinder',
   },
+  {
+    id: 'ironjaw',
+    name: 'Ironjaw',
+    troop: 'bounty_ironjaw',
+    where: 'the Whispering Deep in Hollow Mine',
+    blurb: 'A rockworm with a jaw of iron ore. It chewed through the mine\'s south gallery and three pit ponies. Lightning makes its plates ring.',
+    gold: 1800,
+    item: 'ironheart',
+    board: 'greyfen',
+  },
+  {
+    id: 'bogking',
+    name: 'The Bog King',
+    troop: 'bounty_bogking',
+    where: 'the black bogs south of Greyfen',
+    blurb: 'A toad as wide as a cottage that sits in the south bog and eats whatever wades in. Peat-cutters won\'t go out any more.',
+    gold: 2000,
+    item: 'bogcharm',
+    board: 'greyfen',
+  },
+  {
+    id: 'nightmare',
+    name: 'Nightmare',
+    troop: 'bounty_nightmare',
+    where: 'the dark woods east of the bogs',
+    blurb: 'A black hound with eyes like coals that runs the moor road at night. Where it passes, the Dusk comes early.',
+    gold: 2200,
+    item: 'nightcloak',
+    board: 'greyfen',
+  },
 ];
 
 export type BountyStatus = 'open' | 'hunting' | 'slain' | 'paid';

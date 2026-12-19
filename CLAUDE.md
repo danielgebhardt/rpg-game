@@ -38,8 +38,17 @@
   `grotto_reward`), chapter 3 (`src/game/scripts3.ts`: Bram's ship `ship_ready` > Cinder Hamlet `cinder_met` >
   `met_marra` > Emberdeep `sluice_a`, `sluice_b` > `beat_pyreclaw` > `keeperseal` > `chapter3_done`; optional Glass Barrow side quest from the Cinder pilgrim: `barrow_quest` > `beat_warden` >
   Keeper's Lamp chest > `barrow_reward`; Duskhold road gated by
-  `duskroad_open` for chapter 4). Boss balance is checked by simulated fights in `tests/battle.test.ts`,
-  `tests/chapter2.test.ts`, `tests/chapter3.test.ts` (helpers in `tests/sim.ts`).
+  `duskroad_open`), chapter 4 (`src/game/scripts4.ts`, maps in `src/data/maps4.ts`, monsters in `enemies4.ts`, the world
+  is 76 columns with the Duskmoor east of x 46): Marra's `mine_key` > Hollow Mine `mine_entered` > levers `mine_lever_a/b/c`
+  (gates) + `beat_rockworm` > `beat_grimmald` > `dusk_found` (shard3) > Greyfen `met_greyfen` > `met_reeve` > Morvane's gate
+  (a `loseOk` story battle) `dusk_taken` > `chapter4_done` + `duskroad_open`, waking in greyfen_inn (`innWake`).
+  Side content: Gullsnest Cove (`cove_quest` > `beat_merrow` > `vex_debt_paid`), Deep Hollow superboss (`beat_gloamheart`),
+  Widow Maud's locket (`maud_told`), Greyfen bounty board. Boss balance is checked by simulated fights in `tests/battle.test.ts`,
+  `tests/chapter2.test.ts`, `tests/chapter3.test.ts`, `tests/chapter4.test.ts` (helpers in `tests/sim.ts`).
+- Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
+  teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
+- A script's `c.warp` restarts WorldScene and ends the script: pass a `then` script name to carry on in the new map.
+- `c.battle(troop, { loseOk: true })`: losing is part of the story (no game over; fallen heroes get 1 HP).
 - Ship: `state.ship` {x,y} on the world map and `state.sailing`; WorldScene moves it on water tiles only, landing on
   any walkable shore. Bounties (`src/data/bounties.ts`): board script `bountyBoard`, monsters are map NPCs with
   `showIf: bounty:<id>`, `hideIf: bounty_slain:<id>`. Maps can use `theme: 'ash'` (ash ground, dead trees).

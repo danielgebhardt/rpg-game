@@ -1,5 +1,6 @@
 /** Monsters, bosses and the groups (troops) they appear in. */
 import type { Element } from './skills';
+import { ENEMIES4, TROOPS4 } from './enemies4';
 
 export interface EnemyDef {
   id: string;
@@ -89,6 +90,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     e({ id: 'bonemage', name: 'Bone Mage', art: 'skeleton', tint: 0xa898c8, hp: 220, atk: 20, def: 18, mag: 36, spd: 13, xp: 125, gold: 120, weak: ['holy'], resist: ['dark'], moves: [['darkwave', 1], ['glacier', 1], ['drain', 1]], steal: 'elixir' }),
     e({ id: 'morvane', name: 'Lord Morvane', art: 'sorcerer', tint: 0x4a1a5a, hp: 2400, atk: 40, def: 26, mag: 42, spd: 20, xp: 2000, gold: 2000, weak: ['holy'], resist: ['dark'], moves: [['attack', 1], ['darkwave', 2], ['blaze', 1], ['glacier', 1], ['drain', 1]], boss: true, steal: 'elixir' }),
     e({ id: 'wyrm', name: 'Umbral Wyrm', art: 'wyrm', tint: 0x3a2a5a, hp: 4600, atk: 54, def: 30, mag: 48, spd: 22, xp: 0, gold: 0, weak: ['holy'], resist: ['dark', 'fire'], moves: [['attack', 2], ['bite', 2], ['darkwave', 2], ['firebreath', 1]], boss: true }),
+    ...ENEMIES4,
   ].map((d) => [d.id, d]),
 );
 
@@ -160,4 +162,5 @@ export const TROOPS: Record<string, string[]> = {
   boss_tidemaw: ['tidemaw'],
   boss_morvane: ['morvane'],
   boss_wyrm: ['wyrm'],
+  ...TROOPS4,
 };

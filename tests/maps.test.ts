@@ -65,7 +65,7 @@ describe('maps', () => {
   }
 
   it('every chest can be reached from where the party arrives', () => {
-    const flags = ['met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'ship_ready', 'cinder_met', 'met_marra', 'sluice_a', 'sluice_b', 'beat_pyreclaw', 'keeperseal', 'chapter3_done', 'duskroad_open'];
+    const flags = ['met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'ship_ready', 'cinder_met', 'met_marra', 'sluice_a', 'sluice_b', 'beat_pyreclaw', 'keeperseal', 'chapter3_done', 'duskroad_open', 'mine_key', 'mine_lever_a', 'mine_lever_b', 'mine_lever_c', 'beat_rockworm', 'beat_grimmald', 'dusk_found', 'met_greyfen', 'beat_merrow', 'dusk_taken', 'chapter4_done'];
     // arrival points per map: warp targets and exits from every other map
     const starts: Record<string, [number, number][]> = {};
     const add = (id: string, x: number, y: number) => (starts[id] ??= []).push([x, y]);
@@ -98,6 +98,47 @@ describe('maps', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('lever and switch puzzles can be solved in order from the entrance', () => {
+    // a gate opens when its flag is set; objects with a matching emptyIf (levers, wheels) set it.
+    // Starting with none of those flags, pull every switch the party can reach until nothing changes:
+    // by then every chest and warp in the map must be reachable.
+    const base = ['met_elder', 'pass_open', 'bridge_fixed', 'vex_joined', 'duskroad_open', 'beat_grimmald', 'mine_key'];
+    const arrivals: Record<string, [number, number][]> = {};
+    for (const m of Object.values(MAPS)) for (const w of m.warps) (arrivals[w.to] ??= []).push([w.tx, w.ty]);
+    for (const m of Object.values(MAPS)) {
+      const switches = (m.objects ?? []).filter((o) => o.emptyIf && m.gates?.some((g) => g.flag === o.emptyIf));
+      if (!switches.length) continue;
+      const W = m.rows[0].length;
+      const H = m.rows.length;
+      const flags = new Set(base.filter((f) => !switches.some((o) => o.emptyIf === f)));
+      let seen = new Set<number>();
+      for (let round = 0; round <= switches.length; round++) {
+        const ok = walk(m.id, [...flags]);
+        seen = new Set<number>();
+        const q = (arrivals[m.id] ?? []).filter(([x, y]) => ok(x, y));
+        for (const [x, y] of q) seen.add(y * W + x);
+        while (q.length) {
+          const [x, y] = q.pop()!;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(ny * W + nx) || !ok(nx, ny)) continue;
+            seen.add(ny * W + nx);
+            q.push([nx, ny]);
+          }
+        }
+        for (const o of switches) {
+          const near = seen.has(o.y * W + o.x) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen.has((o.y + dy) * W + o.x + dx));
+          if (near) flags.add(o.emptyIf!);
+        }
+      }
+      for (const o of switches) expect(flags.has(o.emptyIf!), `${m.id}: switch ${o.script} never reachable`).toBe(true);
+      const near = (x: number, y: number) => seen.has(y * W + x) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen.has((y + dy) * W + x + dx));
+      for (const c of m.chests) expect(near(c.x, c.y), `${m.id}: chest ${c.id}`).toBe(true);
+      for (const w of m.warps) expect(seen.has(w.y * W + w.x), `${m.id}: warp to ${w.to}`).toBe(true);
+    }
   });
 
   it('the first chapter can be walked: Brindle to the cave and down to the shard', () => {

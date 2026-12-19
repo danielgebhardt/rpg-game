@@ -1,5 +1,6 @@
 /** Helpers for simulated fights in the balance tests: kit out a party and play it sensibly. */
 import { SKILLS } from '../src/data/skills';
+import { ITEMS } from '../src/data/items';
 import { canUseSkill, runRound, type Action, type Battle } from '../src/game/battle';
 import { canEquip, heroSkills, heroStats, type GameState } from '../src/game/state';
 
@@ -8,11 +9,8 @@ export function kit(st: GameState, gear: string[]) {
   for (const h of st.party)
     for (const id of gear)
       if (canEquip(h.id, id)) {
-        const slot = ['chain', 'scale', 'leather', 'silkrobe', 'plate', 'sagerobe', 'shadowgarb', 'drakescale'].includes(id)
-          ? 'armor'
-          : ['ring', 'charm', 'bracer', 'amulet', 'heartstone'].includes(id)
-            ? 'accessory'
-            : 'weapon';
+        const k = ITEMS[id].kind;
+        const slot = k === 'armor' ? 'armor' : k === 'accessory' ? 'accessory' : 'weapon';
         h.equip[slot] = id;
       }
   for (const h of st.party) {

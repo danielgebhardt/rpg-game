@@ -59,6 +59,20 @@ export const SHARDS: Record<string, ShardDef> = {
       { sp: 520, name: 'Second Wind', desc: 'Once a battle, get back up from a knockout', perk: 'secondWind' },
     ],
   },
+  shard3: {
+    id: 'shard3',
+    name: 'Dusk Shard',
+    defaultHero: 'vex',
+    blurb: 'Shadow and hunger. Its bearer drinks the life of what it cuts, and grows strongest as the light fails.',
+    nodes: [
+      { sp: 20, name: 'Night Eyes', desc: 'ATK +3, SPD +3', stats: { atk: 3, spd: 3 } },
+      { sp: 60, name: 'Shadow Affinity', desc: 'Resist darkness; dark damage +25%', affinity: 'dark' },
+      { sp: 130, name: 'Soul Siphon', desc: 'Skill: a shadow cut that drinks life', skill: 'siphon' },
+      { sp: 230, name: 'Umbral Veil', desc: 'HP +25, DEF +4', stats: { hp: 25, def: 4 } },
+      { sp: 360, name: 'Eclipse', desc: 'Shard Art (Dusk): darkness on every foe', skill: 'eclipse' },
+      { sp: 520, name: 'Umbra', desc: 'Plain attacks drink a quarter of the damage', perk: 'umbra' },
+    ],
+  },
 };
 
 /** How many of a shard's nodes are open at this many SP. */
