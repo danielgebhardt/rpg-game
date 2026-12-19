@@ -89,7 +89,6 @@ export class BattleScene extends Phaser.Scene {
     this.buildPanel(W, panelH);
     this.buildTide(W);
     this.heroCursor = this.add.image(0, 0, 'cursorDown').setDepth(DEPTH_UI - 5).setVisible(false);
-    this.tweens.add({ targets: this.heroCursor, y: '+=2', yoyo: true, repeat: -1, duration: 260 });
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.battle = this;
     this.cameras.main.fadeIn(250, 0, 0, 0);
     void this.run();
@@ -428,7 +427,10 @@ export class BattleScene extends Phaser.Scene {
     }
     const v = this.heroViews[i];
     this.tweens.add({ targets: v.spr, x: v.homeX - 12, duration: 120 });
+    // (re)start the bob from the new spot: a tween made once would keep pulling it back to where it began
+    this.tweens.killTweensOf(this.heroCursor);
     this.heroCursor.setPosition(v.homeX - 12, v.homeY - v.spr.displayHeight - 4).setVisible(true);
+    this.tweens.add({ targets: this.heroCursor, y: '+=2', yoyo: true, repeat: -1, duration: 260 });
   }
 
   private async chooseFor(i: number): Promise<Action | 'back'> {
