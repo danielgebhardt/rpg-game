@@ -6,6 +6,7 @@ import { ITEMS, SHOPS } from '../src/data/items';
 import { cellAt } from '../src/world/legend';
 import { findPath } from '../src/world/path';
 import { buildTileset } from '../src/art/tiles';
+import { LOOKS } from '../src/art/chars';
 
 const tiles = buildTileset();
 const walk = (id: string, flags: string[] = []) => {
@@ -44,6 +45,13 @@ describe('maps', () => {
           expect(SCRIPTS[t.script], t.script).toBeDefined();
         }
         if (m.exit) expect(walk(m.exit.to)(m.exit.tx, m.exit.ty), `exit of ${m.id}`).toBe(true);
+      });
+      it('every person and monster on the map has a sprite', () => {
+        for (const n of m.npcs) {
+          const look = String(n.look);
+          if (look.startsWith('mon:')) expect(ENEMIES[look.slice(4)], `${n.id} ${look}`).toBeDefined();
+          else expect(LOOKS[look], `${n.id} ${look}`).toBeDefined();
+        }
       });
       it('chests hold real items and scripts exist', () => {
         for (const c of m.chests) {
