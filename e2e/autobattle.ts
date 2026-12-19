@@ -72,10 +72,29 @@ try {
   const won = await ev(() => (window as any).__rpg.game.scene.isActive('world'));
   ok(won && rounds >= 1, `Auto fought the battle through with no more input (${rounds} rounds)`, `Auto did not finish (rounds ${rounds}, world ${won})`);
 
-  // ---- Repeat
+  // ---- Repeat (after healing in the field: the new battle must show the healed HP, not the last battle's)
+  await ev(() => {
+    const r = (window as any).__rpg;
+    const s = r.world.ctx().st;
+    for (const h of s.party) h.hp = Math.max(1, Math.floor(h.hp / 2));
+  });
+  await ev(() => void (window as any).__rpg.world.battle('f1'));
+  await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
+  await waitCommand();
+  // f1 is two slimes: Auto ends it; then heal everyone in the field
+  const a1 = await rect('autoRect');
+  await tapGame(page, a1.x + a1.w / 2, a1.y + a1.h / 2);
+  for (let i = 0; i < 200 && (await battleOn()); i++) await sleep(200);
+  for (let i = 0; i < 20 && (await battleOn()); i++) await key('z', 300);
+  await ev(() => { const r = (window as any).__rpg; r.healAll(r.world.ctx().st); });
   await ev(() => void (window as any).__rpg.world.battle('t3'));
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
   await waitCommand();
+  const panel = await ev(() => {
+    const sc = (window as any).__rpg.game.scene.getScene('battle');
+    return sc.statusRows.map((r: any, i: number) => ({ shown: String(r.hp.text), real: `${sc.b.heroes[i].hp}/${sc.b.heroes[i].mhp}` }));
+  });
+  ok(panel.every((p: any) => p.shown === p.real && p.real.split('/')[0] === p.real.split('/')[1]), 'a new battle shows the HP healed in the field, not the last battle\'s', `party window: ${JSON.stringify(panel)}`);
   // everyone defends (4th command)
   for (let h = 0; h < 4; h++) {
     await waitCommand();

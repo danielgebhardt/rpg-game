@@ -85,6 +85,8 @@ export class BattleScene extends Phaser.Scene {
   create(data: BattleData) {
     this.auto = false;
     this.lastActs = null;
+    // the HP/MP shown during playback belong to one battle; empty means "show the battle's own values"
+    this.shown = { hero: [], enemy: [] };
     // Phaser reuses this scene object for every battle, so per-battle fields start fresh here
     // (a leftover status row from the last battle points at a destroyed text and breaks the turn).
     this.heroViews = [];
