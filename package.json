@@ -10,7 +10,7 @@
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "e2e": "npm run build && tsx e2e/play.ts && tsx e2e/back.ts && tsx e2e/chapter2.ts && tsx e2e/grotto.ts && tsx e2e/tide.ts && tsx e2e/chapter3.ts && tsx e2e/barrow.ts && tsx e2e/shop.ts && tsx e2e/quickheal.ts && tsx e2e/aoe.ts && tsx e2e/autobattle.ts && tsx e2e/partybar.ts && tsx e2e/webapp.ts"
+    "e2e": "npm run build && tsx e2e/play.ts && tsx e2e/back.ts && tsx e2e/chapter2.ts && tsx e2e/grotto.ts && tsx e2e/tide.ts && tsx e2e/chapter3.ts && tsx e2e/barrow.ts && tsx e2e/shop.ts && tsx e2e/quickheal.ts && tsx e2e/aoe.ts && tsx e2e/autobattle.ts && tsx e2e/partybar.ts && tsx e2e/exits.ts && tsx e2e/webapp.ts"
   },
   "dependencies": {
     "phaser": "4.3.0"
