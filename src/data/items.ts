@@ -87,6 +87,7 @@ const list: Item[] = [
   acc('featherboots', 'Feather Boots', 0, { spd: 8 }, 'SPD +8'),
   acc('tidering', 'Tide Ring', 0, { def: 5, hp: 30 }, 'DEF +5, HP +30'),
   acc('emberheart', 'Emberheart', 0, { atk: 5, mag: 5 }, 'ATK +5, MAG +5'),
+  acc('pearlcharm', 'Pearl Charm', 0, { mag: 5, mp: 15 }, 'MAG +5, MP +15'),
   acc('heartstone', 'Heartstone', 900, { hp: 40, def: 3 }, 'HP +40, DEF +3'),
 
   key('shard1', 'Ember Shard', 'A warm fragment of the Dawnshard.'),

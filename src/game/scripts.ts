@@ -232,8 +232,58 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('I\'m writing a ballad about the storm. So far it rhymes "Windspire" with "rather dire". Work in progress.', 'Bard');
   },
   async fisher(c) {
+    // side quest: Nell's son Corin went pearl diving in Gullcliff Grotto
+    if (has(c, 'corin_home') && !has(c, 'grotto_reward')) {
+      flag(c, 'grotto_reward');
+      await c.say('You brought my Corin back! He told me about the big... thing. In the pool. He is grounded until he is forty.', 'Fisher Nell');
+      await c.say('Here. His grandfather found this in the grotto, back when it was safe. And take this for your trouble.', 'Fisher Nell');
+      await give(c, 'pearlcharm');
+      c.st.gold += 300;
+      c.sfx('buy');
+      await c.say('Received 300 G!');
+      return;
+    }
+    if (!has(c, 'corin_home') && !has(c, 'beat_stormwing')) {
+      if (!has(c, 'grotto_quest')) {
+        flag(c, 'grotto_quest');
+        await c.say('Three weeks without a catch. The wind off that tower blows every boat straight back to the dock.', 'Fisher Nell');
+        await c.say('So my boy Corin took it into his head to dive for pearls in Gullcliff Grotto. The cave in the hills south of the road, just west of here.', 'Fisher Nell');
+        await c.say('That was yesterday morning. He isn\'t back. Folk say something big moved into the tide pool down there... Please, if you\'re heading that way.', 'Fisher Nell');
+      } else await c.say('Gullcliff Grotto is in the hills south of the road, west of town. Please find my Corin.', 'Fisher Nell');
+      return;
+    }
     if (has(c, 'beat_stormwing')) await c.say('The fish are back! Thousands of them. Whatever you did up there, thank you.', 'Fisher Nell');
     else await c.say('Three weeks without a catch. The wind off that tower blows every boat straight back to the dock.', 'Fisher Nell');
+  },
+  async tidemaw(c) {
+    if (has(c, 'beat_tidemaw')) return;
+    c.face('player', 'up');
+    c.shake();
+    await c.say('*GLORP... GLUBBB*', 'Tidemaw');
+    await c.say('Help! It\'s been sitting there all night! It ate my bag! With my lunch in it!', 'Corin');
+    await c.say('Hang on, kid. We\'ll get it to move.', 'Kael');
+    const r = await c.battle('boss_tidemaw', { music: 'boss' });
+    if (r === 'win') {
+      flag(c, 'beat_tidemaw');
+      c.refresh();
+      await c.say('It slid back into the deep water. I don\'t think it\'ll be back for a while.', 'Lyra');
+    }
+  },
+  async corin(c) {
+    if (!has(c, 'beat_tidemaw')) {
+      await c.say('Don\'t go near the pool! There\'s a giant frog thing and it hates everybody!', 'Corin');
+      return;
+    }
+    await c.say('You beat it! You actually beat it! Wait until I tell Mum. Actually... maybe I won\'t tell Mum.', 'Corin');
+    await c.say('I\'m going home. Thanks! Mum\'s on the docks in Port Wyn. She\'ll want to thank you.', 'Corin');
+    await c.fadeOut(300);
+    flag(c, 'corin_home');
+    c.refresh();
+    await c.fadeIn(300);
+  },
+  async corinHome(c) {
+    if (has(c, 'beat_stormwing')) await c.say('Mum says I can go out on the boat again now the storm\'s gone. Fishing. Not diving. Definitely not diving.', 'Corin');
+    else await c.say('I\'m never diving again. Well. Maybe once more. In a puddle.', 'Corin');
   },
   async oldsalt(c) {
     if (has(c, 'shard2')) await c.say('With the storm gone, ships can sail south again. The old route goes past the Ashlands. Nobody likes that route.', 'Old Salt');
