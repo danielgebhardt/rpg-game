@@ -46,6 +46,8 @@ export class BattleScene extends Phaser.Scene {
   private prevMusic: string | null = null;
   private activeHero = -1;
   private heroCursor!: Phaser.GameObjects.Image;
+  private backBtn!: Phaser.GameObjects.Container;
+  private backRect = { x: 0, y: 0, w: 0, h: 0 };
 
   constructor() {
     super('battle');
@@ -217,6 +219,16 @@ export class BattleScene extends Phaser.Scene {
     this.enemyList = this.add.bitmapText(x + 7, this.panelY + 7, FONT, '').setDepth(DEPTH_UI - 9).setMaxWidth(72);
     this.msgG = this.add.graphics().setDepth(DEPTH_UI - 8).setVisible(false);
     this.msgT = this.add.bitmapText(W / 2, 13, FONT, '').setOrigin(0.5, 0).setDepth(DEPTH_UI - 7).setVisible(false);
+    // a visible Back button above the status window (tapping anywhere outside a menu also goes back)
+    const bw = textWidth('< Back') + 16;
+    const bh = 18;
+    this.backRect = { x: x + w - bw, y: this.panelY - bh - 3, w: bw, h: bh };
+    const bg = this.add.graphics();
+    drawWindow(bg, 0, 0, bw, bh);
+    this.backBtn = this.add
+      .container(this.backRect.x, this.backRect.y, [bg, this.add.bitmapText(8, 5, FONT, '< Back')])
+      .setDepth(DEPTH_UI + 5)
+      .setVisible(false);
     this.refreshPanel();
     void W;
   }
@@ -293,7 +305,24 @@ export class BattleScene extends Phaser.Scene {
       i++;
     }
     this.setActive(-1);
+    this.showBack(false);
     return acts;
+  }
+
+  /** The previous hero who can act, or -1. */
+  private prevActor(i: number) {
+    let j = i - 1;
+    while (j >= 0 && !canAct(this.b.heroes[j])) j--;
+    return j;
+  }
+
+  private showBack(on: boolean) {
+    this.backBtn.setVisible(on);
+  }
+
+  private inBack(x: number, y: number) {
+    const r = this.backRect;
+    return this.backBtn.visible && x >= r.x - 4 && x <= r.x + r.w + 4 && y >= r.y - 4 && y <= r.y + r.h + 4;
   }
 
   private setActive(i: number) {
@@ -319,7 +348,9 @@ export class BattleScene extends Phaser.Scene {
     for (;;) {
       const cmds = ['Attack', 'Skill', 'Item', 'Defend', this.b.canRun ? 'Run' : 'Run'];
       const rows = cmds.map((c, k) => ({ label: c, disabled: (k === 4 && !this.b.canRun) || (k === 2 && !this.battleItems().length) }));
+      this.showBack(this.prevActor(i) >= 0);
       const pick = await this.ui.choose(rows, { x: this.ui.panelX, y: this.panelY, w: 82, maxRows: 5 });
+      this.showBack(true); // every submenu (target, skill, item) can go back
       if (pick < 0) {
         if (i > 0) return 'back';
         continue;
@@ -427,6 +458,10 @@ export class BattleScene extends Phaser.Scene {
             place();
           },
           tap: (x, y) => {
+            if (this.inBack(x, y)) {
+              sfx('cancel');
+              return done(-1);
+            }
             // nearest view to the tap
             let best = -1;
             let bd = 1e9;
