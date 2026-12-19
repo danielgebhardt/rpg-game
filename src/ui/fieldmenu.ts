@@ -189,7 +189,7 @@ async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
     help = ui.text(ui.panelX + 9, ui.H - 21, '').setDepth(D + 1);
     const pick = await ui.choose(
       ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: ITEMS[i].kind !== 'use' || !!ITEMS[i].battleOnly })),
-      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((ui.H - y - 50) / 12)), start, onMove: (i) => help?.setText(ITEMS[ids[i]].desc) },
+      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((ui.H - y - 50) / 16)), row: 16, start, onMove: (i) => help?.setText(ITEMS[ids[i]].desc) },
     );
     helpG.destroy();
     help.destroy();
