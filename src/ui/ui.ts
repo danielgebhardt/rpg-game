@@ -113,6 +113,9 @@ export class UI {
     });
   }
 
+  /** Toasts sit below this many logical pixels from the top (the world's party strip sets it). */
+  topInset = 0;
+
   get W() {
     return this.scene.scale.gameSize.width;
   }
@@ -379,8 +382,9 @@ export class UI {
     const lines = s.split('\n');
     const w = Math.max(...lines.map((l) => textWidth(l))) + 20;
     const x = Math.floor((this.W - w) / 2);
-    const g = this.win(x, 8, w, 18 + (lines.length - 1) * ROW, 0.92);
-    const t = this.text(x + 10, 12, s);
+    const y = this.topInset ? this.topInset + 4 : 8;
+    const g = this.win(x, y, w, 18 + (lines.length - 1) * ROW, 0.92);
+    const t = this.text(x + 10, y + 4, s);
     g.setDepth(DEPTH_UI + 5);
     t.setDepth(DEPTH_UI + 6);
     this.scene.tweens.add({ targets: [g, t], alpha: 0, delay: ms, duration: 400, onComplete: () => (g.destroy(), t.destroy()) });

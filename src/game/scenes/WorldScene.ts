@@ -11,9 +11,10 @@ import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
 import { innFlow, shopFlow } from '../../ui/shop';
 import { DEPTH_UI, UI } from '../../ui/ui';
+import { PartyHud } from '../../ui/partyhud';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { SCRIPTS, type Ctx } from '../scripts';
-import { game } from '../session';
+import { game, settings } from '../session';
 import { addItem, hasFlag, setFlag } from '../state';
 import { safeInsets } from '../platform';
 import { TILESET } from './BootScene';
@@ -70,6 +71,9 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private joy: { active: boolean; ox: number; oy: number; dir: Dir | null; ring: Phaser.GameObjects.Image; knob: Phaser.GameObjects.Image; id: number } | null = null;
   private menuBtn!: Phaser.GameObjects.Image;
+  hud!: PartyHud;
+  /** while above 0 the party strip is hidden (a full-screen menu or shop is open) */
+  private hudOff = 0;
   private darkness?: Phaser.GameObjects.Container;
   /** Bram's ship, on the world map once he has lent it */
   private shipSpr?: Phaser.GameObjects.Image;
@@ -95,6 +99,7 @@ export class WorldScene extends Phaser.Scene {
     this.pathGoal = null;
     this.shoreGoal = null;
     this.joy = null;
+    this.hudOff = 0;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
     this.buildMap();
@@ -437,6 +442,7 @@ export class WorldScene extends Phaser.Scene {
 
   private buildHud() {
     this.menuBtn = this.add.image(0, 0, 'menuBtn').setScrollFactor(0).setDepth(DEPTH_UI - 1).setAlpha(0.9);
+    this.hud = new PartyHud(this.ui, game);
     this.layoutHud();
     this.showLocation();
   }
@@ -444,6 +450,27 @@ export class WorldScene extends Phaser.Scene {
   private layoutHud() {
     const ins = safeInsets(this);
     this.menuBtn.setPosition(this.scale.gameSize.width - 14 - ins.right, 14 + ins.top);
+    this.hud.layout(4 + ins.top);
+    this.syncHud();
+  }
+
+  /** Shows or hides the party strip and redraws it when HP, MP, gold or the party changed. */
+  private syncHud() {
+    this.hud.setShown(settings().partyBar !== false && this.hudOff === 0);
+    this.hud.update();
+    this.ui.topInset = this.hud.bottom;
+  }
+
+  /** Runs `f` with the party strip hidden (for menus that cover the top of the screen). */
+  private async withoutHud<T>(f: () => Promise<T>): Promise<T> {
+    this.hudOff++;
+    this.syncHud();
+    try {
+      return await f();
+    } finally {
+      this.hudOff--;
+      this.syncHud();
+    }
   }
 
   private showLocation() {
@@ -506,6 +533,11 @@ export class WorldScene extends Phaser.Scene {
       if (Math.hypot(p.upX - p.downX, p.upY - p.downY) > 10) return;
       // menu button
       if (Phaser.Math.Distance.Between(p.x, p.y, this.menuBtn.x, this.menuBtn.y) < 16) {
+        void this.openMenu();
+        return;
+      }
+      // the party strip opens the menu too, instead of walking under it
+      if (this.hud.contains(p.x, p.y)) {
         void this.openMenu();
         return;
       }
@@ -604,6 +636,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.darkness) this.darkness.setPosition(this.player.spr.x, this.player.spr.y - 8);
     this.wanderNpcs(time);
+    this.syncHud();
     if (this.busy || this.ui.busy || this.moving) return;
 
     let dir: Dir | null = null;
@@ -959,7 +992,7 @@ export class WorldScene extends Phaser.Scene {
       say: (t, who) => ui.say(t, who || undefined),
       ask: (t, who) => ui.ask(t, who),
       choose: (o, title) => ui.choose(o, { title }),
-      shop: (id, who) => shopFlow(ui, id, who),
+      shop: (id, who) => this.withoutHud(() => shopFlow(ui, id, who)),
       inn: (price, who) =>
         innFlow(ui, price, who, async () => {
           await this.fade(true, 500);
@@ -1054,7 +1087,7 @@ export class WorldScene extends Phaser.Scene {
     this.marker.setVisible(false);
     this.busy = true;
     try {
-      await openFieldMenu(this.ui, this.map.name);
+      await this.withoutHud(() => openFieldMenu(this.ui, this.map.name));
     } finally {
       this.busy = false;
       this.refreshParty();

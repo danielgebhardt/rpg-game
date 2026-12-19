@@ -404,6 +404,7 @@ async function settingsMenu(ui: UI, y: number) {
         { label: 'Music', right: c.music ? 'On' : 'Off' },
         { label: 'Sound', right: c.sound ? 'On' : 'Off' },
         { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
+        { label: 'Party bar', right: c.partyBar ? 'On' : 'Off' },
       ],
       { x: ui.panelX + 84, y, w: 150 },
     );
@@ -411,5 +412,6 @@ async function settingsMenu(ui: UI, y: number) {
     if (r === 0) updateSettings({ music: !c.music });
     if (r === 1) updateSettings({ sound: !c.sound });
     if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
+    if (r === 3) updateSettings({ partyBar: !c.partyBar });
   }
 }
