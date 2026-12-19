@@ -89,4 +89,31 @@ describe('chapter 2 balance', () => {
     expect(winsAt(11, 474)).toBeGreaterThanOrEqual(18);
     expect(winsAt(9, 240)).toBeLessThanOrEqual(17);
   });
+
+  it('Tidemaw (Gullcliff Grotto side quest) is a fair fight for three heroes around level 8', () => {
+    const winsAt = (L: number) => {
+      let wins = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const st = newGame();
+        st.party = [newHero('kael', L), newHero('lyra', L), newHero('tobin', L)];
+        st.party[0].attuned = { id: 'shard1', sp: Math.round(L * 18) };
+        kit(st, ['bronzesword', 'ashstaff', 'ironmace', 'leather', 'silkrobe']);
+        st.inv.tonic = 4;
+        const b = startBattle(st, 'boss_tidemaw', rng(seed));
+        let r = 0;
+        while (!b.over && r++ < 80)
+          play(b, st, {
+            kael: (b) => sk(b, 0, 'emberstrike') ?? sk(b, 0, 'power') ?? { kind: 'attack', target: 0 },
+            lyra: (b) => sk(b, 1, 'spark') ?? { kind: 'attack', target: 0 },
+            tobin: () => ({ kind: 'attack', target: 0 }),
+          });
+        if (b.over === 'win') wins++;
+      }
+      return wins;
+    };
+    const w8 = winsAt(8);
+    const w6 = winsAt(6);
+    expect(w8).toBeGreaterThanOrEqual(11);
+    expect(w6).toBeLessThanOrEqual(10);
+  });
 });
