@@ -41,6 +41,8 @@ interface View {
 export class BattleScene extends Phaser.Scene {
   private ui!: UI;
   private b!: Battle;
+  /** HP/MP as the player has seen them so far: a round is resolved up front, then played back event by event */
+  private shown: Record<Unit['side'], { hp: number; mp: number }[]> = { hero: [], enemy: [] };
   private data0!: BattleData;
   private heroViews: View[] = [];
   private enemyViews: View[] = [];
@@ -250,8 +252,21 @@ export class BattleScene extends Phaser.Scene {
   }
   private enemyList!: Phaser.GameObjects.BitmapText;
 
+  /** Catch the shown HP/MP up with the battle (between rounds, when nothing is being played back). */
+  private syncShown() {
+    this.shown = {
+      hero: this.b.heroes.map((u) => ({ hp: u.hp, mp: u.mp })),
+      enemy: this.b.enemies.map((u) => ({ hp: u.hp, mp: u.mp })),
+    };
+  }
+
+  private shownHp(side: Unit['side'], idx: number) {
+    return this.shown[side][idx]?.hp ?? (side === 'hero' ? this.b.heroes : this.b.enemies)[idx].hp;
+  }
+
   private refreshPanel(hiHero = -1) {
-    this.b.heroes.forEach((u, i) => {
+    this.b.heroes.forEach((unit, i) => {
+      const u = { ...unit, ...this.shown.hero[i] };
       const r = this.statusRows[i];
       const low = u.hp > 0 && u.hp <= u.mhp / 4;
       r.name.setTint(u.hp <= 0 ? COLORS.low : i === hiHero ? COLORS.gold : COLORS.text);
@@ -259,7 +274,7 @@ export class BattleScene extends Phaser.Scene {
       r.mp.setText(`${u.mp}`).setTint(COLORS.mp);
     });
     const names: Record<string, number> = {};
-    for (const e of this.b.enemies) if (e.hp > 0) names[e.enemy!.name] = (names[e.enemy!.name] ?? 0) + 1;
+    for (const [i, e] of this.b.enemies.entries()) if ((this.shown.enemy[i]?.hp ?? e.hp) > 0) names[e.enemy!.name] = (names[e.enemy!.name] ?? 0) + 1;
     this.enemyList.setText(
       Object.entries(names)
         .map(([n, c]) => `${n}${c > 1 ? ' x' + c : ''}`)
@@ -363,8 +378,10 @@ export class BattleScene extends Phaser.Scene {
     await this.tideTutorial();
     while (!this.b.over) {
       const actions = await this.chooseActions();
+      this.syncShown();
       const evs = runRound(this.b, game(), actions);
       await this.play(evs);
+      this.syncShown();
       this.refreshPanel();
     }
     await this.finish();
@@ -605,6 +622,11 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ animation
 
+  private setShown(side: Unit['side'], idx: number, v: { hp?: number; mp?: number }) {
+    const cur = this.shown[side][idx];
+    if (cur) Object.assign(cur, v);
+  }
+
   private view(side: Unit['side'], idx: number) {
     return side === 'hero' ? this.heroViews[idx] : this.enemyViews[idx];
   }
@@ -623,7 +645,7 @@ export class BattleScene extends Phaser.Scene {
         case 'dmg':
           this.popNumber(e.side, e.idx, `${e.amount}`, e.crit ? 0xfff060 : 0xffffff, e.weak ? 'Weak!' : e.resist ? 'Resist' : e.crit ? 'Critical!' : undefined);
           this.hurtAnim(e.side, e.idx, !!e.crit);
-          if (e.side === 'hero') this.b.heroes[e.idx].hp = e.hp;
+          this.setShown(e.side, e.idx, { hp: e.hp });
           this.refreshPanel();
           await this.wait(e.crit ? 420 : 300);
           break;
@@ -634,23 +656,28 @@ export class BattleScene extends Phaser.Scene {
           break;
         case 'heal':
           this.popNumber(e.side, e.idx, `${e.amount}`, 0x80ff9a);
+          this.setShown(e.side, e.idx, { hp: e.hp });
           this.refreshPanel();
           await this.wait(300);
           break;
         case 'mp':
           this.popNumber(e.side, e.idx, `${e.amount}`, 0x80c8ff);
+          this.setShown(e.side, e.idx, { mp: e.mp });
           this.refreshPanel();
           await this.wait(300);
           break;
         case 'spend':
+          this.setShown(e.side, e.idx, { mp: e.mp });
           this.refreshPanel();
           break;
         case 'ko':
+          this.setShown(e.side, e.idx, { hp: 0 });
           await this.koAnim(e.side, e.idx);
           break;
         case 'revive': {
           const v = this.heroViews[e.idx];
           (v.spr as Phaser.GameObjects.Sprite).setFrame(0).clearTint();
+          this.setShown('hero', e.idx, { hp: e.hp });
           this.popNumber('hero', e.idx, 'Revived', 0x80ff9a);
           sfx('holy');
           this.refreshPanel();
@@ -710,7 +737,7 @@ export class BattleScene extends Phaser.Scene {
     if (e.side === 'hero') {
       const spr = actor.spr as Phaser.GameObjects.Sprite;
       this.tweens.add({ targets: spr, x: actor.homeX, duration: 140 });
-      if (this.b.heroes[e.idx].hp > 0) spr.setFrame(0);
+      if (this.shownHp('hero', e.idx) > 0) spr.setFrame(0);
     }
     if (e.label) {
       await this.wait(120);
@@ -902,7 +929,7 @@ export class BattleScene extends Phaser.Scene {
     if (side === 'hero') {
       const spr = v.spr as Phaser.GameObjects.Sprite;
       spr.setFrame(3);
-      this.tweens.add({ targets: spr, x: v.homeX + 6, yoyo: true, duration: 60, repeat: 1, onComplete: () => this.b.heroes[idx].hp > 0 && spr.setFrame(this.b.heroes[idx].hp <= this.b.heroes[idx].mhp / 4 ? 0 : 0) });
+      this.tweens.add({ targets: spr, x: v.homeX + 6, yoyo: true, duration: 60, repeat: 1, onComplete: () => this.shownHp('hero', idx) > 0 && spr.setFrame(0) });
     } else {
       v.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       this.time.delayedCall(70, () => v.spr.clearTint());
