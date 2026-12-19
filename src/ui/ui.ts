@@ -74,6 +74,8 @@ interface Modal {
   kind?: 'say' | 'choose';
   key: (k: 'up' | 'down' | 'left' | 'right' | 'ok' | 'cancel') => void;
   tap: (x: number, y: number) => void;
+  /** a finger dragged dy logical pixels since it went down (lists scroll with it); end on release */
+  drag?: (dy: number, end: boolean) => void;
 }
 
 export class UI {
@@ -104,12 +106,32 @@ export class UI {
       const k = map[e.key];
       if (k) m.key(k);
     });
+    let dragging = false;
+    scene.input.on('pointerdown', () => (dragging = false));
+    scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!p.isDown) return;
+      const m = this.modals[this.modals.length - 1];
+      if (!m?.drag) return;
+      if (!dragging && Math.abs(p.y - p.downY) <= 8) return;
+      dragging = true;
+      m.drag(p.y - p.downY, false);
+    });
     scene.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       const m = this.modals[this.modals.length - 1];
       if (!m) return;
-      // ignore drags
+      if (dragging) {
+        dragging = false;
+        m.drag?.(p.upY - p.downY, true);
+        return;
+      }
+      // ignore other drags
       if (Math.hypot(p.upX - p.downX, p.upY - p.downY) > 10) return;
       m.tap(p.x, p.y);
+    });
+    // a mouse wheel scrolls lists too
+    scene.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => {
+      const m = this.modals[this.modals.length - 1];
+      if (m?.kind === 'choose') m.key(dy > 0 ? 'down' : 'up');
     });
   }
 
@@ -278,6 +300,7 @@ export class UI {
 
       let sel = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
       let scroll = 0;
+      let dragFrom = -1;
       const render = () => {
         if (sel < scroll) scroll = sel;
         if (sel >= scroll + maxRows) scroll = sel - maxRows + 1;
@@ -324,6 +347,19 @@ export class UI {
               sfx('cancel');
               done(-1);
             }
+          },
+          // swipe to scroll: the list follows the finger a row at a time
+          drag: (dy, end) => {
+            if (items.length <= maxRows) return;
+            if (dragFrom < 0) dragFrom = scroll;
+            const next = Math.max(0, Math.min(items.length - maxRows, dragFrom - Math.round(dy / R)));
+            if (next !== scroll) {
+              scroll = next;
+              sel = Math.max(scroll, Math.min(scroll + maxRows - 1, sel));
+              sfx('cursor');
+              render();
+            }
+            if (end) dragFrom = -1;
           },
           tap: (px, py) => {
             if (px < x || px > x + w || py < y || py > y + h) {
