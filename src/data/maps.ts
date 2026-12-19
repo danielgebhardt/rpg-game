@@ -3,6 +3,7 @@
  * Entities (people, chests, doors, triggers) are listed by tile coordinate (x right, y down).
  */
 import type { Look } from '../art/chars';
+import { MAPS5 } from './maps5';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -1123,4 +1124,6 @@ export const MAPS: Record<string, MapDef> = {
     triggers: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map((x) => ({ x, y: 9, script: 'pyreclaw', unless: 'beat_pyreclaw' })),
     objects: [{ x: 11, y: 2, script: 'nestAltar' }],
   },
+  // ------------------------------------------------------------------ chapter 5 (src/data/maps5.ts)
+  ...MAPS5,
 };

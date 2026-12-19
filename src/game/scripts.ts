@@ -8,6 +8,7 @@ import type { Dir } from '../data/maps';
 import { addItem, attune, hasFlag, healAll, newHero, setFlag, shardHolder, type GameState } from './state';
 import { SHARDS } from '../data/shards';
 import { CH3 } from './scripts3';
+import { CH5 } from './scripts5';
 
 export interface Ctx {
   st: GameState;
@@ -436,4 +437,5 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('And the harbour will want to buy us drinks. I\'m very good at accepting drinks.', 'Vex');
   },
   ...CH3,
+  ...CH5,
 };

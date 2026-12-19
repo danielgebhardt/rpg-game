@@ -1,6 +1,7 @@
 /** Items: consumables, equipment and key items. */
 import type { ArmorKind, Stats, WeaponKind } from './classes';
 import type { Element } from './skills';
+import { ITEMS5, SHOPS5 } from './items5';
 
 export type ItemKind = 'use' | 'weapon' | 'armor' | 'accessory' | 'key';
 
@@ -99,7 +100,7 @@ const list: Item[] = [
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
-export const ITEMS: Record<string, Item> = Object.fromEntries(list.map((i) => [i.id, i]));
+export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5].map((i) => [i.id, i]));
 
 export const SHOPS: Record<string, string[]> = {
   brindleItems: ['herb', 'antidote', 'ether', 'smokeball'],
@@ -108,4 +109,5 @@ export const SHOPS: Record<string, string[]> = {
   wynSmith: ['steelsword', 'moonstaff', 'holymace', 'fang', 'chain', 'scale', 'silkrobe', 'charm', 'bracer'],
   cinderItems: ['tonic', 'salve', 'ether', 'plume', 'antidote', 'frostflask', 'smokeball'],
   cinderSmith: ['runeblade', 'plate', 'sagerobe', 'shadowgarb', 'amulet', 'heartstone'],
+  ...SHOPS5,
 };

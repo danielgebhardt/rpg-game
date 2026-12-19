@@ -128,7 +128,7 @@ export function cellAt(map: MapDef, x: number, y: number, flags: Set<string>): C
   }
   const legend = map.kind === 'world' ? { ...common('world'), ...WORLD } : common(map.kind, map.theme);
   const c = legend[ch] ?? { base: 'void', solid: true };
-  const enc = c.enc ?? (c.solid ? 0 : map.kind === 'town' || map.kind === 'interior' ? 0 : 1);
+  const enc = c.enc ?? (c.solid ? 0 : (map.kind === 'town' && !map.zones) || map.kind === 'interior' ? 0 : 1);
   return { base: c.base, obj: c.obj, solid: c.solid, enc };
 }
 
