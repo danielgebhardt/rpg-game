@@ -83,6 +83,12 @@ export class WorldScene extends Phaser.Scene {
       st.y = data.y ?? st.y;
       st.dir = data.dir ?? st.dir;
     }
+    // the scene object is reused when the world restarts (load, game over), so reset its state
+    this.busy = false;
+    this.moving = false;
+    this.path = [];
+    this.pathGoal = null;
+    this.joy = null;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
     this.buildMap();
@@ -91,15 +97,20 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 0, 0, 0);
     this.encCounter = 14 + Math.floor(Math.random() * 16);
     this.lastTime = this.time.now;
-    this.events.on('wake', () => {
-      this.cameras.main.fadeIn(250, 0, 0, 0);
-      playMusic(this.map.music);
-      this.refreshParty();
-    });
+    this.events.on('wake', this.onWake, this);
     this.scale.on('resize', this.onResize, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.onResize, this);
+      this.events.off('wake', this.onWake, this);
+    });
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.world = this;
     if (data.intro) void this.runScript('intro');
+  }
+
+  private onWake() {
+    this.cameras.main.fadeIn(250, 0, 0, 0);
+    playMusic(this.map.music);
+    this.refreshParty();
   }
 
   private onResize() {

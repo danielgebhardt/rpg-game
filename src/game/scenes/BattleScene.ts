@@ -56,6 +56,12 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create(data: BattleData) {
+    // Phaser reuses this scene object for every battle, so per-battle fields start fresh here
+    // (a leftover status row from the last battle points at a destroyed text and breaks the turn).
+    this.heroViews = [];
+    this.enemyViews = [];
+    this.statusRows = [];
+    this.activeHero = -1;
     this.data0 = data;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
