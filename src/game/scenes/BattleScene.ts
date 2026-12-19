@@ -14,6 +14,10 @@ import { spForXp } from '../../data/shards';
 import { game } from '../session';
 import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../state';
 
+/** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
+const CMD_ROW = 20;
+const LIST_ROW = 18;
+
 type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep';
 
 interface BattleData {
@@ -40,6 +44,8 @@ export class BattleScene extends Phaser.Scene {
   private data0!: BattleData;
   private heroViews: View[] = [];
   private enemyViews: View[] = [];
+  /** the party window, and the height of one hero's row in it (tap a row to target that hero) */
+  private statusBox = { x: 0, y: 0, w: 0, h: 0, step: 13 };
   private statusRows: { name: Phaser.GameObjects.BitmapText; hp: Phaser.GameObjects.BitmapText; mp: Phaser.GameObjects.BitmapText }[] = [];
   private statusG!: Phaser.GameObjects.Graphics;
   private msgG!: Phaser.GameObjects.Graphics;
@@ -80,7 +86,7 @@ export class BattleScene extends Phaser.Scene {
     playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
-    const panelH = Math.max(5 * 12 + 12, this.b.heroes.length * 13 + 14);
+    const panelH = Math.max(5 * CMD_ROW + 10, this.b.heroes.length * 20 + 14);
     this.panelY = H - panelH - 4;
     this.fieldH = this.panelY - 4;
     this.drawBackdrop(data.bg, W, this.fieldH);
@@ -213,8 +219,10 @@ export class BattleScene extends Phaser.Scene {
     const sw = w - 84;
     this.statusG = this.add.graphics().setDepth(DEPTH_UI - 10);
     drawWindow(this.statusG, sx, this.panelY, sw, panelH);
+    const step = Math.min(24, Math.floor((panelH - 10) / Math.max(1, this.b.heroes.length)));
+    this.statusBox = { x: sx, y: this.panelY + 5, w: sw, h: panelH - 10, step };
     this.b.heroes.forEach((u, i) => {
-      const y = this.panelY + 7 + i * 13;
+      const y = this.panelY + 5 + i * step + Math.floor((step - 7) / 2);
       this.statusRows.push({
         name: this.add.bitmapText(sx + 8, y, FONT, u.name).setDepth(DEPTH_UI - 9),
         hp: this.add.bitmapText(sx + sw - 30, y, FONT, '').setOrigin(1, 0).setDepth(DEPTH_UI - 9),
@@ -441,7 +449,7 @@ export class BattleScene extends Phaser.Scene {
       const cmds = ['Attack', 'Skill', 'Item', 'Defend', this.b.canRun ? 'Run' : 'Run'];
       const rows = cmds.map((c, k) => ({ label: c, disabled: (k === 4 && !this.b.canRun) || (k === 2 && !this.battleItems().length) }));
       this.showBack(this.prevActor(i) >= 0);
-      const pick = await this.ui.choose(rows, { x: this.ui.panelX, y: this.panelY, w: 82, maxRows: 5 });
+      const pick = await this.ui.choose(rows, { x: this.ui.panelX, y: this.panelY, w: 82, maxRows: 5, row: CMD_ROW });
       this.showBack(true); // every submenu (target, skill, item) can go back
       if (pick < 0) {
         if (i > 0) return 'back';
@@ -457,7 +465,7 @@ export class BattleScene extends Phaser.Scene {
         const sk = ids.map((id) => SKILLS[id]);
         const r = await this.ui.choose(
           sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
-          { x: this.ui.panelX, y: this.panelY - Math.min(8, sk.length) * 12 - 10 - 14, w: Math.min(this.ui.panelW, 150), maxRows: Math.min(8, sk.length), title: `MP ${u.mp}/${u.mmp}`, onMove: (k) => this.message(sk[k].desc) },
+          { x: this.ui.panelX, y: this.panelY - this.listRows(sk.length) * LIST_ROW - 10 - 14, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(sk.length), row: LIST_ROW, title: `MP ${u.mp}/${u.mmp}`, onMove: (k) => this.message(sk[k].desc) },
         );
         this.message('');
         if (r < 0) continue;
@@ -470,7 +478,7 @@ export class BattleScene extends Phaser.Scene {
         const ids = this.battleItems();
         const r = await this.ui.choose(
           ids.map((id) => ({ label: ITEMS[id].name, right: `x${st.inv[id]}` })),
-          { x: this.ui.panelX, y: this.panelY - Math.min(8, ids.length) * 12 - 10, w: Math.min(this.ui.panelW, 150), maxRows: Math.min(8, ids.length), onMove: (k) => this.message(ITEMS[ids[k]].desc) },
+          { x: this.ui.panelX, y: this.panelY - this.listRows(ids.length) * LIST_ROW - 10, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(ids.length), row: LIST_ROW, onMove: (k) => this.message(ITEMS[ids[k]].desc) },
         );
         this.message('');
         if (r < 0) continue;
@@ -483,6 +491,12 @@ export class BattleScene extends Phaser.Scene {
       if (pick === 3) return { kind: 'defend' };
       return { kind: 'run' };
     }
+  }
+
+  /** How many rows a skill or item list shows: up to 8, fewer if the field above the panel is short. */
+  private listRows(n: number) {
+    const room = Math.floor((this.panelY - 10 - 14 - 46) / LIST_ROW);
+    return Math.max(1, Math.min(8, n, room));
   }
 
   private battleItems() {
@@ -553,6 +567,16 @@ export class BattleScene extends Phaser.Scene {
             if (this.inBack(x, y)) {
               sfx('cancel');
               return done(-1);
+            }
+            // a hero's row in the party window picks that hero
+            const sb = this.statusBox;
+            if (side === 'left' && x >= sb.x && x <= sb.x + sb.w && y >= sb.y && y < sb.y + sb.h) {
+              const idx = Math.floor((y - sb.y) / sb.step);
+              if (list.includes(idx)) {
+                sfx('confirm');
+                return done(idx);
+              }
+              return;
             }
             // nearest view to the tap
             let best = -1;

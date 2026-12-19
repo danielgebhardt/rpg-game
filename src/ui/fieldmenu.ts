@@ -5,7 +5,7 @@ import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
-import { addItem, attune, canEquip, equip, heroSkills, heroStats, ownedShards, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
+import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, ownedShards, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
 import { SHARDS, nodesOpen } from '../data/shards';
 import { COLORS, DEPTH_UI, ROW, UI, wrap } from './ui';
 
@@ -249,8 +249,30 @@ async function equipMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
     if (slot < 0) return;
     const sl = slots[slot];
     const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(h.id, i));
-    const rows = [{ label: '(Remove)' }, ...opts.map((i) => ({ label: ITEMS[i].name, right: ITEMS[i].desc }))];
-    const pick = await ui.choose(rows, { x: ui.panelX, y: y + 10, w: ui.panelW, maxRows: Math.min(8, rows.length), title: 'Equip what?' });
+    const cur = h.equip[sl];
+    const ids: (string | undefined)[] = [undefined, ...opts];
+    // each row shows the change to the slot's main stat; the box below has every stat that changes
+    const main = sl === 'weapon' ? 'atk' : sl === 'armor' ? 'def' : null;
+    const rows = ids.map((id) => {
+      const label = id ? ITEMS[id].name : '(Remove)';
+      if (!main) return { label };
+      const d = statsWith(h, sl, id)[main] - s[main];
+      return { label, right: d === 0 ? 'same' : `${d > 0 ? '+' : ''}${d} ${main.toUpperCase()}` };
+    });
+    const infoY = ui.H - 50;
+    const infoG = ui.win(ui.panelX, infoY, ui.panelW, 44);
+    const infoT = ui.text(ui.panelX + 9, infoY + 7, '');
+    for (const o of [infoG, infoT]) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(DEPTH_UI + 3);
+    const show = (i: number) => {
+      const id = ids[i];
+      const head = id ? `${ITEMS[id].name}: ${ITEMS[id].desc}` : cur ? `Take off the ${ITEMS[cur].name}.` : 'Leave the slot empty.';
+      const delta = id && id === cur ? 'Equipped now.' : gearDelta(h, sl, id) || 'No change.';
+      infoT.setText(wrap(`${head}\n${delta}`, ui.panelW - 18).slice(0, 3).join('\n'));
+    };
+    const maxRows = Math.max(1, Math.min(8, rows.length, Math.floor((infoY - (y + 10) - 12 - ROW) / 16)));
+    const pick = await ui.choose(rows, { x: ui.panelX, y: y + 10, w: ui.panelW, maxRows, row: 16, title: `Now: ${cur ? ITEMS[cur].name : 'nothing'}`, onMove: show });
+    infoG.destroy();
+    infoT.destroy();
     if (pick < 0) continue;
     equip(st, h, sl, pick === 0 ? undefined : opts[pick - 1]);
     sfx('confirm');

@@ -83,6 +83,28 @@ export function heroStats(h: Hero): Stats {
   return s;
 }
 
+/** The hero's stats if `slot` held `itemId` instead (for comparing gear before equipping). */
+export function statsWith(h: Hero, slot: 'weapon' | 'armor' | 'accessory', itemId: string | undefined): Stats {
+  const old = h.equip[slot];
+  h.equip[slot] = itemId;
+  try {
+    return heroStats(h);
+  } finally {
+    h.equip[slot] = old;
+  }
+}
+
+/** Stat changes from putting `itemId` in `slot`, e.g. "DEF 12>15 SPD 9>8"; '' when nothing changes. */
+export function gearDelta(h: Hero, slot: 'weapon' | 'armor' | 'accessory', itemId: string | undefined): string {
+  const a = heroStats(h);
+  const b = statsWith(h, slot, itemId);
+  const keys: (keyof Stats)[] = ['atk', 'def', 'mag', 'spd', 'hp', 'mp'];
+  return keys
+    .filter((k) => a[k] !== b[k])
+    .map((k) => `${k.toUpperCase()} ${a[k]}>${b[k]}`)
+    .join(' ');
+}
+
 /** Class skills by level, then the attuned shard's skills. */
 export const heroSkills = (h: Hero) => [...skillsAt(CLASSES[h.id], h.level), ...shardNodes(h).flatMap((n) => (n.skill ? [n.skill] : []))];
 export const heroAffinities = (h: Hero): Element[] => shardNodes(h).flatMap((n) => (n.affinity ? [n.affinity] : []));

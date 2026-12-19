@@ -4,7 +4,7 @@ import { CLASSES } from '../data/classes';
 import { ITEMS, SHOPS, type Item } from '../data/items';
 import { sfx } from '../game/audio';
 import { game } from '../game/session';
-import { addItem, canEquip, healAll, heroStats } from '../game/state';
+import { addItem, canEquip, gearDelta, healAll, heroStats } from '../game/state';
 import { COLORS, DEPTH_UI, UI, wrap } from './ui';
 
 /** A small window with the party's gold, plus an info box; returns updaters and a destroy. */
@@ -40,7 +40,7 @@ function equipInfo(it: Item): string {
       const now = heroStats(h)[stat];
       const delta = (it.bonus?.[stat] ?? 0) - ((cur && ITEMS[cur]?.bonus?.[stat]) || 0);
       parts.push(`${CLASSES[h.id].hero} ${now}>${now + delta}`);
-    } else parts.push(CLASSES[h.id].hero);
+    } else parts.push(`${CLASSES[h.id].hero} ${gearDelta(h, slot, it.id).split(' ').slice(0, 2).join(' ')}`.trim());
   }
   return parts.length ? parts.join('  ') : 'Nobody in the party can use this.';
 }
@@ -52,7 +52,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
   try {
     for (;;) {
       chrome.info(`${who}: What can I do for you?`);
-      const top = await ui.choose(['Buy', 'Sell', 'Leave'], { x: ui.panelX, y: 8, w: 70 });
+      const top = await ui.choose(['Buy', 'Sell', 'Leave'], { x: ui.panelX, y: 8, w: 70, row: 16 });
       if (top === 0) {
         let start = 0;
         for (;;) {
@@ -62,22 +62,30 @@ export async function shopFlow(ui: UI, id: string, who: string) {
             y: 36,
             w: ui.panelW,
             maxRows: Math.min(9, rows.length),
+            row: 16,
             start,
+            tapSelects: true,
             onMove: (i) => {
               const it = ITEMS[list[i]];
               const owned = st.inv[it.id] ?? 0;
-              chrome.info(`${it.desc}  (Have ${owned})\n${equipInfo(it)}`);
+              const gear = equipInfo(it);
+              chrome.info(`${it.desc}  (Have ${owned})${gear ? '\n' + gear : ''}\n${it.price > st.gold ? 'Not enough gold.' : 'Tap again to buy.'}`);
             },
           });
           if (pick < 0) break;
           start = pick;
           const it = ITEMS[list[pick]];
           let qty = 1;
+          if (it.kind !== 'use') {
+            // gear costs real money early on: ask once before paying
+            const ok = await ui.choose([{ label: `Buy for ${it.price} G` }, { label: 'Cancel' }], { x: ui.panelX + ui.panelW - 110, y: 36, w: 110, title: it.name, row: 16 });
+            if (ok !== 0) continue;
+          }
           if (it.kind === 'use') {
             const opts = [1, 3, 5, 10].filter((n) => n * it.price <= st.gold);
             const q = await ui.choose(
               opts.map((n) => ({ label: `x${n}`, right: `${n * it.price}` })),
-              { x: ui.panelX + ui.panelW - 80, y: 36, w: 80, title: 'How many?' },
+              { x: ui.panelX + ui.panelW - 80, y: 36, w: 80, title: 'How many?', row: 16 },
             );
             if (q < 0) continue;
             qty = opts[q];
@@ -91,7 +99,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           if (it.kind !== 'use' && it.kind !== 'key') {
             const able = st.party.filter((h) => canEquip(h.id, it.id));
             if (able.length) {
-              const r = await ui.choose([...able.map((h) => `Equip on ${CLASSES[h.id].hero}`), 'Keep in bag'], { title: 'Equip it now?' });
+              const r = await ui.choose([...able.map((h) => ({ label: `Equip on ${CLASSES[h.id].hero}`, right: gearDelta(h, it.kind as 'weapon', it.id).split(' ').slice(0, 2).join(' ') })), { label: 'Keep in bag' }], { title: 'Equip it now?', w: ui.panelW, row: 16 });
               if (r >= 0 && r < able.length) {
                 const h = able[r];
                 const slot = it.kind;
@@ -117,10 +125,12 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           }
           const pick = await ui.choose(
             ids.map((i) => ({ label: `${ITEMS[i].name} x${st.inv[i]}`, right: `${Math.floor(ITEMS[i].price / 2)}` })),
-            { x: ui.panelX, y: 36, w: ui.panelW, maxRows: Math.min(9, ids.length), onMove: (i) => chrome.info(`I'll give you ${Math.floor(ITEMS[ids[i]].price / 2)} G for that.`) },
+            { x: ui.panelX, y: 36, w: ui.panelW, maxRows: Math.min(9, ids.length), row: 16, tapSelects: true, onMove: (i) => chrome.info(`I'll give you ${Math.floor(ITEMS[ids[i]].price / 2)} G for that. Tap again to sell.`) },
           );
           if (pick < 0) break;
           const it = ITEMS[ids[pick]];
+          const sure = await ui.choose([{ label: `Sell for ${Math.floor(it.price / 2)} G` }, { label: 'Cancel' }], { x: ui.panelX + ui.panelW - 110, y: 36, w: 110, title: it.name, row: 16 });
+          if (sure !== 0) continue;
           addItem(st, it.id, -1);
           st.gold += Math.floor(it.price / 2);
           sfx('buy');
