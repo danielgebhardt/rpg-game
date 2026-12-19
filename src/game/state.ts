@@ -35,6 +35,9 @@ export interface GameState {
   playtime: number;
   /** Shard Points of shards no hero is holding right now */
   shardSp?: Record<string, number>;
+  /** Bram's ship on the world map once he lends it, and whether the party is aboard */
+  ship?: { x: number; y: number };
+  sailing?: boolean;
 }
 
 export function newHero(id: string, level = 1): Hero {

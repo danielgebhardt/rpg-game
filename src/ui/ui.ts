@@ -70,6 +70,8 @@ export interface Row {
 }
 
 interface Modal {
+  /** what kind of window this is (tests wait for a menu before pressing keys) */
+  kind?: 'say' | 'choose';
   key: (k: 'up' | 'down' | 'left' | 'right' | 'ok' | 'cancel') => void;
   tap: (x: number, y: number) => void;
 }
@@ -119,6 +121,10 @@ export class UI {
   }
   get busy() {
     return this.modals.length > 0;
+  }
+  /** The kind of the window on top, if any. */
+  get top() {
+    return this.modals[this.modals.length - 1]?.kind;
   }
 
   /** The width that windows use: the screen, capped for wide screens. */
@@ -222,7 +228,7 @@ export class UI {
         }
         startPage();
       };
-      this.push({ key: (k) => (k === 'ok' || k === 'cancel') && advance(), tap: () => advance() }, objs);
+      this.push({ kind: 'say', key: (k) => (k === 'ok' || k === 'cancel') && advance(), tap: () => advance() }, objs);
       startPage();
     });
   }
@@ -301,6 +307,7 @@ export class UI {
       };
       this.push(
         {
+          kind: 'choose',
           key: (k) => {
             if (k === 'up') move(-1);
             else if (k === 'down') move(1);

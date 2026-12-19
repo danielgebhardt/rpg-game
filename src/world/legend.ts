@@ -32,19 +32,20 @@ const WALLS: Record<MapKind, [string, string]> = {
   keep: ['keepTop', 'keepFace'],
 };
 
-function common(kind: MapKind): Legend {
-  const g = GROUND[kind];
+function common(kind: MapKind, theme?: 'ash'): Legend {
+  const g = theme === 'ash' ? 'ash' : GROUND[kind];
+  const ash = theme === 'ash';
   const o = (obj: string, base = g) => ({ base, obj, solid: true });
   return {
     '.': { base: g, solid: false },
-    ',': { base: kind === 'world' || kind === 'town' ? 'grass2' : g, solid: false },
-    '*': { base: 'flowers', solid: false },
+    ',': { base: ash ? 'ash' : kind === 'world' || kind === 'town' ? 'grass2' : g, solid: false },
+    '*': { base: ash ? 'ash' : 'flowers', solid: false },
     '=': { base: 'path', solid: false },
     ':': { base: 'sand', solid: false },
     '~': { base: 'water', solid: true },
     H: { base: 'bridgeH', solid: false },
     V: { base: 'bridgeV', solid: false },
-    T: o('tree'),
+    T: o(ash ? 'deadtree' : 'tree'),
     P: o('pine'),
     b: o('bush'),
     q: o('rock'),
@@ -84,6 +85,7 @@ function common(kind: MapKind): Legend {
     j: o('torch'),
     a: { base: g, obj: 'arch', solid: false },
     n: o('shrine'),
+    z: o('sluice'),
   };
 }
 
@@ -96,6 +98,7 @@ const WORLD: Legend = {
   Z: { base: 'grass', obj: 'towerIcon', solid: false, enc: 0 },
   h: { base: 'ash', obj: 'hamlet', solid: false, enc: 0 },
   K: { base: 'ash', obj: 'castle', solid: false, enc: 0 },
+  E: { base: 'ash', obj: 'caveIcon', solid: false, enc: 0 },
   '=': { base: 'path', solid: false, enc: 0.3 },
   H: { base: 'bridgeH', solid: false, enc: 0 },
   V: { base: 'bridgeV', solid: false, enc: 0 },
@@ -106,8 +109,8 @@ const WORLD: Legend = {
  * black bands on tall phones: woods round a town, solid rock round a cave. Rooms and the world
  * map keep their plain background (a lit room in the dark is the classic look).
  */
-export function fillerFor(kind: MapKind): { base: string; obj?: string } | null {
-  if (kind === 'town') return { base: GROUND.town, obj: 'tree' };
+export function fillerFor(kind: MapKind, theme?: 'ash'): { base: string; obj?: string } | null {
+  if (kind === 'town') return theme === 'ash' ? { base: 'ash', obj: 'deadtree' } : { base: GROUND.town, obj: 'tree' };
   if (kind === 'cave' || kind === 'tower' || kind === 'keep') return { base: WALLS[kind][0] };
   return null;
 }
@@ -123,7 +126,7 @@ export function cellAt(map: MapDef, x: number, y: number, flags: Set<string>): C
     const below = map.rows[y + 1]?.[x];
     return { base: below === undefined || below === '#' ? top : face, solid: true, enc: 0 };
   }
-  const legend = map.kind === 'world' ? { ...common('world'), ...WORLD } : common(map.kind);
+  const legend = map.kind === 'world' ? { ...common('world'), ...WORLD } : common(map.kind, map.theme);
   const c = legend[ch] ?? { base: 'void', solid: true };
   const enc = c.enc ?? (c.solid ? 0 : map.kind === 'town' || map.kind === 'interior' ? 0 : 1);
   return { base: c.base, obj: c.obj, solid: c.solid, enc };

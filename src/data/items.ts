@@ -50,6 +50,7 @@ const list: Item[] = [
   use('plume', 'Phoenix Plume', 120, 'Revives a fallen ally.', { revive: 0.5 }),
   use('elixir', 'Elixir', 800, 'Restores all HP and MP.', { hp: 9999, mp: 999 }),
   use('fireflask', 'Fire Flask', 30, 'Burns all foes.', { damage: 45, element: 'fire', all: true }, true),
+  use('frostflask', 'Frost Flask', 45, 'Freezes all foes.', { damage: 55, element: 'ice', all: true }, true),
   use('smokeball', 'Smoke Ball', 25, 'Escape from a battle.', { escape: true }, true),
 
   weapon('shortsword', 'Short Sword', 'sword', 60, 5),
@@ -76,17 +77,22 @@ const list: Item[] = [
   armor('silkrobe', 'Silk Robe', 'robe', 300, 7, { mag: 3 }),
   armor('sagerobe', 'Sage Robe', 'robe', 1200, 14, { mag: 6 }),
   armor('scale', 'Scale Vest', 'light', 520, 11),
+  armor('drakescale', 'Drake Scale', 'light', 0, 20, { spd: 2 }),
   armor('shadowgarb', 'Shadow Garb', 'light', 1300, 17),
 
   acc('ring', 'Copper Ring', 150, { def: 2 }, 'DEF +2'),
   acc('charm', 'Swift Charm', 400, { spd: 5 }, 'SPD +5'),
   acc('amulet', 'Sage Amulet', 600, { mag: 6, mp: 10 }, 'MAG +6, MP +10'),
   acc('bracer', 'Power Bracer', 600, { atk: 6 }, 'ATK +6'),
+  acc('featherboots', 'Feather Boots', 0, { spd: 8 }, 'SPD +8'),
+  acc('tidering', 'Tide Ring', 0, { def: 5, hp: 30 }, 'DEF +5, HP +30'),
+  acc('emberheart', 'Emberheart', 0, { atk: 5, mag: 5 }, 'ATK +5, MAG +5'),
   acc('heartstone', 'Heartstone', 900, { hp: 40, def: 3 }, 'HP +40, DEF +3'),
 
   key('shard1', 'Ember Shard', 'A warm fragment of the Dawnshard.'),
   key('shard2', 'Gale Shard', 'A humming fragment of the Dawnshard.'),
   key('shard3', 'Dusk Shard', 'A cold fragment of the Dawnshard.'),
+  key('keeperseal', "Keeper's Seal", 'A black wax seal: a tower under a violet eye.'),
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
@@ -97,6 +103,6 @@ export const SHOPS: Record<string, string[]> = {
   brindleSmith: ['bronzesword', 'ashstaff', 'ironmace', 'dirk', 'leather', 'silkrobe', 'ring'],
   wynItems: ['herb', 'tonic', 'antidote', 'ether', 'plume', 'fireflask', 'smokeball'],
   wynSmith: ['steelsword', 'moonstaff', 'holymace', 'fang', 'chain', 'scale', 'silkrobe', 'charm', 'bracer'],
-  cinderItems: ['tonic', 'salve', 'ether', 'plume', 'antidote', 'fireflask'],
+  cinderItems: ['tonic', 'salve', 'ether', 'plume', 'antidote', 'frostflask', 'smokeball'],
   cinderSmith: ['runeblade', 'plate', 'sagerobe', 'shadowgarb', 'amulet', 'heartstone'],
 };

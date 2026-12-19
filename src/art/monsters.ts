@@ -504,6 +504,124 @@ const ART: Record<string, Art> = {
     p.outline(INK);
     return p;
   },
+  pyreclaw(t) {
+    // a great ash drake, side on facing left, wings raised, magma glowing through cracks
+    const p = new PixelCanvas(90, 66);
+    p.ellipse(46, 63, 34, 3, 0x1a1010);
+    // far wing
+    p.poly(
+      [
+        [52, 24],
+        [70, 2],
+        [86, 6],
+        [80, 14],
+        [86, 22],
+        [74, 26],
+        [78, 34],
+        [60, 34],
+      ],
+      (x, y) => mix(darken(t, 0.45), darken(t, 0.2), (y % 6) / 8 + (x - 52) / 80),
+    );
+    // tail
+    p.poly(
+      [
+        [60, 44],
+        [88, 50],
+        [89, 54],
+        [84, 53],
+        [60, 52],
+      ],
+      darken(t, 0.2),
+    );
+    p.poly(
+      [
+        [84, 47],
+        [90, 44],
+        [88, 52],
+      ],
+      0x3a2a24,
+    );
+    // body
+    p.ellipse(52, 42, 20, 14, shade3(t, 0.25, 0.4));
+    p.ellipse(46, 47, 12, 8, shade3(0xa86a40, 0.15, 0.3));
+    // legs and claws
+    p.rect(38, 50, 7, 11, darken(t, 0.25));
+    p.rect(58, 50, 7, 11, darken(t, 0.35));
+    for (const x of [37, 40, 43, 57, 60, 63]) p.rect(x, 60, 2, 2, 0xe8dcc0);
+    // near wing
+    p.poly(
+      [
+        [46, 30],
+        [30, 4],
+        [44, 0],
+        [52, 8],
+        [60, 2],
+        [62, 18],
+        [58, 32],
+      ],
+      (x, y) => mix(lighten(t, 0.1), darken(t, 0.25), (y % 5) / 7 + Math.abs(x - 46) / 50),
+    );
+    p.line(46, 30, 32, 5, darken(t, 0.5));
+    p.line(50, 28, 52, 8, darken(t, 0.5));
+    // neck and head
+    p.poly(
+      [
+        [40, 38],
+        [22, 22],
+        [28, 16],
+        [46, 30],
+      ],
+      t,
+    );
+    p.ellipse(20, 20, 11, 8, shade3(t, 0.25, 0.4));
+    p.poly(
+      [
+        [10, 19],
+        [1, 24],
+        [12, 27],
+        [20, 25],
+      ],
+      lighten(t, 0.05),
+    );
+    p.rect(3, 24, 9, 1, 0xffd040);
+    for (const x of [4, 7, 10]) p.px(x, 25, 0xf0e8d8);
+    // horns
+    p.poly(
+      [
+        [22, 13],
+        [30, 2],
+        [27, 14],
+      ],
+      0xe8dcc0,
+    );
+    p.poly(
+      [
+        [17, 13],
+        [18, 3],
+        [21, 13],
+      ],
+      0xd8ccb0,
+    );
+    glowEye(p, 16, 18, 0xffe040);
+    // magma cracks
+    for (const [x0, y0, x1, y1] of [
+      [44, 36, 50, 44],
+      [50, 44, 47, 50],
+      [58, 34, 62, 42],
+      [62, 42, 68, 44],
+      [28, 24, 33, 28],
+    ])
+      p.line(x0, y0, x1, y1, 0xff8a20);
+    p.outline(INK);
+    for (const [x, y] of [
+      [8, 6],
+      [70, 40],
+      [26, 46],
+      [80, 30],
+    ])
+      p.px(x, y, 0xffb040);
+    return p;
+  },
   golem(t) {
     const p = new PixelCanvas(48, 50);
     p.ellipse(24, 48, 18, 2, 0x201820);

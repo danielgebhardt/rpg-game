@@ -575,6 +575,16 @@ def('boat', (p) => {
   );
   p.outline(0x2a1a0a);
 });
+def('sluice', (p) => {
+  // a great iron wheel on a stone post that opens a lava sluice
+  p.rect(6, 9, 4, 7, 0x4a4450);
+  p.ellipse(8, 7, 6, 6, 0x6a5a50);
+  p.ellipse(8, 7, 4, 4, 0x2a2228);
+  p.line(2, 7, 14, 7, 0x8a7a6a);
+  p.line(8, 1, 8, 13, 0x8a7a6a);
+  p.ellipse(8, 7, 1.5, 1.5, 0xd8a040);
+  p.outline(0x140e10);
+});
 def('rubble', (p) => {
   const r = rng(71);
   for (let i = 0; i < 5; i++) p.ellipse(3 + r() * 10, 6 + r() * 7, 2.5, 2, shade3(0x6a6a74, 0.2, 0.35));
