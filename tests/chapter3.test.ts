@@ -68,6 +68,21 @@ describe('chapter 3 balance', () => {
     expect(fight('boss_pyreclaw', 12, 620, 150, 30, -30).wins).toBeLessThanOrEqual(15);
   });
 
+  it('the Barrow Warden (Glass Barrow side quest) wins most fights at level 13-14, few when rushed at 11', () => {
+    const w13 = fight('boss_warden', 13, 800, 350, 30).wins;
+    const w11 = fight('boss_warden', 11, 500, 150, 30).wins;
+    expect(w13).toBeGreaterThanOrEqual(16);
+    expect(w11).toBeLessThanOrEqual(15);
+  });
+
+  it('new Ashlands and barrow monsters take a couple of rounds at level 12 but are fair', () => {
+    for (const t of ['a6', 'a7', 'a8', 'b1', 'b2', 'b3', 'b4', 'b5']) {
+      const r = fight(t, 12, 620, 150, 10);
+      expect(r.wins, t).toBe(10);
+      expect(r.rounds, t).toBeGreaterThanOrEqual(1.4);
+    }
+  });
+
   it('Pyreclaw drags the Tide toward Dusk', () => {
     const st = party(14, 1000, 540);
     const b = startBattle(st, 'boss_pyreclaw', rng(5), { tide: 0 });
@@ -114,6 +129,12 @@ describe('chapter 3 world', () => {
     expect(walk('world')(29, 27)).toBe(true);
     expect(route('world', [29, 27], [28, 30])).not.toBeNull();
     expect(route('world', [29, 27], [34, 37])).not.toBeNull();
+  });
+
+  it('the Glass Barrow can be walked to from the landing', () => {
+    expect(route('world', [29, 27], [18, 33])).not.toBeNull();
+    expect(route('barrow1', [11, 17], [12, 2])).not.toBeNull();
+    expect(route('barrow2', [11, 10], [11, 7])).not.toBeNull();
   });
 
   it('Duskhold stays sealed behind black glass in chapter 3', () => {

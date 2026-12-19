@@ -115,7 +115,7 @@ const WORLD = [
     '~~~~~~~~~~~~~~~~~~xxxxxdxxxxhxxxxxxxAALL=LLLAA~~',
     '~~~~~~~~~~~~~~~~~xdxxxxxxAAx=xxxxxxxAAAAAAAAAA~~',
     '~~~~~~~~~~~~~~~LLxxxxxxxxxxx=============xxxxx~~',
-    '~~~~~~~~~~~~~~~LLxxAAdxxxxxxxxxxxx=xxxxxxxxxdx~~',
+    '~~~~~~~~~~~~~~~LLxxEAdxxxxxxxxxxxx=xxxxxxxxxdx~~',
     '~~~~~~~~~~~~~~~~xxxAAxxxxxdxxxxxxx=xdxxxxdxxxx~~',
     '~~~~~~~~~~~~~~~~xdxxxxAxxxxxxxxxxx=xxxxxxxxxxx~~',
     '~~~~~~~~~~~~~~~~~xxxxxxxdxxxxxAAAA=AAAAxxxdxx~~~',
@@ -221,6 +221,46 @@ const GROTTO2 = [
     '####.~~....U.....~~.####',
     '#####..............#####',
     '########################',
+  ];
+
+const BARROW1 = [
+    '########################',
+    '########################',
+    '#######j....N.....j#####',
+    '######.g..........g.####',
+    '######..............####',
+    '########....##....######',
+    '##g..g##....##....##g..#',
+    '##.....#..........#....#',
+    '##.....I..........I....#',
+    '##.....................#',
+    '###....#..........#..###',
+    '####..##...g..g...##..##',
+    '###....#..........#...##',
+    '##..g..I...####...I.g.##',
+    '##.....#...####...#...##',
+    '###...##..........##.###',
+    '#########........#######',
+    '##########......########',
+    '###########XX###########',
+    '########################',
+  ];
+
+const BARROW2 = [
+    '######################',
+    '######################',
+    '########j....j########',
+    '#######..........#####',
+    '#######....Q.....#####',
+    '#######..........#####',
+    '########........######',
+    '##g...###......###..g#',
+    '##....#..........#...#',
+    '##....I..........I...#',
+    '##...................#',
+    '###...#....U.....#..##',
+    '####..##........##..##',
+    '######################',
   ];
 
 const CAVE2 = [
@@ -507,6 +547,7 @@ export const MAPS: Record<string, MapDef> = {
       { x: 25, y: 17, to: 'grotto1', tx: 11, ty: 20, dir: 'up' },
       { x: 28, y: 30, to: 'cinder', tx: 14, ty: 17, dir: 'up' },
       { x: 34, y: 37, to: 'caldera1', tx: 11, ty: 15, dir: 'up' },
+      { x: 19, y: 33, to: 'barrow1', tx: 11, ty: 17, dir: 'up' },
     ],
     chests: [],
     // the caldera's heat turns travellers back until the hamlet has told them what lives there
@@ -522,7 +563,7 @@ export const MAPS: Record<string, MapDef> = {
     zones: [
       { x0: 0, y0: 0, x1: 23, y1: 24, troops: F_TROOPS },
       { x0: 24, y0: 0, x1: 47, y1: 24, troops: ['w1', 'w2', 'w3', 'w4', 'w5'] },
-      { x0: 0, y0: 25, x1: 47, y1: 45, troops: ['a1', 'a2', 'a3', 'a4', 'a5'] },
+      { x0: 0, y0: 25, x1: 47, y1: 45, troops: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'] },
     ],
   },
   brindle: {
@@ -656,6 +697,45 @@ export const MAPS: Record<string, MapDef> = {
     ],
     objects: [{ x: 12, y: 4, script: 'crystal1', emptyIf: 'shard1', emptyTile: 'pedestal' }],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['c2', 'c4', 'c6'] }],
+  },
+  // ------------------------------------------------------------------ chapter 3 side dungeon
+  barrow1: {
+    id: 'barrow1',
+    name: 'The Glass Barrow',
+    kind: 'keep',
+    rows: BARROW1,
+    music: 'dungeon',
+    battleBg: 'cave',
+    dark: true,
+    exit: { to: 'world', tx: 18, ty: 33 },
+    warps: [{ x: 12, y: 2, to: 'barrow2', tx: 11, ty: 11, dir: 'up' }],
+    npcs: [],
+    chests: [
+      { id: 'barrow1_a', x: 3, y: 7, item: 'salve' },
+      { id: 'barrow1_b', x: 22, y: 7, item: 'runeblade' },
+      { id: 'barrow1_c', x: 3, y: 14, item: 'frostflask', count: 3 },
+      { id: 'barrow1_d', x: 21, y: 12, gold: 800 },
+    ],
+    triggers: [],
+    zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['b1', 'b2', 'b3', 'b5'] }],
+  },
+  barrow2: {
+    id: 'barrow2',
+    name: 'Barrow, Keeper\'s Rest',
+    kind: 'keep',
+    rows: BARROW2,
+    music: 'dungeon',
+    battleBg: 'cave',
+    dark: true,
+    warps: [{ x: 11, y: 11, to: 'barrow1', tx: 12, ty: 3, dir: 'down' }],
+    npcs: [{ id: 'warden', x: 11, y: 6, look: 'mon:warden', talk: 'warden', hideIf: 'beat_warden' }],
+    chests: [
+      { id: 'barrow_lamp', x: 11, y: 3, item: 'keeperlamp' },
+      { id: 'barrow2_a', x: 3, y: 8, item: 'elixir' },
+      { id: 'barrow2_b', x: 20, y: 8, item: 'sagerobe' },
+    ],
+    triggers: [9, 10, 11, 12, 13, 14].map((x) => ({ x, y: 7, script: 'warden', unless: 'beat_warden' })),
+    zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['b3', 'b4', 'b5'] }],
   },
   // ------------------------------------------------------------------ chapter 2 side dungeon
   grotto1: {

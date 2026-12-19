@@ -140,7 +140,42 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
     if (inParty(c, 'lyra')) await c.say('Kael...', 'Lyra');
   },
   async pilgrim(c) {
-    await c.say('The bounty board lists beasts that folk want dead. Take a notice, find the beast where it says, and come back here for the purse.', 'Pilgrim');
+    // side quest: the Keeper's Lamp from the Glass Barrow
+    if (has(c, 'barrow_reward')) {
+      await c.say('The lamp burns again on the shrine. Small thing. But the ash falls a little softer around it, I swear.', 'Pilgrim');
+      await c.say('The bounty board lists beasts that folk want dead. Take a notice, find the beast, and come back here for the purse.', 'Pilgrim');
+      return;
+    }
+    if ((c.st.inv.keeperlamp ?? 0) > 0) {
+      flag(c, 'barrow_reward');
+      addItem(c.st, 'keeperlamp', -1);
+      await c.say('The Keeper\'s Lamp... you went down there. You actually went down there.', 'Pilgrim');
+      await c.say('This band was the last Keeper\'s, my teacher. I carried it all the way from the coast to lay it with the lamp. It belongs with someone who fights now.', 'Pilgrim');
+      await give(c, 'keeperband');
+      return;
+    }
+    if (!has(c, 'barrow_quest')) {
+      flag(c, 'barrow_quest');
+      await c.say('I walked here to pray at the Glass Barrow, west across the ash. The old Keepers of the Dawn are buried there.', 'Pilgrim');
+      await c.say('But the dead don\'t lie still any more. Something in armour guards the deepest tomb, where the Keepers\' lamp rests.', 'Pilgrim');
+      await c.say('If you are bound that way... bring the lamp back, and I will give you what I carried here to leave with it.', 'Pilgrim');
+      return;
+    }
+    await c.say('The Glass Barrow is west of here, past the lava. Look for the black rock by the shore.', 'Pilgrim');
+    await c.say('The bounty board lists beasts that folk want dead. Take a notice, find the beast, and come back here for the purse.', 'Pilgrim');
+  },
+  async warden(c) {
+    if (has(c, 'beat_warden')) return;
+    c.face('player', 'up');
+    c.shake();
+    await c.say('...NONE... PASS... THE KEEPERS... SLEEP...', 'Barrow Warden');
+    await c.say('It\'s guarding the tomb. Whatever it was once, it isn\'t listening now.', 'Tobin');
+    const r = await c.battle('boss_warden', { music: 'boss' });
+    if (r === 'win') {
+      flag(c, 'beat_warden');
+      c.refresh();
+      await c.say('The armour just... fell apart. Empty. Like it finally got to rest too.', 'Vex');
+    }
   },
   async cinderInn(c) {
     await c.inn(30, 'Innkeeper');

@@ -88,12 +88,14 @@ const list: Item[] = [
   acc('tidering', 'Tide Ring', 0, { def: 5, hp: 30 }, 'DEF +5, HP +30'),
   acc('emberheart', 'Emberheart', 0, { atk: 5, mag: 5 }, 'ATK +5, MAG +5'),
   acc('pearlcharm', 'Pearl Charm', 0, { mag: 5, mp: 15 }, 'MAG +5, MP +15'),
+  acc('keeperband', "Keeper's Band", 0, { atk: 5, def: 5, spd: 3 }, 'ATK +5, DEF +5, SPD +3'),
   acc('heartstone', 'Heartstone', 900, { hp: 40, def: 3 }, 'HP +40, DEF +3'),
 
   key('shard1', 'Ember Shard', 'A warm fragment of the Dawnshard.'),
   key('shard2', 'Gale Shard', 'A humming fragment of the Dawnshard.'),
   key('shard3', 'Dusk Shard', 'A cold fragment of the Dawnshard.'),
   key('keeperseal', "Keeper's Seal", 'A black wax seal: a tower under a violet eye.'),
+  key('keeperlamp', "Keeper's Lamp", 'A brass lamp from the Glass Barrow. Its wick is cold.'),
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
