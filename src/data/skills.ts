@@ -23,6 +23,8 @@ export interface Skill {
   field?: boolean;
   /** a Shard Art: only while the Dawn Tide is at this phase, and it spends the Tide */
   tide?: 'dawn' | 'dusk';
+  /** how far this skill pushes the Tide (overrides the usual push for its element) */
+  push?: number;
 }
 
 export const SKILLS: Record<string, Skill> = {
@@ -70,5 +72,9 @@ export const SKILLS: Record<string, Skill> = {
   darkwave: { id: 'darkwave', name: 'Dark Wave', mp: 0, target: 'enemies', kind: 'magic', power: 38, element: 'dark', fx: 'dark', desc: '' },
   tackle: { id: 'tackle', name: 'Body Slam', mp: 0, target: 'enemy', kind: 'phys', power: 1.6, fx: 'bite', desc: '' },
   quake: { id: 'quake', name: 'Tremor', mp: 0, target: 'enemies', kind: 'phys', power: 0.9, fx: 'slash', desc: '' },
+  ashfall: { id: 'ashfall', name: 'Ashfall', mp: 0, target: 'enemies', kind: 'magic', power: 16, fx: 'dark', push: -45, desc: '' },
+  magmaclaw: { id: 'magmaclaw', name: 'Magma Claw', mp: 0, target: 'enemy', kind: 'phys', power: 1.7, element: 'fire', fx: 'slash', desc: '' },
+  brine: { id: 'brine', name: 'Brine Spray', mp: 0, target: 'enemies', kind: 'magic', power: 24, element: 'ice', fx: 'ice', desc: '' },
+  shriek: { id: 'shriek', name: 'Shriek', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.3, fx: 'sleep', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

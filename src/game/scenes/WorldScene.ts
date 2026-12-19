@@ -62,6 +62,8 @@ export class WorldScene extends Phaser.Scene {
   private moving = false;
   private path: { x: number; y: number }[] = [];
   private pathGoal: { x: number; y: number } | null = null;
+  /** at sea: the shore tile to step onto once the ship reaches it */
+  private shoreGoal: { x: number; y: number } | null = null;
   private marker!: Phaser.GameObjects.Image;
   private busy = false;
   private encCounter = 20;
@@ -69,6 +71,8 @@ export class WorldScene extends Phaser.Scene {
   private joy: { active: boolean; ox: number; oy: number; dir: Dir | null; ring: Phaser.GameObjects.Image; knob: Phaser.GameObjects.Image; id: number } | null = null;
   private menuBtn!: Phaser.GameObjects.Image;
   private darkness?: Phaser.GameObjects.Container;
+  /** Bram's ship, on the world map once he has lent it */
+  private shipSpr?: Phaser.GameObjects.Image;
   private animTick = 0;
   private lastTime = 0;
 
@@ -89,6 +93,7 @@ export class WorldScene extends Phaser.Scene {
     this.moving = false;
     this.path = [];
     this.pathGoal = null;
+    this.shoreGoal = null;
     this.joy = null;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
@@ -179,6 +184,11 @@ export class WorldScene extends Phaser.Scene {
     this.syncWalker(this.player);
     this.followers = [];
     this.trail = [];
+    this.shipSpr = undefined;
+    if (m.kind === 'world' && st.ship) {
+      this.shipSpr = this.add.image(0, 0, 'ship').setOrigin(0.5, 1);
+      this.placeShip(st.ship.x, st.ship.y);
+    } else st.sailing = false;
     this.refreshParty();
 
     this.marker = this.add.image(0, 0, 'marker').setVisible(false).setDepth(-4).setAlpha(0.8);
@@ -225,7 +235,7 @@ export class WorldScene extends Phaser.Scene {
     if (m.kind === 'world') this.addClouds(W, H);
 
     this.layoutCamera();
-    playMusic(m.music);
+    playMusic(this.aboard() ? 'sea' : m.music);
   }
 
   /** Re-draw gate tiles (rubble, a bridge) whose flag may have just been set. */
@@ -242,7 +252,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Scenery outside the map's edges (see fillerFor), as far as the largest view could show. */
   private buildFiller(W: number, H: number) {
-    const f = fillerFor(this.map.kind);
+    const f = fillerFor(this.map.kind, this.map.theme);
     if (!f) return;
     // big enough for either orientation, so turning the phone doesn't uncover the edge
     const pad = Math.ceil(Math.max(this.scale.gameSize.width, this.scale.gameSize.height) / T / 2) + 2;
@@ -356,6 +366,29 @@ export class WorldScene extends Phaser.Scene {
       f.dir = p.dir;
       this.placeWalker(f);
     });
+    // aboard the ship only the ship shows
+    const aboard = this.aboard();
+    for (const w of [this.player, ...this.followers]) {
+      w.spr.setVisible(!aboard);
+      w.shadow.setVisible(!aboard);
+    }
+    if (aboard) this.shipSpr?.setFlipX(this.player.dir === 'left');
+  }
+
+  // ------------------------------------------------------------------ the ship
+
+  /** Is the party sailing right now? */
+  private aboard() {
+    return this.map.kind === 'world' && !!game().sailing && !!this.shipSpr;
+  }
+
+  private isSea(x: number, y: number) {
+    const c = this.cells[y]?.[x];
+    return !!c && c.base === 'water' && !c.obj;
+  }
+
+  private placeShip(x: number, y: number) {
+    this.shipSpr?.setPosition(x * T + 8, y * T + 15).setDepth(y * T + 15.5);
   }
 
   refreshNpcs() {
@@ -376,6 +409,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private blocked(x: number, y: number) {
+    const st = game();
+    if (this.aboard()) return !this.isSea(x, y) && (this.cells[y]?.[x]?.solid ?? true);
+    if (this.shipSpr && st.ship && st.ship.x === x && st.ship.y === y) return false;
     const c = this.cells[y]?.[x];
     if (!c || c.solid) return true;
     if (this.chestAt(x, y)) return true;
@@ -385,6 +421,10 @@ export class WorldScene extends Phaser.Scene {
 
   /** Walkable for pathfinding: ignores wandering NPCs (they move), avoids still ones. */
   private passable = (x: number, y: number) => {
+    // at sea the ship crosses water only (tapping the shore lands on it, see tapAt)
+    if (this.aboard()) return this.isSea(x, y);
+    const st = game();
+    if (this.shipSpr && st.ship && st.ship.x === x && st.ship.y === y) return true;
     const c = this.cells[y]?.[x];
     if (!c || c.solid) return false;
     if (this.chestAt(x, y)) return false;
@@ -483,6 +523,13 @@ export class WorldScene extends Phaser.Scene {
     }
     const target = this.interactableAt(tx, ty);
     const dist = Math.abs(tx - pl.x) + Math.abs(ty - pl.y);
+    this.shoreGoal = null;
+    // at sea, tapping walkable shore sails next to it and lands
+    const shore = this.aboard() && !this.isSea(tx, ty) && !this.cells[ty]?.[tx]?.solid;
+    if (shore && dist === 1 && !this.moving) {
+      this.tryStep(tx > pl.x ? 'right' : tx < pl.x ? 'left' : ty > pl.y ? 'down' : 'up');
+      return;
+    }
     if (target && dist === 1 && !this.moving) {
       this.face(pl, tx > pl.x ? 'right' : tx < pl.x ? 'left' : ty > pl.y ? 'down' : 'up');
       void this.interact();
@@ -519,6 +566,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.path = best;
     this.pathGoal = target ? { x: tx, y: ty } : null;
+    if (shore) this.shoreGoal = { x: tx, y: ty };
     const last = best[best.length - 1] ?? start;
     this.marker.setPosition(last.x * T + 8, last.y * T + 8).setVisible(best.length > 0);
     if (!best.length && target) {
@@ -567,6 +615,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.joy?.active && this.joy.dir) dir = this.joy.dir;
     if (dir) {
       this.path = [];
+      this.shoreGoal = null;
       this.marker.setVisible(false);
       this.tryStep(dir);
       return;
@@ -580,6 +629,13 @@ export class WorldScene extends Phaser.Scene {
         this.marker.setVisible(false);
       }
       if (!this.path.length) this.marker.setVisible(false);
+      return;
+    }
+    if (this.shoreGoal) {
+      const g = this.shoreGoal;
+      this.shoreGoal = null;
+      const pl = this.player;
+      if (Math.abs(g.x - pl.x) + Math.abs(g.y - pl.y) === 1) this.tryStep(g.x > pl.x ? 'right' : g.x < pl.x ? 'left' : g.y > pl.y ? 'down' : 'up');
       return;
     }
     if (this.pathGoal) {
@@ -665,6 +721,22 @@ export class WorldScene extends Phaser.Scene {
       this.setFrame(pl, 0);
       return false;
     }
+    const st = game();
+    if (this.aboard()) {
+      if (this.isSea(nx, ny)) return this.sail(dir, nx, ny);
+      // stepping onto the shore: the ship stays moored where it is, the party walks off it
+      st.sailing = false;
+      this.trail = [];
+      for (const f of this.followers) {
+        f.x = pl.x;
+        f.y = pl.y;
+        this.placeWalker(f);
+      }
+      this.refreshParty();
+      sfx('door');
+      playMusic(this.map.music);
+    }
+    const boarding = !!this.shipSpr && !!st.ship && !st.sailing && st.ship.x === nx && st.ship.y === ny;
     this.moving = true;
     this.trail.unshift({ x: pl.x, y: pl.y, dir: pl.dir });
     this.trail.length = Math.min(this.trail.length, 4);
@@ -676,6 +748,15 @@ export class WorldScene extends Phaser.Scene {
       game().y = pl.y;
       game().dir = pl.dir;
       game().steps++;
+      if (boarding) {
+        game().sailing = true;
+        this.path = [];
+        this.marker.setVisible(false);
+        this.refreshParty();
+        sfx('confirm');
+        playMusic('sea');
+        return;
+      }
       void this.arrived();
     });
     this.followers.forEach((f, i) => {
@@ -686,6 +767,31 @@ export class WorldScene extends Phaser.Scene {
       f.x = t.x;
       f.y = t.y;
       this.animateStep(f);
+    });
+    return true;
+  }
+
+  /** One step at sea: the ship and the (hidden) party move together; no monsters on the water. */
+  private sail(dir: Dir, nx: number, ny: number) {
+    const pl = this.player;
+    const st = game();
+    this.moving = true;
+    pl.x = nx;
+    pl.y = ny;
+    st.ship = { x: nx, y: ny };
+    if (dir === 'left' || dir === 'right') this.shipSpr!.setFlipX(dir === 'left');
+    for (const f of this.followers) {
+      f.x = nx;
+      f.y = ny;
+    }
+    this.tweens.add({ targets: this.shipSpr, x: nx * T + 8, y: ny * T + 15, duration: STEP_MS * 0.8, onUpdate: () => this.shipSpr!.setDepth(this.shipSpr!.y + 0.5) });
+    this.animateStep(pl, () => {
+      this.moving = false;
+      st.x = nx;
+      st.y = ny;
+      st.dir = dir;
+      for (const f of this.followers) this.placeWalker(f);
+      this.refreshParty();
     });
     return true;
   }

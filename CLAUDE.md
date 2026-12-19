@@ -27,7 +27,13 @@
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
 - Story so far: chapter 1 (Brindle, Mosslight Cave, flags `met_elder` > `beat_mossback` > `shard1` > `pass_open`),
   chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
-  `shard2` > `chapter2_done`). Boss balance is checked by simulated fights in `tests/battle.test.ts`, `tests/chapter2.test.ts`.
+  `shard2` > `chapter2_done`), chapter 3 (`src/game/scripts3.ts`: Bram's ship `ship_ready` > Cinder Hamlet `cinder_met` >
+  `met_marra` > Emberdeep `sluice_a`, `sluice_b` > `beat_pyreclaw` > `keeperseal` > `chapter3_done`; Duskhold road gated by
+  `duskroad_open` for chapter 4). Boss balance is checked by simulated fights in `tests/battle.test.ts`,
+  `tests/chapter2.test.ts`, `tests/chapter3.test.ts` (helpers in `tests/sim.ts`).
+- Ship: `state.ship` {x,y} on the world map and `state.sailing`; WorldScene moves it on water tiles only, landing on
+  any walkable shore. Bounties (`src/data/bounties.ts`): board script `bountyBoard`, monsters are map NPCs with
+  `showIf: bounty:<id>`, `hideIf: bounty_slain:<id>`. Maps can use `theme: 'ash'` (ash ground, dead trees).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles

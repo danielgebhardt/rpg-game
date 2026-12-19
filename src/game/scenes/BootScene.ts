@@ -65,6 +65,19 @@ export class BootScene extends Phaser.Scene {
     const knob = new PixelCanvas(16, 16);
     knob.ellipse(8, 8, 7, 7, 0xffffff);
     addTexture(this, 'joyKnob', knob);
+    // Bram's ship on the world map (faces right; flipped when sailing left)
+    const ship = new PixelCanvas(22, 20);
+    ship.rect(10, 1, 1, 13, 0x5a3a1e);
+    ship.poly([[11, 2], [19, 11], [11, 12]], 0xf4f0e0);
+    ship.poly([[11, 2], [13, 5], [11, 12]], 0xd8d0b8);
+    ship.poly([[9, 3], [3, 11], [9, 11]], 0xe8e0c8);
+    ship.rect(10, 0, 4, 2, 0xd04040);
+    ship.poly([[0, 12], [22, 12], [18, 18], [4, 18]], 0x8a5a2e);
+    ship.rect(2, 12, 18, 2, 0xb07a40);
+    for (const x of [6, 10, 14]) ship.px(x, 15, 0x3a2410);
+    ship.outline(0x1e1208);
+    for (const x of [1, 4, 17, 20]) ship.px(x, 19, 0xffffff);
+    addTexture(this, 'ship', ship);
     // a tiny shadow under walkers
     const sh = new PixelCanvas(12, 4);
     sh.ellipse(6, 2, 6, 2, 0x000000);

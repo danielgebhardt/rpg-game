@@ -7,6 +7,7 @@ import { ITEMS } from '../data/items';
 import type { Dir } from '../data/maps';
 import { addItem, attune, hasFlag, healAll, newHero, setFlag, shardHolder, type GameState } from './state';
 import { SHARDS } from '../data/shards';
+import { CH3 } from './scripts3';
 
 export interface Ctx {
   st: GameState;
@@ -278,12 +279,11 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('The Gale Shard! And the sky is clear. You did it, all four of you.', 'Sister Odile');
       await c.say('Look how the two shards hum when they\'re close. They want to be whole again.', 'Tobin');
       await c.say('The third fragment fell far to the south, in the Ashlands, near the old fortress of Duskhold. Ships can sail again, but no captain will go there lightly.', 'Sister Odile');
-      await c.say('Rest now. When you are ready, the sea will be waiting.', 'Sister Odile');
-      await c.say('That is the end of Chapter 2. Chapter 3, across the sea to the Ashlands, is on the way!', '');
+      await c.say('Rest now. When you are ready, go and see Bram at the harbour house. If anyone can find you a ship, he can.', 'Sister Odile');
       return;
     }
     if (has(c, 'chapter2_done')) {
-      await c.say('The sea route south is open again. May the tide carry you.', 'Sister Odile');
+      await c.say(has(c, 'ship_ready') ? 'The sea route south is open again. May the tide carry you.' : 'Bram at the harbour house may know of a ship. Go and ask him.', 'Sister Odile');
       return;
     }
     if (!has(c, 'bridge_fixed')) {
@@ -316,7 +316,9 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('Ha! Count again when you come back. Folk have a way of turning up on that road.', 'Harbourmaster Bram');
       return;
     }
-    if (has(c, 'shard2')) await c.say('The harbour\'s alive again. If you ever need a ship, you come to Bram.', 'Harbourmaster Bram');
+    if (has(c, 'chapter2_done') && !has(c, 'ship_ready')) return SCRIPTS.lendShip(c);
+    if (has(c, 'ship_ready')) await c.say('The Gull\'s Wake still afloat? Good lass, that one. Mind the rocks off the Ashlands.', 'Harbourmaster Bram');
+    else if (has(c, 'shard2')) await c.say('The harbour\'s alive again. If you ever need a ship, you come to Bram.', 'Harbourmaster Bram');
     else await c.say('The tower\'s up in the northern hills. Bring tonics. And bring them back, if you can.', 'Harbourmaster Bram');
   },
 
@@ -383,4 +385,5 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Back to Port Wyn, then. Odile will want to see this.', 'Kael');
     await c.say('And the harbour will want to buy us drinks. I\'m very good at accepting drinks.', 'Vex');
   },
+  ...CH3,
 };
