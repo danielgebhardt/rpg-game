@@ -376,9 +376,10 @@ export class UI {
 
   /** A brief banner at the top (location names, "Saved"). */
   toast(s: string, ms = 1400) {
-    const w = textWidth(s) + 20;
+    const lines = s.split('\n');
+    const w = Math.max(...lines.map((l) => textWidth(l))) + 20;
     const x = Math.floor((this.W - w) / 2);
-    const g = this.win(x, 8, w, 18, 0.92);
+    const g = this.win(x, 8, w, 18 + (lines.length - 1) * ROW, 0.92);
     const t = this.text(x + 10, 12, s);
     g.setDepth(DEPTH_UI + 5);
     t.setDepth(DEPTH_UI + 6);
