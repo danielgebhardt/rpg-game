@@ -5,6 +5,7 @@
 import type { Look } from '../art/chars';
 import { ELDER_HOUSE, INN, KAEL_HOUSE, SHOP } from './interiors';
 import { MAPS4 } from './maps4';
+import { MAPS5 } from './maps5';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -1102,4 +1103,6 @@ export const MAPS: Record<string, MapDef> = {
     objects: [{ x: 11, y: 2, script: 'nestAltar' }],
   },
   ...MAPS4,
+  // ------------------------------------------------------------------ chapter 5 (src/data/maps5.ts)
+  ...MAPS5,
 };

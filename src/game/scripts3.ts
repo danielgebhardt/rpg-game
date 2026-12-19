@@ -22,7 +22,7 @@ async function give(c: Ctx, item: string, n = 1) {
 /** Where Bram's ship waits at first: the beach south of Port Wyn. */
 export const SHIP_HOME = { x: 37, y: 22 };
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen' };
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest' };
 
 /** Fight a bounty monster standing on the map. */
 export async function hunt(c: Ctx, id: string, growl: string) {

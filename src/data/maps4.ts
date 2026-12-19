@@ -408,6 +408,8 @@ export const MAPS4: Record<string, MapDef> = {
       { id: 'fenInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'greyfenInn' },
       { id: 'drover', x: 8, y: 6, look: 'man', dir: 'left', talk: 'drover' },
     ],
+    // chapter 5: if the night has not fallen yet (a save made after waking here), it falls on the way out
+    triggers: [5, 6].map((x) => ({ x, y: 7, script: 'ch5Begin', if: 'ch4_woke', unless: 'ch5_start' })),
   }),
   greyfen_hall: room({
     id: 'greyfen_hall',

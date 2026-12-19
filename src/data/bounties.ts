@@ -4,6 +4,7 @@
  * `bounty:<id>` (taken), `bounty_slain:<id>`, `bounty_paid:<id>`.
  */
 import { hasFlag, type GameState } from '../game/state';
+import { BOUNTIES5 } from './bounties5';
 
 export interface Bounty {
   id: string;
@@ -78,6 +79,7 @@ export const BOUNTIES: Bounty[] = [
     item: 'nightcloak',
     board: 'greyfen',
   },
+  ...BOUNTIES5,
 ];
 
 export type BountyStatus = 'open' | 'hunting' | 'slain' | 'paid';

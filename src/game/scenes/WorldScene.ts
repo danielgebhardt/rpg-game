@@ -17,6 +17,7 @@ import { SCRIPTS, type Ctx } from '../scripts';
 import { game, settings } from '../session';
 import { addItem, autosave, hasFlag, setFlag } from '../state';
 import { safeInsets } from '../platform';
+import { nightRedirect, nightTide, nightTroop, nightWash } from '../night';
 import { TILESET } from './BootScene';
 
 const STEP_MS = 165;
@@ -258,6 +259,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.exitMarks = this.exits.map((g) => this.markExit(g));
     if (m.kind === 'world') this.addClouds(W, H);
+    // the Long Night (chapter 5): a deep blue wash over outdoor maps
+    if (nightWash(st, m)) this.add.rectangle(0, 0, 8000, 8000, 0x0a1040, 0.45).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI - 100);
 
     this.layoutCamera();
     playMusic(this.aboard() ? 'sea' : m.music);
@@ -944,8 +947,8 @@ export class WorldScene extends Phaser.Scene {
         this.encCounter = 14 + Math.floor(Math.random() * 18);
         this.path = [];
         this.marker.setVisible(false);
-        const troop = zone.troops[Math.floor(Math.random() * zone.troops.length)];
-        const r = await this.battle(troop);
+        const troop = nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]);
+        const r = await this.battle(troop, undefined, nightTide(st));
         if (r === 'lose') this.gameOver();
         else autosave(game());
       }
@@ -962,7 +965,7 @@ export class WorldScene extends Phaser.Scene {
     this.busy = true;
     await this.fade(true, 220);
     const st = game();
-    st.map = to;
+    st.map = nightRedirect(st, to);
     st.x = x;
     st.y = y;
     st.dir = dir;
