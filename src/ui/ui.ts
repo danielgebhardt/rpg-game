@@ -242,7 +242,7 @@ export class UI {
    */
   choose(
     rows: (Row | string)[],
-    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height (taller rows are easier to tap) */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean } = {},
+    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height (taller rows are easier to tap) */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined } = {},
   ): Promise<number> {
     const R = o.row ?? ROW;
     // text and cursor sit in the middle of a taller row
@@ -327,6 +327,12 @@ export class UI {
           },
           tap: (px, py) => {
             if (px < x || px > x + w || py < y || py > y + h) {
+              const r = o.outside?.(px, py);
+              if (r !== undefined) {
+                sfx('confirm');
+                done(r);
+                return;
+              }
               if (o.cancel !== false) {
                 sfx('cancel');
                 done(-1);

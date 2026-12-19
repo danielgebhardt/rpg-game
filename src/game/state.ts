@@ -33,6 +33,8 @@ export interface GameState {
   dir: Dir;
   steps: number;
   playtime: number;
+  /** when this copy was written to a save slot (ms) */
+  savedAt?: number;
   /** Shard Points of shards no hero is holding right now */
   shardSp?: Record<string, number>;
   /** Bram's ship on the world map once he lends it, and whether the party is aboard */
@@ -241,19 +243,26 @@ export function equip(st: GameState, h: Hero, slot: 'weapon' | 'armor' | 'access
 // ------------------------------------------------------------------ saving
 
 const KEY = 'dawnshard.save.v1';
+/** a second slot the game writes by itself (map changes, won battles); the manual save is never touched by it */
+const AUTO_KEY = 'dawnshard.autosave.v1';
+export type Slot = 'manual' | 'auto';
+const keyOf = (slot: Slot) => (slot === 'auto' ? AUTO_KEY : KEY);
 
-export function saveGame(st: GameState) {
+function write(slot: Slot, st: GameState) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(st));
+    localStorage.setItem(keyOf(slot), JSON.stringify({ ...st, savedAt: Date.now() }));
     return true;
   } catch {
     return false;
   }
 }
 
-export function loadGame(): GameState | null {
+export const saveGame = (st: GameState) => write('manual', st);
+export const autosave = (st: GameState) => write('auto', st);
+
+export function loadGame(slot: Slot = 'manual'): GameState | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(keyOf(slot));
     if (!raw) return null;
     const st = JSON.parse(raw) as GameState;
     if (st.version !== 1 || !Array.isArray(st.party)) return null;
@@ -263,13 +272,14 @@ export function loadGame(): GameState | null {
   }
 }
 
-export const hasSave = () => {
-  try {
-    return !!localStorage.getItem(KEY);
-  } catch {
-    return false;
-  }
-};
+/** What the title screen shows about a slot: where, play time, leader level, when it was written. */
+export function saveInfo(slot: Slot): { map: string; playtime: number; level: number; savedAt: number } | null {
+  const st = loadGame(slot);
+  if (!st) return null;
+  return { map: st.map, playtime: st.playtime, level: st.party[0]?.level ?? 1, savedAt: st.savedAt ?? 0 };
+}
+
+export const hasSave = () => !!saveInfo('manual') || !!saveInfo('auto');
 
 export interface Settings {
   music: boolean;

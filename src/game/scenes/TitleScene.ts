@@ -4,7 +4,9 @@ import { GAME_NAME } from '../../name';
 import { COLORS, UI } from '../../ui/ui';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { applySettings, game, setGame } from '../session';
-import { hasSave, loadGame, newGame } from '../state';
+import { hasSave, loadGame, newGame, saveInfo, type Slot } from '../state';
+import { MAPS } from '../../data/maps';
+import { fmtTime } from '../../ui/fieldmenu';
 
 
 const PROLOGUE = [
@@ -93,14 +95,16 @@ export class TitleScene extends Phaser.Scene {
       const save = hasSave();
       const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }], { x: Math.round(W / 2 - 45), y: Math.round(H * 0.66), w: 90, cancel: false, start: save ? 1 : 0 });
       if (r === 0) {
-        if (save && !(await this.ui.ask('Start a new game? Your saved game stays until you save over it.'))) continue;
+        if (save && !(await this.ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
         setGame(newGame());
         await this.prologue();
         this.scene.start('world', { intro: true });
         return;
       }
       if (r === 1) {
-        const st = loadGame();
+        const slot = await this.pickSlot();
+        if (!slot) continue;
+        const st = loadGame(slot);
         if (!st) continue;
         setGame(st);
         sfx('confirm');
@@ -110,6 +114,20 @@ export class TitleScene extends Phaser.Scene {
         return;
       }
     }
+  }
+
+  /** Continue from the manual save, or offer the autosave when it is newer (or the only one). */
+  private async pickSlot(): Promise<Slot | null> {
+    const man = saveInfo('manual');
+    const auto = saveInfo('auto');
+    if (!auto || (man && man.savedAt >= auto.savedAt)) return man ? 'manual' : null;
+    if (!man) return 'auto';
+    const W = this.scale.gameSize.width;
+    const H = this.scale.gameSize.height;
+    const row = (label: string, i: NonNullable<typeof man>) => ({ label, right: `${MAPS[i.map]?.name ?? ''} ${fmtTime(i.playtime)}` });
+    const w = Math.min(W - 8, 200);
+    const r = await this.ui.choose([row('Saved game', man), row('Autosave', auto)], { x: Math.round(W / 2 - w / 2), y: Math.round(H * 0.66) - 40, w, title: 'Continue from', start: 1, row: 16 });
+    return r === 0 ? 'manual' : r === 1 ? 'auto' : null;
   }
 
   private async prologue() {

@@ -15,7 +15,7 @@ import { PartyHud } from '../../ui/partyhud';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { SCRIPTS, type Ctx } from '../scripts';
 import { game, settings } from '../session';
-import { addItem, hasFlag, setFlag } from '../state';
+import { addItem, autosave, hasFlag, setFlag } from '../state';
 import { safeInsets } from '../platform';
 import { TILESET } from './BootScene';
 
@@ -116,6 +116,7 @@ export class WorldScene extends Phaser.Scene {
     });
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.world = this;
     if (data.intro) void this.runScript('intro');
+    else autosave(st);
   }
 
   private onWake() {
@@ -887,6 +888,7 @@ export class WorldScene extends Phaser.Scene {
         const troop = zone.troops[Math.floor(Math.random() * zone.troops.length)];
         const r = await this.battle(troop);
         if (r === 'lose') this.gameOver();
+        else autosave(game());
       }
     }
   }

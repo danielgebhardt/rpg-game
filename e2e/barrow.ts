@@ -91,18 +91,23 @@ try {
   await tap(12, 2);
   await sleep(1500);
   await waitIdle();
-  ok((await st()).map === 'barrow2', 'took the stairs down to the Keeper\'s Rest', `stairs led to ${(await st()).map}`);
+  ok((await st()).map === 'barrow2', 'took the stairs down to the Hall of Names', `stairs led to ${(await st()).map}`);
+  await warp('barrow2', 11, 5, 'up');
+  await tap(11, 4);
+  await sleep(1500);
+  await waitIdle();
+  ok((await st()).map === 'barrow3', 'and down again to the Keeper\'s Rest', `stairs led to ${(await st()).map}`);
   // the Warden blocks the way to the tomb
-  await tap(11, 7);
+  await tap(9, 5);
   for (let i = 0; i < 40 && !(await ev(() => (window as any).__rpg.game.scene.isActive('battle'))); i++) await sleep(200);
   await sleep(1500);
   await shot('barrow-warden');
   await settle(400);
   ok(await has('beat_warden'), 'the Barrow Warden was beaten', 'Warden not beaten');
   // the lamp chest beside the tomb
-  await tap(10, 3);
+  await tap(8, 2);
   await waitIdle();
-  await tap(11, 3);
+  await tap(9, 2);
   await settle();
   ok(((await st()).inv.keeperlamp ?? 0) === 1, 'took the Keeper\'s Lamp from the tomb', `no lamp (at ${JSON.stringify(await st())})`);
   // the pilgrim's reward

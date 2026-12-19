@@ -134,7 +134,8 @@ describe('chapter 3 world', () => {
   it('the Glass Barrow can be walked to from the landing', () => {
     expect(route('world', [29, 27], [18, 33])).not.toBeNull();
     expect(route('barrow1', [11, 17], [12, 2])).not.toBeNull();
-    expect(route('barrow2', [11, 10], [11, 7])).not.toBeNull();
+    expect(route('barrow2', [11, 10], [11, 4])).not.toBeNull();
+    expect(route('barrow3', [9, 9], [9, 5])).not.toBeNull();
   });
 
   it('Duskhold stays sealed behind black glass in chapter 3', () => {
