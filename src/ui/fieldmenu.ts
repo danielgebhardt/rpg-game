@@ -266,7 +266,13 @@ async function equipMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
     const main = sl === 'weapon' ? 'atk' : sl === 'armor' ? 'def' : null;
     const rows = ids.map((id) => {
       const label = id ? ITEMS[id].name : '(Remove)';
-      if (!main) return { label };
+      if (!main) {
+        // accessories: the stats that change, shortest first, e.g. "SPD+5" or "ATK+5 DEF+5"
+        const after = statsWith(h, sl, id);
+        const keys = (['atk', 'def', 'mag', 'spd', 'hp', 'mp'] as const).filter((k) => after[k] !== s[k]);
+        const parts = keys.map((k) => `${k.toUpperCase()}${after[k] > s[k] ? '+' : ''}${after[k] - s[k]}`);
+        return { label, right: parts.length ? parts.slice(0, 2).join(' ') + (parts.length > 2 ? '..' : '') : 'same' };
+      }
       const d = statsWith(h, sl, id)[main] - s[main];
       return { label, right: d === 0 ? 'same' : `${d > 0 ? '+' : ''}${d} ${main.toUpperCase()}` };
     });
@@ -277,11 +283,11 @@ async function equipMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
     const show = (i: number) => {
       const id = ids[i];
       const head = id ? `${ITEMS[id].name}: ${ITEMS[id].desc}` : cur ? `Take off the ${ITEMS[cur].name}.` : 'Leave the slot empty.';
-      const delta = id && id === cur ? 'Equipped now.' : gearDelta(h, sl, id) || 'No change.';
+      const delta = id === cur ? (id ? 'Equipped now.' : 'The slot is empty.') : `${gearDelta(h, sl, id) || 'No change.'}  Tap again to ${id ? 'equip' : 'remove'}.`;
       infoT.setText(wrap(`${head}\n${delta}`, ui.panelW - 18).slice(0, 3).join('\n'));
     };
     const maxRows = Math.max(1, Math.min(8, rows.length, Math.floor((infoY - (y + 10) - 12 - ROW) / 16)));
-    const pick = await ui.choose(rows, { x: ui.panelX, y: y + 10, w: ui.panelW, maxRows, row: 16, title: `Now: ${cur ? ITEMS[cur].name : 'nothing'}`, onMove: show });
+    const pick = await ui.choose(rows, { x: ui.panelX, y: y + 10, w: ui.panelW, maxRows, row: 16, tapSelects: true, title: `Now: ${cur ? ITEMS[cur].name : 'nothing'}`, onMove: show });
     infoG.destroy();
     infoT.destroy();
     if (pick < 0) continue;
