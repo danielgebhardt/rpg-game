@@ -235,6 +235,7 @@ export const LOOKS: Record<string, Look> = {
   woman: { hair: 0xc87a3a, clothes: 0xc8506a, pants: 0x6a3a4a, accent: 0xffffff },
   girl: { hair: 0xe8c040, clothes: 0x4aa0d8, pants: 0x3a5a8a },
   boy: { hair: 0x2a1a10, clothes: 0xd8a040, pants: 0x4a3a2a },
+  oldman: { hair: 0xd8d8e0, clothes: 0x6a7a5a, pants: 0x4a3a2a, accent: 0xa89070 },
   oldwoman: { hair: 0xc0c0cc, clothes: 0x6a5a8a, pants: 0x4a4a6a },
   merchant: { hair: 0x3a2a1a, clothes: 0x3a8a6a, pants: 0x5a4632, accent: 0xf0e0b0, hat: 'bandana', hatColor: 0x2a6a4a },
   guard: { hair: 0x5a3a1a, clothes: 0xb83a3a, pants: 0x4a4a5a, hat: 'helm', hatColor: 0xa8adb8 },
