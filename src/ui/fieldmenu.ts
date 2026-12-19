@@ -120,7 +120,7 @@ async function pickHero(ui: UI, panel: ReturnType<typeof partyPanel>, top: numbe
   });
 }
 
-function fmtTime(sec: number) {
+export function fmtTime(sec: number) {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   return `${h}:${String(m).padStart(2, '0')}`;

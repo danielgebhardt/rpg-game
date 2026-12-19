@@ -251,7 +251,7 @@ const BARROW2 = [
     '######################',
     '########j....j########',
     '#######..........#####',
-    '#######....Q.....#####',
+    '#######....N.....#####',
     '#######..........#####',
     '########........######',
     '##g...###......###..g#',
@@ -261,6 +261,22 @@ const BARROW2 = [
     '###...#....U.....#..##',
     '####..##........##..##',
     '######################',
+  ];
+
+const BARROW3 = [
+    '####################',
+    '####################',
+    '#######j....j#######',
+    '######....Q...######',
+    '######........######',
+    '#######......#######',
+    '##g..##......##..g##',
+    '##....#......#....##',
+    '##....I......I....##',
+    '##................##',
+    '###......U.......###',
+    '####............####',
+    '####################',
   ];
 
 const CAVE2 = [
@@ -721,20 +737,41 @@ export const MAPS: Record<string, MapDef> = {
   },
   barrow2: {
     id: 'barrow2',
-    name: 'Barrow, Keeper\'s Rest',
+    name: 'Barrow, Hall of Names',
     kind: 'keep',
     rows: BARROW2,
     music: 'dungeon',
     battleBg: 'cave',
     dark: true,
-    warps: [{ x: 11, y: 11, to: 'barrow1', tx: 12, ty: 3, dir: 'down' }],
-    npcs: [{ id: 'warden', x: 11, y: 6, look: 'mon:warden', talk: 'warden', hideIf: 'beat_warden' }],
+    warps: [
+      { x: 11, y: 11, to: 'barrow1', tx: 12, ty: 3, dir: 'down' },
+      { x: 11, y: 4, to: 'barrow3', tx: 9, ty: 10, dir: 'up' },
+    ],
+    npcs: [],
     chests: [
-      { id: 'barrow_lamp', x: 11, y: 3, item: 'keeperlamp' },
       { id: 'barrow2_a', x: 3, y: 8, item: 'elixir' },
       { id: 'barrow2_b', x: 20, y: 8, item: 'sagerobe' },
+      { id: 'barrow2_c', x: 15, y: 3, item: 'ether', count: 3 },
     ],
-    triggers: [9, 10, 11, 12, 13, 14].map((x) => ({ x, y: 7, script: 'warden', unless: 'beat_warden' })),
+    triggers: [],
+    zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['b2', 'b3', 'b4', 'b5'] }],
+  },
+  barrow3: {
+    id: 'barrow3',
+    name: 'Barrow, Keeper\'s Rest',
+    kind: 'keep',
+    rows: BARROW3,
+    music: 'dungeon',
+    battleBg: 'cave',
+    dark: true,
+    warps: [{ x: 9, y: 10, to: 'barrow2', tx: 11, ty: 5, dir: 'down' }],
+    npcs: [{ id: 'warden', x: 9, y: 4, look: 'mon:warden', talk: 'warden', hideIf: 'beat_warden' }],
+    chests: [
+      { id: 'barrow_lamp', x: 9, y: 2, item: 'keeperlamp' },
+      { id: 'barrow3_a', x: 3, y: 7, item: 'plume', count: 2 },
+      { id: 'barrow3_b', x: 16, y: 7, gold: 600 },
+    ],
+    triggers: [7, 8, 9, 10, 11, 12].map((x) => ({ x, y: 5, script: 'warden', unless: 'beat_warden' })),
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['b3', 'b4', 'b5'] }],
   },
   // ------------------------------------------------------------------ chapter 2 side dungeon
