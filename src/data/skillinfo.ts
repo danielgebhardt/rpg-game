@@ -43,7 +43,8 @@ export function skillFacts(sk: Skill, heroId?: string): string {
     if (lean) parts.push(`Tide toward ${lean > 0 ? 'Dawn' : 'Dusk'}`);
   }
   if (sk.element === 'dark' && !sk.tide) parts.push('Half MP at Dusk');
-  if (sk.field) parts.push('Usable in the field');
+  if (sk.fieldOnly) parts.push('Field menu only, not in battle');
+  else if (sk.field) parts.push('Usable in the field');
   return parts.join('. ') + '.';
 }
 

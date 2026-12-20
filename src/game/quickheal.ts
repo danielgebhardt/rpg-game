@@ -1,6 +1,7 @@
 /**
- * Quick Heal (field menu): cast the party's healing spells, spending their MP, until every standing hero is at
- * full HP or nobody has the MP for another useful cast. Fallen heroes are left for Raise or an item.
+ * Quick Heal (field menu): first Purify every poisoned hero, then cast the party's healing spells, spending their MP,
+ * until every standing hero is at full HP or nobody has the MP for another useful cast. Fallen heroes are left for
+ * Raise or an item.
  */
 import { SKILLS, type Skill } from '../data/skills';
 import { heroSkills, heroStats, type GameState, type Hero } from './state';
@@ -25,6 +26,10 @@ export interface QuickHealResult {
   full: boolean;
   /** heroes at 0 HP (Quick Heal doesn't revive) */
   fallen: number;
+  /** poisoned heroes cured */
+  cured: number;
+  /** standing heroes still poisoned afterwards (no one had the MP or the spell) */
+  poisoned: number;
 }
 
 const missing = (h: Hero) => (h.hp > 0 ? heroStats(h).hp - h.hp : 0);
@@ -55,10 +60,43 @@ function bestCast(st: GameState): (Cast & { gain: number }) | null {
   return best;
 }
 
+/** The cheapest cure (Purify) someone standing can cast on this hero, from the caster with the most MP. */
+function cureCast(st: GameState, target: Hero): Cast | null {
+  let best: Cast | null = null;
+  for (const caster of st.party) {
+    if (caster.hp <= 0) continue;
+    for (const id of heroSkills(caster)) {
+      const skill = SKILLS[id];
+      if (!skill?.field || skill.status !== 'cure' || caster.mp < skill.mp) continue;
+      if (skill.target !== 'ally' && skill.target !== 'allies') continue;
+      if (!best || skill.mp < best.skill.mp || (skill.mp === best.skill.mp && caster.mp > best.caster.mp)) {
+        best = { caster, skill, targets: skill.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [target] };
+      }
+    }
+  }
+  return best;
+}
+
+const poisoned = (st: GameState) => st.party.filter((h) => h.hp > 0 && h.poison);
+
 export function quickHeal(st: GameState): QuickHealResult {
   const casts: Cast[] = [];
   let hp = 0;
   let mp = 0;
+  let cured = 0;
+  // cures first: poison keeps hurting, and Purify is cheap
+  for (const h of poisoned(st)) {
+    if (!h.poison) continue; // a party-wide cure already got them
+    const c = cureCast(st, h);
+    if (!c) break;
+    c.caster.mp -= c.skill.mp;
+    mp += c.skill.mp;
+    for (const t of c.targets) {
+      if (t.poison) cured++;
+      t.poison = false;
+    }
+    casts.push(c);
+  }
   for (let guard = 0; guard < 500; guard++) {
     const c = bestCast(st);
     if (!c) break;
@@ -69,12 +107,23 @@ export function quickHeal(st: GameState): QuickHealResult {
     hp += c.gain;
     casts.push({ caster: c.caster, skill: c.skill, targets: c.targets });
   }
-  return { casts, hp, mp, full: st.party.every((h) => missing(h) === 0), fallen: st.party.filter((h) => h.hp <= 0).length };
+  return {
+    casts,
+    hp,
+    mp,
+    full: st.party.every((h) => missing(h) === 0),
+    fallen: st.party.filter((h) => h.hp <= 0).length,
+    cured,
+    poisoned: poisoned(st).length,
+  };
 }
 
 /** What to tell the player after a Quick Heal. */
 export function quickHealMessage(r: QuickHealResult): string {
   const fallen = r.fallen ? '\nFallen allies need Raise.' : '';
-  if (!r.casts.length) return r.full ? `Everyone is at full HP.${fallen}` : `Not enough MP to heal.${fallen}`;
-  return `${r.full ? 'Healed' : 'Out of MP! Healed'} ${r.hp} HP for ${r.mp} MP.${fallen}`;
+  const done = r.full && !r.poisoned;
+  if (!r.casts.length) return done ? `Everyone is at full HP.${fallen}` : `Not enough MP to ${r.poisoned && r.full ? 'cure poison' : 'heal'}.${fallen}`;
+  const what = [r.hp ? `${r.hp} HP` : '', r.cured ? 'cured poison' : ''].filter(Boolean);
+  const text = r.hp ? `Healed ${what.join(' and ')}` : 'Cured poison';
+  return `${done ? '' : 'Out of MP! '}${text} for ${r.mp} MP.${fallen}`;
 }

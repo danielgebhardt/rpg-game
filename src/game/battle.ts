@@ -607,6 +607,7 @@ export function artPartner(b: Battle, u: Unit, sk: Skill): Unit | undefined {
 
 /** Can a hero use this skill right now (Tide phase and MP; a Dawn Art also needs its partner ready)? */
 export function canUseSkill(b: Battle, u: Unit, sk: Skill) {
+  if (sk.fieldOnly) return false;
   if (sk.tide && tidePhase(b.tide) !== sk.tide) return false;
   if (sk.pair) {
     const p = artPartner(b, u, sk);

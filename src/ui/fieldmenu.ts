@@ -11,6 +11,8 @@ import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, own
 import { SHARDS, nodesOpen } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
 import { questLog, questTag } from '../game/quests';
+import { arrival, teleportBlock, teleportTowns } from '../game/teleport';
+import { MAPS, type Dir } from '../data/maps';
 import { COLORS, DEPTH_UI, ROW, UI, wrap } from './ui';
 
 const D = DEPTH_UI + 3;
@@ -129,7 +131,12 @@ export function fmtTime(sec: number) {
   return `${h}:${String(m).padStart(2, '0')}`;
 }
 
-export async function openFieldMenu(ui: UI, place: string) {
+/** Where the field menu sends the party when it closes (a Teleport), if anywhere. */
+export interface FieldMenuResult {
+  warp?: { to: string; x: number; y: number; dir: Dir };
+}
+
+export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuResult> {
   const st = game();
   sfx('confirm');
   const top = 34;
@@ -142,6 +149,7 @@ export async function openFieldMenu(ui: UI, place: string) {
   const objs = [...panel.objs, infoG, infoL, infoR];
   const menuY = top + panel.h + 4;
   const msg = (t: string) => ui.toast(t);
+  let result: FieldMenuResult = {};
   try {
     let start = 0;
     for (;;) {
@@ -159,7 +167,13 @@ export async function openFieldMenu(ui: UI, place: string) {
         else sfx('bump');
         panel.redraw();
         ui.toast(quickHealMessage(res), 2200);
-      } else if (pick === 'Skills') await skillsMenu(ui, panel, top, menuY);
+      } else if (pick === 'Skills') {
+        const warp = await skillsMenu(ui, panel, top, menuY);
+        if (warp) {
+          result = { warp };
+          break;
+        }
+      }
       else if (pick === 'Equip') await equipMenu(ui, panel, top, menuY);
       else if (pick === 'Shards') await shardsMenu(ui, panel, top, menuY);
       else if (pick === 'Status') await statusMenu(ui, panel, top);
@@ -176,6 +190,7 @@ export async function openFieldMenu(ui: UI, place: string) {
   } finally {
     objs.forEach((o) => o.destroy());
   }
+  return result;
 }
 
 async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
@@ -246,11 +261,18 @@ function helpWindow(ui: UI, lines: number) {
 /** Why a skill can't be cast from the field menu, or '' if it can. */
 function fieldBlock(s: Skill, caster: Hero) {
   if (!s.field) return s.pair ? 'Dawn Arts are used in battle, at Dawn.' : 'Only in battle.';
+  if (s.id === 'teleport') {
+    const st = game();
+    const why = teleportBlock(st, MAPS[st.map]);
+    if (why) return why;
+    if (!teleportTowns(st, MAPS[st.map]).length) return 'No other town visited yet.';
+  }
   if (caster.mp < s.mp) return 'Not enough MP.';
   return '';
 }
 
-async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+/** The field Skills list. Returns where to go if a Teleport was cast. */
+async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number): Promise<FieldMenuResult['warp']> {
   const st = game();
   const who = await pickHero(ui, panel, top, (h) => h.hp > 0);
   if (who < 0) return;
@@ -278,7 +300,7 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
         title: `${CLASSES[caster.id].hero}  MP ${caster.mp}`,
         onMove: (i) => {
           const why = fieldBlock(sk[i], caster);
-          help.show(sk[i].desc, skillFacts(sk[i], caster.id).replace(/ Usable in the field\.$/, '') + (why ? ` ${why}` : ' Tap again to use.'));
+          help.show(sk[i].desc, skillFacts(sk[i], caster.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '') + (why ? ` ${why}` : ' Tap again to use.'));
         },
       },
     );
@@ -286,6 +308,17 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
     if (pick < 0) return;
     start = pick;
     const s = sk[pick];
+    if (s.id === 'teleport') {
+      const towns = teleportTowns(st, MAPS[st.map]);
+      const t = await ui.choose(
+        towns.map((tw) => ({ label: tw.name })),
+        { x: ui.panelX + 84, y, w: ui.panelW - 84, row: 16, title: 'Teleport to' },
+      );
+      if (t < 0) continue;
+      caster.mp -= s.mp;
+      sfx('heal');
+      return arrival(towns[t]);
+    }
     const targets = s.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [];
     if (s.target === 'ally' || s.target === 'deadAlly') {
       const t = await pickHero(ui, panel, top, (h) => (s.target === 'deadAlly' ? h.hp <= 0 : h.hp > 0));
