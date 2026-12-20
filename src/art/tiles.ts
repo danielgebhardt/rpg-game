@@ -794,6 +794,16 @@ def('towerIcon', (p) => {
   p.rect(7, 11, 2, 4, 0x2a2a3a);
   p.outline(0x3a3428);
 });
+def('lighthouseIcon', (p) => {
+  // a striped lighthouse on a dark rock, its lamp cold (chapter 5)
+  p.ellipse(8, 14, 7, 2.5, 0x4a4a52);
+  p.rect(6, 4, 4, 10, 0xe8e4d8);
+  for (const y of [6, 10]) p.rect(6, y, 4, 2, 0xb83a3a);
+  p.rect(5, 3, 6, 1, 0x3a3a48);
+  p.rect(6, 1, 4, 2, 0x5a6a7a);
+  p.rect(7, 0, 2, 1, 0x3a3a48);
+  p.outline(0x1a1a22);
+});
 def('caveIcon', (p) => {
   p.poly(
     [

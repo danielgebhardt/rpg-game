@@ -25,7 +25,7 @@ const key = async (k: string, ms = 260) => {
   await sleep(ms);
 };
 const warp = async (m: string, x: number, y: number, dir = 'down') => {
-  await page.evaluate(([m, x, y, d]) => (window as any).__rpg.world.warp(m, x, y, d), [m, x, y, dir] as const);
+  await page.evaluate(([m, x, y, d]) => void (window as any).__rpg.world.warp(m, x, y, d), [m, x, y, dir] as const);
   await sleep(1100);
 };
 const idle = () => ev(() => { const r = (window as any).__rpg; return r.game.scene.isActive('world') && !r.game.scene.isActive('battle') && !r.world.busy && !r.world.ui.busy && !r.world.moving && !r.world.path.length; });
@@ -96,18 +96,34 @@ try {
   await settle();
   await shot('c5-03-thornveil');
 
+  // the Drowned Lighthouse: step from its rock onto the lighthouse tile
+  await warp('world', 45, 22, 'left');
+  await settle();
+  await shot('c5-14-lighthouse-rock');
+  await page.evaluate(() => (window as any).__rpg.world.tapAt(44 * 16 + 8, 22 * 16 + 8));
+  await page.waitForFunction(() => (window as any).__rpg.world.ctx().st.map === 'lighthouse1', null, { timeout: 15000 }).catch(() => {});
+  ok((await st()).map === 'lighthouse1', 'the lighthouse rock leads inside at night', `on ${(await st()).map}`);
+  await settle();
+
   for (const [m, x, y, name] of [
     ['lanternrest', 2, 9, 'c5-04-lanternrest'],
     ['lantern_hall', 5, 6, 'c5-05-lantern-hall'],
     ['siege1', 12, 10, 'c5-06-siegeworks-yard'],
     ['siege2', 13, 5, 'c5-07-barracks'],
     ['siege3', 5, 9, 'c5-08-foundry'],
-    ['siege4', 10, 8, 'c5-09-sables-watch'],
+    ['siege5', 3, 10, 'c5-09-glass-gallery'],
+    ['siege4', 10, 8, 'c5-09b-sables-watch'],
+    ['moon1', 11, 15, 'c5-15-moonwell-hollow'],
+    ['moon2', 10, 10, 'c5-16-moonwell'],
     ['lighthouse1', 10, 8, 'c5-10-lighthouse'],
     ['lighthouse2', 10, 7, 'c5-11-lamp-room'],
   ] as const) {
     await warp(m, x, y, 'up');
     await settle();
+    if ((await st()).map !== m) {
+      await warp(m, x, y, 'up');
+      await settle();
+    }
     ok((await st()).map === m, `walked into ${m}`, `not on ${m}`);
     await shot(name);
   }

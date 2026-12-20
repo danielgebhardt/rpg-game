@@ -10,7 +10,7 @@ import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { ITEMS } from '../src/data/items';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { CH5_OPEN, takeShards } from '../src/game/scripts5';
-import { isNight, nightRedirect, nightTide, nightTroop, nightWash, NIGHT_TIDE } from '../src/game/night';
+import { isNight, nightMusic, nightRedirect, nightTide, nightTroop, nightWash, NIGHT_TIDE } from '../src/game/night';
 import { cellAt } from '../src/world/legend';
 import { findPath } from '../src/world/path';
 import { play, sk } from './sim';
@@ -101,6 +101,19 @@ describe('chapter 5 balance (first pass, no shards, every battle from Dusk)', ()
     expect(fight('boss_sable', 19, 30).wins).toBeLessThanOrEqual(14);
   });
 
+  it('the Glass Sentinel guards Sable\'s stairs: a bit easier than Sable', () => {
+    const s21 = fight('boss_sentinel', 21, 30).wins;
+    expect(s21).toBeGreaterThanOrEqual(18);
+    expect(s21).toBeLessThanOrEqual(fight('boss_sable', 21, 30).wins + 3);
+    expect(fight('boss_sentinel', 19, 30).wins).toBeLessThanOrEqual(20);
+  });
+
+  it('Moonwell Hollow: fair monsters at level 21, the Hollow Queen is a tough optional boss for level 22-23', () => {
+    for (const t of ['mw1', 'mw2', 'mw3', 'mw4']) expect(fight(t, 21, 10).wins, t).toBe(10);
+    expect(fight('boss_hollowqueen', 23, 30).wins).toBeGreaterThanOrEqual(20);
+    expect(fight('boss_hollowqueen', 20, 30).wins).toBeLessThanOrEqual(12);
+  });
+
   it('the Drowned Keeper (optional) is beatable around level 21', () => {
     expect(fight('boss_drownedkeeper', 21, 30).wins).toBeGreaterThanOrEqual(15);
   });
@@ -129,6 +142,7 @@ describe('the Long Night rules', () => {
     expect(nightTroop(st, MAPS.world, 'f1')).toBe('f1');
     expect(nightTide(st)).toBeUndefined();
     expect(nightWash(st, MAPS.world)).toBe(false);
+    expect(nightMusic(st, MAPS.world)).toBe(MAPS.world.music);
   });
 
   it('send Brindle visitors into the siege until Sable falls', () => {
@@ -149,6 +163,8 @@ describe('the Long Night rules', () => {
     expect(nightWash(st, MAPS.world)).toBe(true);
     expect(nightWash(st, MAPS.thornveil)).toBe(false); // dark already
     expect(nightWash(st, MAPS.inn)).toBe(false);
+    expect(nightMusic(st, MAPS.world)).toBe('longnight');
+    expect(nightMusic(st, MAPS.wyn)).toBe(MAPS.wyn.music);
   });
 
   it('the siege map lines up with Brindle, so the world map warp lands on the same road', () => {
@@ -174,7 +190,8 @@ describe('chapter 5 maps', () => {
     const ids = new Set(Object.keys(MAPS5));
     for (const m of Object.values(MAPS)) {
       if (ids.has(m.id)) continue;
-      for (const w of m.warps) expect(ids.has(w.to), `${m.id} -> ${w.to}`).toBe(false);
+      // the only ways in from outside are world map places that open with the night (or once Lanternrest is found)
+      for (const w of m.warps) expect(ids.has(w.to) && !['long_night', 'lantern_met'].includes(w.showIf ?? ''), `${m.id} -> ${w.to}`).toBe(false);
       if (m.exit) expect(ids.has(m.exit.to)).toBe(false);
     }
   });
@@ -210,7 +227,42 @@ describe('chapter 5 maps', () => {
     expect(route('siege3', [5, 9], [14, 7], ['brazier_a'])).not.toBeNull();
     expect(route('siege3', [5, 9], [22, 3], ['brazier_a'])).toBeNull();
     expect(route('siege3', [5, 9], [22, 3], ['brazier_a', 'brazier_b'])).not.toBeNull();
+    // the Glass Gallery: two winches, then past the Sentinel to the stairs
+    expect(route('siege5', [3, 10], [6, 4])).not.toBeNull();
+    expect(route('siege5', [3, 10], [13, 4])).toBeNull();
+    expect(route('siege5', [3, 10], [13, 4], ['gallery_a'])).not.toBeNull();
+    expect(route('siege5', [3, 10], [21, 3], ['gallery_a'])).toBeNull();
+    expect(route('siege5', [3, 10], [21, 3], ['gallery_a', 'gallery_b'])).not.toBeNull();
     expect(route('siege4', [10, 8], [10, 6])).not.toBeNull();
+  });
+
+  it('the Drowned Lighthouse stands on a rock in the bay, reached by ship from the Port Wyn mooring', () => {
+    const W = MAPS.world;
+    const w = W.warps.find((x) => x.to === 'lighthouse1')!;
+    expect(w.showIf).toBe('long_night');
+    expect(cellAt(W, w.x, w.y, new Set()).obj).toBe('lighthouseIcon');
+    const sea = (x: number, y: number) => cellAt(W, x, y, new Set()).base === 'water';
+    // sail from Bram's mooring to the water beside the rock, then step ashore
+    expect(findPath({ x: 37, y: 22 }, { x: 43, y: 22 }, sea, W.rows[0].length, W.rows.length, 20000)).not.toBeNull();
+    expect(cellAt(W, 45, 22, new Set()).solid).toBe(false);
+    expect(MAPS.lighthouse1.exit).toEqual({ to: 'world', tx: 45, ty: 22 });
+  });
+
+  it('Moonwell Hollow opens in the western mountains at night, and Lanternrest gets a world gate once found', () => {
+    const W = MAPS.world;
+    const moon = W.warps.find((x) => x.to === 'moon1')!;
+    expect(moon.showIf).toBe('long_night');
+    expect(cellAt(W, moon.x, moon.y, new Set()).obj).toBeUndefined();
+    expect(cellAt(W, moon.x, moon.y, new Set(['long_night'])).obj).toBe('caveIcon');
+    expect(route('world', [11, 16], [moon.x, moon.y], ['long_night'])).not.toBeNull();
+    expect(route('moon1', [11, 15], [11, 3])).not.toBeNull();
+    expect(route('moon2', [10, 10], [9, 8])).not.toBeNull();
+    const lr = W.warps.find((x) => x.to === 'lanternrest')!;
+    expect(lr.showIf).toBe('lantern_met');
+    expect(cellAt(W, lr.x, lr.y, new Set(['lantern_met'])).obj).toBe('town');
+    expect(route('world', [11, 16], [lr.x, lr.y])).not.toBeNull();
+    expect(route('lanternrest', [12, 15], [1, 9])).not.toBeNull();
+    expect(MAPS.lanternrest.exit?.to).toBe('world');
   });
 
   it('the Drowned Lighthouse climbs to the lamp room', () => {
@@ -289,7 +341,8 @@ describe('chapter 5 story', () => {
     expect(hasFlag(st, 'stolen:shard2')).toBe(true);
     expect(st.map).toBe('thornveil');
 
-    for (const s of ['thornveilEnter', 'lanternArrive', 'ysolde', 'siegeworksEnter', 'siegeWinch', 'brazierA', 'brazierB', 'sable']) await run(s);
+    for (const s of ['thornveilEnter', 'lanternArrive', 'ysolde', 'siegeworksEnter', 'siegeWinch', 'brazierA', 'brazierB', 'galleryA', 'galleryB', 'sentinel', 'sable']) await run(s);
+    expect(log).toContain('battle:boss_sentinel');
     expect(log).toContain('battle:boss_sable');
     expect(hasFlag(st, 'beat_sable')).toBe(true);
     expect(nightRedirect(st, 'brindle')).toBe('brindle');
@@ -318,6 +371,11 @@ describe('chapter 5 story', () => {
     await run('beaconLamp');
     await run('keeperFen');
     expect(st.inv.beaconring).toBe(1);
+    await run('moonwellShrine'); // nothing before the Hollow Queen falls
+    expect(st.inv.moonpearl).toBeUndefined();
+    await run('hollowQueen');
+    await run('moonwellShrine');
+    expect(st.inv.moonpearl).toBe(1);
     st.flags.push('bounty:thornmaw');
     await run('huntThornmaw');
     expect(hasFlag(st, 'bounty_slain:thornmaw')).toBe(true);

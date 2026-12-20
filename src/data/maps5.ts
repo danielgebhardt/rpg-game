@@ -5,8 +5,8 @@
  *
  * Nothing here is reachable in normal play yet: the world map's Brindle tile only leads to
  * `brindle_siege` once the Long Night has begun (see src/game/night.ts), and nothing sets that flag
- * until chapter 4's ending calls the `ch5Begin` script. The Drowned Lighthouse still needs a world
- * map entrance (see CH5_WORLD_TODO).
+ * until chapter 4's ending calls the `ch5Begin` script (itself closed until CH5_OPEN). The Drowned
+ * Lighthouse stands on a rock in the bay south-east of Port Wyn; its world warp opens with the night.
  */
 import type { MapDef } from './maps';
 
@@ -92,8 +92,8 @@ const LANTERNREST = [
   'T.hwDwh...=........hwDwh.T',
   'T...=.....=..*...,...=...T',
   'T...=======..........=...T',
-  'T.....,......*.....,.....T',
-  'TTTTTTTTTTTTTTTTTTTTTTTTTT',
+  'T.....,.....=*.....,.....T',
+  'TTTTTTTTTTTT=TTTTTTTTTTTTT',
 ];
 
 const L_INN = [
@@ -235,6 +235,63 @@ const LIGHT2 = [
   '####################',
 ];
 
+// ------------------------------------------------------------------ the Glass Gallery (Siegeworks, floor 4) and Moonwell Hollow (optional)
+
+const SIEGE5 = [
+  '##########################',
+  '##########################',
+  '##j......#......#......j##',
+  '##....z..#...z..#....U..##',
+  '##.......#......#.......##',
+  '##.......#......#.......##',
+  '##...I...#..I...#.......##',
+  '##.......K......K.......##',
+  '##.......#......#..I..I.##',
+  '##...I...#..I...#.......##',
+  '##.......#......#.......##',
+  '##.N.....#......#.......##',
+  '##.....k.#....k.#.......##',
+  '##########################',
+];
+
+const MOON1 = [
+  '########################',
+  '########################',
+  '####.......N........####',
+  '###................K.###',
+  '##...~~~.......~~~....##',
+  '##...~~~...K...~~~....##',
+  '##....................##',
+  '##.......#####........##',
+  '##.......#####....K...##',
+  '##...K...........~~...##',
+  '##...............~~...##',
+  '##....~~......K.......##',
+  '##....~~..............##',
+  '##...........#####....##',
+  '###..........#####...###',
+  '###..................###',
+  '###########..###########',
+  '###########XX###########',
+];
+
+const MOON2 = [
+  '####################',
+  '####################',
+  '####.....n......####',
+  '###..............###',
+  '##...K........K...##',
+  '##................##',
+  '##................##',
+  '##................##',
+  '##................##',
+  '##...K........K...##',
+  '###..............###',
+  '####......U.....####',
+  '####################',
+  '####################',
+];
+
 const NIGHT_FOREST = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'];
 
 export const MAPS5: Record<string, MapDef> = {
@@ -243,7 +300,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Brindle, by Night',
     kind: 'town',
     rows: BRINDLE_SIEGE,
-    music: 'dungeon',
+    music: 'siege',
     battleBg: 'field',
     exit: { to: 'world', tx: 11, ty: 16 },
     warps: [
@@ -262,6 +319,7 @@ export const MAPS5: Record<string, MapDef> = {
     chests: [
       { id: 'siege_well', x: 1, y: 18, item: 'tonic', count: 3 },
       { id: 'siege_cart', x: 11, y: 19, gold: 600 },
+      { id: 'siege_garden', x: 25, y: 19, item: 'sunflask', count: 2 },
     ],
     triggers: [
       { x: 15, y: 19, script: 'siegeArrive', unless: 'siege_seen' },
@@ -282,7 +340,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Elder\'s House',
     kind: 'interior',
     rows: SIEGE_ELDER,
-    music: 'dungeon',
+    music: 'longnight',
     battleBg: 'field',
     exit: { to: 'brindle_siege', tx: 20, ty: 5 },
     warps: [],
@@ -298,7 +356,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Thornveil Wood',
     kind: 'town',
     rows: THORNVEIL,
-    music: 'dungeon',
+    music: 'longnight',
     battleBg: 'forest',
     dark: true,
     warps: [
@@ -316,6 +374,8 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'thorn_b', x: 32, y: 16, gold: 900 },
       { id: 'thorn_c', x: 9, y: 4, item: 'ether', count: 3 },
       { id: 'thorn_d', x: 27, y: 12, item: 'shadeleather' },
+      { id: 'thorn_e', x: 12, y: 7, item: 'megatonic', count: 2 },
+      { id: 'thorn_f', x: 22, y: 16, item: 'hiether' },
     ],
     triggers: [{ x: 3, y: 10, script: 'thornveilEnter', unless: 'thornveil_seen' }],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: NIGHT_FOREST }],
@@ -326,8 +386,10 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Lanternrest',
     kind: 'town',
     rows: LANTERNREST,
-    music: 'town',
+    music: 'lanterns',
     battleBg: 'forest',
+    // the south gate leads out onto the world map (north-east of Brindle)
+    exit: { to: 'world', tx: 17, ty: 10 },
     warps: [
       { x: 0, y: 9, to: 'thornveil', tx: 32, ty: 10, dir: 'left' },
       { x: 4, y: 4, to: 'lantern_inn', tx: 5, ty: 7, dir: 'up' },
@@ -353,7 +415,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'The Wick and Willow',
     kind: 'interior',
     rows: L_INN,
-    music: 'town',
+    music: 'lanterns',
     battleBg: 'forest',
     exit: { to: 'lanternrest', tx: 4, ty: 5 },
     warps: [],
@@ -369,7 +431,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Lamplighters\' Hall',
     kind: 'interior',
     rows: L_HALL,
-    music: 'town',
+    music: 'lanterns',
     battleBg: 'forest',
     exit: { to: 'lanternrest', tx: 15, ty: 5 },
     warps: [],
@@ -385,7 +447,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Wick\'s House',
     kind: 'interior',
     rows: L_HOUSE,
-    music: 'town',
+    music: 'lanterns',
     battleBg: 'forest',
     exit: { to: 'lanternrest', tx: 21, ty: 5 },
     warps: [],
@@ -401,7 +463,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Lamp & Larder',
     kind: 'interior',
     rows: L_SHOP,
-    music: 'town',
+    music: 'lanterns',
     battleBg: 'forest',
     exit: { to: 'lanternrest', tx: 4, ty: 14 },
     warps: [],
@@ -414,7 +476,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Brindle Forge (in exile)',
     kind: 'interior',
     rows: L_SHOP,
-    music: 'town',
+    music: 'lanterns',
     battleBg: 'forest',
     exit: { to: 'lanternrest', tx: 21, ty: 14 },
     warps: [],
@@ -427,7 +489,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Siegeworks: Outer Yard',
     kind: 'keep',
     rows: SIEGE1,
-    music: 'tower',
+    music: 'siege',
     battleBg: 'keep',
     exit: { to: 'thornveil', tx: 17, ty: 1 },
     warps: [{ x: 12, y: 2, to: 'siege2', tx: 13, ty: 4, dir: 'down' }],
@@ -451,7 +513,7 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Siegeworks: Barracks',
     kind: 'keep',
     rows: SIEGE2,
-    music: 'tower',
+    music: 'siege',
     battleBg: 'keep',
     warps: [
       { x: 13, y: 3, to: 'siege1', tx: 12, ty: 3, dir: 'down' },
@@ -467,6 +529,7 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'siege2_a', x: 3, y: 3, item: 'nightplate' },
       { id: 'siege2_b', x: 24, y: 3, item: 'ether', count: 3 },
       { id: 'siege2_c', x: 24, y: 10, item: 'salve', count: 2 },
+      { id: 'siege2_d', x: 22, y: 3, item: 'moonfang' },
     ],
     triggers: [],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['s2', 's3', 's4', 's5', 's6'] }],
@@ -476,12 +539,12 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Siegeworks: Shadow Foundry',
     kind: 'keep',
     rows: SIEGE3,
-    music: 'caldera',
+    music: 'siege',
     battleBg: 'keep',
     dark: true,
     warps: [
       { x: 5, y: 10, to: 'siege2', tx: 13, ty: 11, dir: 'up' },
-      { x: 22, y: 3, to: 'siege4', tx: 10, ty: 8, dir: 'up' },
+      { x: 22, y: 3, to: 'siege5', tx: 3, ty: 10, dir: 'up' },
     ],
     npcs: [],
     chests: [
@@ -508,24 +571,89 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Sable\'s Watch',
     kind: 'keep',
     rows: SIEGE4,
-    music: 'tower',
+    music: 'siege',
     battleBg: 'keep',
-    warps: [{ x: 10, y: 9, to: 'siege3', tx: 22, ty: 4, dir: 'down' }],
+    warps: [{ x: 10, y: 9, to: 'siege5', tx: 21, ty: 4, dir: 'down' }],
     npcs: [{ id: 'sable', x: 10, y: 4, look: 'mon:sable', talk: 'sable', hideIf: 'beat_sable' }],
     chests: [{ id: 'sable_spoils', x: 16, y: 3, item: 'nightedge' }],
     triggers: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((x) => ({ x, y: 6, script: 'sable', unless: 'beat_sable' })),
     objects: [{ x: 10, y: 2, script: 'sableBanner' }],
+  },
+  siege5: {
+    id: 'siege5',
+    name: 'Siegeworks: Glass Gallery',
+    kind: 'keep',
+    rows: SIEGE5,
+    music: 'siege',
+    battleBg: 'keep',
+    warps: [
+      { x: 3, y: 11, to: 'siege3', tx: 22, ty: 4, dir: 'down' },
+      { x: 21, y: 3, to: 'siege4', tx: 10, ty: 8, dir: 'up' },
+    ],
+    npcs: [{ id: 'sentinel', x: 20, y: 5, look: 'mon:glasssentinel', talk: 'sentinel', hideIf: 'beat_sentinel' }],
+    chests: [
+      { id: 'siege5_a', x: 2, y: 12, item: 'megatonic', count: 3 },
+      { id: 'siege5_b', x: 18, y: 12, item: 'hiether', count: 2 },
+      { id: 'siege5_c', x: 23, y: 12, item: 'glassmail' },
+      { id: 'siege5_d', x: 8, y: 2, gold: 1800 },
+    ],
+    // two winches lower the black glass plates between the galleries
+    gates: [
+      { x: 9, y: 7, flag: 'gallery_a' },
+      { x: 16, y: 7, flag: 'gallery_b' },
+    ],
+    objects: [
+      { x: 6, y: 3, script: 'galleryA' },
+      { x: 13, y: 3, script: 'galleryB' },
+      { x: 9, y: 7, script: 'glassPlate' },
+      { x: 16, y: 7, script: 'glassPlate' },
+    ],
+    triggers: [17, 18, 19, 20, 21, 22, 23].map((x) => ({ x, y: 6, script: 'sentinel', unless: 'beat_sentinel' })),
+    zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['s3', 's5', 's6', 's7', 's8'] }],
+  },
+  moon1: {
+    id: 'moon1',
+    name: 'Moonwell Hollow',
+    kind: 'cave',
+    rows: MOON1,
+    music: 'longnight',
+    battleBg: 'cave',
+    dark: true,
+    exit: { to: 'world', tx: 4, ty: 11 },
+    warps: [{ x: 11, y: 2, to: 'moon2', tx: 10, ty: 10, dir: 'up' }],
+    npcs: [],
+    chests: [
+      { id: 'moon1_a', x: 2, y: 4, item: 'megatonic', count: 2 },
+      { id: 'moon1_b', x: 21, y: 4, gold: 1400 },
+      { id: 'moon1_c', x: 2, y: 13, item: 'hiether', count: 2 },
+      { id: 'moon1_d', x: 21, y: 12, item: 'plume', count: 2 },
+    ],
+    triggers: [{ x: 11, y: 14, script: 'moonwellEnter', unless: 'moonwell_seen' }],
+    zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['mw1', 'mw2', 'mw3', 'mw4'] }],
+  },
+  moon2: {
+    id: 'moon2',
+    name: 'The Moonwell',
+    kind: 'cave',
+    rows: MOON2,
+    music: 'longnight',
+    battleBg: 'cave',
+    warps: [{ x: 10, y: 11, to: 'moon1', tx: 11, ty: 3, dir: 'down' }],
+    npcs: [{ id: 'hollowqueen', x: 9, y: 5, look: 'mon:hollowqueen', talk: 'hollowQueen', hideIf: 'beat_hollowqueen' }],
+    chests: [{ id: 'moon2_hoard', x: 16, y: 5, item: 'elixir', count: 2 }],
+    triggers: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((x) => ({ x, y: 7, script: 'hollowQueen', unless: 'beat_hollowqueen' })),
+    objects: [{ x: 9, y: 2, script: 'moonwellShrine' }],
   },
   lighthouse1: {
     id: 'lighthouse1',
     name: 'Drowned Lighthouse',
     kind: 'tower',
     rows: LIGHT1,
-    music: 'dungeon',
+    music: 'longnight',
     battleBg: 'cave',
     dark: true,
-    // TODO(ch5): give the lighthouse a world map entrance (a rock off Port Wyn, by ship) after chapter 4 widens the map
-    exit: { to: 'world', tx: 39, ty: 16 },
+    // a rock in the bay south-east of Port Wyn, reached by ship (the world map's lighthouse tile, +)
+    exit: { to: 'world', tx: 45, ty: 22 },
     warps: [{ x: 15, y: 4, to: 'lighthouse2', tx: 10, ty: 6, dir: 'up' }],
     npcs: [],
     chests: [
@@ -540,18 +668,15 @@ export const MAPS5: Record<string, MapDef> = {
     name: 'Lighthouse: Lamp Room',
     kind: 'tower',
     rows: LIGHT2,
-    music: 'dungeon',
+    music: 'longnight',
     battleBg: 'tower',
     warps: [{ x: 10, y: 7, to: 'lighthouse1', tx: 15, ty: 5, dir: 'down' }],
     npcs: [{ id: 'drownedkeeper', x: 10, y: 4, look: 'mon:drownedkeeper', talk: 'drownedKeeper', hideIf: 'beat_drownedkeeper' }],
-    chests: [],
+    chests: [{ id: 'light2_a', x: 14, y: 3, item: 'elixir' }],
     triggers: [7, 8, 9, 10, 11, 12].map((x) => ({ x, y: 6, script: 'drownedKeeper', unless: 'beat_drownedkeeper' })),
     objects: [{ x: 10, y: 2, script: 'beaconLamp' }],
   },
 };
 
-/** World map hooks still to wire once chapter 4's wider world map has merged. */
-export const CH5_WORLD_TODO = [
-  'world warp to lighthouse1 (a sea rock off Port Wyn, reached by ship), shown once lighthouse_quest is set',
-  'optional world icons for Lanternrest and the Siegeworks, north and east of Brindle, so they can be reached without going through Brindle',
-];
+/** The Drowned Lighthouse's tile on the world map, and the warp onto it (open only during the Long Night). */
+export const LIGHTHOUSE_TILE = { x: 44, y: 22 };

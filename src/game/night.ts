@@ -31,5 +31,8 @@ export function nightTroop(st: GameState, map: MapDef, troop: string, rand: () =
 /** The Tide a random battle opens at (undefined = the usual even start). */
 export const nightTide = (st: GameState): number | undefined => (isNight(st) ? NIGHT_TIDE : undefined);
 
+/** The song for a map: the world map plays the night theme during the Long Night. */
+export const nightMusic = (st: GameState, map: MapDef): string => (isNight(st) && map.kind === 'world' ? 'longnight' : map.music);
+
 /** Outdoor maps get a deep blue wash at night (dark dungeons already have their own lantern gloom). */
 export const nightWash = (st: GameState, map: MapDef): boolean => isNight(st) && !map.dark && (map.kind === 'world' || map.kind === 'town');

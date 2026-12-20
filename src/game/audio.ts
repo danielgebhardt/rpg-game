@@ -134,6 +134,39 @@ export const SONGS: Record<string, Song> = {
       drum: 'k:2 h:2 s:2 k:2 k:2 h:2 s:2 s:2',
     },
   },
+  // chapter 5, the Long Night: the dark forest and the night world map
+  longnight: {
+    bpm: 76,
+    loop: true,
+    parts: {
+      lead: 'd5:6 f5:2 e5:4 a4:4 | bb4:6 a4:2 g4:8 | a4:6 c5:2 bb4:4 f4:4 | e4:12 .:4 | d5:6 f5:2 a5:4 g5:4 | f5:6 e5:2 d5:4 bb4:4 | c5:4 a4:4 e5:4 c#5:4 | d5:12 .:4',
+      harm: 'a4:16 | g4:16 | f4:16 | c#4:16 | f4:16 | d4:8 g4:8 | e4:8 a4:8 | f4:12 .:4',
+      bass: 'd3:8 a2:8 | g2:8 d3:8 | f2:8 c3:8 | a2:8 e3:8 | bb2:8 f3:8 | g2:8 d3:8 | a2:8 a2:8 | d3:12 .:4',
+      drum: 'k:8 h:8 | k:8 h:4 h:4',
+    },
+  },
+  // Lanternrest, the lamplighters' refuge: warm, a little sad
+  lanterns: {
+    bpm: 92,
+    loop: true,
+    parts: {
+      lead: 'c5:4 f5:4 a5:4 g5:4 | f5:6 e5:2 d5:4 c5:4 | bb4:4 d5:4 f5:4 e5:4 | c5:12 .:4 | a4:4 c5:4 f5:4 e5:4 | d5:4 f5:4 bb5:4 a5:4 | g5:4 e5:4 c5:4 e5:4 | f5:12 .:4',
+      harm: 'a4:16 | a4:8 f4:8 | f4:16 | e4:12 .:4 | f4:16 | f4:16 | e4:8 g4:8 | a4:12 .:4',
+      bass: 'f2:4 c3:4 a3:4 c3:4 | d3:4 a3:4 f3:4 a3:4 | bb2:4 f3:4 d3:4 f3:4 | c3:4 g3:4 c3:8 | f2:4 c3:4 a3:4 c3:4 | bb2:4 f3:4 d3:4 f3:4 | c3:4 g3:4 e3:4 g3:4 | f2:4 c3:4 f3:8',
+      drum: 'k:4 h:4 h:4 h:4 | k:4 h:4 s:4 h:4',
+    },
+  },
+  // Brindle under siege and Sable's Siegeworks: driving and tense
+  siege: {
+    bpm: 132,
+    loop: true,
+    parts: {
+      lead: 'e5:2 e5:2 g5:2 e5:2 b5:4 a5:4 | g5:2 f#5:2 e5:2 d5:2 e5:8 | c5:2 c5:2 e5:2 c5:2 g5:4 f#5:4 | e5:2 d5:2 c5:2 d5:2 b4:8 | e5:2 e5:2 g5:2 b5:2 e6:4 d6:4 | c6:4 b5:4 a5:4 g5:4 | f#5:4 a5:4 d#5:4 f#5:4 | e5:12 .:4',
+      harm: 'b4:16 | b4:16 | g4:16 | f#4:16 | b4:16 | a4:8 e4:8 | d#4:16 | b4:12 .:4',
+      bass: 'e2:2 e2:2 e3:2 e2:2 e2:2 e2:2 e3:2 e2:2 | e2:2 e2:2 e3:2 e2:2 e2:2 e2:2 e3:2 e2:2 | c3:2 c3:2 c4:2 c3:2 c3:2 c3:2 c4:2 c3:2 | g2:2 g2:2 g3:2 g2:2 b2:2 b2:2 b3:2 b2:2 | e2:2 e2:2 e3:2 e2:2 e2:2 e2:2 e3:2 e2:2 | a2:2 a2:2 a3:2 a2:2 a2:2 a2:2 a3:2 a2:2 | b2:2 b2:2 b3:2 b2:2 b2:2 b2:2 b3:2 b2:2 | e2:2 e2:2 e3:2 e2:2 e2:4 .:4',
+      drum: 'k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 h:2 s:2 h:2 k:2 k:2 s:2 s:2',
+    },
+  },
   battle: {
     bpm: 164,
     loop: true,
