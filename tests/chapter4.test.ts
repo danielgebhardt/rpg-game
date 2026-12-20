@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { rng } from '../src/engine/pixel';
 import { canUseSkill, runRound, startBattle, type Battle } from '../src/game/battle';
 import { heroStats, newGame, newHero, type GameState } from '../src/game/state';
-import { CH4 } from '../src/game/scripts4';
+import { CH4, canCampRest } from '../src/game/scripts4';
+import { MAPS } from '../src/data/maps';
 import type { Ctx } from '../src/game/scripts';
 import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { SKILLS } from '../src/data/skills';
@@ -175,6 +176,7 @@ describe('bonds and Dawn Arts', () => {
 describe('campfire rest', () => {
   it('Rest is free and brings everyone, fallen heroes too, back to full', async () => {
     const st = party(15, 'mine');
+    st.map = 'mine1';
     st.flags.push('tut_campfire');
     st.gold = 123;
     st.party[0].hp = 0;
@@ -207,5 +209,21 @@ describe('campfire rest', () => {
       expect(h.poison).toBe(false);
     }
     expect(st.gold).toBe(123);
+  });
+  it('town campfires have no Rest (the inn is for that), dungeon ones do', async () => {
+    const menus: string[][] = [];
+    const st = party(15, 'moor');
+    st.flags.push('tut_campfire');
+    const c = { st, say: async () => {}, choose: async (o: string[]) => (menus.push(o), -1) } as unknown as Ctx;
+    for (const id of Object.keys(MAPS).filter((m) => MAPS[m].rows.some((r) => r.includes('@')))) {
+      st.map = id;
+      menus.length = 0;
+      await CH4.campfire(c);
+      expect(menus[0].includes('Rest'), id).toBe(MAPS[id].kind !== 'town');
+      expect(menus[0].slice(-2)).toEqual(['Save', 'Leave']);
+    }
+    expect(canCampRest('greyfen')).toBe(false);
+    expect(canCampRest('cinder')).toBe(false);
+    expect(canCampRest('mine1')).toBe(true);
   });
 });
