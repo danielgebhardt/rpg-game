@@ -17,7 +17,7 @@ import { SCRIPTS, type Ctx } from '../scripts';
 import { game, settings } from '../session';
 import { addItem, autosave, hasFlag, setFlag } from '../state';
 import { safeInsets } from '../platform';
-import { nightRedirect, nightTide, nightTroop, nightWash } from '../night';
+import { nightMusic, nightRedirect, nightTide, nightTroop, nightWash } from '../night';
 import { TILESET } from './BootScene';
 
 const STEP_MS = 165;
@@ -127,7 +127,7 @@ export class WorldScene extends Phaser.Scene {
 
   private onWake() {
     this.cameras.main.fadeIn(250, 0, 0, 0);
-    playMusic(this.map.music);
+    playMusic(nightMusic(game(), this.map));
     this.refreshParty();
   }
 
@@ -263,7 +263,7 @@ export class WorldScene extends Phaser.Scene {
     if (nightWash(st, m)) this.add.rectangle(0, 0, 8000, 8000, 0x0a1040, 0.45).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI - 100);
 
     this.layoutCamera();
-    playMusic(this.aboard() ? 'sea' : m.music);
+    playMusic(this.aboard() ? 'sea' : nightMusic(st, m));
   }
 
   /** Re-draw gate tiles (rubble, a bridge) whose flag may have just been set. */
@@ -830,7 +830,7 @@ export class WorldScene extends Phaser.Scene {
       }
       this.refreshParty();
       sfx('door');
-      playMusic(this.map.music);
+      playMusic(nightMusic(game(), this.map));
     }
     const boarding = !!this.shipSpr && !!st.ship && !st.sailing && st.ship.x === nx && st.ship.y === ny;
     this.moving = true;

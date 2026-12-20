@@ -26,7 +26,7 @@ const inParty = (c: Ctx, id: string) => c.st.party.some((h) => h.id === id);
  * Chapter 5 is a scaffold being tuned. Until this is true, chapter 4 keeps its old "on the way" ending and
  * nothing in normal play starts the night; tests and e2e open it with the `ch5_open` flag.
  */
-export const CH5_OPEN = false;
+export const CH5_OPEN = true;
 export const ch5Open = (st: GameState) => CH5_OPEN || hasFlag(st, 'ch5_open');
 
 /** Long Night story fights open deep in the Dusk. */
@@ -239,6 +239,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
   async marenRest(c) {
     if (has(c, 'beat_sable')) await c.say('You did it. Brindle is ours again. Dark, but ours.', 'Elder Maren');
     else await c.say('The lamplighters brought us in. Your mother is with the others by the well. She won\'t admit she\'s tired.', 'Elder Maren');
+    if (!has(c, 'beat_hollowqueen')) await c.say('One more thing. When the night fell, a cave opened in the western mountains, past Brindle. The old tales call it the Moonwell. If there\'s any light left in the world, it might be there.', 'Elder Maren');
   },
   async lanternInn(c) {
     await c.inn(40, 'Innkeeper');
@@ -352,6 +353,28 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
   async huntBellshade(c) {
     await hunt(c, 'bellshade', '*DONG.* The alarm bell rings on its own. A pale shape is chained inside it.');
   },
+  // ------------------------------------------------------------ the Glass Gallery
+  async galleryA(c) {
+    await winch(c, 'gallery_a', 'the first plate of black glass');
+  },
+  async galleryB(c) {
+    await winch(c, 'gallery_b', 'the second plate of black glass');
+  },
+  async glassPlate(c) {
+    await c.say('A sheet of black glass, thick as a door, fills the archway. There must be a winch to lower it.', '');
+  },
+  async sentinel(c) {
+    if (has(c, 'beat_sentinel')) return;
+    c.face('player', 'up');
+    c.shake();
+    await c.say('The statue at the end of the gallery turns its head. It is made of the same black glass as the walls, and something moves inside it.', '');
+    if (inParty(c, 'vex')) await c.say('I really hoped that was a statue.', 'Vex');
+    const r = await c.battle('boss_sentinel', { music: 'boss', noRun: true, tide: DUSK });
+    if (r !== 'win') return;
+    flag(c, 'beat_sentinel');
+    c.refresh();
+    await c.say('The Sentinel cracks from head to foot and falls in a heap of black shards. The stairs to Sable\'s watch are clear.', '');
+  },
   async sableBanner(c) {
     await c.say('Sable\'s banner: a black sun, broken in half.', '');
   },
@@ -380,6 +403,44 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Then we split up.', 'Lyra');
     // TODO(ch6): the party splits here (Kael and Tobin north, Lyra and Vex south)
     await c.say('That is the end of Chapter 5. Chapter 6, Scattered, is on the way!', '');
+  },
+
+  // ------------------------------------------------------------ Moonwell Hollow (optional, opens with the night)
+  async moonwellEnter(c) {
+    flag(c, 'moonwell_seen');
+    await c.say('Pale light drips from crystals in the walls. It\'s the first light we\'ve seen since Brindle that wasn\'t a lamp.', 'Lyra');
+    await c.say('Maren said the first lamplighters drew their flame from here. Something down there is drinking it now.', 'Kael');
+  },
+  async hollowQueen(c) {
+    if (has(c, 'beat_hollowqueen')) return;
+    c.face('player', 'up');
+    await c.say('A great pale moth unfolds over the well, wings wide as a sail, and the cave goes dim.', '');
+    await c.say('Mine. The last light is mine. The night gave it to me.', 'The Hollow Queen');
+    const r = await c.battle('boss_hollowqueen', { music: 'boss', tide: DUSK });
+    if (r !== 'win') return;
+    flag(c, 'beat_hollowqueen');
+    c.refresh();
+    await c.say('The Hollow Queen crumbles into silver dust. Behind her, the well begins to glow again.', '');
+  },
+  async moonwellShrine(c) {
+    if (!has(c, 'beat_hollowqueen')) {
+      await c.say('An old stone well, its water dark and still.', '');
+      return;
+    }
+    if (has(c, 'moonwell_pearl')) {
+      await c.say('The Moonwell glows softly. It is enough to see by.', '');
+      return;
+    }
+    flag(c, 'moonwell_pearl');
+    c.sfx('holy');
+    c.flash(0xd0d8ff);
+    await c.say('Something bright rises to the surface of the well: a pearl, glowing like a small moon.', '');
+    await give(c, 'moonpearl');
+    await c.say('The first Long Night ended with light someone kept safe. Maybe this one will too.', 'Tobin');
+  },
+  async nightPedlar(c) {
+    await c.say('Lamp oil! Flasks! Lamplighters\' prices, which is to say fair ones. Nobody should walk the dark road without a light.', 'Lamplighter Pedlar');
+    await c.shop('lanternItems', 'Lamplighter Pedlar');
   },
 
   // ------------------------------------------------------------ the Drowned Lighthouse (optional)
@@ -412,6 +473,19 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Keeper Fen will want to hear about this.', 'Kael');
   },
 };
+
+/** Turn one of the Glass Gallery's winches, lowering a plate of black glass. */
+async function winch(c: Ctx, f: string, what: string) {
+  if (has(c, f)) {
+    await c.say('The winch is wound all the way down.', '');
+    return;
+  }
+  flag(c, f);
+  c.shake();
+  c.sfx('door');
+  c.refresh();
+  await c.say(`The winch clanks round. Somewhere nearby, ${what} grinds down into the floor.`, '');
+}
 
 /** Snuff one of the Shadow Foundry's black braziers, cooling a lava crossing. */
 async function brazier(c: Ctx, f: string) {

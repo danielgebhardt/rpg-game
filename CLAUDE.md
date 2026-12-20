@@ -44,13 +44,15 @@
   (a `loseOk` story battle) `dusk_taken` > `chapter4_done` + `duskroad_open`, waking in greyfen_inn (`innWake`).
   Side content: Gullsnest Cove (`cove_quest` > `beat_merrow` > `vex_debt_paid`), Deep Hollow superboss (`beat_gloamheart`),
   Widow Maud's locket (`maud_told`), Greyfen bounty board. Chapter 5, The Long Night (a first-pass scaffold: `scripts5.ts`,
-  `maps5.ts`, `enemies5.ts`, `items5.ts`, `bounties5.ts`, `src/game/night.ts`; closed until `CH5_OPEN` in scripts5.ts is true,
-  tests open it with flag `ch5_open`): `innWake` calls `ch5Begin` (`ch5_start` +
+  `maps5.ts`, `enemies5.ts`, `items5.ts`, `bounties5.ts`, `src/game/night.ts`; open in play since `CH5_OPEN` in scripts5.ts
+  is true; tests also use flag `ch5_open`): `innWake` calls `ch5Begin` (`ch5_start` +
   `long_night`) > Brindle redirects to `brindle_siege` until `beat_sable` > `siege_a`, `siege_b` > `night_maren` > `sableStrike`
   takes every shard (`shards_taken`, `stolen:<id>`, SP kept in `shardSp`) > Thornveil Wood (a town-kind map with zones, so it
-  has encounters) > Lanternrest `lantern_met` > Siegeworks `siege_winch` > `brazier_a`, `brazier_b` > `beat_sable` >
+  has encounters) > Lanternrest `lantern_met` > Siegeworks `siege_winch` > `brazier_a`, `brazier_b` > Glass Gallery `gallery_a`, `gallery_b` > `beat_sentinel` > `beat_sable` >
   `chapter5_done` (Ysolde). Optional: Wick (`wick_quest`), prisoners (`freed_prisoners`), the Drowned Lighthouse
-  (`lighthouse_quest` > `beat_drownedkeeper` > `lighthouse_lit` with the keeperlamp; no world entrance yet), Lanternrest board.
+  (`lighthouse_quest` > `beat_drownedkeeper` > `lighthouse_lit` with the keeperlamp; world tile `+` off Port Wyn, warp shown at
+  night), Moonwell Hollow (world cave west of Brindle, opens with `long_night`; `beat_hollowqueen` > `moonwell_pearl`), Lanternrest
+  board, a night pedlar on the world road. Night music: `longnight` (world at night via `nightMusic`), `lanterns`, `siege`.
   While `long_night` is set, world troops f*/w* become night troops, random battles open at Dusk (`NIGHT_TIDE`) and outdoor
   maps get a blue wash. Boss balance is checked by simulated fights in `tests/battle.test.ts`,
   `tests/chapter2.test.ts`, `tests/chapter3.test.ts`, `tests/chapter4.test.ts`, `tests/chapter5.test.ts` (helpers in `tests/sim.ts`).

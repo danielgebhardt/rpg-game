@@ -27,6 +27,14 @@ export const ENEMIES5: EnemyDef[] = [
   e({ id: 'lampwisp', name: 'Lamp Wisp', art: 'wisp', tint: 0x6a8ac8, hp: 530, atk: 24, def: 34, mag: 50, spd: 26, xp: 150, gold: 90, weak: ['holy'], resist: ['ice'], moves: [['chill', 2], ['drain', 1]], steal: 'ether' }),
   e({ id: 'siren', name: 'Siren', art: 'harpy', tint: 0x4ab0c0, hp: 600, atk: 48, def: 22, mag: 44, spd: 30, xp: 165, gold: 100, weak: ['bolt'], moves: [['attack', 2], ['gust', 1], ['lullaby', 1]], steal: 'plume' }),
   e({ id: 'drownedkeeper', name: 'The Drowned Keeper', art: 'wraith', tint: 0x3a7a8a, hp: 6000, atk: 54, def: 28, mag: 50, spd: 20, xp: 2200, gold: 1800, weak: ['holy', 'bolt'], resist: ['ice', 'dark'], tide: -8, moves: [['drain', 2], ['brine', 2], ['darkwave', 1], ['sleep', 1]], boss: true, steal: 'elixir' }),
+  // the Glass Gallery (Siegeworks) mini-boss
+  e({ id: 'glasssentinel', name: 'Glass Sentinel', art: 'golem', tint: 0x6a5a8a, hp: 5800, atk: 82, def: 42, mag: 48, spd: 18, xp: 1200, gold: 900, weak: ['bolt'], resist: ['dark', 'ice'], tide: -6, moves: [['attack', 2], ['quake', 2], ['darkwave', 2]], boss: true, steal: 'megatonic' }),
+  // Moonwell Hollow (optional, opens with the night)
+  e({ id: 'moonmoth', name: 'Moon Moth', art: 'pixie', tint: 0xc8d0ff, hp: 460, atk: 30, def: 22, mag: 44, spd: 32, xp: 165, gold: 90, weak: ['fire'], moves: [['attack', 2], ['lullaby', 1], ['chill', 1]], steal: 'ether' }),
+  e({ id: 'hollowimp', name: 'Hollow Imp', art: 'imp', tint: 0x4a5a8a, hp: 560, atk: 50, def: 26, mag: 42, spd: 24, xp: 170, gold: 100, weak: ['holy'], resist: ['dark'], moves: [['attack', 1], ['drain', 1], ['glacier', 1]], steal: 'hiether' }),
+  e({ id: 'paleghoul', name: 'Pale Ghoul', art: 'goblin', tint: 0xc0c8d0, hp: 720, atk: 60, def: 28, mag: 6, spd: 16, xp: 180, gold: 110, weak: ['holy', 'fire'], resist: ['dark', 'ice'], moves: [['attack', 2], ['bite', 1]], drop: ['megatonic', 0.15], steal: 'antidote' }),
+  e({ id: 'mooncrab', name: 'Moonshell', art: 'crab', tint: 0x8a9ac0, hp: 820, atk: 58, def: 46, mag: 6, spd: 8, xp: 185, gold: 120, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 2], ['tackle', 1]], steal: 'tonic' }),
+  e({ id: 'hollowqueen', name: 'The Hollow Queen', art: 'pixie', tint: 0x9aa0ff, hp: 6400, atk: 50, def: 30, mag: 50, spd: 30, xp: 2600, gold: 2200, weak: ['fire', 'holy'], resist: ['ice', 'dark'], tide: -8, moves: [['attack', 1], ['lullaby', 1], ['darkwave', 2], ['glacier', 1], ['drain', 1]], boss: true, steal: 'elixir' }),
   // bounties posted at Lanternrest
   e({ id: 'thornmaw', name: 'Thornmaw', art: 'golem', tint: 0x2a4a2a, hp: 6000, atk: 80, def: 38, mag: 10, spd: 10, xp: 900, gold: 0, weak: ['fire'], moves: [['attack', 3], ['quake', 2], ['tackle', 1]], boss: true, steal: 'salve' }),
   e({ id: 'hollowfang', name: 'Old Hollowfang', art: 'wolf', tint: 0xd0d0e0, hp: 5000, atk: 76, def: 26, mag: 20, spd: 34, xp: 850, gold: 0, weak: ['fire', 'holy'], resist: ['dark', 'ice'], moves: [['attack', 2], ['bite', 2], ['shriek', 1]], boss: true, steal: 'tonic' }),
@@ -52,12 +60,18 @@ export const TROOPS5: Record<string, string[]> = {
   l2: ['lampwisp', 'siren'],
   l3: ['abyssgel', 'abyssgel'],
   l4: ['drownedmate', 'siren', 'lampwisp'],
+  mw1: ['moonmoth', 'moonmoth'],
+  mw2: ['hollowimp', 'paleghoul'],
+  mw3: ['mooncrab', 'moonmoth'],
+  mw4: ['paleghoul', 'paleghoul'],
   // story fights in Brindle
   siege_a: ['duskblade', 'legionhound'],
   siege_b: ['duskblade', 'shadowmage'],
   siege_c: ['shadowmage', 'duskblade'],
   jailer: ['duskblade', 'duskblade'],
   boss_sable: ['sable'],
+  boss_sentinel: ['glasssentinel'],
+  boss_hollowqueen: ['hollowqueen'],
   boss_drownedkeeper: ['drownedkeeper'],
   bounty_thornmaw: ['thornmaw'],
   bounty_hollowfang: ['hollowfang'],

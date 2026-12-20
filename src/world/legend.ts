@@ -110,6 +110,8 @@ const WORLD: Legend = {
   h: { base: 'ash', obj: 'hamlet', solid: false, enc: 0 },
   K: { base: 'ash', obj: 'castle', solid: false, enc: 0 },
   E: { base: 'ash', obj: 'caveIcon', solid: false, enc: 0 },
+  // the Drowned Lighthouse on its rock in the bay (chapter 5)
+  '+': { base: 'sand', obj: 'lighthouseIcon', solid: false, enc: 0 },
   // the Duskmoor
   ';': { base: 'moor', solid: false, enc: 1.1 },
   '%': { base: 'bog', solid: false, enc: 1.4 },

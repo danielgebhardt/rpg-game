@@ -107,7 +107,7 @@ const WORLD = [
     '~~MFF...,.....**....FMMF.MMMM.........:::::::~~~~~~~mmm;;;;;;^^^^^^^mmm~~~~~',
     '~~MFFF..............FMMF.MMM........:::::::~~~~~~~mmm^^^^;;;;^^^^^^^;;Jmm~~~',
     '~~~MFFF..,.....,....FMMF.MM.......::::::~~~~~~~~~mm;^^^^^;g;;^^^^^^^;;;;mm~~',
-    '~~~MMFFFF............MMFFMM.....:::::~~~~~~~~~~~mm;;^^^^^;;;;^^^^^^^;;;;;mm~',
+    '~~~MMFFFF............MMFFMM.....:::::~~~~~~~+:~~mm;;^^^^^;;;;^^^^^^^;;;;;mm~',
     '~~~~MMFFFFFF......FFFMMFMMM~~~::::~~~~~~~~~~~~~~m;;;^^^^^;;;;^^^^^^^;;;;;;m~',
     '~~~~~MMMMFFFFFFFFFFFFMMMMM~~~~~~~~~~~~~~~~~~~~~mmg;;;;;;;;;;;;;;;;;;;;;;;;mm',
     '~~~~~~~MMMMMMMMMMMMMMMMM~~~~~~~~~~~~~~~~~~~~~~~m;;;;;;;;;;;;g;;;;;;;%%%%;;;m',
@@ -513,6 +513,8 @@ export const MAPS: Record<string, MapDef> = {
     music: 'field',
     battleBg: 'field',
     npcs: [
+      // chapter 5: a lamplighter pedlar on the Brindle road during the Long Night
+      { id: 'nightPedlar', x: 12, y: 12, look: 'merchant', dir: 'left', talk: 'nightPedlar', showIf: 'long_night', hideIf: 'long_night_over' },
       // bounty: Saltjaw lurks on the beach south of Port Wyn once the hunt is on
       { id: 'saltjaw', x: 41, y: 19, look: 'mon:saltjaw', talk: 'huntSaltjaw', showIf: 'bounty:saltjaw', hideIf: 'bounty_slain:saltjaw' },
       // chapter 4: bounties on the Duskmoor, and Lord Morvane waiting at the gate of Duskhold
@@ -528,6 +530,11 @@ export const MAPS: Record<string, MapDef> = {
       { x: 25, y: 17, to: 'grotto1', tx: 11, ty: 20, dir: 'up' },
       { x: 28, y: 30, to: 'cinder', tx: 14, ty: 17, dir: 'up' },
       { x: 34, y: 37, to: 'caldera1', tx: 11, ty: 15, dir: 'up' },
+      // chapter 5: the Drowned Lighthouse on its rock south-east of Port Wyn, open once the Long Night falls
+      { x: 44, y: 22, to: 'lighthouse1', tx: 10, ty: 8, dir: 'up', showIf: 'long_night' },
+      // chapter 5: Moonwell Hollow opens in the western mountains when the night falls; Lanternrest, once found
+      { x: 3, y: 11, to: 'moon1', tx: 11, ty: 15, dir: 'up', showIf: 'long_night' },
+      { x: 17, y: 9, to: 'lanternrest', tx: 12, ty: 15, dir: 'up', showIf: 'lantern_met' },
       { x: 19, y: 33, to: 'barrow1', tx: 11, ty: 17, dir: 'up' },
       { x: 44, y: 31, to: 'mine1', tx: 10, ty: 17, dir: 'up', showIf: 'mine_key' },
       { x: 50, y: 35, to: 'mine4', tx: 10, ty: 1, dir: 'down' },
@@ -548,6 +555,9 @@ export const MAPS: Record<string, MapDef> = {
       { x: 38, y: 11, flag: 'bridge_fixed', to: 'V' },
       // a wall of black glass seals the road to Duskhold (chapter 4 breaks it)
       { x: 40, y: 31, flag: 'duskroad_open', to: '=' },
+      // chapter 5
+      { x: 3, y: 11, flag: 'long_night', to: 'C' },
+      { x: 17, y: 9, flag: 'lantern_met', to: 'B' },
     ],
     zones: [
       // chapter 4: the Duskmoor, and the Duskhold valley under the black glass
