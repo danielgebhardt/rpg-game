@@ -125,7 +125,7 @@ function tideMul(b: Battle, a: Unit, el?: Element) {
 }
 
 /** Which way a skill pushes the Tide when used. */
-function skillTide(u: Unit, sk: Skill) {
+export function skillTide(u: Unit, sk: Skill) {
   if (sk.push !== undefined) return sk.push;
   if (u.side === 'enemy' && u.enemy?.tide !== undefined) return u.enemy.tide;
   if (sk.element === 'fire' || sk.element === 'holy' || sk.kind === 'heal') return TIDE.light;

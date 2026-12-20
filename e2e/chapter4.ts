@@ -153,8 +153,8 @@ try {
   await key('z', 400); // Skill
   let found = false;
   for (let i = 0; i < 14 && !found; i++) {
-    const m = await ev(() => (window as any).__rpg.game.scene.getScene('battle').msgT.text as string);
-    if (m.includes('Dawn Art (Kael + Lyra)')) found = true;
+    const m = await ev(() => (window as any).__rpg.game.scene.getScene('battle').infoT.text as string);
+    if (m.includes('blade of sunfire')) found = true;
     else await key('ArrowDown', 150);
   }
   ok(found, 'Dawnbreaker is in Kael\'s skill list', 'Dawnbreaker is not in Kael\'s skill list');
