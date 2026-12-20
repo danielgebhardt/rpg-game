@@ -2,7 +2,9 @@
 import Phaser from 'phaser';
 import { CLASSES, xpToNext } from '../data/classes';
 import { ITEMS } from '../data/items';
-import { SKILLS } from '../data/skills';
+import { SKILLS, type Skill } from '../data/skills';
+import { skillFacts } from '../data/skillinfo';
+import { heroArts } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
 import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, ownedShards, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
@@ -216,18 +218,73 @@ async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
 
 const order = (k: string) => ['use', 'weapon', 'armor', 'accessory', 'key'].indexOf(k);
 
+/** A help window pinned to the bottom of the screen: a description and a dimmer line of details. */
+function helpWindow(ui: UI, lines: number) {
+  const lh = 11;
+  const h = 12 + lines * lh;
+  const y = ui.H - h - 4;
+  const g = ui.win(ui.panelX, y, ui.panelW, h).setDepth(D);
+  const main = ui.text(ui.panelX + 9, y + 6, '').setDepth(D + 1);
+  const sub = ui.text(ui.panelX + 9, y + 6, '', COLORS.dim).setDepth(D + 1);
+  const width = ui.panelW - 18;
+  return {
+    top: y,
+    show(text: string, facts = '') {
+      const a = wrap(text, width);
+      const b = facts ? wrap(facts, width) : [];
+      main.setText(a.join('\n'));
+      sub.setY(y + 6 + a.length * lh + 2).setText(b.join('\n'));
+    },
+    destroy() {
+      g.destroy();
+      main.destroy();
+      sub.destroy();
+    },
+  };
+}
+
+/** Why a skill can't be cast from the field menu, or '' if it can. */
+function fieldBlock(s: Skill, caster: Hero) {
+  if (!s.field) return s.pair ? 'Dawn Arts are used in battle, at Dawn.' : 'Only in battle.';
+  if (caster.mp < s.mp) return 'Not enough MP.';
+  return '';
+}
+
 async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
   const st = game();
   const who = await pickHero(ui, panel, top, (h) => h.hp > 0);
   if (who < 0) return;
   const caster = st.party[who];
+  let start = 0;
   for (;;) {
-    const sk = heroSkills(caster).map((id) => SKILLS[id]);
+    // every skill is listed so it can be read; field heals cast on a second tap
+    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => SKILLS[id]);
+    if (!sk.length) {
+      ui.toast(`${CLASSES[caster.id].hero} has no skills yet.`);
+      return;
+    }
+    const help = helpWindow(ui, 5);
+    const rows = Math.max(1, Math.min(10, sk.length, Math.floor((help.top - y - 14 - 12) / 16)));
     const pick = await ui.choose(
-      sk.map((s) => ({ label: s.name, right: `${s.mp}`, disabled: !s.field || caster.mp < s.mp })),
-      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, sk.length), title: `${CLASSES[caster.id].hero}  MP ${caster.mp}` },
+      sk.map((s) => ({ label: s.name, right: s.tide && !s.mp ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${s.mp}`, disabled: !!fieldBlock(s, caster), color: s.tide ? 0xffe080 : undefined })),
+      {
+        x: ui.panelX + 84,
+        y,
+        w: ui.panelW - 84,
+        maxRows: rows,
+        row: 16,
+        start,
+        tapSelects: true,
+        title: `${CLASSES[caster.id].hero}  MP ${caster.mp}`,
+        onMove: (i) => {
+          const why = fieldBlock(sk[i], caster);
+          help.show(sk[i].desc, skillFacts(sk[i], caster.id).replace(/ Usable in the field\.$/, '') + (why ? ` ${why}` : ' Tap again to use.'));
+        },
+      },
     );
+    help.destroy();
     if (pick < 0) return;
+    start = pick;
     const s = sk[pick];
     const targets = s.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [];
     if (s.target === 'ally' || s.target === 'deadAlly') {

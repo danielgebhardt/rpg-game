@@ -31,6 +31,9 @@
   A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
 - Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
   WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
+- Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
+  element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
+  (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.
 - Battle Auto (everyone attacks until a tap) and Repeat (last round's actions, fixed up) buttons show at the start of a
   round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
