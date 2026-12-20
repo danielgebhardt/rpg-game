@@ -122,8 +122,8 @@ try {
 
   // Settings: Party bar Off hides it, On brings it back
   await key('x', 500);
-  // Items..Settings (Quick Heal sits after Items once Tobin is in the party)
-  const toSettings = (await ev(() => (window as any).__rpg.world.ctx().st.party.some((h: any) => h.id === 'tobin'))) ? 7 : 6;
+  // Items..Settings (Quests sits before Save) (Quick Heal sits after Items once Tobin is in the party)
+  const toSettings = (await ev(() => (window as any).__rpg.world.ctx().st.party.some((h: any) => h.id === 'tobin'))) ? 8 : 7;
   for (let i = 0; i < toSettings; i++) await key('ArrowDown', 120);
   await key('z', 400);
   for (let i = 0; i < 3; i++) await key('ArrowDown', 120); // Music..Party bar

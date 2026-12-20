@@ -27,6 +27,8 @@
 - Party strip while exploring: `src/ui/partyhud.ts` (redraws when `hudKey` changes; layout/colours in `hudlayout.ts`,
   tested in `tests/partyhud.test.ts`, `e2e/partybar.ts`). Hidden behind the field menu and shops (`withoutHud`), off via
   Settings `partyBar`; `ui.topInset` keeps toasts below it.
+- Quest log: field menu Quests (`src/game/quests.ts` `questLog`, pure, from flags; tested in `tests/quests.test.ts`, `e2e/quests.ts`).
+  A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
 - Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
   WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
 - Battle Auto (everyone attacks until a tap) and Repeat (last round's actions, fixed up) buttons show at the start of a

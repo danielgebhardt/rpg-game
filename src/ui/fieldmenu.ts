@@ -8,6 +8,7 @@ import { game, settings, updateSettings } from '../game/session';
 import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, ownedShards, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
 import { SHARDS, nodesOpen } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
+import { questLog, questTag } from '../game/quests';
 import { COLORS, DEPTH_UI, ROW, UI, wrap } from './ui';
 
 const D = DEPTH_UI + 3;
@@ -143,7 +144,7 @@ export async function openFieldMenu(ui: UI, place: string) {
     let start = 0;
     for (;;) {
       // Quick Heal joins the menu once Tobin (the Cleric) is in the party
-      const opts = ['Items', ...(quickHealUnlocked(st) ? ['Quick Heal'] : []), 'Skills', 'Equip', 'Shards', 'Status', 'Save', 'Settings', 'Close'];
+      const opts = ['Items', ...(quickHealUnlocked(st) ? ['Quick Heal'] : []), 'Skills', 'Equip', 'Shards', 'Status', 'Quests', 'Save', 'Settings', 'Close'];
       // rows a little taller than text so they're easy to tap on a phone
       const r = await ui.choose(opts, { x: ui.panelX, y: menuY, w: 84, start, row: 16 });
       const pick = opts[r];
@@ -160,6 +161,7 @@ export async function openFieldMenu(ui: UI, place: string) {
       else if (pick === 'Equip') await equipMenu(ui, panel, top, menuY);
       else if (pick === 'Shards') await shardsMenu(ui, panel, top, menuY);
       else if (pick === 'Status') await statusMenu(ui, panel, top);
+      else if (pick === 'Quests') await questsMenu(ui, panel, top);
       else if (pick === 'Save') {
         if (saveGame(st)) {
           sfx('chest');
@@ -372,6 +374,47 @@ function shardCard(ui: UI, id: string) {
     line(n.desc, COLORS.dim, 10);
   });
   return () => objs.forEach((o) => o.destroy());
+}
+
+/** Quest log: side quests and bounties taken on, open first; the box below says where to go next. */
+async function questsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
+  const log = questLog(game());
+  if (!log.length) {
+    ui.toast('No quests yet.\nTownsfolk and boards will have work.', 2200);
+    return;
+  }
+  // the log takes the party panel's place
+  const hidden = panel.objs.filter((o) => (o as unknown as Phaser.GameObjects.Components.Visible).visible);
+  const show = (v: boolean) => hidden.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(v));
+  show(false);
+  const w = ui.panelW;
+  const boxH = 5 * ROW + 12;
+  const boxY = ui.H - boxH - 6;
+  const box = ui.win(ui.panelX, boxY, w, boxH).setDepth(D);
+  const head = ui.text(ui.panelX + 9, boxY + 6, '', COLORS.name, D + 1);
+  const from = ui.text(ui.panelX + 9, boxY + 6 + ROW, '', COLORS.dim, D + 1);
+  const body = ui.text(ui.panelX + 9, boxY + 6 + 2 * ROW, '', COLORS.text, D + 1);
+  const describe = (i: number) => {
+    const e = log[i];
+    head.setText(e.title);
+    from.setText(wrap(`From ${e.from}`, w - 18)[0]);
+    body.setText(wrap(e.step, w - 18).slice(0, 3).join('\n')).setTint(e.state === 'done' ? COLORS.dim : COLORS.text);
+  };
+  const open = log.filter((e) => e.state !== 'done').length;
+  const rows = log.map((e) => ({ label: e.title, right: questTag(e), color: e.state === 'done' ? COLORS.dim : e.state === 'report' ? COLORS.gold : undefined }));
+  const maxRows = Math.max(1, Math.min(rows.length, Math.floor((boxY - 4 - top - 10 - ROW - 2) / 16)));
+  try {
+    let start = 0;
+    for (;;) {
+      // tapping a row shows it below; tapping it again does nothing more, Back closes
+      const r = await ui.choose(rows, { x: ui.panelX, y: top, w, maxRows, row: 16, start, tapSelects: true, title: `Quests  ${open} open`, onMove: describe });
+      if (r < 0) return;
+      start = r;
+    }
+  } finally {
+    [box, head, from, body].forEach((o) => o.destroy());
+    show(true);
+  }
 }
 
 async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
