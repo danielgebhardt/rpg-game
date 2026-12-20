@@ -45,18 +45,33 @@ async function talk(c: Ctx, t: BondTalk) {
   }
 }
 
+/** Rest at a campfire: free, like an inn. Everyone, fallen heroes too, back to full HP and MP. */
+export async function campRest(c: Ctx) {
+  await c.fadeOut(400);
+  healAll(c.st);
+  c.sfx('inn');
+  await c.wait(900);
+  await c.fadeIn(400);
+  c.refresh();
+  await c.say('The party rested by the fire. Everyone is back to full strength.', '');
+}
+
 export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ campfires
   async campfire(c) {
     if (!has(c, 'tut_campfire')) {
       flag(c, 'tut_campfire');
-      await c.say('A campfire. Rest here a moment: you can save, and your companions may have something on their minds.', '');
+      await c.say('A campfire. Rest here a moment: Rest restores everyone for free, you can save, and your companions may have something on their minds.', '');
     }
     for (;;) {
       const open = talksOpen(c.st);
-      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), 'Save', 'Leave'];
+      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), 'Rest', 'Save', 'Leave'];
       const pick = await c.choose(opts, open.length ? 'Campfire  (new talks!)' : 'Campfire');
       if (pick < 0 || pick === opts.length - 1) return;
+      if (pick === opts.length - 3) {
+        await campRest(c);
+        continue;
+      }
       if (pick === opts.length - 2) {
         if (saveGame(c.st)) {
           c.sfx('chest');

@@ -121,6 +121,25 @@ try {
   await shot('c4-03-campfire');
   await key('z', 500); // first talk (Kael & Lyra)
   await toMenu(60); // the whole talk, back to the campfire menu
+  // Rest: hurt and knock out a hero first, then pick Rest (third from the bottom)
+  await ev(() => {
+    const p = (window as any).__rpg.world.ctx().st.party;
+    p[0].hp = 0;
+    p[1].hp = 3;
+    p[1].mp = 0;
+  });
+  await key('ArrowUp', 150); // wraps to Leave
+  await key('ArrowUp', 150); // Save
+  await key('ArrowUp', 150); // Rest
+  await key('z', 500);
+  await sleep(2200);
+  await shot('c4-03b-campfire-rest');
+  await toMenu(10);
+  const rested = await ev(() => {
+    const w = (window as any).__rpg;
+    return w.world.ctx().st.party.every((h: any) => h.hp > 0 && h.mp > 0);
+  });
+  ok(rested, 'Rest at the campfire restored the party, the fallen hero too', 'party not restored');
   await key('x', 500);
   await settle();
   ok(await has('bond:kael-lyra:1'), 'Kael and Lyra talked at the campfire', 'no bond');
