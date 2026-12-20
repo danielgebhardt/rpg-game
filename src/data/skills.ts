@@ -73,6 +73,11 @@ export const SKILLS: Record<string, Skill> = {
   radiance: { id: 'radiance', name: 'Radiance', mp: 8, target: 'enemies', kind: 'magic', power: 100, element: 'holy', fx: 'holy', tide: 'dawn', pair: ['lyra', 'tobin'], desc: 'Dawn Art (Lyra + Tobin): holy light floods every foe.' },
   wildfire: { id: 'wildfire', name: 'Wildfire', mp: 7, target: 'enemies', kind: 'magic', power: 75, element: 'fire', fx: 'fire', status: 'poison', chance: 0.7, tide: 'dawn', pair: ['lyra', 'vex'], desc: 'Dawn Art (Lyra + Vex): burning smoke that poisons every foe.' },
   secondchance: { id: 'secondchance', name: 'Second Chance', mp: 10, target: 'allies', kind: 'heal', power: 120, fx: 'heal', tide: 'dawn', pair: ['tobin', 'vex'], desc: 'Dawn Art (Tobin + Vex): raise the fallen and heal the party.' },
+  // chapter 6 shards: the Frost Shard and the Tide Shard
+  rimecut: { id: 'rimecut', name: 'Rime Cut', mp: 5, target: 'enemy', kind: 'phys', power: 1.7, element: 'ice', fx: 'ice', desc: 'A freezing blow at one foe.' },
+  whiteout: { id: 'whiteout', name: 'Whiteout', mp: 0, target: 'enemies', kind: 'magic', power: 80, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: a blizzard on every foe.' },
+  undertow: { id: 'undertow', name: 'Undertow', mp: 6, target: 'enemy', kind: 'magic', power: 52, element: 'holy', fx: 'holy', desc: 'A pull of bright water at one foe.' },
+  springtide: { id: 'springtide', name: 'Springtide', mp: 0, target: 'allies', kind: 'heal', power: 170, fx: 'heal', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: a great wave heals the party.' },
   // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
   spores: { id: 'spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
@@ -97,5 +102,9 @@ export const SKILLS: Record<string, Skill> = {
   duskblade: { id: 'duskblade', name: 'Dusk Blade', mp: 0, target: 'enemy', kind: 'phys', power: 1.8, element: 'dark', fx: 'dark', desc: '' },
   nightfall: { id: 'nightfall', name: 'Nightfall', mp: 0, target: 'enemies', kind: 'magic', power: 140, element: 'dark', fx: 'dark', push: -60, desc: '' },
   crystalbeam: { id: 'crystalbeam', name: 'Prism Beam', mp: 0, target: 'enemies', kind: 'magic', power: 42, element: 'holy', fx: 'holy', desc: '' },
+  blizzard: { id: 'blizzard', name: 'Blizzard', mp: 0, target: 'enemies', kind: 'magic', power: 36, element: 'ice', fx: 'ice', desc: '' },
+  frostbite: { id: 'frostbite', name: 'Frostbite', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, element: 'ice', fx: 'bite', desc: '' },
+  tidecrash: { id: 'tidecrash', name: 'Tide Crash', mp: 0, target: 'enemies', kind: 'phys', power: 0.95, fx: 'ice', desc: '' },
+  inkcloud: { id: 'inkcloud', name: 'Ink Cloud', mp: 0, target: 'enemies', kind: 'magic', power: 18, element: 'dark', fx: 'dark', push: -25, desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

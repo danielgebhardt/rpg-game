@@ -2,7 +2,7 @@
  * What each map character means, per map kind: the ground tile, an optional object tile drawn
  * on top, whether it blocks walking, and how likely monsters are there.
  */
-import type { MapDef, MapKind } from '../data/maps';
+import type { MapDef, MapKind, Theme } from '../data/maps';
 
 export interface Cell {
   base: string;
@@ -32,22 +32,31 @@ const WALLS: Record<MapKind, [string, string]> = {
   keep: ['keepTop', 'keepFace'],
 };
 
-function common(kind: MapKind, theme?: 'ash' | 'moor'): Legend {
-  const g = theme === 'ash' ? 'ash' : theme === 'moor' ? 'moor' : GROUND[kind];
+/** Ground for a themed map (chapter 4's moor, chapter 6's snow, ice, coast and drowned stone). */
+const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken' };
+/** Rough ground: the second ground tile of a theme. */
+const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken' };
+/** Themes with their own walls (the Rimeglass Vault's ice, the Sunken Archive's drowned brick). */
+const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'] };
+const wallsFor = (kind: MapKind, theme?: Theme) => (theme && THEME_WALLS[theme]) || WALLS[kind];
+
+function common(kind: MapKind, theme?: Theme): Legend {
+  const g = theme ? THEME_GROUND[theme] : GROUND[kind];
   const ash = theme === 'ash';
   const moorT = theme === 'moor';
+  const snowT = theme === 'snow' || theme === 'ice';
   const o = (obj: string, base = g) => ({ base, obj, solid: true });
   return {
     '.': { base: g, solid: false },
-    ',': { base: ash ? 'ash' : moorT ? 'moor2' : kind === 'world' || kind === 'town' ? 'grass2' : g, solid: false },
-    '*': { base: ash ? 'ash' : moorT ? 'moor2' : 'flowers', solid: false },
+    ',': { base: theme ? THEME_ROUGH[theme] : kind === 'world' || kind === 'town' ? 'grass2' : g, solid: false },
+    '*': { base: theme ? THEME_ROUGH[theme] : 'flowers', solid: false },
     '=': { base: 'path', solid: false },
     ':': { base: 'sand', solid: false },
     '~': { base: 'water', solid: true },
     H: { base: 'bridgeH', solid: false },
     V: { base: 'bridgeV', solid: false },
-    T: o(ash ? 'deadtree' : moorT ? 'gnarl' : 'tree'),
-    P: o('pine'),
+    T: o(ash ? 'deadtree' : moorT ? 'gnarl' : snowT ? 'snowpine' : theme === 'coast' ? 'palm' : 'tree'),
+    P: o(snowT ? 'snowpine' : 'pine'),
     b: o('bush'),
     q: o('rock'),
     u: o('rubble'),
@@ -97,6 +106,10 @@ function common(kind: MapKind, theme?: 'ash' | 'moor'): Legend {
     '!': o('portcullis'),
     '%': { base: 'bog', solid: false },
     G: o('gnarl', moorT ? 'moor' : g),
+    // chapter 6: frozen ground you can walk on, snow drifts, coral
+    _: { base: 'ice', solid: false },
+    '^': o('drift'),
+    '(': o('coral'),
   };
 }
 
@@ -131,9 +144,15 @@ const WORLD: Legend = {
  * black bands on tall phones: woods round a town, solid rock round a cave. Rooms and the world
  * map keep their plain background (a lit room in the dark is the classic look).
  */
-export function fillerFor(kind: MapKind, theme?: 'ash' | 'moor'): { base: string; obj?: string } | null {
-  if (kind === 'town') return theme === 'ash' ? { base: 'ash', obj: 'deadtree' } : theme === 'moor' ? { base: 'moor', obj: 'gnarl' } : { base: GROUND.town, obj: 'tree' };
-  if (kind === 'cave' || kind === 'tower' || kind === 'keep') return { base: WALLS[kind][0] };
+export function fillerFor(kind: MapKind, theme?: Theme): { base: string; obj?: string } | null {
+  if (kind === 'town') {
+    if (theme === 'ash') return { base: 'ash', obj: 'deadtree' };
+    if (theme === 'moor') return { base: 'moor', obj: 'gnarl' };
+    if (theme === 'snow' || theme === 'ice') return { base: 'snow', obj: 'snowpine' };
+    if (theme === 'coast') return { base: 'sand', obj: 'palm' };
+    return { base: GROUND.town, obj: 'tree' };
+  }
+  if (kind === 'cave' || kind === 'tower' || kind === 'keep') return { base: wallsFor(kind, theme)[0] };
   return null;
 }
 
@@ -144,7 +163,7 @@ export function cellAt(map: MapDef, x: number, y: number, flags: Set<string>): C
   const gate = map.gates?.find((g) => g.x === x && g.y === y && flags.has(g.flag));
   if (gate) ch = gate.to ?? (map.kind === 'world' ? '=' : '.');
   if (ch === '#') {
-    const [top, face] = WALLS[map.kind];
+    const [top, face] = wallsFor(map.kind, map.theme);
     const below = map.rows[y + 1]?.[x];
     return { base: below === undefined || below === '#' ? top : face, solid: true, enc: 0 };
   }

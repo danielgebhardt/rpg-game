@@ -6,6 +6,7 @@ import type { Look } from '../art/chars';
 import { ELDER_HOUSE, INN, KAEL_HOUSE, SHOP } from './interiors';
 import { MAPS4 } from './maps4';
 import { MAPS5 } from './maps5';
+import { MAPS6 } from './maps6';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -60,6 +61,9 @@ export interface Zone {
   troops: string[];
 }
 
+/** Ground themes: ash country, the Duskmoor, and chapter 6's snow, ice, coast and drowned stone. */
+export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken';
+
 export interface MapDef {
   id: string;
   name: string;
@@ -80,8 +84,8 @@ export interface MapDef {
   gates?: { x: number; y: number; flag: string; /** the map character shown once open (default: ground) */ to?: string }[];
   dark?: boolean;
   /** ash country: ash underfoot and dead trees instead of grass and green trees */
-  theme?: 'ash' | 'moor';
-  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine';
+  theme?: Theme;
+  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep';
 }
 
 const WORLD = [
@@ -1115,4 +1119,5 @@ export const MAPS: Record<string, MapDef> = {
   ...MAPS4,
   // ------------------------------------------------------------------ chapter 5 (src/data/maps5.ts)
   ...MAPS5,
+  ...MAPS6,
 };

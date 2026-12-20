@@ -10,6 +10,7 @@ import { SHARDS } from '../data/shards';
 import { CH3 } from './scripts3';
 import { CH4 } from './scripts4';
 import { CH5 } from './scripts5';
+import { CH6 } from './scripts6';
 
 export interface Ctx {
   st: GameState;
@@ -442,4 +443,5 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
   ...CH3,
   ...CH4,
   ...CH5,
+  ...CH6,
 };

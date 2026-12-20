@@ -668,6 +668,126 @@ def('gnarl', (p) => {
   p.ellipse(12, 3, 2.5, 1.5, 0x4a5a3a);
   p.outline(0x140e10);
 });
+// chapter 6: the Frostmarch (snow, snow pines, drifts), the Rimeglass Vault (ice), the Saltmere coast
+// (pale sand, palms) and the Sunken Archive (drowned green stone, coral)
+function snow(p: PixelCanvas, seed = 41) {
+  speckle(p, 0xe4ecf4, seed, [
+    [0xd0dce8, 26],
+    [0xf8fcff, 14],
+  ]);
+  const r = rng(seed + 5);
+  for (let i = 0; i < 2; i++) {
+    const x = Math.floor(r() * 12) + 2;
+    const y = Math.floor(r() * 12) + 2;
+    p.rect(x, y, 3, 1, 0xc0cede);
+  }
+}
+def('snow', (p) => snow(p, 41));
+def('snow2', (p) => {
+  snow(p, 42);
+  const r = rng(43);
+  for (let i = 0; i < 4; i++) {
+    const x = Math.floor(r() * 13) + 1;
+    const y = Math.floor(r() * 13) + 2;
+    p.px(x, y, 0x8a9a7a);
+    p.px(x + 1, y - 1, 0x6a7a5a);
+  }
+});
+def('ice', (p) => {
+  speckle(p, 0xa8d0e8, 44, [
+    [0x98c0dc, 22],
+    [0xc8e4f4, 12],
+  ]);
+  p.line(2, 12, 7, 7, 0xe8f6ff);
+  p.line(9, 14, 13, 10, 0xe8f6ff);
+  p.line(4, 3, 6, 1, 0x88b0cc);
+});
+def('iceTop', (p) => {
+  speckle(p, 0x4a6a8a, 45, [
+    [0x5a7a9a, 26],
+    [0x3a5a7a, 18],
+  ]);
+  p.rect(0, 0, 16, 1, 0x7a9aba);
+});
+def('iceFace', (p) => {
+  speckle(p, 0x8ab8d8, 46, [
+    [0x7aa8c8, 26],
+    [0xa8d0ec, 18],
+  ]);
+  p.rect(0, 0, 16, 2, 0x4a6a8a);
+  for (let x = 2; x < 16; x += 5) p.line(x, 3, x - 1, 13, 0xd8f0ff);
+  p.rect(0, 15, 16, 1, 0x3a5a7a);
+});
+def('sunken', (p) => {
+  stoneFloor(p, 0x4a7a72, 47);
+  p.px(3, 4, 0x8ac0a0);
+  p.px(11, 12, 0x8ac0a0);
+});
+def('sunkenTop', (p) => {
+  p.fill(0x1e3a3a);
+  const r = rng(48);
+  for (let i = 0; i < 16; i++) p.px(Math.floor(r() * 16), Math.floor(r() * 16), 0x2a4a48);
+  p.rect(0, 0, 16, 1, 0x3a5a58);
+});
+def('sunkenFace', (p) => {
+  brickFace(p, 0x3a6a64, 0x1a2e2c);
+  p.line(3, 0, 3, 6, 0x4a8a5a);
+  p.line(12, 0, 12, 9, 0x4a8a5a);
+  p.rect(0, 15, 16, 1, 0x0e1a1a);
+});
+def('sand2', (p) => {
+  speckle(p, 0xe2cd8c, 49, [
+    [0xd0b874, 24],
+    [0xf0e0a8, 14],
+  ]);
+  p.px(4, 5, 0xf8f0e0);
+  p.px(5, 5, 0xc8a8a0);
+  p.px(11, 11, 0xf8f0e0);
+});
+def('snowpine', (p) => {
+  p.ellipse(8, 14.5, 5, 1.6, 0x8a9ab0);
+  p.rect(7, 12, 2, 3, 0x5a3a1e);
+  for (let k = 0; k < 3; k++) {
+    p.poly(
+      [
+        [8, 1 + k * 3.5],
+        [2 + k * 0.5 - k, 7 + k * 3],
+        [14 - k * 0.5 + k, 7 + k * 3],
+      ],
+      (x) => (x < 8 ? 0x2a5a4a : 0x1a4232),
+    );
+    p.line(8, 1 + k * 3.5, 3 + k * 0.5 - k, 6 + k * 3, 0xf0f6ff);
+  }
+  p.outline(0x0e1e1a);
+});
+def('drift', (p) => {
+  p.ellipse(8, 11, 7, 4.5, 0xc8d6e4);
+  p.ellipse(7, 10, 5.5, 3.5, 0xf4f8ff);
+  p.px(11, 9, 0xffffff);
+  p.outline(0x6a7a8a);
+});
+def('palm', (p) => {
+  p.ellipse(8, 14.5, 4, 1.4, 0xb89a5a);
+  p.line(8, 15, 9, 6, 0x8a6a3a, 2);
+  const leaf = (x: number, y: number) => p.line(9, 5, x, y, 0x3a8a3a, 2);
+  leaf(2, 7);
+  leaf(15, 7);
+  leaf(4, 2);
+  leaf(14, 2);
+  leaf(9, 1);
+  p.px(8, 6, 0x6a4a2a);
+  p.px(10, 6, 0x6a4a2a);
+  p.outline(0x142a12);
+});
+def('coral', (p) => {
+  p.line(8, 15, 8, 6, 0xe0705a, 2);
+  p.line(8, 10, 4, 5, 0xe0705a, 2);
+  p.line(8, 9, 12, 3, 0xf08a6a, 2);
+  p.line(4, 5, 3, 2, 0xf08a6a);
+  p.px(12, 2, 0xffc0a0);
+  p.px(3, 1, 0xffc0a0);
+  p.outline(0x3a1a14);
+});
 // Hollow Mine props
 def('rails', (p) => {
   p.rect(4, 0, 1, 16, 0x8a8a98);

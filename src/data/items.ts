@@ -2,6 +2,7 @@
 import type { ArmorKind, Stats, WeaponKind } from './classes';
 import type { Element } from './skills';
 import { ITEMS5, SHOPS5 } from './items5';
+import { ITEMS6, SHOPS6 } from './items6';
 
 export type ItemKind = 'use' | 'weapon' | 'armor' | 'accessory' | 'key';
 
@@ -126,7 +127,7 @@ const list: Item[] = [
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
-export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5].map((i) => [i.id, i]));
+export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5, ...ITEMS6].map((i) => [i.id, i]));
 
 export const SHOPS: Record<string, string[]> = {
   brindleItems: ['herb', 'antidote', 'ether', 'smokeball'],
@@ -138,4 +139,5 @@ export const SHOPS: Record<string, string[]> = {
   greyfenItems: ['megatonic', 'tonic', 'salve', 'hiether', 'ether', 'plume', 'antidote', 'sunflask', 'smokeball'],
   greyfenSmith: ['mithrilsword', 'sorcstaff', 'runemace', 'nightfang', 'mithrilmail', 'mysticrobe', 'nightgarb', 'huntereye', 'moonstone'],
   ...SHOPS5,
+  ...SHOPS6,
 };

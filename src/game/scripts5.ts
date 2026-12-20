@@ -17,6 +17,7 @@ import { ITEMS } from '../data/items';
 import { addItem, attune, hasFlag, healAll, ownedShards, setFlag, type GameState } from './state';
 import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
+import { CH6, ch6Open } from './scripts6';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -230,6 +231,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
       return;
     }
     if (has(c, 'beat_sable') && !has(c, 'chapter5_done')) return CH5.chapter5End(c);
+    if (has(c, 'chapter5_done') && ch6Open(c.st) && !has(c, 'ch6_start')) return CH6.ch6Begin(c);
     if (has(c, 'chapter5_done')) {
       await c.say('Rest while you can. The night is long, but it is not endless.', 'Warden Ysolde');
       return;
@@ -401,7 +403,8 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('North and south, she said. Two keys. If Morvane is hunting the old shard-vaults, the lamplighters know where two of them lie.', 'Warden Ysolde');
     await c.say('The Frostmarch, in the far north. And the Sunken Archive, under the southern sea. We cannot be in both places at once.', 'Kael');
     await c.say('Then we split up.', 'Lyra');
-    // TODO(ch6): the party splits here (Kael and Tobin north, Lyra and Vex south)
+    // chapter 6 (once open) splits the party here: Kael and Tobin north, Lyra and Vex south
+    if (ch6Open(c.st)) return CH6.ch6Begin(c);
     await c.say('That is the end of Chapter 5. Chapter 6, Scattered, is on the way!', '');
   },
 

@@ -122,6 +122,33 @@ export const TALKS: BondTalk[] = [
       ['Kael', 'A wall with a prayer behind it. I like that.'],
     ],
   },
+  // chapter 6: the split pairs, alone together at the campfires of the north and the south
+  {
+    pair: ['kael', 'tobin'],
+    rank: 2,
+    title: 'Cold Hands',
+    after: 'frostmarch_seen',
+    lines: [
+      ['Kael', 'You\'re shaking. Here, take my cloak. No, take it. I run hot.'],
+      ['Tobin', 'It isn\'t the cold. Well. It\'s a bit the cold. Kael, when the others were here I could hide behind Lyra\'s fire and Vex\'s knives. Now it\'s just me between you and the ground.'],
+      ['Kael', 'And you\'ve kept me off it every single time.'],
+      ['Tobin', 'Every single time so far.'],
+      ['Kael', 'That\'s all any of us get, Tobin. So far. Now eat something. Your hands are blue.'],
+    ],
+  },
+  {
+    pair: ['lyra', 'vex'],
+    rank: 2,
+    title: 'Salt and Ash',
+    after: 'saltmere_seen',
+    lines: [
+      ['Vex', 'So. Just us. The fire-witch and the thief.'],
+      ['Lyra', 'Is that what you think of us? I think of us as the clever ones.'],
+      ['Vex', 'Ha. I grew up here, you know. On these docks. I swore I\'d never come back.'],
+      ['Lyra', 'And now you\'re back with a shard-hunting fire-witch. Is it as bad as you remember?'],
+      ['Vex', '...No. It\'s smaller. Everything\'s smaller when you\'ve got somebody to watch your back.'],
+    ],
+  },
 ];
 
 /** Talks the party can have right now: both heroes present, story far enough along, earlier ranks done. */

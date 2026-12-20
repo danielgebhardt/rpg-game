@@ -73,6 +73,35 @@ export const SHARDS: Record<string, ShardDef> = {
       { sp: 520, name: 'Umbra', desc: 'Plain attacks drink a quarter of the damage', perk: 'umbra' },
     ],
   },
+  // chapter 6: found by the two halves of the split party
+  shard4: {
+    id: 'shard4',
+    name: 'Frost Shard',
+    defaultHero: 'kael',
+    blurb: 'Cold and stillness. Its bearer stands firm as a glacier and strikes with the bite of the north wind.',
+    nodes: [
+      { sp: 20, name: 'Cold Blood', desc: 'DEF +4', stats: { def: 4 } },
+      { sp: 60, name: 'Ice Affinity', desc: 'Resist ice; ice damage +25%', affinity: 'ice' },
+      { sp: 130, name: 'Rime Cut', desc: 'Skill: a freezing blow at one foe', skill: 'rimecut' },
+      { sp: 230, name: 'Glacier Heart', desc: 'HP +40, DEF +3', stats: { hp: 40, def: 3 } },
+      { sp: 360, name: 'Whiteout', desc: 'Shard Art (Dawn): a blizzard on every foe', skill: 'whiteout' },
+      { sp: 520, name: 'Permafrost', desc: 'ATK +5, DEF +5', stats: { atk: 5, def: 5 } },
+    ],
+  },
+  shard5: {
+    id: 'shard5',
+    name: 'Tide Shard',
+    defaultHero: 'lyra',
+    blurb: 'Water and the pull of the moon. Its bearer mends what breaks and drags foes under bright water.',
+    nodes: [
+      { sp: 20, name: 'Deep Well', desc: 'MP +15, MAG +2', stats: { mp: 15, mag: 2 } },
+      { sp: 60, name: 'Holy Affinity', desc: 'Resist holy; holy damage +25%', affinity: 'holy' },
+      { sp: 130, name: 'Undertow', desc: 'Skill: bright water drags at one foe', skill: 'undertow' },
+      { sp: 230, name: 'Ebb and Flow', desc: 'HP +30, MAG +4', stats: { hp: 30, mag: 4 } },
+      { sp: 360, name: 'Springtide', desc: 'Shard Art (Dawn): a great wave heals the party', skill: 'springtide' },
+      { sp: 520, name: 'High Water', desc: 'MAG +6, SPD +4', stats: { mag: 6, spd: 4 } },
+    ],
+  },
 };
 
 /** How many of a shard's nodes are open at this many SP. */

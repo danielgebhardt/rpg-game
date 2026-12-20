@@ -40,6 +40,8 @@ export interface GameState {
   /** Bram's ship on the world map once he lends it, and whether the party is aboard */
   ship?: { x: number; y: number };
   sailing?: boolean;
+  /** chapter 6, the split: the pair not being played right now, and where they are waiting */
+  away?: { party: Hero[]; map: string; x: number; y: number; dir: Dir };
 }
 
 export function newHero(id: string, level = 1): Hero {
@@ -116,7 +118,11 @@ export const heroPerks = (h: Hero) => shardNodes(h).flatMap((n) => (n.perk ? [n.
 
 /** Shards the party has recovered (they are key items in the bag). */
 export const ownedShards = (st: GameState) => Object.keys(SHARDS).filter((id) => (st.inv[id] ?? 0) > 0);
-export const shardHolder = (st: GameState, id: string) => st.party.find((h) => h.attuned?.id === id);
+/** Every hero, including the pair waiting elsewhere while the party is split (chapter 6). */
+export const allHeroes = (st: GameState) => [...st.party, ...(st.away?.party ?? [])];
+export const shardHolder = (st: GameState, id: string) => allHeroes(st).find((h) => h.attuned?.id === id);
+/** Shards the heroes being played can see and move: not the ones the other pair is carrying. */
+export const shardsAtHand = (st: GameState) => ownedShards(st).filter((id) => !st.away?.party.some((h) => h.attuned?.id === id));
 export const shardSp = (st: GameState, id: string) => shardHolder(st, id)?.attuned?.sp ?? st.shardSp?.[id] ?? 0;
 
 /** Attune a shard to a hero (or to nobody), carrying its Shard Points; the hero's old shard is set down. */

@@ -65,7 +65,7 @@ describe('maps', () => {
   }
 
   it('every chest can be reached from where the party arrives', () => {
-    const flags = ['met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'ship_ready', 'cinder_met', 'met_marra', 'sluice_a', 'sluice_b', 'beat_pyreclaw', 'keeperseal', 'chapter3_done', 'duskroad_open', 'mine_key', 'mine_lever_a', 'mine_lever_b', 'mine_lever_c', 'beat_rockworm', 'beat_grimmald', 'dusk_found', 'met_greyfen', 'beat_merrow', 'dusk_taken', 'chapter4_done'];
+    const flags = ['met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'ship_ready', 'cinder_met', 'met_marra', 'sluice_a', 'sluice_b', 'beat_pyreclaw', 'keeperseal', 'chapter3_done', 'duskroad_open', 'mine_key', 'mine_lever_a', 'mine_lever_b', 'mine_lever_c', 'beat_rockworm', 'beat_grimmald', 'dusk_found', 'met_greyfen', 'beat_merrow', 'dusk_taken', 'chapter4_done', 'rime_a', 'rime_b', 'rime_c', 'archive_open', 'arch_a', 'arch_b', 'arch_c'];
     // arrival points per map: warp targets and exits from every other map
     const starts: Record<string, [number, number][]> = {};
     const add = (id: string, x: number, y: number) => (starts[id] ??= []).push([x, y]);

@@ -15,6 +15,8 @@ import { attune, addItem, hasFlag, healAll, saveGame, setFlag } from './state';
 import { attuneScene, type Ctx } from './scripts';
 import { bountyBoard, hunt } from './scripts3';
 import { CH5, ch5Open } from './scripts5';
+import { switchScene } from './scripts6';
+import { awayNames } from './split';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -54,9 +56,13 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     }
     for (;;) {
       const open = talksOpen(c.st);
-      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), 'Save', 'Leave'];
+      // chapter 6: while the party is split, a campfire is where you switch to the other pair
+      const other = awayNames(c.st);
+      const swap = other ? [`Switch to ${other}`] : [];
+      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), ...swap, 'Save', 'Leave'];
       const pick = await c.choose(opts, open.length ? 'Campfire  (new talks!)' : 'Campfire');
       if (pick < 0 || pick === opts.length - 1) return;
+      if (swap.length && pick === open.length) return switchScene(c);
       if (pick === opts.length - 2) {
         if (saveGame(c.st)) {
           c.sfx('chest');
