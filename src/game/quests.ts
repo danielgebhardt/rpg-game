@@ -60,7 +60,7 @@ const QUESTS: QuestDef[] = [
         : {
             step: `Bring back the Keeper's Lamp from the deepest tomb of the Glass Barrow, west of Cinder Hamlet past the lava.${f(st, 'beat_warden') ? '' : ' Something in armour guards it.'}`,
           },
-    doneText: 'The lamp burns again on the pilgrim\'s shrine.',
+    doneText: 'The pilgrim lit the lamp again and gave it back to carry.',
   },
   {
     id: 'cove',

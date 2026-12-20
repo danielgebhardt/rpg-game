@@ -115,7 +115,7 @@ try {
   await ev(() => void (window as any).__rpg.world.runScript('pilgrim'));
   await settle();
   const s1 = await st();
-  ok(s1.flags.includes('barrow_reward') && s1.inv.keeperband === 1 && !s1.inv.keeperlamp, 'the pilgrim took the lamp and gave the Keeper\'s Band', `reward missing (${JSON.stringify(s1.inv)})`);
+  ok(s1.flags.includes('barrow_reward') && s1.inv.keeperband === 1 && s1.inv.keeperlamp === 1, 'the pilgrim relit the lamp, gave it back and gave the Keeper\'s Band', `reward missing (${JSON.stringify(s1.inv)})`);
   if (errors.length) fail(errors.join('; '));
 } catch (e) {
   fail(String(e));
