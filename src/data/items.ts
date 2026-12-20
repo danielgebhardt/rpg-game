@@ -120,7 +120,7 @@ const list: Item[] = [
   key('shard2', 'Gale Shard', 'A humming fragment of the Dawnshard.'),
   key('shard3', 'Dusk Shard', 'A cold fragment of the Dawnshard.'),
   key('keeperseal', "Keeper's Seal", 'A black wax seal: a tower under a violet eye.'),
-  key('keeperlamp', "Keeper's Lamp", 'A brass lamp from the Glass Barrow. Its wick is cold.'),
+  key('keeperlamp', "Keeper's Lamp", 'A brass lamp of the old Keepers, from the Glass Barrow. Its flame will not drown.'),
   key('minekey', 'Hollow Mine Key', 'An iron key on a leather cord, black with old coal dust.'),
   key('gullbook', 'Black Gull Ledger', 'The Black Gull\'s book of debts. Vex\'s name is on page nine.'),
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),

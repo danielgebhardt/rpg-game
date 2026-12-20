@@ -165,6 +165,8 @@ export function gainShardSp(st: GameState, sp: number): string[] {
  * story would have given them to (or the leader).
  */
 export function migrate(st: GameState): GameState {
+  // the Cinder pilgrim used to keep the Keeper's Lamp, which the Drowned Lighthouse needs: give it back
+  if (hasFlag(st, 'barrow_reward') && !hasFlag(st, 'lighthouse_lit') && !(st.inv.keeperlamp > 0)) st.inv.keeperlamp = 1;
   for (const id of ownedShards(st)) {
     if (shardHolder(st, id) || st.shardSp?.[id] !== undefined) continue;
     const want = SHARDS[id].defaultHero;
