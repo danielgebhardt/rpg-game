@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from '../src/engine/pixel';
 import { canUseSkill, runRound, startBattle, type Battle } from '../src/game/battle';
-import { newGame, newHero, type GameState } from '../src/game/state';
+import { heroStats, newGame, newHero, type GameState } from '../src/game/state';
+import { CH4 } from '../src/game/scripts4';
+import type { Ctx } from '../src/game/scripts';
 import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { SKILLS } from '../src/data/skills';
 import { BOUNTIES } from '../src/data/bounties';
@@ -167,5 +169,43 @@ describe('bonds and Dawn Arts', () => {
     b.heroes[0].hp = 0;
     runRound(b, st, [undefined, { kind: 'defend' }, { kind: 'skill', skill: 'secondchance', target: 0 }, { kind: 'assist', by: 2 }]);
     expect(b.heroes[0].hp).toBeGreaterThan(0);
+  });
+});
+
+describe('campfire rest', () => {
+  it('Rest is free and brings everyone, fallen heroes too, back to full', async () => {
+    const st = party(15, 'mine');
+    st.flags.push('tut_campfire');
+    st.gold = 123;
+    st.party[0].hp = 0;
+    st.party[1].hp = 5;
+    st.party[1].mp = 0;
+    st.party[2].poison = true;
+    const menus: string[][] = [];
+    const picks = ['Rest', 'Leave'];
+    const noop = async () => {};
+    const c = {
+      st,
+      say: noop,
+      choose: async (opts: string[]) => {
+        menus.push(opts);
+        return opts.indexOf(picks.shift()!);
+      },
+      fadeOut: noop,
+      fadeIn: noop,
+      wait: noop,
+      sfx: () => {},
+      refresh: () => {},
+    } as unknown as Ctx;
+    await CH4.campfire(c);
+    expect(menus[0].slice(-3)).toEqual(['Rest', 'Save', 'Leave']);
+    expect(menus.length).toBe(2); // back to the campfire menu after resting
+    for (const h of st.party) {
+      const s = heroStats(h);
+      expect(h.hp).toBe(s.hp);
+      expect(h.mp).toBe(s.mp);
+      expect(h.poison).toBe(false);
+    }
+    expect(st.gold).toBe(123);
   });
 });
