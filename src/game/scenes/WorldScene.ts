@@ -17,6 +17,7 @@ import { SCRIPTS, type Ctx } from '../scripts';
 import { game, settings } from '../session';
 import { addItem, autosave, hasFlag, setFlag } from '../state';
 import { safeInsets } from '../platform';
+import { markVisited } from '../teleport';
 import { nightMusic, nightRedirect, nightTide, nightTroop, nightWash } from '../night';
 import { TILESET } from './BootScene';
 
@@ -106,6 +107,7 @@ export class WorldScene extends Phaser.Scene {
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
     this.buildMap();
+    markVisited(st, this.map);
     this.buildHud();
     this.setupInput();
     this.cameras.main.fadeIn(300, 0, 0, 0);
@@ -1151,11 +1153,14 @@ export class WorldScene extends Phaser.Scene {
     this.path = [];
     this.marker.setVisible(false);
     this.busy = true;
+    let warp: Awaited<ReturnType<typeof openFieldMenu>>['warp'];
     try {
-      await this.withoutHud(() => openFieldMenu(this.ui, this.map.name));
+      warp = (await this.withoutHud(() => openFieldMenu(this.ui, this.map.name)))?.warp;
     } finally {
       this.busy = false;
       this.refreshParty();
     }
+    // Teleport: off to a town
+    if (warp) await this.warp(warp.to, warp.x, warp.y, warp.dir);
   }
 }

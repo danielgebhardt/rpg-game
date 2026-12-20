@@ -88,4 +88,46 @@ describe('Quick Heal', () => {
     expect(st2.party[0].hp).toBe(5);
     expect(quickHealMessage(r2)).toBe('Not enough MP to heal.\nFallen allies need Raise.');
   });
+
+  it('purifies poisoned heroes with Purify, then heals', () => {
+    const st = party(12);
+    st.party[0].poison = true;
+    st.party[2].poison = true;
+    st.party[2].hp -= 30;
+    const r = quickHeal(st);
+    expect(st.party.some((h) => h.poison)).toBe(false);
+    expect(r.cured).toBe(2);
+    expect(r.poisoned).toBe(0);
+    expect(r.casts.map((c) => c.skill.id).slice(0, 2)).toEqual(['purify', 'purify']);
+    expect(st.party[2].hp).toBe(max(st, 2));
+    expect(quickHealMessage(r)).toBe(`Healed ${r.hp} HP and cured poison for ${r.mp} MP.`);
+  });
+
+  it('cures poison even when nobody is hurt', () => {
+    const st = party(8);
+    st.party[3].poison = true;
+    const r = quickHeal(st);
+    expect(st.party[3].poison).toBe(false);
+    expect(r.mp).toBe(2);
+    expect(quickHealMessage(r)).toBe('Cured poison for 2 MP.');
+  });
+
+  it('says so when there is no MP left to cure poison', () => {
+    const st = party(8);
+    st.party[0].poison = true;
+    st.party[1].mp = 1;
+    const r = quickHeal(st);
+    expect(st.party[0].poison).toBe(true);
+    expect(r.poisoned).toBe(1);
+    expect(quickHealMessage(r)).toBe('Not enough MP to cure poison.');
+  });
+
+  it('leaves fallen heroes poisoned (they need Raise first)', () => {
+    const st = party(8);
+    st.party[0].hp = 0;
+    st.party[0].poison = true;
+    const r = quickHeal(st);
+    expect(r.casts).toEqual([]);
+    expect(st.party[0].poison).toBe(true);
+  });
 });

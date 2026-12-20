@@ -62,6 +62,7 @@ export const CLASSES: Record<string, HeroClass> = {
       [9, 'blaze'],
       [12, 'glacier'],
       [15, 'tempest'],
+      [15, 'teleport'],
       [19, 'starfall'],
     ],
     start: { weapon: 'oakstaff', armor: 'cloth' },

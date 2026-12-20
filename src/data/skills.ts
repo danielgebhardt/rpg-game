@@ -21,6 +21,8 @@ export interface Skill {
   desc: string;
   /** usable on the field menu (heals) */
   field?: boolean;
+  /** only from the field menu, never in battle (Teleport) */
+  fieldOnly?: boolean;
   /** a Shard Art: only while the Dawn Tide is at this phase, and it spends the Tide */
   tide?: 'dawn' | 'dusk';
   /** how far this skill pushes the Tide (overrides the usual push for its element) */
@@ -39,6 +41,7 @@ export const SKILLS: Record<string, Skill> = {
   fire: { id: 'fire', name: 'Fire', mp: 3, target: 'enemy', kind: 'magic', power: 22, element: 'fire', fx: 'fire', desc: 'Light fire magic on one foe.' },
   frost: { id: 'frost', name: 'Frost', mp: 3, target: 'enemy', kind: 'magic', power: 22, element: 'ice', fx: 'ice', desc: 'Light ice magic on one foe.' },
   spark: { id: 'spark', name: 'Spark', mp: 4, target: 'enemy', kind: 'magic', power: 26, element: 'bolt', fx: 'bolt', desc: 'Lightning on one foe, a little stronger than Fire or Frost.' },
+  teleport: { id: 'teleport', name: 'Teleport', mp: 6, target: 'allies', kind: 'special', power: 0, fx: 'buff', field: true, fieldOnly: true, desc: 'Whisks the party to any town it has visited. Cast it in a town or on the world map.' },
   sleep: { id: 'sleep', name: 'Slumber', mp: 4, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.55, fx: 'sleep', desc: '55% chance to put each foe to sleep for 2-3 rounds. A hit may wake them. Bosses never sleep.' },
   blaze: { id: 'blaze', name: 'Blaze', mp: 9, target: 'enemies', kind: 'magic', power: 34, element: 'fire', fx: 'fire', desc: 'Medium fire magic on every foe.' },
   glacier: { id: 'glacier', name: 'Glacier', mp: 9, target: 'enemies', kind: 'magic', power: 34, element: 'ice', fx: 'ice', desc: 'Medium ice magic on every foe.' },
