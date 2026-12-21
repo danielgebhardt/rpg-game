@@ -85,6 +85,21 @@ try {
   await waitIdle();
   ok((await st()).map === 'grotto1', 'walked into Gullcliff Grotto from the world map', `entrance led to ${(await st()).map}`);
   await shot('grotto-1');
+  // out again and on to the right (towards Port Wyn): the party must not walk back into the cave
+  await warp('grotto1', 11, 20, 'down');
+  await page.keyboard.down('ArrowDown');
+  for (let i = 0; i < 40 && (await st()).map !== 'world'; i++) await sleep(50);
+  await page.keyboard.up('ArrowDown');
+  await sleep(1200);
+  await waitIdle();
+  const out = await st();
+  await shot('grotto-exit');
+  await page.keyboard.down('ArrowRight');
+  await sleep(1300);
+  await page.keyboard.up('ArrowRight');
+  await waitIdle();
+  const on = await st();
+  ok(out.map === 'world' && on.map === 'world' && on.x >= out.x + 3, 'left the grotto and walked on to the right', `leaving the grotto went ${JSON.stringify([out.map, out.x, out.y, on.map, on.x, on.y])}`);
   // down the stairs
   await warp('grotto1', 22, 5, 'up');
   await tap(22, 4);

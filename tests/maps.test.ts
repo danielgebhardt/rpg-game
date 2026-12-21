@@ -181,6 +181,25 @@ describe('maps', () => {
     expect(route('tower3', [9, 8], [9, 3])).not.toBeNull();
   });
 
+  it('leaving a dungeon does not put its entrance in the way of walking on', () => {
+    // these two stand against the sea or the mountains, with open ground on one side only
+    const oneWay = ['lighthouse1', 'moon1'];
+    for (const w of MAPS.world.warps) {
+      const e = MAPS[w.to].exit;
+      if (!e || e.to !== 'world' || oneWay.includes(w.to)) continue;
+      expect(e.tx, `${w.to} lets the party out beside its entrance, so walking past goes back in`).toBe(w.x);
+    }
+    // out of the grotto and the barrow the way is clear to both sides
+    const ok = walk('world');
+    for (const id of ['grotto1', 'barrow1']) {
+      const e = MAPS[id].exit!;
+      for (let dx = -1; dx <= 4; dx++) {
+        expect(ok(e.tx + dx, e.ty), `${id} exit ${dx}`).toBe(true);
+        expect(MAPS.world.warps.some((w) => w.x === e.tx + dx && w.y === e.ty), `${id} exit ${dx}`).toBe(false);
+      }
+    }
+  });
+
   it('every shop sells real items and every troop has real monsters', () => {
     for (const list of Object.values(SHOPS)) for (const i of list) expect(ITEMS[i], i).toBeDefined();
     for (const t of Object.values(TROOPS)) for (const e of t) expect(ENEMIES[e], e).toBeDefined();
