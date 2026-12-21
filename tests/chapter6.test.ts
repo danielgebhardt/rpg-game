@@ -13,7 +13,10 @@ import { SKILLS } from '../src/data/skills';
 import { talksOpen } from '../src/data/bonds';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { CH6_OPEN, NORTH_PAIR } from '../src/game/scripts6';
-import { awayNames, isSplit, reunite, splitParty, switchPairs } from '../src/game/split';
+import { awayNames, catchUp, isSplit, reunite, splitParty, switchPairs } from '../src/game/split';
+import { teleportBlock } from '../src/game/teleport';
+import { nodesFor } from '../src/data/shards';
+import { physDamage, runRound, skillCost } from '../src/game/battle';
 import { NIGHT_TIDE } from '../src/game/night';
 import { cellAt } from '../src/world/legend';
 import { findPath } from '../src/world/path';
@@ -171,6 +174,97 @@ describe('the split party', () => {
     const st = newGame();
     splitParty(st, NORTH_PAIR, SOUTH_START);
     expect(isSplit(st)).toBe(false);
+  });
+});
+
+describe('the split party and the rest of the game', () => {
+  it('Lyra can\'t Teleport anyone out while the party is split, and can again once it is whole', () => {
+    const st = newGame();
+    st.party = ['kael', 'lyra', 'tobin', 'vex'].map((id) => newHero(id, 20));
+    st.flags.push('lantern_met');
+    expect(teleportBlock(st, MAPS.lanternrest)).toBe('');
+    splitParty(st, NORTH_PAIR, SOUTH_START);
+    switchPairs(st);
+    expect(teleportBlock(st, MAPS.tidewell)).toMatch(/split/);
+    reunite(st);
+    expect(teleportBlock(st, MAPS.lanternrest)).toBe('');
+  });
+
+  it('a pair that fell behind catches up to one level below the strongest when they meet again', () => {
+    const st = newGame();
+    st.party = [newHero('kael', 26), newHero('lyra', 21), newHero('tobin', 25), newHero('vex', 22)];
+    const msgs = catchUp(st);
+    expect(st.party.map((h) => h.level)).toEqual([26, 25, 25, 25]);
+    expect(msgs).toEqual(['Lyra caught up to level 25!', 'Vex caught up to level 25!']);
+  });
+
+  it('campfires in the Frostmarch and the vaults let a pair rest; the village ones do not', async () => {
+    const { canCampRest } = await import('../src/game/scripts4');
+    for (const id of ['frostmarch', 'rime1', 'rime3', 'archive1', 'archive3']) expect(canCampRest(id), id).toBe(true);
+    for (const id of ['hearthwick', 'tidewell']) expect(canCampRest(id), id).toBe(false);
+  });
+});
+
+describe('Frost and Tide resonance', () => {
+  const HEROES = ['kael', 'lyra', 'tobin', 'vex'];
+  const four = () => {
+    const st = newGame();
+    st.party = HEROES.map((id) => newHero(id, 24));
+    return st;
+  };
+
+  it('each hero draws out their own Frost and Tide skill', () => {
+    expect(HEROES.map((h) => nodesFor('shard4', h)[2].skill)).toEqual(['rimecut', 'hailstorm', 'frostward', 'icicles']);
+    expect(HEROES.map((h) => nodesFor('shard5', h)[2].skill)).toEqual(['breakwater', 'moonpull', 'rainfall', 'riptide']);
+  });
+
+  it('Rime Mind takes 2 MP off ice skills', () => {
+    const st = four();
+    st.party[1].attuned = { id: 'shard4', sp: 600 };
+    const b = startBattle(st, 'boss_rimehorn', rng(1));
+    expect(skillCost(b, SKILLS.glacier, b.heroes[1])).toBe(SKILLS.glacier.mp - 2);
+    expect(skillCost(b, SKILLS.fire, b.heroes[1])).toBe(SKILLS.fire.mp);
+  });
+
+  it('Stillness takes 20% off hits on its holder; Shatter makes critical hits double', () => {
+    const hitOn = (perk: boolean) => {
+      const st = four();
+      st.party[2].attuned = { id: 'shard4', sp: 600 };
+      const b = startBattle(st, 'boss_rimehorn', rng(3));
+      if (!perk) b.heroes[2].perks = [];
+      const r = physDamage({ ...b, rand: () => 0.5 }, b.enemies[0], b.heroes[2], 1);
+      return r.miss ? 0 : r.amount;
+    };
+    expect(hitOn(true)).toBe(Math.max(1, Math.round(hitOn(false) * 0.8)) );
+    const crit = (shatter: boolean) => {
+      const st = four();
+      st.party[3].attuned = { id: 'shard4', sp: 600 };
+      const b = startBattle(st, 'boss_rimehorn', rng(3));
+      if (!shatter) b.heroes[3].perks = [];
+      const r = physDamage({ ...b, rand: () => 0.1 }, b.heroes[3], b.enemies[0], 1);
+      return r.miss ? 0 : r.amount;
+    };
+    expect(crit(true)).toBeGreaterThan(crit(false) * 1.15);
+  });
+
+  it('Wellspring gives Tobin 3 MP a round; Undercurrent gives Kael 5% of his HP a round', () => {
+    const st = four();
+    st.party[2].attuned = { id: 'shard5', sp: 600 };
+    st.party[0].attuned = { id: 'shard5', sp: 0 };
+    const st2 = four();
+    st2.party[0].attuned = { id: 'shard5', sp: 600 };
+    const b = startBattle(st, 'boss_rimehorn', rng(2));
+    b.heroes[2].mp = 10;
+    runRound(b, st, [{ kind: 'defend' }, { kind: 'defend' }, { kind: 'defend' }, { kind: 'defend' }]);
+    expect(b.heroes[2].mp).toBe(13);
+    const b2 = startBattle(st2, 'boss_rimehorn', rng(2));
+    const k = b2.heroes[0];
+    k.hp = Math.floor(k.mhp / 2);
+    const before = k.hp;
+    const evs = runRound(b2, st2, [{ kind: 'defend' }, { kind: 'defend' }, { kind: 'defend' }, { kind: 'defend' }]);
+    const healed = evs.filter((e) => e.t === 'heal' && e.side === 'hero' && e.idx === 0).reduce((n, e) => n + (e.t === 'heal' ? e.amount : 0), 0);
+    expect(healed).toBe(Math.round(k.mhp * 0.05));
+    void before;
   });
 });
 
@@ -395,6 +489,21 @@ describe('chapter 6 story', () => {
     for (const s of ['rimehorn', 'frostShrine']) await SCRIPTS[s](c);
     expect(hasFlag(st, 'chapter6_done')).toBe(true);
     expect(st.party.length).toBe(4);
+  });
+
+  it('after the chapter, the lamplighters ride back and forth between Lanternrest and both halves', async () => {
+    const st = endOfCh5();
+    st.flags.push('ch6_start', 'chapter6_done');
+    const { c } = ctx(st, [0, 1]);
+    await SCRIPTS.lampCarter(c);
+    expect(st.map).toBe('hearthwick');
+    await SCRIPTS.hwGate(c);
+    expect(st.map).toBe('lanternrest');
+    await SCRIPTS.lampCarter(c);
+    expect(st.map).toBe('tidewell');
+    await SCRIPTS.twDockhand(c);
+    expect(st.map).toBe('lanternrest');
+    expect(MAPS.lanternrest.npcs.find((n) => n.id === 'lampCarter')?.showIf).toBe('chapter6_done');
   });
 
   it('side quests pay out: Tobin\'s censer, Vex\'s old captain, and a bounty on each board', async () => {
