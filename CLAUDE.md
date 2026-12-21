@@ -86,6 +86,10 @@
   `showIf: bounty:<id>`, `hideIf: bounty_slain:<id>`. Maps can use `theme: 'ash'` (ash ground, dead trees).
 - Ways out of dungeons/rooms (`exitGroups` in `legend.ts`: 'X' gaps and open edges) get a daylight glow and bobbing arrow
   (WorldScene `markExit`); the floor is drawn on through the wall past an 'X'. Checked by `tests/exits.test.ts`, `e2e/exits.ts`.
+- Boss phases and wind-ups (`EnemyDef.phases`, `EnemyDef.charge` in enemies.ts; battle.ts `nextPhase`, `enemyAction`): a phase
+  starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
+  and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
+  one phone line (`tests/bossphases.test.ts`, `e2e/bossphase.ts`). Bosses should use these instead of big HP pools.
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles

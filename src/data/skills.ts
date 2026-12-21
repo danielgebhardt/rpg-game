@@ -126,5 +126,13 @@ export const SKILLS: Record<string, Skill> = {
   frostbite: { id: 'frostbite', name: 'Frostbite', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, element: 'ice', fx: 'bite', desc: '' },
   tidecrash: { id: 'tidecrash', name: 'Tide Crash', mp: 0, target: 'enemies', kind: 'phys', power: 0.95, fx: 'ice', desc: '' },
   inkcloud: { id: 'inkcloud', name: 'Ink Cloud', mp: 0, target: 'enemies', kind: 'magic', power: 18, element: 'dark', fx: 'dark', push: -25, desc: '' },
+  // wind-up attacks (EnemyDef.charge): announced a turn ahead, so Defend halves them
+  duskcleave: { id: 'duskcleave', name: 'Dusk Cleave', mp: 0, target: 'enemies', kind: 'phys', power: 1.7, element: 'dark', fx: 'dark', desc: '' },
+  glassstorm: { id: 'glassstorm', name: 'Glass Storm', mp: 0, target: 'enemies', kind: 'phys', power: 1.6, fx: 'slash', desc: '' },
+  moonfall: { id: 'moonfall', name: 'Moonfall', mp: 0, target: 'enemies', kind: 'phys', power: 2.2, element: 'ice', fx: 'ice', desc: '' },
+  undertow: { id: 'undertow', name: 'Undertow', mp: 0, target: 'enemies', kind: 'phys', power: 2.0, element: 'ice', fx: 'ice', desc: '' },
+  uproot: { id: 'uproot', name: 'Uproot', mp: 0, target: 'enemies', kind: 'phys', power: 1.5, fx: 'slash', desc: '' },
+  pounce: { id: 'pounce', name: 'Death Leap', mp: 0, target: 'enemy', kind: 'phys', power: 2.8, fx: 'bite', desc: '' },
+  knell: { id: 'knell', name: 'Death Knell', mp: 0, target: 'enemies', kind: 'magic', power: 50, element: 'dark', fx: 'dark', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

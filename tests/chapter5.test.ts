@@ -10,6 +10,7 @@ import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { ITEMS } from '../src/data/items';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { CH5_OPEN, takeShards } from '../src/game/scripts5';
+import { canCampRest } from '../src/game/scripts4';
 import { isNight, nightMusic, nightRedirect, nightTide, nightTroop, nightWash, NIGHT_TIDE } from '../src/game/night';
 import { cellAt } from '../src/world/legend';
 import { findPath } from '../src/world/path';
@@ -263,6 +264,15 @@ describe('chapter 5 maps', () => {
     expect(route('world', [11, 16], [lr.x, lr.y])).not.toBeNull();
     expect(route('lanternrest', [12, 15], [1, 9])).not.toBeNull();
     expect(MAPS.lanternrest.exit?.to).toBe('world');
+  });
+
+  it('the Siegeworks, Moonwell Hollow and the Lighthouse have campfires to rest and save at, before each boss', () => {
+    const fire = (id: string) => {
+      const m = MAPS[id];
+      const o = m.objects?.find((x) => x.script === 'campfire');
+      return !!o && m.rows[o.y][o.x] === '@' && canCampRest(id);
+    };
+    for (const id of ['siege2', 'siege5', 'siege4', 'moon1', 'lighthouse1']) expect(fire(id), id).toBe(true);
   });
 
   it('the Drowned Lighthouse climbs to the lamp room', () => {

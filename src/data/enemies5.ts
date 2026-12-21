@@ -20,25 +20,36 @@ export const ENEMIES5: EnemyDef[] = [
   e({ id: 'legionhound', name: 'Legion Hound', art: 'wolf', tint: 0x4a2a3a, hp: 650, atk: 54, def: 22, mag: 10, spd: 30, xp: 160, gold: 90, weak: ['holy', 'fire'], moves: [['attack', 2], ['bite', 1]], steal: 'herb' }),
   e({ id: 'siegegolem', name: 'Siege Golem', art: 'golem', tint: 0x3a3a4a, hp: 1020, atk: 62, def: 38, mag: 4, spd: 6, xp: 210, gold: 130, weak: ['bolt'], resist: ['fire', 'ice'], moves: [['attack', 2], ['quake', 1]], drop: ['salve', 0.1], steal: 'tonic' }),
   e({ id: 'nightgargoyle', name: 'Night Gargoyle', art: 'imp', tint: 0x3a3a5a, hp: 600, atk: 54, def: 34, mag: 30, spd: 22, xp: 165, gold: 110, weak: ['bolt'], resist: ['ice', 'dark'], moves: [['attack', 2], ['darkwave', 1]], steal: 'plume' }),
-  e({ id: 'sable', name: 'Sable', art: 'knight', tint: 0x1a1a2a, hp: 8600, atk: 78, def: 34, mag: 54, spd: 26, xp: 3000, gold: 2500, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['attack', 3], ['tackle', 1], ['darkwave', 2], ['quake', 1], ['drain', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'sable', name: 'Sable', art: 'knight', tint: 0x1a1a2a, hp: 5400, atk: 91, def: 46, mag: 54, spd: 26, xp: 3000, gold: 2500, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['attack', 3], ['duskblade', 1], ['tackle', 1], ['darkwave', 1]], boss: true,
+    phases: [
+      { below: 0.66, text: 'Sable draws a second blade!', moves: [['cutlass', 2], ['attack', 2], ['duskblade', 1], ['darkwave', 1]], charge: { skill: 'duskcleave', every: 3, text: 'Sable raises both blades...' } },
+      { below: 0.33, text: 'Sable calls on the Dusk!', push: -40, power: 1.15, moves: [['darkwave', 2], ['drain', 2], ['cutlass', 1], ['gloom', 1]] },
+    ], steal: 'elixir' }),
   // the Drowned Lighthouse (optional)
   e({ id: 'drownedmate', name: 'Drowned Mate', art: 'skeleton', tint: 0x5a8a8a, hp: 700, atk: 56, def: 26, mag: 6, spd: 12, xp: 160, gold: 100, weak: ['holy', 'fire'], resist: ['ice'], moves: [['attack', 2], ['tackle', 1]], drop: ['tonic', 0.2], steal: 'plume' }),
   e({ id: 'abyssgel', name: 'Abyss Gel', art: 'slime', tint: 0x2a4a7a, hp: 740, atk: 48, def: 28, mag: 44, spd: 10, xp: 160, gold: 90, weak: ['bolt'], resist: ['ice'], moves: [['attack', 1], ['chill', 1], ['brine', 1]], steal: 'ether' }),
   e({ id: 'lampwisp', name: 'Lamp Wisp', art: 'wisp', tint: 0x6a8ac8, hp: 530, atk: 24, def: 34, mag: 50, spd: 26, xp: 150, gold: 90, weak: ['holy'], resist: ['ice'], moves: [['chill', 2], ['drain', 1]], steal: 'ether' }),
   e({ id: 'siren', name: 'Siren', art: 'harpy', tint: 0x4ab0c0, hp: 600, atk: 48, def: 22, mag: 44, spd: 30, xp: 165, gold: 100, weak: ['bolt'], moves: [['attack', 2], ['gust', 1], ['lullaby', 1]], steal: 'plume' }),
-  e({ id: 'drownedkeeper', name: 'The Drowned Keeper', art: 'wraith', tint: 0x3a7a8a, hp: 6000, atk: 54, def: 28, mag: 50, spd: 20, xp: 2200, gold: 1800, weak: ['holy', 'bolt'], resist: ['ice', 'dark'], tide: -8, moves: [['drain', 2], ['brine', 2], ['darkwave', 1], ['sleep', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'drownedkeeper', name: 'The Drowned Keeper', art: 'wraith', tint: 0x3a7a8a, hp: 4000, atk: 54, def: 28, mag: 50, spd: 20, xp: 2200, gold: 1800, weak: ['holy', 'bolt'], resist: ['ice', 'dark'], tide: -8, moves: [['drain', 2], ['brine', 2], ['darkwave', 1], ['sleep', 1]], boss: true,
+    charge: { skill: 'undertow', every: 4, text: 'The water draws back...' },
+    phases: [{ below: 0.5, text: 'The sea floods in!', power: 1.1, moves: [['brine', 3], ['chill', 1], ['drain', 1]], charge: { skill: 'undertow', every: 3, text: 'The water draws back...' } }], steal: 'elixir' }),
   // the Glass Gallery (Siegeworks) mini-boss
-  e({ id: 'glasssentinel', name: 'Glass Sentinel', art: 'golem', tint: 0x6a5a8a, hp: 5800, atk: 82, def: 42, mag: 48, spd: 18, xp: 1200, gold: 900, weak: ['bolt'], resist: ['dark', 'ice'], tide: -6, moves: [['attack', 2], ['quake', 2], ['darkwave', 2]], boss: true, steal: 'megatonic' }),
+  e({ id: 'glasssentinel', name: 'Glass Sentinel', art: 'golem', tint: 0x6a5a8a, hp: 4100, atk: 95, def: 42, mag: 48, spd: 18, xp: 1200, gold: 900, weak: ['bolt'], resist: ['dark', 'ice'], tide: -6, moves: [['attack', 2], ['quake', 1], ['crystalbeam', 1]], boss: true,
+    charge: { skill: 'glassstorm', every: 3, text: 'The Sentinel glows white...' },
+    phases: [{ below: 0.5, text: 'It cracks! Fire will melt it.', weak: ['fire'], resist: ['bolt', 'dark', 'ice'], power: 1.3, moves: [['quake', 2], ['attack', 1], ['darkwave', 1]] }], steal: 'megatonic' }),
   // Moonwell Hollow (optional, opens with the night)
   e({ id: 'moonmoth', name: 'Moon Moth', art: 'pixie', tint: 0xc8d0ff, hp: 460, atk: 30, def: 22, mag: 44, spd: 32, xp: 165, gold: 90, weak: ['fire'], moves: [['attack', 2], ['lullaby', 1], ['chill', 1]], steal: 'ether' }),
   e({ id: 'hollowimp', name: 'Hollow Imp', art: 'imp', tint: 0x4a5a8a, hp: 560, atk: 50, def: 26, mag: 42, spd: 24, xp: 170, gold: 100, weak: ['holy'], resist: ['dark'], moves: [['attack', 1], ['drain', 1], ['glacier', 1]], steal: 'hiether' }),
   e({ id: 'paleghoul', name: 'Pale Ghoul', art: 'goblin', tint: 0xc0c8d0, hp: 720, atk: 60, def: 28, mag: 6, spd: 16, xp: 180, gold: 110, weak: ['holy', 'fire'], resist: ['dark', 'ice'], moves: [['attack', 2], ['bite', 1]], drop: ['megatonic', 0.15], steal: 'antidote' }),
   e({ id: 'mooncrab', name: 'Moonshell', art: 'crab', tint: 0x8a9ac0, hp: 820, atk: 58, def: 46, mag: 6, spd: 8, xp: 185, gold: 120, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 2], ['tackle', 1]], steal: 'tonic' }),
-  e({ id: 'hollowqueen', name: 'The Hollow Queen', art: 'pixie', tint: 0x9aa0ff, hp: 6400, atk: 50, def: 30, mag: 50, spd: 30, xp: 2600, gold: 2200, weak: ['fire', 'holy'], resist: ['ice', 'dark'], tide: -8, moves: [['attack', 1], ['lullaby', 1], ['darkwave', 2], ['glacier', 1], ['drain', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'hollowqueen', name: 'The Hollow Queen', art: 'pixie', tint: 0x9aa0ff, hp: 4500, atk: 56, def: 30, mag: 56, spd: 30, xp: 2600, gold: 2200, weak: ['fire', 'holy'], resist: ['ice', 'dark'], tide: -8, moves: [['attack', 1], ['lullaby', 1], ['glacier', 2], ['drain', 1]], boss: true,
+    phases: [
+      { below: 0.5, text: 'Her moonlight turns black!', push: -30, power: 1.15, weak: ['holy'], resist: ['ice', 'dark', 'fire'], moves: [['darkwave', 2], ['drain', 1], ['lullaby', 2]], charge: { skill: 'moonfall', every: 3, text: 'The Queen draws in the moon...' } },
+    ], steal: 'elixir' }),
   // bounties posted at Lanternrest
-  e({ id: 'thornmaw', name: 'Thornmaw', art: 'golem', tint: 0x2a4a2a, hp: 6000, atk: 80, def: 38, mag: 10, spd: 10, xp: 900, gold: 0, weak: ['fire'], moves: [['attack', 3], ['quake', 2], ['tackle', 1]], boss: true, steal: 'salve' }),
-  e({ id: 'hollowfang', name: 'Old Hollowfang', art: 'wolf', tint: 0xd0d0e0, hp: 5000, atk: 76, def: 26, mag: 20, spd: 34, xp: 850, gold: 0, weak: ['fire', 'holy'], resist: ['dark', 'ice'], moves: [['attack', 2], ['bite', 2], ['shriek', 1]], boss: true, steal: 'tonic' }),
-  e({ id: 'bellshade', name: 'Bellshade', art: 'wraith', tint: 0x8a6ab0, hp: 4200, atk: 40, def: 26, mag: 50, spd: 22, xp: 900, gold: 0, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['darkwave', 2], ['drain', 2], ['shriek', 1]], boss: true, steal: 'ether' }),
+  e({ id: 'thornmaw', name: 'Thornmaw', art: 'golem', tint: 0x2a4a2a, hp: 4800, atk: 80, def: 38, mag: 10, spd: 10, xp: 900, gold: 0, weak: ['fire'], moves: [['attack', 3], ['quake', 2], ['tackle', 1]], boss: true, charge: { skill: 'uproot', every: 4, text: 'Thornmaw digs its roots in...' }, steal: 'salve' }),
+  e({ id: 'hollowfang', name: 'Old Hollowfang', art: 'wolf', tint: 0xd0d0e0, hp: 4000, atk: 76, def: 26, mag: 20, spd: 34, xp: 850, gold: 0, weak: ['fire', 'holy'], resist: ['dark', 'ice'], moves: [['attack', 2], ['bite', 2], ['shriek', 1]], boss: true, charge: { skill: 'pounce', every: 4, text: 'Hollowfang crouches low...' }, steal: 'tonic' }),
+  e({ id: 'bellshade', name: 'Bellshade', art: 'wraith', tint: 0x8a6ab0, hp: 3200, atk: 40, def: 26, mag: 50, spd: 22, xp: 900, gold: 0, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['darkwave', 2], ['drain', 2], ['shriek', 1]], boss: true, charge: { skill: 'knell', every: 4, text: 'The great bell swings back...' }, steal: 'ether' }),
 ];
 
 export const TROOPS5: Record<string, string[]> = {

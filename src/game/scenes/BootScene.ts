@@ -95,6 +95,7 @@ export class BootScene extends Phaser.Scene {
     icon('st_poison', 0x9a50e0, ['..o....', '.oxo...', 'oxxxo..', 'oxxxo..', '.ooo...', '.......', '.......']);
     icon('st_sleep', 0x9ad0ff, ['ooooo..', '...o...', '..o....', '.o.....', 'ooooo..', '.......', '.......']);
     icon('st_atkUp', 0xff7050, ['...o...', '..oxo..', '.oxxxo.', '...x...', '...x...', '...x...', '.......']);
+    icon('st_charge', 0xffc040, ['.oxo...', '.oxo...', '.oxo...', '.oxo...', '..o....', '.oxo...', '..o....']);
     icon('st_defUp', 0x70b0ff, ['.ooooo.', '.oxxxo.', '.oxxxo.', '..oxo..', '...o...', '.......', '.......']);
   }
 
