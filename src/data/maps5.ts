@@ -321,8 +321,8 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'siege_cart', x: 11, y: 19, gold: 600 },
       { id: 'siege_garden', x: 25, y: 19, item: 'sunflask', count: 2 },
     ],
+    arrive: [{ script: 'siegeArrive', unless: 'siege_seen' }],
     triggers: [
-      { x: 15, y: 19, script: 'siegeArrive', unless: 'siege_seen' },
       { x: 14, y: 16, script: 'siegeA', unless: 'siege_a' },
       { x: 16, y: 16, script: 'siegeA', unless: 'siege_a' },
       { x: 15, y: 16, script: 'siegeA', unless: 'siege_a' },
@@ -377,7 +377,8 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'thorn_e', x: 12, y: 7, item: 'megatonic', count: 2 },
       { id: 'thorn_f', x: 22, y: 16, item: 'hiether' },
     ],
-    triggers: [{ x: 3, y: 10, script: 'thornveilEnter', unless: 'thornveil_seen' }],
+    triggers: [],
+    arrive: [{ script: 'thornveilEnter', unless: 'thornveil_seen' }],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: NIGHT_FOREST }],
     objects: [{ x: 18, y: 14, script: 'wayshrine' }],
   },
@@ -407,7 +408,8 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'keeperFen', x: 23, y: 9, look: 'sailor', dir: 'left', talk: 'keeperFen' },
     ],
     chests: [{ id: 'lantern_crate', x: 24, y: 16, item: 'sunflask', count: 2 }],
-    triggers: [{ x: 2, y: 9, script: 'lanternArrive', unless: 'lantern_met' }],
+    triggers: [],
+    arrive: [{ script: 'lanternArrive', unless: 'lantern_met' }],
     objects: [{ x: 21, y: 8, script: 'lanternBoard' }],
   },
   lantern_inn: {
@@ -499,7 +501,8 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'siege1_b', x: 23, y: 7, gold: 1200 },
       { id: 'siege1_c', x: 3, y: 9, item: 'sunflask', count: 2 },
     ],
-    triggers: [{ x: 12, y: 10, script: 'siegeworksEnter', unless: 'siegeworks_seen' }],
+    triggers: [],
+    arrive: [{ script: 'siegeworksEnter', unless: 'siegeworks_seen' }],
     // the portcullis in front of the keep stairs rises once the winch is turned
     gates: [{ x: 12, y: 4, flag: 'siege_winch' }],
     objects: [
@@ -628,7 +631,8 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'moon1_c', x: 2, y: 13, item: 'hiether', count: 2 },
       { id: 'moon1_d', x: 21, y: 12, item: 'plume', count: 2 },
     ],
-    triggers: [{ x: 11, y: 14, script: 'moonwellEnter', unless: 'moonwell_seen' }],
+    triggers: [],
+    arrive: [{ script: 'moonwellEnter', unless: 'moonwell_seen' }],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['mw1', 'mw2', 'mw3', 'mw4'] }],
   },
   moon2: {

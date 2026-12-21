@@ -67,6 +67,9 @@
   `tests/chapter2.test.ts`, `tests/chapter3.test.ts`, `tests/chapter4.test.ts`, `tests/chapter5.test.ts` (helpers in `tests/sim.ts`).
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
+- Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
+  from any side, not as tile triggers you can walk around. `tests/arrivals.test.ts` fails if a trigger beside an entrance can be
+  bypassed (unless an NPC on the map has the same talk script); `e2e/arrivals.ts` walks into Gullsnest Cove.
 - A script's `c.warp` restarts WorldScene and ends the script: pass a `then` script name to carry on in the new map.
 - `c.battle(troop, { loseOk: true })`: losing is part of the story (no game over; fallen heroes get 1 HP).
 - Ship: `state.ship` {x,y} on the world map and `state.sailing`; WorldScene moves it on water tiles only, landing on

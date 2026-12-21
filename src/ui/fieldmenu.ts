@@ -203,16 +203,14 @@ async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
       ui.toast('Your bag is empty.');
       return;
     }
-    let help: Phaser.GameObjects.BitmapText | undefined;
-    const helpG = ui.win(ui.panelX, ui.H - 28, ui.panelW, 22).setDepth(D);
-    help = ui.text(ui.panelX + 9, ui.H - 21, '').setDepth(D + 1);
+    // the description wraps; the window is as tall as the longest one in the bag so it doesn't jump about
+    const lines = Math.max(1, ...ids.map((i) => wrap(ITEMS[i].desc, ui.panelW - 18).length));
+    const help = helpWindow(ui, lines);
     const pick = await ui.choose(
       ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: ITEMS[i].kind !== 'use' || !!ITEMS[i].battleOnly })),
-      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((ui.H - y - 50) / 16)), row: 16, start, onMove: (i) => help?.setText(ITEMS[ids[i]].desc) },
+      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((help.top - y - 22) / 16)), row: 16, start, onMove: (i) => help.show(ITEMS[ids[i]].desc) },
     );
-    helpG.destroy();
     help.destroy();
-    help = undefined;
     if (pick < 0) return;
     start = pick;
     const it = ITEMS[ids[pick]];
