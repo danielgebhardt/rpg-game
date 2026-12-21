@@ -84,6 +84,11 @@
 - Shard Attunement (`src/data/shards.ts`): each shard has 6 nodes unlocked by Shard Points (`spForXp` = XP/10) on
   the attuned hero (`hero.attuned`); swapped in the field menu's Shards entry. Balance tests attune Kael with the SP
   a player would have (`tests/chapter2.test.ts`).
+- Shard Resonance: a shard's skill (node 3) and capstone (node 6) depend on its holder (`resonance` per hero in
+  `src/data/shards.ts`, read through `nodesFor(shard, hero)`); the story's `defaultHero` keeps the original nodes, so an
+  unswapped game plays as before. Capstone perks are `Perk` in shards.ts, applied in battle.ts (`hasPerk`). The Shards
+  card previews each hero's version under "Attune to...". Checked by `tests/resonance.test.ts` (each hero's version vs the
+  shard as it was, in boss sims) and `e2e/resonance.ts`. A new shard needs a `resonance` entry for all four heroes.
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

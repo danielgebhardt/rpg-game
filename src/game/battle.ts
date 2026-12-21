@@ -6,6 +6,7 @@
 import { CLASSES } from '../data/classes';
 import { ENEMIES, TROOPS, type EnemyDef } from '../data/enemies';
 import { ITEMS } from '../data/items';
+import type { Perk } from '../data/shards';
 import { SKILLS, type Element, type Fx, type Skill } from '../data/skills';
 import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
 
@@ -45,6 +46,10 @@ export interface Unit {
   secondWind?: boolean;
   /** Dusk Shard capstone: plain attacks drink a quarter of the damage dealt */
   umbra?: boolean;
+  /** shard capstone passives (Resonance), read where they apply */
+  perks?: Perk[];
+  /** Quickcast: the first skill this battle is still free */
+  quickcast?: boolean;
 }
 
 export type Action =
@@ -81,6 +86,8 @@ export interface Battle {
   round: number;
   /** the Dawn Tide, -100 (Dusk) .. 100 (Dawn) */
   tide: number;
+  /** Guardian Wind (Gale Shard on Tobin): the first hero to fall this battle gets back up */
+  guardian?: boolean;
 }
 
 // ------------------------------------------------------------------ the Dawn Tide
@@ -160,6 +167,8 @@ export function heroUnit(h: Hero, idx: number): Unit {
     attuned: !!h.attuned,
     secondWind: heroPerks(h).includes('secondWind'),
     umbra: heroPerks(h).includes('umbra'),
+    perks: heroPerks(h),
+    quickcast: heroPerks(h).includes('quickcast'),
   };
 }
 
@@ -199,7 +208,8 @@ export function startBattle(st: GameState, troop: string, rand: () => number = M
   const boss = enemies.some((e) => e.enemy?.boss);
   const kindle = st.party.filter((h) => h.hp > 0 && heroPerks(h).includes('kindle')).length * TIDE.kindle;
   const tide = Math.max(-100, Math.min(100, (opts.tide ?? 0) + kindle));
-  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide };
+  const guardian = st.party.some((h) => h.hp > 0 && heroPerks(h).includes('guardianWind'));
+  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide, guardian };
 }
 
 const alive = (u: Unit) => u.hp > 0;
@@ -208,10 +218,13 @@ const living = (us: Unit[]) => us.filter(alive);
 const sideOf = (b: Battle, side: Unit['side']) => (side === 'hero' ? b.heroes : b.enemies);
 const foesOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.enemies : b.heroes);
 const friendsOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.heroes : b.enemies);
+const hasPerk = (u: Unit, p: Perk) => !!u.perks?.includes(p);
 
 function eff(u: Unit, stat: 'atk' | 'def') {
-  if (stat === 'atk') return u.atk * (u.status.atkUp ? 1.4 : 1);
-  return u.def * (u.status.defUp ? 1.6 : 1);
+  // Last Light (Dusk Shard on Kael): below half HP, ATK and DEF +30%
+  const last = hasPerk(u, 'lastLight') && u.hp > 0 && u.hp < u.mhp / 2 ? 1.3 : 1;
+  if (stat === 'atk') return u.atk * (u.status.atkUp ? 1.4 : 1) * last;
+  return u.def * (u.status.defUp ? 1.6 : 1) * last;
 }
 
 function elementMul(t: Unit, el?: Element) {
@@ -261,8 +274,29 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
       evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
       return;
     }
+    if (t.side === 'hero' && b.guardian) {
+      b.guardian = false;
+      t.hp = Math.max(1, Math.round(t.mhp * 0.25));
+      evs.push({ t: 'msg', text: `A guardian wind lifts ${t.name} back up!` });
+      evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
+      return;
+    }
     shiftTide(b, t.side === 'enemy' ? TIDE.enemyDown : TIDE.heroDown, evs);
   }
+}
+
+/** How much a heal restores: power plus MAG, more at Dawn, and with Vigil more at Dusk. */
+export function healPower(b: Battle, u: Unit, power: number) {
+  let m = 1;
+  if (u.side === 'hero' && tidePhase(b.tide) === 'dawn') m *= 1.2;
+  if (hasPerk(u, 'vigil') && tidePhase(b.tide) === 'dusk') m *= 1.5;
+  return Math.round((power + u.mag) * m);
+}
+
+function gainMp(u: Unit, amount: number, evs: Ev[]) {
+  const before = u.mp;
+  u.mp = Math.min(u.mmp, u.mp + amount);
+  if (u.mp !== before) evs.push({ t: 'mp', side: u.side, idx: u.idx, amount: u.mp - before, mp: u.mp });
 }
 
 function heal(t: Unit, amount: number, evs: Ev[]) {
@@ -328,9 +362,13 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       const r = magicDamage(b, u, t, sk.power, sk.element);
       hurt(b, t, r.amount, evs, { weak: r.weak, resist: r.resist });
       if (sk.id === 'drain' && alive(u)) heal(u, Math.round(r.amount / 2), evs);
+      if (sk.id === 'lifetap') {
+        const weakest = living(friendsOf(b, u)).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0];
+        if (weakest) heal(weakest, r.amount, evs);
+      }
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
     } else if (sk.kind === 'heal') {
-      heal(t, Math.round((sk.power + u.mag * 1.0) * (u.side === 'hero' && tidePhase(b.tide) === 'dawn' ? 1.2 : 1)), evs);
+      heal(t, healPower(b, u, sk.power), evs);
       if (sk.status) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
     } else if (sk.kind === 'status' && sk.status) {
       tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
@@ -360,7 +398,8 @@ export const takeStolen = () => {
   return s;
 };
 
-function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, chance: number, evs: Ev[]) {
+/** `quiet`: a side effect (Smolder) that says nothing when it doesn't land */
+function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, chance: number, evs: Ev[], quiet = false) {
   if (status === 'cure') {
     t.status.poison = false;
     t.status.sleep = 0;
@@ -382,7 +421,7 @@ function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, cha
     return;
   }
   if (b.rand() >= chance) {
-    evs.push({ t: 'miss', side: t.side, idx: t.idx });
+    if (!quiet) evs.push({ t: 'miss', side: t.side, idx: t.idx });
     return;
   }
   if (status === 'poison') t.status.poison = true;
@@ -472,7 +511,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
   const turns: Turn[] = [];
   b.heroes.forEach((u, i) => {
     const a = actions[i];
-    if (canAct(u) && a) turns.push({ u, a, init: u.spd * (0.8 + b.rand() * 0.4) + (a.kind === 'defend' ? 100 : 0) });
+    if (canAct(u) && a) turns.push({ u, a, init: u.spd * (0.8 + b.rand() * 0.4) + (a.kind === 'defend' ? 100 : 0) + (b.round === 1 && hasPerk(u, 'vanguard') ? 1000 : 0) });
   });
   for (const u of b.enemies) if (canAct(u)) turns.push({ u, a: enemyAction(b, u), init: u.spd * (0.8 + b.rand() * 0.4) });
   // sleepers lose their turn but count down
@@ -525,6 +564,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       else {
         hurt(b, t, r.amount, evs, { crit: r.crit, weak: r.weak, resist: r.resist });
         if (u.umbra && alive(u)) heal(u, Math.max(1, Math.round(r.amount / 4)), evs);
+        if (hasPerk(u, 'smolder') && alive(t) && !t.enemy?.boss && !t.status.poison) tryStatus(b, t, 'poison', 0.3, evs, true);
       }
       const push = u.side === 'enemy' ? (u.enemy?.tide ?? TIDE.enemyAttack) : u.attuned ? TIDE.attunedAttack : TIDE.heroAttack;
       shiftTide(b, push, evs);
@@ -537,7 +577,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           evs.push({ t: 'fail', text: sk.tide === 'dawn' ? 'The Tide has turned from the Dawn.' : 'The Tide has turned from the Dusk.' });
           continue;
         }
-        const cost = skillCost(b, sk);
+        const cost = skillCost(b, sk, u);
         const partner = sk.pair ? artPartner(b, u, sk) : undefined;
         if (sk.pair && (!partner || !canAct(partner) || partner.mp < cost)) {
           evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
@@ -550,6 +590,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           continue;
         }
         u.mp -= cost;
+        if (u.quickcast && sk.mp > 0 && !sk.pair) u.quickcast = false;
         evs.push({ t: 'spend', side: u.side, idx: u.idx, mp: u.mp });
         if (partner) {
           partner.mp -= cost;
@@ -564,7 +605,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       applySkill(b, u, sk, a.target, evs);
       // a Shard Art spends the Tide it needed; anything else pushes it
       if (sk.tide) shiftTide(b, -b.tide, evs);
-      else shiftTide(b, skillTide(u, sk), evs);
+      else shiftTide(b, skillTide(u, sk) * (sk.kind === 'heal' && hasPerk(u, 'hearthlight') ? 2 : 1), evs);
     } else if (a.kind === 'item') {
       useItem(b, st, u, a.item, a.target, evs);
     }
@@ -580,6 +621,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         evs.push({ t: 'msg', text: `${u.name} is hurt by poison.` });
         hurt(b, u, d, evs);
       }
+      if (hasPerk(u, 'moonMind')) gainMp(u, 2, evs);
       for (const k of ['atkUp', 'defUp'] as const) {
         if (u.status[k]) {
           u.status[k]!--;
@@ -593,9 +635,13 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
   return evs;
 }
 
-/** MP a hero pays for a skill: shadow skills cost half at Dusk. */
-export function skillCost(b: Battle, sk: Skill) {
-  return sk.element === 'dark' && tidePhase(b.tide) === 'dusk' ? Math.ceil(sk.mp / 2) : sk.mp;
+/** MP a hero pays for a skill: shadow skills cost half at Dusk; Pyre Mind takes 2 off fire; Quickcast makes the first one free. */
+export function skillCost(b: Battle, sk: Skill, u?: Unit) {
+  if (u?.quickcast && !sk.pair) return 0;
+  let mp = sk.mp;
+  if (sk.element === 'dark' && tidePhase(b.tide) === 'dusk') mp = Math.ceil(mp / 2);
+  if (u && sk.element === 'fire' && hasPerk(u, 'pyreMind')) mp = Math.max(0, mp - 2);
+  return mp;
 }
 
 /** The other hero of a Dawn Art. */
@@ -613,7 +659,7 @@ export function canUseSkill(b: Battle, u: Unit, sk: Skill) {
     const p = artPartner(b, u, sk);
     if (!p || !canAct(p) || p.mp < skillCost(b, sk)) return false;
   }
-  return u.mp >= skillCost(b, sk);
+  return u.mp >= skillCost(b, sk, u);
 }
 
 function checkOver(b: Battle) {

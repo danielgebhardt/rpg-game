@@ -69,6 +69,16 @@ export const SKILLS: Record<string, Skill> = {
   // Shard skills: the Dusk Shard
   siphon: { id: 'siphon', name: 'Soul Siphon', mp: 6, target: 'enemy', kind: 'phys', power: 1.5, element: 'dark', fx: 'dark', desc: 'A shadow cut at one foe for 1.5x a normal attack. Heals the user a third of the damage.' },
   eclipse: { id: 'eclipse', name: 'Eclipse', mp: 0, target: 'enemies', kind: 'magic', power: 95, element: 'dark', fx: 'dark', tide: 'dusk', desc: 'Shard Art: darkness swallows every foe for massive magic damage.' },
+  // Shard Resonance: the shard skill each hero draws out (the originals above stay with their first holders)
+  flamelance: { id: 'flamelance', name: 'Flame Lance', mp: 6, target: 'enemy', kind: 'magic', power: 40, element: 'fire', fx: 'fire', desc: 'A spear of fire magic at one foe, as strong as Smite.' },
+  cauterize: { id: 'cauterize', name: 'Cauterize', mp: 5, target: 'ally', kind: 'heal', power: 60, status: 'cure', fx: 'heal', desc: 'Restores 60 HP plus MAG to one ally and cures poison.', field: true },
+  cinderfang: { id: 'cinderfang', name: 'Cinder Fang', mp: 5, target: 'enemy', kind: 'phys', power: 0.85, hits: 2, element: 'fire', fx: 'fire', desc: 'Two fast fire stabs at one foe, 0.85x a normal attack each.' },
+  crosswind: { id: 'crosswind', name: 'Crosswind', mp: 5, target: 'enemy', kind: 'phys', power: 0.85, hits: 2, element: 'bolt', fx: 'bolt', desc: 'Two lightning cuts at one foe, 0.85x a normal attack each.' },
+  chainspark: { id: 'chainspark', name: 'Chain Spark', mp: 7, target: 'enemies', kind: 'magic', power: 30, element: 'bolt', fx: 'bolt', desc: 'Lightning leaps across every foe.' },
+  zephyr: { id: 'zephyr', name: 'Zephyr', mp: 6, target: 'allies', kind: 'heal', power: 25, status: 'cure', fx: 'heal', desc: 'A breeze restores 25 HP plus MAG to every ally and cures their poison.', field: true },
+  blackblade: { id: 'blackblade', name: 'Black Blade', mp: 6, target: 'enemy', kind: 'phys', power: 2.0, element: 'dark', fx: 'dark', desc: 'A heavy shadow blow at one foe for 2x a normal attack.' },
+  nightbolt: { id: 'nightbolt', name: 'Night Bolt', mp: 6, target: 'enemy', kind: 'magic', power: 40, element: 'dark', fx: 'dark', desc: 'Dark magic on one foe. Like every dark skill, it is stronger and cheaper at Dusk.' },
+  lifetap: { id: 'lifetap', name: 'Lifetap', mp: 7, target: 'enemy', kind: 'magic', power: 28, element: 'dark', fx: 'dark', desc: 'Dark magic on one foe. The ally lowest on HP is healed by the damage dealt.' },
   // Dawn Arts: unlocked by campfire Bonds; both heroes act and pay the MP
   dawnbreaker: { id: 'dawnbreaker', name: 'Dawnbreaker', mp: 8, target: 'enemies', kind: 'magic', power: 110, element: 'fire', fx: 'meteor', tide: 'dawn', pair: ['kael', 'lyra'], desc: 'Dawn Art: a blade of sunfire. Very strong fire magic on every foe.' },
   aegis: { id: 'aegis', name: 'Aegis Oath', mp: 8, target: 'allies', kind: 'heal', power: 150, status: 'defUp', fx: 'heal', tide: 'dawn', pair: ['kael', 'tobin'], desc: 'Dawn Art: heals every ally 150 HP plus MAG and raises the party\'s DEF 60% for 4 rounds.' },
