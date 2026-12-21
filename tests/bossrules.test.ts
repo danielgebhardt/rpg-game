@@ -39,7 +39,7 @@ describe('shells', () => {
     const w = b.enemies[0];
     w.mhp = w.hp = 200000; // stay out of the later phases
     expect(b.opening).toEqual([ENEMIES.glasswyrm.shell!.text]);
-    expect(w.shell).toBe(7);
+    expect(w.shell).toBe(ENEMIES.glasswyrm.shell!.hits);
     const first = runRound(b, st, HIT);
     const soft = Math.max(...first.flatMap((e) => (e.t === 'dmg' && e.side === 'enemy' ? [e.amount] : [])));
     const evs = until(b, st, () => !w.shell, HIT);
@@ -59,7 +59,7 @@ describe('shells', () => {
     const b = sturdy(startBattle(st, 'boss_glasswyrm', () => 0.5));
     const w = b.enemies[0];
     runRound(b, st, [{ kind: 'defend' }, { kind: 'skill', skill: 'spark', target: 0 }, { kind: 'defend' }, { kind: 'defend' }]);
-    expect(w.shell).toBe(5);
+    expect(w.shell).toBe(ENEMIES.glasswyrm.shell!.hits - 2);
   });
 });
 

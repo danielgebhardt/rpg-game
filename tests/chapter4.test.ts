@@ -219,7 +219,7 @@ describe('campfire rest', () => {
       st.map = id;
       menus.length = 0;
       await CH4.campfire(c);
-      expect(menus[0].includes('Rest'), id).toBe(MAPS[id].kind !== 'town' || !!MAPS[id].zones?.length);
+      expect(menus[0].includes('Rest'), id).toBe(MAPS[id].kind !== 'town' || !!MAPS[id].zones?.length || !!MAPS[id].wild);
       expect(menus[0].slice(-2)).toEqual(['Save', 'Leave']);
     }
     expect(canCampRest('greyfen')).toBe(false);

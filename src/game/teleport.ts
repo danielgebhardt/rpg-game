@@ -20,6 +20,7 @@ export const TOWNS: TownStop[] = [
   { id: 'cinder', name: 'Cinder Hamlet', seen: 'cinder_met' },
   { id: 'greyfen', name: 'Greyfen', seen: 'met_greyfen' },
   { id: 'lanternrest', name: 'Lanternrest', seen: 'lantern_met' },
+  { id: 'cullet', name: 'Cullet', seen: 'cullet_met' },
 ];
 
 /** Other maps that stand for a town on the list (Brindle under siege in the Long Night). */

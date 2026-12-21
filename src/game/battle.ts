@@ -393,7 +393,7 @@ function throughGuard(b: Battle, t: Unit, amount: number, el: Element | undefine
   if (t.reeling) d *= 1.4;
   const shelled = (t.shell ?? 0) > 0;
   if (shelled) d *= 0.25;
-  if (t.stance === 'blades') d *= 0.4;
+  if (t.stance === 'blades') d *= 0.25;
   return {
     amount: Math.max(1, Math.round(d)),
     after: () => {
@@ -559,7 +559,7 @@ function counter(b: Battle, u: Unit, t: Unit, evs: Ev[]) {
   if (u.side !== 'hero' || t.stance !== 'blades' || !alive(t)) return;
   const back = caster(b, u);
   if (!alive(back)) return;
-  const r = physDamage(b, t, back, 1);
+  const r = physDamage(b, t, back, 1.6);
   evs.push({ t: 'msg', text: `${t.name} strikes back!` });
   if (r.miss) evs.push({ t: 'miss', side: back.side, idx: back.idx });
   else hurt(b, back, r.amount, evs, { crit: r.crit });
@@ -602,7 +602,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       if (t.stance === 'mirror') {
         // the mirror throws the spell back at whoever cast it
         evs.push({ t: 'msg', text: 'The spell is thrown back!' });
-        if (alive(u)) hurt(b, caster(b, u), Math.max(1, Math.round(r.amount * 0.35)), evs);
+        if (alive(u)) hurt(b, caster(b, u), Math.max(1, Math.round(r.amount * 0.7)), evs);
         continue;
       }
       strike(b, u, t, covered ? r.amount * COVER : r.amount, sk.element, evs, r);

@@ -240,7 +240,7 @@ export const TIER1_SP = 520;
 
 /** The last node of the board: a hero's own, won in their personal quest. It goes with the hero, whichever shard they hold. */
 export const HEARTS: Record<string, ShardNode> = {
-  kael: { sp: 0, name: 'Oathkeeper', desc: 'ATK +4. Steps in front of blows at badly hurt allies', stats: { atk: 4 }, perk: 'oathkeeper' },
+  kael: { sp: 0, name: 'Oathkeeper', desc: 'ATK +4. Takes blows for badly hurt allies', stats: { atk: 4 }, perk: 'oathkeeper' },
   lyra: { sp: 0, name: 'First Spark', desc: 'MAG +8. No foe resists her elements', stats: { mag: 8 }, perk: 'firstSpark' },
   tobin: { sp: 0, name: 'Courage', desc: 'MAG +4. Heals +25%; they cure as well', stats: { mag: 4 }, perk: 'courage' },
   vex: { sp: 0, name: 'Second Cut', desc: 'SPD +4. Plain attacks strike twice', stats: { spd: 4 }, perk: 'secondCut' },

@@ -244,5 +244,10 @@ export const LOOKS: Record<string, Look> = {
   innkeep: { hair: 0x8a4a2a, clothes: 0xd0b070, pants: 0x5a4632, accent: 0xffffff },
   morvane: { hair: 0xc8c8e0, clothes: 0x2a1a3a, pants: 0x1a1024, hat: 'hood', hatColor: 0x4a1a5a, skin: 0xb8b0d0, accent: 0xa02040 },
   king: { hair: 0x8a6a4a, clothes: 0xa02a3a, pants: 0x3a2a4a, hat: 'crown', hatColor: 0xf0c040, accent: 0xf0f0f0 },
+  // chapter 7: Cullet's forge-keeper and healer, the stranger at the inn, and the Black Gulls' watchmen
+  ansa: { hair: 0xe8783a, clothes: 0x4a3a34, pants: 0x2a2428, skin: 0xb8805a, accent: 0xf0a040 },
+  brannoc: { hair: 0x9a9aa8, clothes: 0x6ab0a8, pants: 0x3a5a5a, accent: 0xf0f0e0, skin: 0xd8b090 },
+  ravel: { hair: 0x2a1a1a, clothes: 0x7a4a5a, pants: 0x3a2a38, hat: 'hood', hatColor: 0x8a5a6a, accent: 0xd8b070 },
+  marine: { hair: 0x2a2a2a, clothes: 0x24303c, pants: 0x1a1e28, hat: 'bandana', hatColor: 0x3a5a7a, accent: 0xf0d050 },
   ghost: { hair: 0xb8d8f0, clothes: 0x98c0e0, pants: 0x7898c0, skin: 0xd0e8f8 },
 };

@@ -32,12 +32,12 @@ const WALLS: Record<MapKind, [string, string]> = {
   keep: ['keepTop', 'keepFace'],
 };
 
-/** Ground for a themed map (chapter 4's moor, chapter 6's snow, ice, coast and drowned stone). */
-const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken' };
+/** Ground for a themed map (chapter 4's moor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country, slag, forge and mirrors). */
+const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor' };
 /** Rough ground: the second ground tile of a theme. */
-const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken' };
+const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor' };
 /** Themes with their own walls (the Rimeglass Vault's ice, the Sunken Archive's drowned brick). */
-const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'] };
+const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'] };
 const wallsFor = (kind: MapKind, theme?: Theme) => (theme && THEME_WALLS[theme]) || WALLS[kind];
 
 function common(kind: MapKind, theme?: Theme): Legend {
@@ -55,8 +55,8 @@ function common(kind: MapKind, theme?: Theme): Legend {
     '~': { base: 'water', solid: true },
     H: { base: 'bridgeH', solid: false },
     V: { base: 'bridgeV', solid: false },
-    T: o(ash ? 'deadtree' : moorT ? 'gnarl' : snowT ? 'snowpine' : theme === 'coast' ? 'palm' : 'tree'),
-    P: o(snowT ? 'snowpine' : 'pine'),
+    T: o(ash ? 'deadtree' : moorT ? 'gnarl' : snowT ? 'snowpine' : theme === 'coast' ? 'palm' : theme === 'kiln' ? 'glasstree' : 'tree'),
+    P: o(snowT ? 'snowpine' : theme === 'kiln' ? 'glasspine' : 'pine'),
     b: o('bush'),
     q: o('rock'),
     u: o('rubble'),
@@ -110,6 +110,13 @@ function common(kind: MapKind, theme?: Theme): Legend {
     _: { base: 'ice', solid: false },
     '^': o('drift'),
     '(': o('coral'),
+    // chapter 7: the Dawnforge's tools, mirrors, and ground a watchman's lantern lights
+    1: o('anvil'),
+    2: o('furnace'),
+    3: o('mirror'),
+    4: o('bellows'),
+    5: { base: 'lamplit', solid: false },
+    6: o('furnaceCold'),
   };
 }
 
@@ -137,6 +144,17 @@ const WORLD: Legend = {
   '=': { base: 'path', solid: false, enc: 0.3 },
   H: { base: 'bridgeH', solid: false, enc: 0 },
   V: { base: 'bridgeV', solid: false, enc: 0 },
+  // the Kiln Isle (chapter 7): kiln ground, glass wood, glass peaks, and its seven places
+  '{': { base: 'kiln', solid: false, enc: 1 },
+  '}': { base: 'glasswood', solid: false, enc: 1.6 },
+  '[': { base: 'glasspeak', solid: true },
+  1: { base: 'kiln', obj: 'caveIcon', solid: false, enc: 0 },
+  2: { base: 'kiln', obj: 'town', solid: false, enc: 0 },
+  3: { base: 'kiln', obj: 'forgeIcon', solid: false, enc: 0 },
+  4: { base: 'kiln', obj: 'craterIcon', solid: false, enc: 0 },
+  5: { base: 'sand', obj: 'quietIcon', solid: false, enc: 0 },
+  6: { base: 'kiln', obj: 'coveIcon', solid: false, enc: 0 },
+  7: { base: 'glasswood', obj: 'mirrorIcon', solid: false, enc: 0 },
 };
 
 /**
@@ -149,6 +167,7 @@ export function fillerFor(kind: MapKind, theme?: Theme): { base: string; obj?: s
     if (theme === 'ash') return { base: 'ash', obj: 'deadtree' };
     if (theme === 'moor') return { base: 'moor', obj: 'gnarl' };
     if (theme === 'snow' || theme === 'ice') return { base: 'snow', obj: 'snowpine' };
+    if (theme === 'kiln') return { base: 'kiln', obj: 'glasstree' };
     if (theme === 'coast') return { base: 'sand', obj: 'palm' };
     return { base: GROUND.town, obj: 'tree' };
   }

@@ -134,9 +134,55 @@ const QUESTS: QuestDef[] = [
         : { step: 'Put Captain Gristle to rest in the wreck of the Black Gull, on the south shore of the Saltmere.' },
     doneText: 'Gristle rests, and Vex and Marrow are square for good.',
   },
+  // chapter 7: one for each hero, and each gives the last node of tier 2
+  {
+    id: 'heart_kael',
+    title: 'Kael: The Oath',
+    from: 'Smith Ingrith, Cullet',
+    started: (st) => f(st, 'oath_quest'),
+    done: (st) => f(st, 'heart_kael'),
+    next: (st) =>
+      f(st, 'oath_woken')
+        ? { step: 'Kael must win his duel with the reflection in the Oath Hall, alone. When it lowers its blade, Defend.' }
+        : { step: 'Ser Aldric left a sword and an oath in the Mirror Caverns, north-east on the Kiln Isle. Look for the gate with a sun in a ring, in the first hall.' },
+    doneText: 'Kael answered for his father\'s oath and carries his sword.',
+  },
+  {
+    id: 'heart_lyra',
+    title: 'Lyra: The Fallen Star',
+    from: 'the glassblower\'s boy, Cullet',
+    started: (st) => f(st, 'spark_quest'),
+    done: (st) => f(st, 'heart_lyra'),
+    next: () => ({ step: 'A star fell in Starfall Crater, in the east of the Kiln Isle, and it sings Lyra\'s name. Its weak spot changes with its colour.' }),
+    doneText: 'The star rests in Lyra\'s staff. It knew her when she was small.',
+  },
+  {
+    id: 'heart_tobin',
+    title: 'Tobin: The Quiet House',
+    from: 'Healer Brannoc, Cullet',
+    started: (st) => f(st, 'quiet_quest'),
+    done: (st) => f(st, 'heart_tobin'),
+    next: (st) =>
+      f(st, 'beat_palechoir')
+        ? { step: 'The singing has stopped. Tell Healer Brannoc in Cullet.', report: true }
+        : { step: 'Silence the singing in the Quiet House, south-west on the Kiln Isle. If a count of doom begins, stop it with Purify or an antidote.' },
+    doneText: 'Tobin went first. Brannoc\'s patients are well.',
+  },
+  {
+    id: 'heart_vex',
+    title: 'Vex: The Blackwater',
+    from: 'Ravel, at the inn in Cullet',
+    started: (st) => f(st, 'cove7_quest'),
+    done: (st) => f(st, 'heart_vex'),
+    next: (st) =>
+      f(st, 'beat_nettle')
+        ? { step: 'Nettle\'s captives are free. Tell Ravel at the inn in Cullet.', report: true }
+        : { step: 'Get aboard the Blackwater in the cove in the south of the Kiln Isle and stop Quartermaster Nettle. Keep off the lit sand to stay unseen.' },
+    doneText: 'Forty-one people walked off the Blackwater.',
+  },
 ];
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell' };
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet' };
 
 /** Everything taken on: open entries first (in story order), then finished ones. */
 export function questLog(st: GameState): QuestEntry[] {

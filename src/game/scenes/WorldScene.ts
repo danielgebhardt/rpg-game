@@ -1151,7 +1151,7 @@ export class WorldScene extends Phaser.Scene {
         cam.setZoom(1);
         this.scene.launch('battle', {
           troop,
-          bg: this.map.battleBg,
+          bg: this.map.zones?.find((z) => z.battleBg && this.player.x >= z.x0 && this.player.x <= z.x1 && this.player.y >= z.y0 && this.player.y <= z.y1)?.battleBg ?? this.map.battleBg,
           music,
           tide,
           loseOk,

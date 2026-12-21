@@ -3,22 +3,11 @@
  * Each takes the monster's tint so one shape serves several monsters.
  */
 import { PixelCanvas, darken, lighten, mix, shade3, type RGB } from '../engine/pixel';
-
-const INK = 0x16101c;
-
-function eye(p: PixelCanvas, x: number, y: number, c: RGB = 0xffffff, size = 2) {
-  p.rect(x, y, size, size, c);
-  p.px(x + size - 1, y + size - 1, INK);
-}
-
-function glowEye(p: PixelCanvas, x: number, y: number, c: RGB) {
-  p.rect(x, y, 2, 1, c);
-  p.px(x, y, lighten(c, 0.6));
-}
-
-type Art = (t: RGB) => PixelCanvas;
+import { INK, eye, glowEye, type Art } from './monsterparts';
+import { ART7 } from './monsters7';
 
 const ART: Record<string, Art> = {
+  ...ART7,
   slime(t) {
     const p = new PixelCanvas(28, 24);
     p.ellipse(14, 22, 12, 2, darken(t, 0.6));

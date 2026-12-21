@@ -49,7 +49,7 @@ export const SKILLS: Record<string, Skill> = {
   starfall: { id: 'starfall', name: 'Starfall', mp: 20, target: 'enemies', kind: 'magic', power: 70, fx: 'meteor', desc: 'Very strong magic on every foe. It has no element, so nothing resists it.' },
   // Cleric
   heal: { id: 'heal', name: 'Heal', mp: 3, target: 'ally', kind: 'heal', power: 35, fx: 'heal', desc: 'Restores 35 HP plus the caster\'s MAG to one ally.', field: true },
-  purify: { id: 'purify', name: 'Purify', mp: 2, target: 'ally', kind: 'status', power: 0, status: 'cure', fx: 'heal', desc: 'Cures poison and wakes a sleeping ally.', field: true },
+  purify: { id: 'purify', name: 'Purify', mp: 2, target: 'ally', kind: 'status', power: 0, status: 'cure', fx: 'heal', desc: 'Cures poison and doom, and wakes a sleeping ally.', field: true },
   shield: { id: 'shield', name: 'Ward', mp: 4, target: 'allies', kind: 'status', power: 0, status: 'defUp', fx: 'buff', desc: 'Raises the whole party\'s DEF by 60% for 4 rounds.' },
   mend: { id: 'mend', name: 'Mend', mp: 8, target: 'allies', kind: 'heal', power: 40, fx: 'heal', desc: 'Restores 40 HP plus the caster\'s MAG to every ally.', field: true },
   raise: { id: 'raise', name: 'Raise', mp: 10, target: 'deadAlly', kind: 'status', power: 0, status: 'revive', fx: 'heal', desc: 'Brings a fallen ally back with 40% of their HP.', field: true },
@@ -181,7 +181,7 @@ export const SKILLS: Record<string, Skill> = {
   // chapter 7 wind-ups
   slagflood: { id: 'slagflood', name: 'Slag Flood', mp: 0, target: 'enemies', kind: 'magic', power: 150, element: 'fire', fx: 'meteor', desc: '' },
   wildspark: { id: 'wildspark', name: 'Falling Star', mp: 0, target: 'enemies', kind: 'magic', power: 105, fx: 'meteor', desc: '' },
-  shatterstorm: { id: 'shatterstorm', name: 'Shatterstorm', mp: 0, target: 'enemies', kind: 'phys', power: 1.9, fx: 'meteor', desc: '' },
+  shatterstorm: { id: 'shatterstorm', name: 'Shatterstorm', mp: 0, target: 'enemies', kind: 'phys', power: 2.2, fx: 'meteor', desc: '' },
   volley: { id: 'volley', name: 'Fire at Will', mp: 0, target: 'enemies', kind: 'phys', power: 1.5, fx: 'meteor', desc: '' },
   lastoath: { id: 'lastoath', name: 'Last Oath', mp: 0, target: 'enemy', kind: 'phys', power: 2.4, fx: 'slash', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },

@@ -178,6 +178,50 @@ export const SONGS: Record<string, Song> = {
       drum: 'k:8 .:8 | .:8 k:4 .:4',
     },
   },
+  // chapter 7, Cullet: glass trees ringing in the wind
+  cullet: {
+    bpm: 100,
+    loop: true,
+    parts: {
+      lead: 'e5:2 g5:2 b5:4 a5:2 g5:2 e5:4 | f#5:2 a5:2 d6:4 b5:8 | c6:4 b5:2 a5:2 g5:4 e5:4 | f#5:4 d5:4 e5:8 | e5:2 g5:2 b5:4 e6:4 d6:4 | c6:4 a5:4 b5:4 g5:4 | a5:4 g5:2 f#5:2 e5:4 d#5:4 | e5:12 .:4',
+      harm: 'g4:16 | a4:8 g4:8 | e4:16 | a4:8 g4:8 | g4:16 | e4:8 d4:8 | c5:8 b4:8 | g4:12 .:4',
+      bass: 'e2:4 b2:4 e3:4 b2:4 | d3:4 a2:4 g2:4 d3:4 | c3:4 g3:4 c3:4 g2:4 | d3:4 a2:4 e2:4 b2:4 | e2:4 b2:4 e3:4 b2:4 | a2:4 e3:4 g2:4 d3:4 | a2:4 e3:4 b2:4 f#2:4 | e2:8 b2:4 e2:4',
+      drum: 'k:4 h:2 h:2 h:4 h:4 | k:4 h:4 h:2 h:2 h:4',
+    },
+  },
+  // chapter 7, the Mirror Caverns, the crater: the tune and its reflection
+  mirrors: {
+    bpm: 88,
+    loop: true,
+    parts: {
+      lead: 'a4:2 c5:2 e5:2 g5:2 g5:2 e5:2 c5:2 a4:2 | g#4:2 b4:2 e5:2 g#5:2 g#5:2 e5:2 b4:2 g#4:2 | f4:2 a4:2 c5:2 e5:2 e5:2 c5:2 a4:2 f4:2 | e4:4 b4:4 e5:8 | d5:2 f5:2 a5:2 c6:2 c6:2 a5:2 f5:2 d5:2 | c5:2 e5:2 g5:2 b5:2 b5:2 g5:2 e5:2 c5:2 | b4:4 d5:4 f5:4 e5:4 | a4:12 .:4',
+      harm: 'e4:16 | e4:16 | c4:16 | g#4:16 | f4:16 | e4:16 | g#4:16 | e4:12 .:4',
+      bass: 'a2:8 e3:8 | e2:8 b2:8 | f2:8 c3:8 | e2:8 e3:8 | d3:8 a2:8 | c3:8 g2:8 | b2:8 e2:8 | a2:12 .:4',
+      drum: 'h:8 h:8 | h:8 k:4 h:4',
+    },
+  },
+  // chapter 7, the Dawnforge: slow hammers and a rising line
+  dawnforge: {
+    bpm: 108,
+    loop: true,
+    parts: {
+      lead: 'd5:4 a4:4 d5:4 f5:4 | e5:6 f5:2 g5:8 | a5:4 g5:4 f5:4 d5:4 | e5:12 .:4 | f5:4 c5:4 f5:4 a5:4 | g5:6 a5:2 bb5:8 | a5:4 f5:4 e5:4 c#5:4 | d5:12 .:4',
+      harm: 'f4:16 | c5:8 bb4:8 | a4:8 bb4:8 | a4:16 | a4:16 | d5:16 | d5:8 a4:8 | f4:12 .:4',
+      bass: 'd2:4 d3:4 d2:4 d3:4 | c2:4 c3:4 g2:4 g3:4 | f2:4 f3:4 bb2:4 bb3:4 | a2:4 a3:4 a2:4 e3:4 | f2:4 f3:4 f2:4 f3:4 | g2:4 g3:4 g2:4 d3:4 | bb2:4 bb3:4 a2:4 a3:4 | d2:4 d3:4 d2:8',
+      drum: 'k:4 s:4 k:4 s:4 | k:4 s:4 k:2 k:2 s:4',
+    },
+  },
+  // chapter 7, the Glasswyrm
+  forgewyrm: {
+    bpm: 156,
+    loop: true,
+    parts: {
+      lead: 'd5:2 f5:2 a5:4 g#5:2 a5:2 d5:4 | e5:2 g5:2 bb5:4 a5:4 g5:4 | f5:2 a5:2 d6:4 c6:2 bb5:2 a5:4 | g#5:8 a5:8 | bb5:4 a5:2 g5:2 f5:4 g5:4 | a5:4 g5:2 f5:2 e5:4 f5:4 | g5:2 f5:2 e5:2 d5:2 c#5:4 e5:4 | d5:12 .:4',
+      harm: 'a4:16 | bb4:8 c#5:8 | a4:16 | b4:8 c#5:8 | d5:16 | c5:16 | bb4:8 a4:8 | f4:12 .:4',
+      bass: 'd2:2 d3:2 d2:2 d3:2 d2:2 d3:2 d2:2 d3:2 | g2:2 g3:2 g2:2 g3:2 a2:2 a3:2 a2:2 a3:2 | d2:2 d3:2 d2:2 d3:2 f2:2 f3:2 f2:2 f3:2 | e2:2 e3:2 e2:2 e3:2 a2:2 a3:2 a2:2 a3:2 | bb2:2 bb3:2 bb2:2 bb3:2 g2:2 g3:2 g2:2 g3:2 | f2:2 f3:2 f2:2 f3:2 a2:2 a3:2 a2:2 a3:2 | g2:2 g3:2 g2:2 g3:2 a2:2 a3:2 a2:2 a3:2 | d2:2 d3:2 d2:2 d3:2 d2:4 .:4',
+      drum: 'k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 k:2 s:2 h:2 k:2 h:2 s:2 s:2',
+    },
+  },
   // Lanternrest, the lamplighters' refuge: warm, a little sad
   lanterns: {
     bpm: 92,

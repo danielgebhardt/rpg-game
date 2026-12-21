@@ -3,6 +3,7 @@ import type { ArmorKind, Stats, WeaponKind } from './classes';
 import type { Element } from './skills';
 import { ITEMS5, SHOPS5 } from './items5';
 import { ITEMS6, SHOPS6 } from './items6';
+import { ITEMS7, SHOPS7 } from './items7';
 
 export type ItemKind = 'use' | 'weapon' | 'armor' | 'accessory' | 'key';
 
@@ -48,7 +49,7 @@ const list: Item[] = [
   use('tonic', 'Tonic', 40, 'Restores 150 HP.', { hp: 150 }),
   use('salve', 'Grand Salve', 220, 'Restores all HP.', { hp: 9999 }),
   use('ether', 'Ether', 60, 'Restores 25 MP.', { mp: 25 }),
-  use('antidote', 'Antidote', 6, 'Cures poison and sleep.', { cure: true }),
+  use('antidote', 'Antidote', 6, 'Cures poison, sleep and doom.', { cure: true }),
   use('plume', 'Phoenix Plume', 120, 'Revives a fallen ally.', { revive: 0.5 }),
   use('elixir', 'Elixir', 800, 'Restores all HP and MP.', { hp: 9999, mp: 999 }),
   use('fireflask', 'Fire Flask', 30, 'Burns all foes.', { damage: 45, element: 'fire', all: true }, true),
@@ -127,7 +128,7 @@ const list: Item[] = [
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
-export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5, ...ITEMS6].map((i) => [i.id, i]));
+export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5, ...ITEMS6, ...ITEMS7].map((i) => [i.id, i]));
 
 export const SHOPS: Record<string, string[]> = {
   brindleItems: ['herb', 'antidote', 'ether', 'smokeball'],
@@ -140,4 +141,5 @@ export const SHOPS: Record<string, string[]> = {
   greyfenSmith: ['mithrilsword', 'sorcstaff', 'runemace', 'nightfang', 'mithrilmail', 'mysticrobe', 'nightgarb', 'huntereye', 'moonstone'],
   ...SHOPS5,
   ...SHOPS6,
+  ...SHOPS7,
 };

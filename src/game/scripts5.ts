@@ -18,6 +18,7 @@ import { addItem, attune, hasFlag, healAll, ownedShards, setFlag, type GameState
 import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
 import { CH6, ch6Open } from './scripts6';
+import { CH7, ch7Open } from './scripts7';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -232,6 +233,11 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     }
     if (has(c, 'beat_sable') && !has(c, 'chapter5_done')) return CH5.chapter5End(c);
     if (has(c, 'chapter5_done') && ch6Open(c.st) && !has(c, 'ch6_start')) return CH6.ch6Begin(c);
+    if (has(c, 'chapter6_done') && ch7Open(c.st) && !has(c, 'ch7_start')) return CH7.ch7Begin(c);
+    if (has(c, 'ch7_start') && !has(c, 'cullet_met')) {
+      await c.say('The Kiln Isle lies out to sea in the north-east. Take Bram\'s ship. The shards will know the way.', 'Warden Ysolde');
+      return;
+    }
     if (has(c, 'chapter5_done')) {
       await c.say('Rest while you can. The night is long, but it is not endless.', 'Warden Ysolde');
       return;
