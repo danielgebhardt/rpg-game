@@ -134,5 +134,10 @@ export const SKILLS: Record<string, Skill> = {
   uproot: { id: 'uproot', name: 'Uproot', mp: 0, target: 'enemies', kind: 'phys', power: 1.5, fx: 'slash', desc: '' },
   pounce: { id: 'pounce', name: 'Death Leap', mp: 0, target: 'enemy', kind: 'phys', power: 2.8, fx: 'bite', desc: '' },
   knell: { id: 'knell', name: 'Death Knell', mp: 0, target: 'enemies', kind: 'magic', power: 50, element: 'dark', fx: 'dark', desc: '' },
+  avalanche: { id: 'avalanche', name: 'Avalanche', mp: 0, target: 'enemies', kind: 'phys', power: 1.8, element: 'ice', fx: 'ice', desc: '' },
+  whiteout: { id: 'whiteout', name: 'Whiteout', mp: 0, target: 'enemies', kind: 'magic', power: 46, element: 'ice', fx: 'ice', desc: '' },
+  maelstrom: { id: 'maelstrom', name: 'Maelstrom', mp: 0, target: 'enemies', kind: 'phys', power: 1.8, fx: 'ice', desc: '' },
+  broadside: { id: 'broadside', name: 'Broadside', mp: 0, target: 'enemies', kind: 'phys', power: 1.7, element: 'fire', fx: 'fire', desc: '' },
+  clawcrush: { id: 'clawcrush', name: 'Claw Crush', mp: 0, target: 'enemy', kind: 'phys', power: 2.6, fx: 'bite', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

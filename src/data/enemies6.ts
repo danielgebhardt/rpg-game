@@ -20,9 +20,18 @@ export const ENEMIES6: EnemyDef[] = [
   e({ id: 'hoarknight', name: 'Hoarfrost Knight', art: 'knight', tint: 0x8aa8c8, hp: 760, atk: 60, def: 36, mag: 10, spd: 14, xp: 200, gold: 140, weak: ['fire'], resist: ['ice'], moves: [['attack', 2], ['tackle', 1], ['frostbite', 1]], drop: ['megatonic', 0.1], steal: 'salve' }),
   e({ id: 'icespider', name: 'Glass Spider', art: 'spider', tint: 0xb0d8f0, hp: 560, atk: 54, def: 26, mag: 20, spd: 24, xp: 180, gold: 100, weak: ['fire'], resist: ['ice'], moves: [['attack', 2], ['venombite', 1]], steal: 'antidote' }),
   e({ id: 'frozeneye', name: 'Frozen Eye', art: 'eye', tint: 0x6a9ad0, hp: 520, atk: 30, def: 28, mag: 46, spd: 20, xp: 185, gold: 110, weak: ['fire', 'bolt'], moves: [['chill', 2], ['stare', 1]], steal: 'ether' }),
-  e({ id: 'rimehorn', name: 'Rimehorn', art: 'yeti', tint: 0xc8d8e8, hp: 6000, atk: 84, def: 34, mag: 44, spd: 18, xp: 2600, gold: 2000, weak: ['fire'], resist: ['ice'], tide: -8, moves: [['attack', 3], ['frostbite', 2], ['blizzard', 2], ['quake', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'rimehorn', name: 'Rimehorn', art: 'yeti', tint: 0xc8d8e8, hp: 1700, atk: 124, def: 22, mag: 44, spd: 18, xp: 2600, gold: 2000, weak: ['fire'], resist: ['ice'], tide: -8, moves: [['attack', 3], ['frostbite', 2], ['blizzard', 1]], boss: true,
+    charge: { skill: 'avalanche', every: 3, text: 'Rimehorn rears up on its hind legs...' },
+    phases: [
+      { below: 0.5, text: 'Its horns shatter! It goes wild.', power: 1.15, weak: ['fire', 'bolt'], resist: [], moves: [['attack', 2], ['quake', 2], ['frostbite', 1], ['blizzard', 1]] },
+    ], steal: 'elixir' }),
   // the frozen chapel (optional, Tobin's relic)
-  e({ id: 'hoarwraith', name: 'The Hoarwraith', art: 'wraith', tint: 0xa8c8e8, hp: 5200, atk: 50, def: 28, mag: 52, spd: 22, xp: 2000, gold: 1600, weak: ['holy', 'fire'], resist: ['ice', 'dark'], tide: -8, moves: [['chill', 2], ['blizzard', 2], ['drain', 1], ['shriek', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'hoarwraith', name: 'The Hoarwraith', art: 'wraith', tint: 0xa8c8e8, hp: 1500, atk: 50, def: 18, mag: 88, spd: 22, xp: 2000, gold: 1600, weak: ['fire'], resist: ['ice', 'dark', 'holy'], tide: -8, moves: [['chill', 2], ['blizzard', 2], ['drain', 1]], boss: true,
+    charge: { skill: 'whiteout', every: 4, text: 'The air goes still and white...' },
+    phases: [
+      { below: 0.6, text: 'Its frost cracks! Holy light burns it.', weak: ['holy', 'fire'], resist: ['ice', 'dark'], moves: [['drain', 2], ['blizzard', 1], ['shriek', 1]] },
+      { below: 0.25, text: 'The Hoarwraith howls for the dark!', push: -30, power: 1.15, moves: [['darkwave', 2], ['drain', 1], ['blizzard', 1]], charge: { skill: 'whiteout', every: 3, text: 'The air goes still and white...' } },
+    ], steal: 'elixir' }),
   // the Saltmere (Lyra and Vex)
   e({ id: 'reefcrab', name: 'Reef Crab', art: 'crab', tint: 0xe07a5a, hp: 720, atk: 54, def: 42, mag: 6, spd: 8, xp: 175, gold: 100, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['tackle', 1]], steal: 'tonic' }),
   e({ id: 'saltslime', name: 'Salt Slime', art: 'slime', tint: 0x8ad0c0, hp: 580, atk: 40, def: 24, mag: 40, spd: 12, xp: 160, gold: 80, weak: ['bolt', 'fire'], resist: ['ice'], moves: [['attack', 1], ['brine', 1], ['chill', 1]], steal: 'ether' }),
@@ -33,13 +42,24 @@ export const ENEMIES6: EnemyDef[] = [
   e({ id: 'drownedscribe', name: 'Drowned Scribe', art: 'skeleton', tint: 0x6aa0a0, hp: 600, atk: 30, def: 24, mag: 40, spd: 16, xp: 185, gold: 120, weak: ['holy', 'fire'], resist: ['ice'], moves: [['brine', 1], ['hex', 2], ['drain', 1]], steal: 'ether' }),
   e({ id: 'archiveeye', name: 'Archive Eye', art: 'eye', tint: 0x4a8a7a, hp: 540, atk: 30, def: 28, mag: 44, spd: 20, xp: 180, gold: 110, weak: ['bolt'], moves: [['hex', 2], ['stare', 1]], steal: 'ether' }),
   e({ id: 'coralgolem', name: 'Coral Golem', art: 'golem', tint: 0xe08a6a, hp: 920, atk: 58, def: 40, mag: 6, spd: 6, xp: 215, gold: 130, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 2], ['tidecrash', 1]], drop: ['tonic', 0.25], steal: 'tonic' }),
-  e({ id: 'murkmother', name: 'Murkmother', art: 'kraken', tint: 0x3a6a6a, hp: 4300, atk: 52, def: 28, mag: 40, spd: 20, xp: 2600, gold: 2000, weak: ['bolt'], resist: ['ice', 'dark'], tide: -8, moves: [['attack', 2], ['tidecrash', 2], ['brine', 2], ['inkcloud', 1], ['drain', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'murkmother', name: 'Murkmother', art: 'kraken', tint: 0x3a6a6a, hp: 2100, atk: 72, def: 28, mag: 60, spd: 20, xp: 2600, gold: 2000, weak: ['bolt'], resist: ['ice', 'dark'], tide: -8, moves: [['attack', 2], ['tidecrash', 2], ['brine', 1]], boss: true,
+    phases: [
+      { below: 0.66, text: 'Murkmother sinks into a cloud of ink!', push: -25, moves: [['inkcloud', 2], ['drain', 2], ['brine', 1]], charge: { skill: 'maelstrom', every: 3, text: 'The water starts to spin...' } },
+      { below: 0.33, text: 'She surfaces, thrashing every arm!', power: 1.15, moves: [['attack', 2], ['tidecrash', 2], ['drain', 1]], charge: { skill: 'maelstrom', every: 4, text: 'The water starts to spin...' } },
+    ], steal: 'elixir' }),
   // the Black Gull wreck (optional, Vex's old crew)
   e({ id: 'gullcutthroat', name: 'Black Gull', art: 'bandit', tint: 0x4a6a8a, hp: 640, atk: 58, def: 26, mag: 10, spd: 24, xp: 185, gold: 160, weak: ['holy'], moves: [['attack', 2], ['cutlass', 1]], drop: ['smokeball', 0.2], steal: 'smokeball' }),
-  e({ id: 'gristle', name: 'Captain Gristle', art: 'bandit', tint: 0x5a8a7a, hp: 4400, atk: 62, def: 30, mag: 30, spd: 28, xp: 2000, gold: 2400, weak: ['holy', 'bolt'], resist: ['ice'], moves: [['attack', 2], ['cutlass', 2], ['brine', 1], ['tackle', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'gristle', name: 'Captain Gristle', art: 'bandit', tint: 0x5a8a7a, hp: 2400, atk: 58, def: 30, mag: 30, spd: 28, xp: 2000, gold: 2400, weak: ['holy', 'bolt'], resist: ['ice'], moves: [['attack', 2], ['cutlass', 2], ['tackle', 1]], boss: true,
+    charge: { skill: 'broadside', every: 4, text: 'Gristle bellows: "Run out the guns!"' },
+    phases: [
+      { below: 0.5, text: 'Gristle swigs his grog and laughs!', power: 1.2, moves: [['cutlass', 3], ['attack', 1], ['brine', 1]] },
+    ], steal: 'elixir' }),
   // bounties: one on each half's board
-  e({ id: 'frostjaw', name: 'Frostjaw', art: 'wolf', tint: 0xf0f8ff, hp: 5600, atk: 80, def: 26, mag: 30, spd: 32, xp: 1000, gold: 0, weak: ['fire'], resist: ['ice'], moves: [['attack', 2], ['frostbite', 2], ['blizzard', 1], ['shriek', 1]], boss: true, steal: 'tonic' }),
-  e({ id: 'reefking', name: 'The Reef King', art: 'crab', tint: 0xff9a5a, hp: 5400, atk: 66, def: 46, mag: 30, spd: 10, xp: 1000, gold: 0, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 3], ['tackle', 1], ['tidecrash', 1]], boss: true, steal: 'salve' }),
+  e({ id: 'frostjaw', name: 'Frostjaw', art: 'wolf', tint: 0xf0f8ff, hp: 2000, atk: 106, def: 26, mag: 30, spd: 32, xp: 1000, gold: 0, weak: ['fire'], resist: ['ice'], moves: [['attack', 2], ['frostbite', 2], ['blizzard', 1], ['shriek', 1]], boss: true,
+    charge: { skill: 'pounce', every: 4, text: 'Frostjaw crouches in the snow...' }, steal: 'tonic' }),
+  e({ id: 'reefking', name: 'The Reef King', art: 'crab', tint: 0xff9a5a, hp: 2500, atk: 84, def: 46, mag: 30, spd: 10, xp: 1000, gold: 0, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 3], ['tackle', 1], ['tidecrash', 1]], boss: true,
+    charge: { skill: 'clawcrush', every: 4, text: 'The Reef King raises its great claw...' },
+    phases: [{ below: 0.5, text: 'Its shell cracks open!', weak: ['bolt', 'fire'], resist: ['ice'], power: 1.1 }], steal: 'salve' }),
 ];
 
 export const TROOPS6: Record<string, string[]> = {

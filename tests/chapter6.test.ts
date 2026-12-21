@@ -95,16 +95,61 @@ describe('chapter 6 balance (first pass, two heroes at a time, every battle from
     for (const t of ['sa1', 'sa2', 'sa3', 'sa4', 'gw1', 'gw2']) expect(fight(t, SOUTH, 24, 10).wins, t).toBe(10);
   });
 
-  it('Rimehorn and Murkmother are hard but beatable by a pair at level 25, and punish rushing at 22', () => {
-    expect(fight('boss_rimehorn', NORTH, 25, 30).wins).toBeGreaterThanOrEqual(18);
-    expect(fight('boss_rimehorn', NORTH, 22, 30).wins).toBeLessThanOrEqual(15);
-    expect(fight('boss_murkmother', SOUTH, 25, 30).wins).toBeGreaterThanOrEqual(18);
-    expect(fight('boss_murkmother', SOUTH, 22, 30).wins).toBeLessThanOrEqual(15);
+  it('Rimehorn and Murkmother are hard but beatable by a pair at level 24-25, punish rushing at 22, and end in time', () => {
+    for (const [t, ids] of [['boss_rimehorn', NORTH], ['boss_murkmother', SOUTH]] as const) {
+      const hi = fight(t, ids, 25, 30);
+      const mid = fight(t, ids, 24, 30);
+      const lo = fight(t, ids, 22, 30);
+      expect(hi.wins, t).toBeGreaterThanOrEqual(20);
+      expect(mid.wins, t).toBeGreaterThanOrEqual(18);
+      expect(lo.wins, t).toBeLessThan(hi.wins - 4);
+      // no HP sponges: about 15 rounds even with every wind-up braced for
+      expect(hi.rounds, t).toBeLessThanOrEqual(18);
+    }
   });
 
-  it('the optional bosses (the Hoarwraith, Captain Gristle) are beatable around level 25', () => {
-    expect(fight('boss_hoarwraith', NORTH, 25, 30).wins).toBeGreaterThanOrEqual(15);
-    expect(fight('boss_gristle', SOUTH, 25, 30).wins).toBeGreaterThanOrEqual(15);
+  it('the optional bosses (the Hoarwraith, Captain Gristle) are beatable around level 25 and end in time', () => {
+    for (const [t, ids] of [['boss_hoarwraith', NORTH], ['boss_gristle', SOUTH]] as const) {
+      const r = fight(t, ids, 25, 30);
+      expect(r.wins, t).toBeGreaterThanOrEqual(18);
+      expect(r.rounds, t).toBeLessThanOrEqual(18);
+    }
+  });
+
+  it('every chapter 6 boss has a wind-up or phases, and none is an HP sponge', () => {
+    for (const id of ['rimehorn', 'hoarwraith', 'murkmother', 'gristle', 'frostjaw', 'reefking']) {
+      const d = ENEMIES[id];
+      expect(d.charge || d.phases?.length, id).toBeTruthy();
+      expect(d.hp, id).toBeLessThanOrEqual(3000);
+      if (d.charge) expect(SKILLS[d.charge.skill], id).toBeDefined();
+      for (const p of d.phases ?? []) if (p.charge) expect(SKILLS[p.charge.skill], id).toBeDefined();
+    }
+  });
+
+  it('Rimehorn loses its horns at half HP: it hits harder but fire and bolt both hurt', () => {
+    const st = pair(NORTH, 24, CH6);
+    const b = startBattle(st, 'boss_rimehorn', rng(4));
+    const r = b.enemies[0];
+    r.hp = Math.round(r.mhp * 0.51);
+    const evs = runRound(b, st, b.heroes.map(() => ({ kind: 'attack', target: 0 }) as const));
+    expect(evs.some((e) => e.t === 'msg' && e.text === 'Its horns shatter! It goes wild.')).toBe(true);
+    expect(r.weak).toEqual(['fire', 'bolt']);
+    expect(r.resist ?? []).toEqual([]);
+  });
+
+  it('Murkmother hides in ink at two thirds and surfaces at one third, winding up a Maelstrom', () => {
+    const st = pair(SOUTH, 24, CH6);
+    const b = startBattle(st, 'boss_murkmother', rng(5));
+    const m = b.enemies[0];
+    expect(m.charge).toBeFalsy();
+    m.hp = Math.round(m.mhp * 0.67);
+    runRound(b, st, b.heroes.map(() => ({ kind: 'attack', target: 0 }) as const));
+    expect(m.phase).toBe(1);
+    expect(m.charge?.skill).toBe('maelstrom');
+    m.hp = Math.round(m.mhp * 0.34);
+    runRound(b, st, b.heroes.map(() => ({ kind: 'attack', target: 0 }) as const));
+    expect(m.phase).toBe(2);
+    expect(m.charge?.every).toBe(4);
   });
 
   it('each bounty is a long fight its pair usually wins at level 25', () => {
