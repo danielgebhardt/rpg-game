@@ -665,8 +665,9 @@ export const MAPS5: Record<string, MapDef> = {
     music: 'longnight',
     battleBg: 'cave',
     dark: true,
-    // a rock in the bay south-east of Port Wyn, reached by ship (the world map's lighthouse tile, +)
-    exit: { to: 'world', tx: 45, ty: 22 },
+    // a rock in the bay south-east of Port Wyn, reached by ship (the world map's lighthouse tile, +);
+    // sand all round it, so the party can walk back to the ship wherever it is moored
+    exit: { to: 'world', tx: 44, ty: 23 },
     warps: [{ x: 15, y: 4, to: 'lighthouse2', tx: 10, ty: 6, dir: 'up' }],
     npcs: [],
     chests: [

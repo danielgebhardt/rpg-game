@@ -182,8 +182,8 @@ describe('maps', () => {
   });
 
   it('leaving a dungeon does not put its entrance in the way of walking on', () => {
-    // these two stand against the sea or the mountains, with open ground on one side only
-    const oneWay = ['lighthouse1', 'moon1'];
+    // Moonwell Hollow stands against the mountains, with open ground on one side only
+    const oneWay = ['moon1'];
     for (const w of MAPS.world.warps) {
       const e = MAPS[w.to].exit;
       if (!e || e.to !== 'world' || oneWay.includes(w.to)) continue;
@@ -198,6 +198,33 @@ describe('maps', () => {
         expect(MAPS.world.warps.some((w) => w.x === e.tx + dx && w.y === e.ty), `${id} exit ${dx}`).toBe(false);
       }
     }
+  });
+
+  it('the ship can be reached again from wherever a place on the shore lets the party out', () => {
+    // sail up to any tile beside an entrance (or beside its landing ring), go in, come out: the way back
+    // to the ship must not lead through the entrance
+    const m = MAPS.world;
+    const W = m.rows[0].length;
+    const H = m.rows.length;
+    const flags = [...new Set([...m.gates!.map((g) => g.flag), 'long_night'])];
+    const ok = walk('world', flags);
+    const f = new Set(flags);
+    const sea = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && cellAt(m, x, y, f).base === 'water' && !cellAt(m, x, y, f).obj;
+    const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const bad: string[] = [];
+    for (const w of m.warps) {
+      const e = MAPS[w.to].exit;
+      if (!e || e.to !== 'world') continue;
+      const shores = [[w.x, w.y], ...D.map(([dx, dy]) => [w.x + dx, w.y + dy])].filter(([x, y]) => ok(x, y) && !sea(x, y));
+      for (const [sx, sy] of shores)
+        for (const [dx, dy] of D) {
+          const ship = { x: sx + dx, y: sy + dy };
+          if (!sea(ship.x, ship.y)) continue;
+          const pass = (x: number, y: number) => (x === ship.x && y === ship.y) || (ok(x, y) && !sea(x, y) && !m.warps.some((v) => v.x === x && v.y === y));
+          if (!findPath({ x: e.tx, y: e.ty }, ship, pass, W, H, 5000)) bad.push(`${w.to}: ship at ${ship.x},${ship.y}`);
+        }
+    }
+    expect(bad).toEqual([]);
   });
 
   it('every shop sells real items and every troop has real monsters', () => {

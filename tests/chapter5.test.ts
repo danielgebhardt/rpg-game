@@ -244,9 +244,8 @@ describe('chapter 5 maps', () => {
     expect(cellAt(W, w.x, w.y, new Set()).obj).toBe('lighthouseIcon');
     const sea = (x: number, y: number) => cellAt(W, x, y, new Set()).base === 'water';
     // sail from Bram's mooring to the water beside the rock, then step ashore
-    expect(findPath({ x: 37, y: 22 }, { x: 43, y: 22 }, sea, W.rows[0].length, W.rows.length, 20000)).not.toBeNull();
-    expect(cellAt(W, 45, 22, new Set()).solid).toBe(false);
-    expect(MAPS.lighthouse1.exit).toEqual({ to: 'world', tx: 45, ty: 22 });
+    expect(findPath({ x: 37, y: 22 }, { x: 42, y: 22 }, sea, W.rows[0].length, W.rows.length, 20000)).not.toBeNull();
+    expect(MAPS.lighthouse1.exit).toEqual({ to: 'world', tx: 44, ty: 23 });
   });
 
   it('Moonwell Hollow opens in the western mountains at night, and Lanternrest gets a world gate once found', () => {

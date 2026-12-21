@@ -107,7 +107,8 @@ try {
   await sleep(1200);
   await page.keyboard.press('z');
   await sleep(600);
-  for (let i = 0; i < 12; i++) {
+  // read to the end of the scene (and no further, or the empty stone is examined)
+  for (let i = 0; i < 40 && (await page.evaluate(() => (window as any).__rpg.world.busy)); i++) {
     await page.keyboard.press('z');
     await sleep(300);
   }
