@@ -180,9 +180,46 @@ const QUESTS: QuestDef[] = [
         : { step: 'Get aboard the Blackwater in the cove in the south of the Kiln Isle and stop Quartermaster Nettle. Keep off the lit sand to stay unseen.' },
     doneText: 'Forty-one people walked off the Blackwater.',
   },
+  // chapter 8: Candlemere and Vesperholt
+  {
+    id: 'whiterose',
+    title: 'The White Rose',
+    from: 'Nurse Hesper, Candlemere',
+    started: (st) => f(st, 'glass_quest'),
+    done: (st) => f(st, 'glass_reward'),
+    next: (st) =>
+      f(st, 'rose_found')
+        ? { step: 'Bring the white rose to Hesper in Candlemere.', report: true }
+        : f(st, 'beat_briarheart')
+          ? { step: 'Briarheart is out. Pick the white rose at the back of the glasshouse.' }
+          : { step: 'Find a white rose in the glasshouse, west of the manor\'s front door. Fire stops the briars growing back.' },
+    doneText: 'The last white rose is in water by Hesper\'s bed.',
+  },
+  {
+    id: 'duchess',
+    title: 'Duchess',
+    from: 'the cook, Candlemere inn',
+    started: (st) => f(st, 'cat_quest'),
+    done: (st) => f(st, 'cat_reward'),
+    next: (st) =>
+      f(st, 'cat_found') ? { step: 'Duchess has gone home. Tell the cook in Candlemere\'s inn.', report: true } : { step: 'Look for a white cat upstairs in Vesperholt, near the nursery.' },
+    doneText: 'Duchess is asleep in the flour.',
+  },
+  {
+    id: 'keepersrest',
+    title: 'The First Keeper',
+    from: 'Steward Ansel, Candlemere',
+    started: (st) => f(st, 'keepers_quest'),
+    done: (st) => f(st, 'keepers_done'),
+    next: (st) =>
+      f(st, 'beat_firstkeeper')
+        ? { step: 'The First Bell has rung. Take it from the altar, and tell Ansel in Candlemere.', report: true }
+        : { step: 'Face the First Keeper in the Keepers\' Rest, south of the vale road. Break his bell of light before it tolls. He is very strong.' },
+    doneText: 'The First Keeper has put his bell down at last.',
+  },
 ];
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet' };
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere' };
 
 /** Everything taken on: open entries first (in story order), then finished ones. */
 export function questLog(st: GameState): QuestEntry[] {

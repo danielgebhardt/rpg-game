@@ -380,6 +380,8 @@ export const MAPS4: Record<string, MapDef> = {
       { x: 21, y: 10, to: 'greyfen_house', tx: 4, ty: 6, dir: 'up' },
     ],
     npcs: [
+      // chapter 8: Sable's black coach, back to the Vesper Vale
+      { id: 'coachReturn', x: 13, y: 15, look: 'coachman', dir: 'left', talk: 'coachReturn', showIf: 'ch8_start' },
       { id: 'fenwatch', x: 13, y: 16, look: 'guard', dir: 'left', talk: 'fenwatch' },
       { id: 'peatcutter', x: 7, y: 13, look: 'man', wander: true, talk: 'peatcutter' },
       { id: 'herbwife', x: 3, y: 7, look: 'oldwoman', dir: 'right', talk: 'herbwife' },

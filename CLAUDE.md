@@ -78,6 +78,16 @@
   below the strongest hero. Frost/Tide resonance perks: rimeMind, stillness, shatter, undercurrent, wellspring (battle.ts).
   Bosses are pair fights of about 15 rounds with wind-ups and phases (`tests/chapter6.test.ts` sims at L22/24/25).
   Map themes `snow`, `ice`, `coast`, `sunken` (themed ground, trees and walls in legend.ts); battle bgs `snow`, `deep`.
+- Chapter 8, Vesperholt (a scaffold, closed: `CH8_OPEN = false` in `scripts8.ts`; tests use flag `ch8_open`; `maps8.ts`, `enemies8.ts`,
+  `items8.ts`, `bounties8.ts`, `bonds8.ts`, `skills8.ts`, `songs8.ts`, `src/art/monsters8.ts`): chapter 7's ending and Ansa call
+  `ch8Begin` last, which does nothing while closed and moves the party itself (Sable's truce, a coach to the Vesper Vale).
+  `ch8_start` > `vale_seen` > `candle_met` > `met_ansel` (ironkey) > `manor_open` > levers `garden_a/b` > `beat_wray` > `beat_duet` >
+  four candles `candle_sun/moon/bell/rose` > `nursery_open` > `lyra_truth` > `beat_codex` > `read_journal` > `clock_set` (ten past four) >
+  `plot_open` > `aldric_grave` > `sanct_a/b/c` > `beat_shadow` > `chapter8_done`. Optional: glasshouse (`glass_quest` > `beat_briarheart` >
+  `rose_found` > `glass_reward`), Keepers' Rest (`keepers_quest` > `beat_firstkeeper` > `keepers_done`), Duchess the cat (`cat_quest` >
+  `cat_found` > `cat_reward`), Candlemere board. The coach (`valeCoach`, `coachReturn` in Greyfen) links the vale to the world.
+- Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
+  (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off).
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering

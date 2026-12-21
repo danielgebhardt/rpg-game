@@ -1,4 +1,5 @@
 /** Skills and spells. Pure data; the battle engine reads it. */
+import { SKILLS8 } from './skills8';
 
 export type Element = 'none' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark';
 export type Target = 'enemy' | 'enemies' | 'ally' | 'allies' | 'self' | 'deadAlly';
@@ -185,4 +186,6 @@ export const SKILLS: Record<string, Skill> = {
   volley: { id: 'volley', name: 'Fire at Will', mp: 0, target: 'enemies', kind: 'phys', power: 1.5, fx: 'meteor', desc: '' },
   lastoath: { id: 'lastoath', name: 'Last Oath', mp: 0, target: 'enemy', kind: 'phys', power: 2.4, fx: 'slash', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
+  // chapter 8's monsters and bosses
+  ...SKILLS8,
 };

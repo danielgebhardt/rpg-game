@@ -6,7 +6,9 @@
  */
 
 type Chan = 'lead' | 'harm' | 'bass' | 'drum';
-interface Song {
+import { SONGS8 } from './songs8';
+
+export interface Song {
   bpm: number;
   loop: boolean;
   parts: Partial<Record<Chan, string>>;
@@ -222,6 +224,8 @@ export const SONGS: Record<string, Song> = {
       drum: 'k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 | k:2 k:2 s:2 h:2 k:2 h:2 s:2 s:2',
     },
   },
+  // chapter 8: the Vesper Vale, Vesperholt, the nursery, the crypts
+  ...SONGS8,
   // Lanternrest, the lamplighters' refuge: warm, a little sad
   lanterns: {
     bpm: 92,

@@ -33,11 +33,11 @@ const WALLS: Record<MapKind, [string, string]> = {
 };
 
 /** Ground for a themed map (chapter 4's moor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country, slag, forge and mirrors). */
-const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor' };
+const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale', manor: 'parquet', crypt: 'crypt' };
 /** Rough ground: the second ground tile of a theme. */
-const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor' };
-/** Themes with their own walls (the Rimeglass Vault's ice, the Sunken Archive's drowned brick). */
-const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'] };
+const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale2', manor: 'parquet', crypt: 'crypt' };
+/** Themes with their own walls (the Rimeglass Vault's ice, the Sunken Archive's drowned brick, the glasshouse, the manor, the crypt). */
+const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'], vale: ['glassTop', 'glassFace'], manor: ['manorTop', 'manorFace'], crypt: ['cryptTop', 'cryptFace'] };
 const wallsFor = (kind: MapKind, theme?: Theme) => (theme && THEME_WALLS[theme]) || WALLS[kind];
 
 function common(kind: MapKind, theme?: Theme): Legend {
@@ -49,13 +49,13 @@ function common(kind: MapKind, theme?: Theme): Legend {
   return {
     '.': { base: g, solid: false },
     ',': { base: theme ? THEME_ROUGH[theme] : kind === 'world' || kind === 'town' ? 'grass2' : g, solid: false },
-    '*': { base: theme ? THEME_ROUGH[theme] : 'flowers', solid: false },
+    '*': { base: theme === 'vale' ? 'valeflowers' : theme ? THEME_ROUGH[theme] : 'flowers', solid: false },
     '=': { base: 'path', solid: false },
     ':': { base: 'sand', solid: false },
     '~': { base: 'water', solid: true },
     H: { base: 'bridgeH', solid: false },
     V: { base: 'bridgeV', solid: false },
-    T: o(ash ? 'deadtree' : moorT ? 'gnarl' : snowT ? 'snowpine' : theme === 'coast' ? 'palm' : theme === 'kiln' ? 'glasstree' : 'tree'),
+    T: o(ash ? 'deadtree' : moorT ? 'gnarl' : snowT ? 'snowpine' : theme === 'coast' ? 'palm' : theme === 'kiln' ? 'glasstree' : theme === 'vale' ? 'goldtree' : 'tree'),
     P: o(snowT ? 'snowpine' : theme === 'kiln' ? 'glasspine' : 'pine'),
     b: o('bush'),
     q: o('rock'),
@@ -76,11 +76,11 @@ function common(kind: MapKind, theme?: Theme): Legend {
     g: o('grave'),
     l: o('lamp'),
     K: o('crystal'),
-    r: { base: 'roofTop', solid: true },
-    R: { base: 'roofTopB', solid: true },
-    h: { base: 'houseFace', solid: true },
-    w: { base: 'window', solid: true },
-    D: { base: 'houseFace', obj: 'door', solid: false },
+    r: { base: theme === 'vale' ? 'slate' : 'roofTop', solid: true },
+    R: { base: theme === 'vale' ? 'slate' : 'roofTopB', solid: true },
+    h: { base: theme === 'vale' ? 'vesperFace' : 'houseFace', solid: true },
+    w: { base: theme === 'vale' ? 'vesperWindow' : 'window', solid: true },
+    D: { base: theme === 'vale' ? 'vesperFace' : 'houseFace', obj: 'door', solid: false },
     X: { base: g, solid: false },
     C: { base: 'carpet', solid: false },
     U: { base: g, obj: 'stairsUp', solid: false },
@@ -117,6 +117,15 @@ function common(kind: MapKind, theme?: Theme): Legend {
     4: o('bellows'),
     5: { base: 'lamplit', solid: false },
     6: o('furnaceCold'),
+    // chapter 8: hedges and black roses, and the furniture of Vesperholt
+    '[': o('hedge'),
+    ']': o('blackrose'),
+    '{': o('candleOut'),
+    '<': o('clock'),
+    '>': o('cradle'),
+    '?': o('portrait'),
+    '}': o('cat'),
+    '/': o('whitetree'),
   };
 }
 
@@ -169,6 +178,7 @@ export function fillerFor(kind: MapKind, theme?: Theme): { base: string; obj?: s
     if (theme === 'snow' || theme === 'ice') return { base: 'snow', obj: 'snowpine' };
     if (theme === 'kiln') return { base: 'kiln', obj: 'glasstree' };
     if (theme === 'coast') return { base: 'sand', obj: 'palm' };
+    if (theme === 'vale') return { base: 'vale', obj: 'goldtree' };
     return { base: GROUND.town, obj: 'tree' };
   }
   if (kind === 'cave' || kind === 'tower' || kind === 'keep') return { base: wallsFor(kind, theme)[0] };

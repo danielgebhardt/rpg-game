@@ -1,6 +1,7 @@
 /** Helpers for simulated fights in the balance tests: kit out a party and play it sensibly. */
 import { SKILLS } from '../src/data/skills';
 import { ITEMS } from '../src/data/items';
+import { mechBrace } from '../src/game/bossmech';
 import { canUseSkill, runRound, type Action, type Battle } from '../src/game/battle';
 import { canEquip, heroSkills, heroStats, type GameState } from '../src/game/state';
 
@@ -37,7 +38,7 @@ export function play(b: Battle, st: GameState, moves: Record<string, (b: Battle)
   const low = () => b.heroes.findIndex((u) => u.hp > 0 && u.hp < u.mhp * 0.4);
   const dead = () => b.heroes.findIndex((u) => u.hp <= 0);
   // a boss is winding up a big attack: brace for it
-  const brace = b.enemies.some((e) => e.hp > 0 && e.charging);
+  const brace = b.enemies.some((e) => e.hp > 0 && (e.charging || mechBrace(e)));
   const acts = b.heroes.map((u, i): Action | undefined => {
     if (u.hp <= 0) return undefined;
     if (brace) return { kind: 'defend' };

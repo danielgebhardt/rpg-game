@@ -8,6 +8,7 @@ import { MAPS4 } from './maps4';
 import { MAPS5 } from './maps5';
 import { MAPS6 } from './maps6';
 import { ISLE_GATES, ISLE_NPCS, ISLE_TRIGGERS, ISLE_WARPS, ISLE_ZONE, MAPS7 } from './maps7';
+import { MAPS8 } from './maps8';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -64,8 +65,9 @@ export interface Zone {
   battleBg?: MapDef['battleBg'];
 }
 
-/** Ground themes: ash country, the Duskmoor, chapter 6's snow, ice, coast and drowned stone, and chapter 7's kiln country, slag, forge and mirrors. */
-export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken' | 'kiln' | 'slag' | 'forge' | 'mirror';
+/** Ground themes: ash country, the Duskmoor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country,
+ * slag, forge and mirrors, and chapter 8's autumn vale (its walls are a glasshouse's), manor and crypt. */
+export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken' | 'kiln' | 'slag' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt';
 
 export interface MapDef {
   id: string;
@@ -93,7 +95,7 @@ export interface MapDef {
   wild?: boolean;
   /** ash country: ash underfoot and dead trees instead of grass and green trees */
   theme?: Theme;
-  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror';
+  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt';
 }
 
 const WORLD = [
@@ -1133,6 +1135,7 @@ export const MAPS: Record<string, MapDef> = {
   ...MAPS5,
   ...MAPS6,
   ...MAPS7,
+  ...MAPS8,
 };
 
 /** the arrival scene to play on entering a map, if any (see MapDef.arrive) */

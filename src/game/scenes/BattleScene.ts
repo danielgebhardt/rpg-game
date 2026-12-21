@@ -11,6 +11,7 @@ import { textWidth, FONT } from '../../engine/textures';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
 import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
+import { mechBrace } from '../bossmech';
 import { spForXp } from '../../data/shards';
 import { heroArts } from '../../data/bonds';
 import { game } from '../session';
@@ -20,7 +21,7 @@ import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../s
 const CMD_ROW = 20;
 const LIST_ROW = 18;
 
-type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror';
+type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt';
 
 interface BattleData {
   troop: string;
@@ -143,6 +144,9 @@ export class BattleScene extends Phaser.Scene {
       forge: { sky: [0x140a0a, 0x5a2414], far: 0x3a1c14, ground: [0x6a4a3a, 0x2e1c18], mid: 0x1c100e },
       mirror: { sky: [0x101828, 0x4a6a8a], far: 0x8ab0c8, ground: [0x7a90a8, 0x3a4a60], mid: 0x2a3a50 },
       deep: { sky: [0x061418, 0x1a4a4a], far: 0x0e2a2c, ground: [0x3a6a62, 0x1a3a36], mid: 0x0e2422 },
+      vale: { sky: [0x141a34, 0x7a5a6a], far: 0x3a2c3c, ground: [0x8a7a3a, 0x4a3c20], mid: 0x3a2a18 },
+      manor: { sky: [0x140a14, 0x4a2430], far: 0x2c141e, ground: [0x6a4430, 0x34201a], mid: 0x1e100e },
+      crypt: { sky: [0x080a12, 0x2a3040], far: 0x161a24, ground: [0x4a5060, 0x242832], mid: 0x12141c },
     };
     const p = pal[bg];
     const horizon = Math.floor(H * 0.5);
@@ -151,7 +155,7 @@ export class BattleScene extends Phaser.Scene {
     // far silhouettes
     g.fillStyle(p.far, 1);
     const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror') {
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror' || bg === 'manor' || bg === 'crypt') {
       // pillars / stalactites
       for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
         const w = 10 + rnd.between(0, 8);
@@ -199,7 +203,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillRect(0, Math.floor(y), W, 1);
     }
     // ambient particles
-    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'vale' ? 0xffb860 : bg === 'manor' ? 0xffd890 : bg === 'crypt' ? 0x90c0ff : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
     if (bg !== 'field' && bg !== 'tower') {
       for (let i = 0; i < 14; i++) {
         const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);
@@ -235,6 +239,10 @@ export class BattleScene extends Phaser.Scene {
         const k = es.filter((o, j) => j < i && o.reserve).length;
         const ry = Math.round(midY + 62 - (k >> 1) * 96);
         spr.setPosition(Math.round(areaX + (k % 2 ? W * 0.17 : -W * 0.17)), ry).setDepth(ry).setVisible(false);
+      }
+      if (!e.reserve && !e.enemy?.boss && n === 3 && es.some((o) => o.enemy?.mech?.ward)) {
+        // two that ward a boss flank it from the start
+        spr.setPosition(Math.round(areaX + (i === 1 ? -W * 0.2 : W * 0.2)), Math.round(midY + 52)).setDepth(midY + 52);
       }
       // idle bob
       this.tweens.add({ targets: spr, scaleY: scale * 1.04, yoyo: true, repeat: -1, duration: 700 + i * 90, ease: 'Sine.inOut' });
@@ -1197,13 +1205,16 @@ export class BattleScene extends Phaser.Scene {
     if (u.hp <= 0) return;
     const keys: string[] = (['poison', 'sleep', 'atkUp', 'defUp', 'doom'] as const).filter((k) => u.status[k]);
     // a boss winding up a big attack: time to Defend
-    if (u.charging) keys.unshift('charge');
+    if (u.charging || mechBrace(u)) keys.unshift('charge');
     // chapter 7 guards: a glass shell, or a stance that throws blows or spells back
     if (u.stance) keys.unshift(u.stance === 'blades' ? 'blades' : 'mirror');
     if (u.shell) keys.unshift('shell');
+    // chapter 8: a barrier to break before it bursts (bossmech.ts)
+    if (u.m?.barrier) keys.unshift('barrier');
     keys.forEach((k, j) => {
       const ic = this.add.image(v.homeX - 8 + j * 8, v.homeY - v.spr.displayHeight - 4, `st_${k}`).setDepth(960);
       // the wind-up warning is big and pulses, so it's hard to miss
+      if (k === 'barrier') ic.setScale(2).setPosition(ic.x + 6, ic.y - 6);
       if (k === 'charge') this.tweens.add({ targets: ic.setScale(2).setY(ic.y - 6), scale: 2.6, yoyo: true, repeat: -1, duration: 260 });
       if (k === 'shell' || k === 'blades' || k === 'mirror') this.tweens.add({ targets: ic.setScale(2).setY(ic.y - 6), alpha: 0.6, yoyo: true, repeat: -1, duration: 420 });
       v.icons.push(ic);

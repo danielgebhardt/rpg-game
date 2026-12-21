@@ -1,8 +1,10 @@
 /** Monsters, bosses and the groups (troops) they appear in. */
+import type { Mech } from '../game/bossmech';
 import type { Element } from './skills';
 import { ENEMIES4, TROOPS4 } from './enemies4';
 import { ENEMIES5, TROOPS5 } from './enemies5';
 import { ENEMIES6, TROOPS6 } from './enemies6';
+import { ENEMIES8, TROOPS8 } from './enemies8';
 import { ENEMIES7, TROOPS7 } from './enemies7';
 
 export interface EnemyDef {
@@ -30,6 +32,8 @@ export interface EnemyDef {
   charge?: Charge;
   /** boss phases, in order: when HP falls to `below` of max, the boss changes (moves, weak spots, a shove of the Tide) */
   phases?: BossPhase[];
+  /** a rule of its own (a ward, learning elements, regrowth, a barrier), see src/game/bossmech.ts */
+  mech?: Mech;
   /** calls helpers to its side (they wait, unseen, in the troop until then) */
   summon?: Summon;
   /** a glass shell that softens every blow until enough hits land */
@@ -101,6 +105,8 @@ export interface BossPhase {
   push?: number;
   /** replaces the wind-up attack (null stops it) */
   charge?: Charge | null;
+  /** replaces its mechanics */
+  mech?: Mech;
   /** likewise the other boss mechanics (null stops them) */
   summon?: Summon | null;
   shell?: Shell | null;
@@ -176,6 +182,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     ...ENEMIES4,
     ...ENEMIES5,
     ...ENEMIES6,
+    ...ENEMIES8,
     ...ENEMIES7,
   ].map((d) => [d.id, d]),
 );
@@ -251,5 +258,6 @@ export const TROOPS: Record<string, string[]> = {
   ...TROOPS4,
   ...TROOPS5,
   ...TROOPS6,
+  ...TROOPS8,
   ...TROOPS7,
 };

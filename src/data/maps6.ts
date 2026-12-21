@@ -57,7 +57,7 @@ const HEARTHWICK = [
 ];
 
 // rooms shared by both villages
-const INN = [
+export const INN = [
   '############',
   '############',
   '#e.e.e..B.p#',
@@ -69,7 +69,7 @@ const INN = [
   '#####XX#####',
 ];
 
-const SHOP = [
+export const SHOP = [
   '##########',
   '##########',
   '#ssss..pk#',
@@ -80,7 +80,7 @@ const SHOP = [
   '####XX####',
 ];
 
-const HALL = [
+export const HALL = [
   '############',
   '############',
   '#j...ss...j#',
@@ -92,7 +92,7 @@ const HALL = [
   '#####XX#####',
 ];
 
-const HOUSE = [
+export const HOUSE = [
   '##########',
   '##########',
   '#ss...p.e#',
@@ -279,7 +279,7 @@ const SALT = ['sm1', 'sm2', 'sm3', 'sm4'];
 const DEEP = ['sa1', 'sa2', 'sa3', 'sa4'];
 
 /** A room of a village: one keeper, maybe a second person, the door back out. */
-function room(id: string, name: string, rows: string[], town: string, door: [number, number], music: string, battleBg: MapDef['battleBg'], npcs: MapDef['npcs'], chests: MapDef['chests'] = []): MapDef {
+export function room(id: string, name: string, rows: string[], town: string, door: [number, number], music: string, battleBg: MapDef['battleBg'], npcs: MapDef['npcs'], chests: MapDef['chests'] = []): MapDef {
   return { id, name, kind: 'interior', rows, music, battleBg, exit: { to: town, tx: door[0], ty: door[1] + 1 }, warps: [], npcs, chests, triggers: [] };
 }
 
