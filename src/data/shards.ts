@@ -28,6 +28,16 @@ export interface ShardDef {
   defaultHero: string;
   blurb: string;
   nodes: ShardNode[];
+  /** Resonance: each hero draws out their own skill (node 3) and capstone (node 6) */
+  resonance?: Record<string, { skill: ShardNode; cap: ShardNode }>;
+}
+
+/** The shard's six nodes as this hero would have them. */
+export function nodesFor(id: string, heroId: string | undefined): ShardNode[] {
+  const def = SHARDS[id];
+  const r = heroId ? def.resonance?.[heroId] : undefined;
+  if (!r) return def.nodes;
+  return def.nodes.map((n, i) => (i === 2 ? { ...r.skill, sp: n.sp } : i === 5 ? { ...r.cap, sp: n.sp } : n));
 }
 
 export const SHARDS: Record<string, ShardDef> = {
@@ -36,6 +46,12 @@ export const SHARDS: Record<string, ShardDef> = {
     name: 'Ember Shard',
     defaultHero: 'kael',
     blurb: 'Warmth and flame. Turns its bearer into a fire striker who pulls battles toward the Dawn.',
+    resonance: {
+      kael: { skill: { sp: 0, name: 'Ember Strike', desc: 'Skill: a burning blow at one foe' }, cap: { sp: 0, name: 'Kindle', desc: 'Battles start 30 toward the Dawn' } },
+      lyra: { skill: { sp: 0, name: 'Flame Lance', desc: 'Skill: a piercing spear of fire magic' }, cap: { sp: 0, name: 'Pyre Mind', desc: 'Fire spells cost half MP' } },
+      tobin: { skill: { sp: 0, name: 'Cauterize', desc: 'Skill: heal an ally and cure poison' }, cap: { sp: 0, name: 'Hearthlight', desc: 'Heals push the Tide twice as far' } },
+      vex: { skill: { sp: 0, name: 'Cinder Fang', desc: 'Skill: two fast fire stabs at one foe' }, cap: { sp: 0, name: 'Smolder', desc: 'Plain attacks may poison (burn)' } },
+    },
     nodes: [
       { sp: 20, name: 'Warm Blood', desc: 'ATK +3, MAG +3', stats: { atk: 3, mag: 3 } },
       { sp: 60, name: 'Fire Affinity', desc: 'Resist fire; fire damage +25%', affinity: 'fire' },
@@ -50,6 +66,12 @@ export const SHARDS: Record<string, ShardDef> = {
     name: 'Gale Shard',
     defaultHero: 'vex',
     blurb: 'Wind and speed. Its bearer moves first, cuts through crowds, and refuses to stay down.',
+    resonance: {
+      kael: { skill: { sp: 0, name: 'Crosswind', desc: 'Skill: two lightning cuts at one foe' }, cap: { sp: 0, name: 'Vanguard', desc: 'Always acts first in the first round' } },
+      lyra: { skill: { sp: 0, name: 'Chain Spark', desc: 'Skill: lightning leaps across every foe' }, cap: { sp: 0, name: 'Quickcast', desc: 'Her first spell each battle is free' } },
+      tobin: { skill: { sp: 0, name: 'Zephyr', desc: 'Skill: a breeze heals the party a little' }, cap: { sp: 0, name: 'Guardian Wind', desc: 'Once a battle, the first ally to fall gets up' } },
+      vex: { skill: { sp: 0, name: 'Gale Slash', desc: 'Skill: a cutting wind across every foe' }, cap: { sp: 0, name: 'Second Wind', desc: 'Once a battle, get back up from a knockout' } },
+    },
     nodes: [
       { sp: 20, name: 'Light Step', desc: 'SPD +5', stats: { spd: 5 } },
       { sp: 60, name: 'Storm Affinity', desc: 'Resist lightning; lightning damage +25%', affinity: 'bolt' },
@@ -64,6 +86,12 @@ export const SHARDS: Record<string, ShardDef> = {
     name: 'Dusk Shard',
     defaultHero: 'vex',
     blurb: 'Shadow and hunger. Its bearer drinks the life of what it cuts, and grows strongest as the light fails.',
+    resonance: {
+      kael: { skill: { sp: 0, name: 'Black Blade', desc: 'Skill: a heavy shadow blow at one foe' }, cap: { sp: 0, name: 'Last Light', desc: 'Below a quarter HP, ATK +50%' } },
+      lyra: { skill: { sp: 0, name: 'Night Bolt', desc: 'Skill: dark magic that drains MP' }, cap: { sp: 0, name: 'Moon Mind', desc: 'Regain 3 MP every round' } },
+      tobin: { skill: { sp: 0, name: 'Lifetap', desc: 'Skill: drain a foe to heal the weakest ally' }, cap: { sp: 0, name: 'Vigil', desc: 'Heals are 50% stronger at Dusk' } },
+      vex: { skill: { sp: 0, name: 'Soul Siphon', desc: 'Skill: a shadow cut that drinks life' }, cap: { sp: 0, name: 'Umbra', desc: 'Plain attacks drink a quarter of the damage' } },
+    },
     nodes: [
       { sp: 20, name: 'Night Eyes', desc: 'ATK +3, SPD +3', stats: { atk: 3, spd: 3 } },
       { sp: 60, name: 'Shadow Affinity', desc: 'Resist darkness; dark damage +25%', affinity: 'dark' },

@@ -8,7 +8,7 @@ import { heroArts } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
 import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, ownedShards, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
-import { SHARDS, nodesOpen } from '../data/shards';
+import { SHARDS, nodesFor, nodesOpen } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
 import { questLog, questTag } from '../game/quests';
 import { arrival, teleportBlock, teleportTowns } from '../game/teleport';
@@ -422,7 +422,16 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
         panel.redraw();
         continue;
       }
-      const who = await pickHero(ui, panel, top);
+      // Resonance: list each hero with the skill they would draw out; the card above previews their version
+      let card = shardCard(ui, id, st.party[0].id, true);
+      const who = await ui.choose(
+        st.party.map((p) => ({ label: CLASSES[p.id].hero, right: nodesFor(id, p.id)[2].name, color: p === holder ? COLORS.name : undefined })),
+        {
+          x: ui.panelX, y: ui.H - st.party.length * 16 - 36, w: ui.panelW, row: 16, tapSelects: true, title: 'Attune to...',
+          onMove: (i) => { card(); card = shardCard(ui, id, st.party[i].id, true); },
+        },
+      );
+      card();
       if (who < 0) continue;
       const h = st.party[who];
       const had = h.attuned && h.attuned.id !== id ? SHARDS[h.attuned.id].name : null;
@@ -435,12 +444,14 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
 }
 
 /** A window describing one shard: blurb, Shard Points and its six nodes. Returns a closer. */
-function shardCard(ui: UI, id: string) {
+function shardCard(ui: UI, id: string, forHero?: string, preview = false) {
   const st = game();
   const def = SHARDS[id];
   const sp = shardSp(st, id);
   const open = nodesOpen(id, sp);
   const holder = shardHolder(st, id);
+  const who = forHero ?? holder?.id;
+  const nodes = nodesFor(id, who);
   const w = ui.panelW;
   const x = ui.panelX;
   const blurb = wrap(def.blurb, w - 16);
@@ -453,14 +464,18 @@ function shardCard(ui: UI, id: string) {
     objs.push(ui.text(x + 8 + dx, ty, t, color, D + 6));
     ty += ROW;
   };
-  objs.push(ui.text(x + w - 8, ty, holder ? CLASSES[holder.id].hero : 'Not attuned', holder ? COLORS.name : COLORS.dim, D + 6).setOrigin(1, 0));
+  const tag = preview && who ? `as ${CLASSES[who].hero}` : holder ? CLASSES[holder.id].hero : 'Not attuned';
+  objs.push(ui.text(x + w - 8, ty, tag, holder || preview ? COLORS.name : COLORS.dim, D + 6).setOrigin(1, 0));
   line(def.name, 0xffe080);
   for (const b of blurb) line(b, COLORS.dim);
   const next = def.nodes[open];
   line(`Shard Points ${sp}${next ? `  (next at ${next.sp})` : '  (complete)'}`, COLORS.mp);
-  def.nodes.forEach((n, i) => {
+  const RES = 0x9fe0ff;
+  nodes.forEach((n, i) => {
     const got = i < open;
-    line(`${got ? '*' : '-'} ${n.name}`, got ? COLORS.text : COLORS.dim);
+    const own = who && def.resonance?.[who] && (i === 2 || i === 5);
+    line(`${got ? '*' : '-'} ${n.name}`, own ? RES : got ? COLORS.text : COLORS.dim);
+    if (own) objs.push(ui.text(x + w - 8, ty - ROW, `${CLASSES[who].hero}'s own`, RES, D + 6).setOrigin(1, 0));
     line(n.desc, COLORS.dim, 10);
   });
   return () => objs.forEach((o) => o.destroy());
