@@ -2,12 +2,17 @@
 import Phaser from 'phaser';
 import { CLASSES, xpToNext } from '../data/classes';
 import { ITEMS } from '../data/items';
-import { SKILLS } from '../data/skills';
+import { SKILLS, type Skill } from '../data/skills';
+import { skillFacts } from '../data/skillinfo';
+import { heroArts } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
 import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
-import { SHARDS, nodesOpen } from '../data/shards';
+import { SHARDS, nodesFor, nodesOpen } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
+import { questLog, questTag } from '../game/quests';
+import { arrival, teleportBlock, teleportTowns } from '../game/teleport';
+import { MAPS, type Dir } from '../data/maps';
 import { COLORS, DEPTH_UI, ROW, UI, wrap } from './ui';
 
 const D = DEPTH_UI + 3;
@@ -126,7 +131,12 @@ export function fmtTime(sec: number) {
   return `${h}:${String(m).padStart(2, '0')}`;
 }
 
-export async function openFieldMenu(ui: UI, place: string) {
+/** Where the field menu sends the party when it closes (a Teleport), if anywhere. */
+export interface FieldMenuResult {
+  warp?: { to: string; x: number; y: number; dir: Dir };
+}
+
+export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuResult> {
   const st = game();
   sfx('confirm');
   const top = 34;
@@ -139,11 +149,12 @@ export async function openFieldMenu(ui: UI, place: string) {
   const objs = [...panel.objs, infoG, infoL, infoR];
   const menuY = top + panel.h + 4;
   const msg = (t: string) => ui.toast(t);
+  let result: FieldMenuResult = {};
   try {
     let start = 0;
     for (;;) {
       // Quick Heal joins the menu once Tobin (the Cleric) is in the party
-      const opts = ['Items', ...(quickHealUnlocked(st) ? ['Quick Heal'] : []), 'Skills', 'Equip', 'Shards', 'Status', 'Save', 'Settings', 'Close'];
+      const opts = ['Items', ...(quickHealUnlocked(st) ? ['Quick Heal'] : []), 'Skills', 'Equip', 'Shards', 'Status', 'Quests', 'Save', 'Settings', 'Close'];
       // rows a little taller than text so they're easy to tap on a phone
       const r = await ui.choose(opts, { x: ui.panelX, y: menuY, w: 84, start, row: 16 });
       const pick = opts[r];
@@ -156,10 +167,17 @@ export async function openFieldMenu(ui: UI, place: string) {
         else sfx('bump');
         panel.redraw();
         ui.toast(quickHealMessage(res), 2200);
-      } else if (pick === 'Skills') await skillsMenu(ui, panel, top, menuY);
+      } else if (pick === 'Skills') {
+        const warp = await skillsMenu(ui, panel, top, menuY);
+        if (warp) {
+          result = { warp };
+          break;
+        }
+      }
       else if (pick === 'Equip') await equipMenu(ui, panel, top, menuY);
       else if (pick === 'Shards') await shardsMenu(ui, panel, top, menuY);
       else if (pick === 'Status') await statusMenu(ui, panel, top);
+      else if (pick === 'Quests') await questsMenu(ui, panel, top);
       else if (pick === 'Save') {
         if (saveGame(st)) {
           sfx('chest');
@@ -172,6 +190,7 @@ export async function openFieldMenu(ui: UI, place: string) {
   } finally {
     objs.forEach((o) => o.destroy());
   }
+  return result;
 }
 
 async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
@@ -184,16 +203,14 @@ async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
       ui.toast('Your bag is empty.');
       return;
     }
-    let help: Phaser.GameObjects.BitmapText | undefined;
-    const helpG = ui.win(ui.panelX, ui.H - 28, ui.panelW, 22).setDepth(D);
-    help = ui.text(ui.panelX + 9, ui.H - 21, '').setDepth(D + 1);
+    // the description wraps; the window is as tall as the longest one in the bag so it doesn't jump about
+    const lines = Math.max(1, ...ids.map((i) => wrap(ITEMS[i].desc, ui.panelW - 18).length));
+    const help = helpWindow(ui, lines);
     const pick = await ui.choose(
       ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: ITEMS[i].kind !== 'use' || !!ITEMS[i].battleOnly })),
-      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((ui.H - y - 50) / 16)), row: 16, start, onMove: (i) => help?.setText(ITEMS[ids[i]].desc) },
+      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((help.top - y - 22) / 16)), row: 16, start, onMove: (i) => help.show(ITEMS[ids[i]].desc) },
     );
-    helpG.destroy();
     help.destroy();
-    help = undefined;
     if (pick < 0) return;
     start = pick;
     const it = ITEMS[ids[pick]];
@@ -214,19 +231,92 @@ async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
 
 const order = (k: string) => ['use', 'weapon', 'armor', 'accessory', 'key'].indexOf(k);
 
-async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+/** A help window pinned to the bottom of the screen: a description and a dimmer line of details. */
+function helpWindow(ui: UI, lines: number) {
+  const lh = 11;
+  const h = 12 + lines * lh;
+  const y = ui.H - h - 4;
+  const g = ui.win(ui.panelX, y, ui.panelW, h).setDepth(D);
+  const main = ui.text(ui.panelX + 9, y + 6, '').setDepth(D + 1);
+  const sub = ui.text(ui.panelX + 9, y + 6, '', COLORS.dim).setDepth(D + 1);
+  const width = ui.panelW - 18;
+  return {
+    top: y,
+    show(text: string, facts = '') {
+      const a = wrap(text, width);
+      const b = facts ? wrap(facts, width) : [];
+      main.setText(a.join('\n'));
+      sub.setY(y + 6 + a.length * lh + 2).setText(b.join('\n'));
+    },
+    destroy() {
+      g.destroy();
+      main.destroy();
+      sub.destroy();
+    },
+  };
+}
+
+/** Why a skill can't be cast from the field menu, or '' if it can. */
+function fieldBlock(s: Skill, caster: Hero) {
+  if (!s.field) return s.pair ? 'Dawn Arts are used in battle, at Dawn.' : 'Only in battle.';
+  if (s.id === 'teleport') {
+    const st = game();
+    const why = teleportBlock(st, MAPS[st.map]);
+    if (why) return why;
+    if (!teleportTowns(st, MAPS[st.map]).length) return 'No other town visited yet.';
+  }
+  if (caster.mp < s.mp) return 'Not enough MP.';
+  return '';
+}
+
+/** The field Skills list. Returns where to go if a Teleport was cast. */
+async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number): Promise<FieldMenuResult['warp']> {
   const st = game();
   const who = await pickHero(ui, panel, top, (h) => h.hp > 0);
   if (who < 0) return;
   const caster = st.party[who];
+  let start = 0;
   for (;;) {
-    const sk = heroSkills(caster).map((id) => SKILLS[id]);
+    // every skill is listed so it can be read; field heals cast on a second tap
+    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => SKILLS[id]);
+    if (!sk.length) {
+      ui.toast(`${CLASSES[caster.id].hero} has no skills yet.`);
+      return;
+    }
+    const help = helpWindow(ui, 5);
+    const rows = Math.max(1, Math.min(10, sk.length, Math.floor((help.top - y - 14 - 12) / 16)));
     const pick = await ui.choose(
-      sk.map((s) => ({ label: s.name, right: `${s.mp}`, disabled: !s.field || caster.mp < s.mp })),
-      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, sk.length), title: `${CLASSES[caster.id].hero}  MP ${caster.mp}` },
+      sk.map((s) => ({ label: s.name, right: s.tide && !s.mp ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${s.mp}`, disabled: !!fieldBlock(s, caster), color: s.tide ? 0xffe080 : undefined })),
+      {
+        x: ui.panelX + 84,
+        y,
+        w: ui.panelW - 84,
+        maxRows: rows,
+        row: 16,
+        start,
+        tapSelects: true,
+        title: `${CLASSES[caster.id].hero}  MP ${caster.mp}`,
+        onMove: (i) => {
+          const why = fieldBlock(sk[i], caster);
+          help.show(sk[i].desc, skillFacts(sk[i], caster.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '') + (why ? ` ${why}` : ' Tap again to use.'));
+        },
+      },
     );
+    help.destroy();
     if (pick < 0) return;
+    start = pick;
     const s = sk[pick];
+    if (s.id === 'teleport') {
+      const towns = teleportTowns(st, MAPS[st.map]);
+      const t = await ui.choose(
+        towns.map((tw) => ({ label: tw.name })),
+        { x: ui.panelX + 84, y, w: ui.panelW - 84, row: 16, title: 'Teleport to' },
+      );
+      if (t < 0) continue;
+      caster.mp -= s.mp;
+      sfx('heal');
+      return arrival(towns[t]);
+    }
     const targets = s.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [];
     if (s.target === 'ally' || s.target === 'deadAlly') {
       const t = await pickHero(ui, panel, top, (h) => (s.target === 'deadAlly' ? h.hp <= 0 : h.hp > 0));
@@ -330,7 +420,16 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
         panel.redraw();
         continue;
       }
-      const who = await pickHero(ui, panel, top);
+      // Resonance: list each hero with the skill they would draw out; the card above previews their version
+      let card = shardCard(ui, id, st.party[0].id, true);
+      const who = await ui.choose(
+        st.party.map((p) => ({ label: CLASSES[p.id].hero, right: nodesFor(id, p.id)[2].name, color: p === holder ? COLORS.name : undefined })),
+        {
+          x: ui.panelX, y: ui.H - st.party.length * 16 - 36, w: ui.panelW, row: 16, tapSelects: true, title: 'Attune to...',
+          onMove: (i) => { card(); card = shardCard(ui, id, st.party[i].id, true); },
+        },
+      );
+      card();
       if (who < 0) continue;
       const h = st.party[who];
       const had = h.attuned && h.attuned.id !== id ? SHARDS[h.attuned.id].name : null;
@@ -343,12 +442,14 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
 }
 
 /** A window describing one shard: blurb, Shard Points and its six nodes. Returns a closer. */
-function shardCard(ui: UI, id: string) {
+function shardCard(ui: UI, id: string, forHero?: string, preview = false) {
   const st = game();
   const def = SHARDS[id];
   const sp = shardSp(st, id);
   const open = nodesOpen(id, sp);
   const holder = shardHolder(st, id);
+  const who = forHero ?? holder?.id;
+  const nodes = nodesFor(id, who);
   const w = ui.panelW;
   const x = ui.panelX;
   const blurb = wrap(def.blurb, w - 16);
@@ -361,17 +462,62 @@ function shardCard(ui: UI, id: string) {
     objs.push(ui.text(x + 8 + dx, ty, t, color, D + 6));
     ty += ROW;
   };
-  objs.push(ui.text(x + w - 8, ty, holder ? CLASSES[holder.id].hero : 'Not attuned', holder ? COLORS.name : COLORS.dim, D + 6).setOrigin(1, 0));
+  const tag = preview && who ? `as ${CLASSES[who].hero}` : holder ? CLASSES[holder.id].hero : 'Not attuned';
+  objs.push(ui.text(x + w - 8, ty, tag, holder || preview ? COLORS.name : COLORS.dim, D + 6).setOrigin(1, 0));
   line(def.name, 0xffe080);
   for (const b of blurb) line(b, COLORS.dim);
   const next = def.nodes[open];
   line(`Shard Points ${sp}${next ? `  (next at ${next.sp})` : '  (complete)'}`, COLORS.mp);
-  def.nodes.forEach((n, i) => {
+  const RES = 0x9fe0ff;
+  nodes.forEach((n, i) => {
     const got = i < open;
-    line(`${got ? '*' : '-'} ${n.name}`, got ? COLORS.text : COLORS.dim);
+    const own = who && def.resonance?.[who] && (i === 2 || i === 5);
+    line(`${got ? '*' : '-'} ${n.name}`, own ? RES : got ? COLORS.text : COLORS.dim);
+    if (own) objs.push(ui.text(x + w - 8, ty - ROW, `${CLASSES[who].hero}'s own`, RES, D + 6).setOrigin(1, 0));
     line(n.desc, COLORS.dim, 10);
   });
   return () => objs.forEach((o) => o.destroy());
+}
+
+/** Quest log: side quests and bounties taken on, open first; the box below says where to go next. */
+async function questsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
+  const log = questLog(game());
+  if (!log.length) {
+    ui.toast('No quests yet.\nTownsfolk and boards will have work.', 2200);
+    return;
+  }
+  // the log takes the party panel's place
+  const hidden = panel.objs.filter((o) => (o as unknown as Phaser.GameObjects.Components.Visible).visible);
+  const show = (v: boolean) => hidden.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(v));
+  show(false);
+  const w = ui.panelW;
+  const boxH = 5 * ROW + 12;
+  const boxY = ui.H - boxH - 6;
+  const box = ui.win(ui.panelX, boxY, w, boxH).setDepth(D);
+  const head = ui.text(ui.panelX + 9, boxY + 6, '', COLORS.name, D + 1);
+  const from = ui.text(ui.panelX + 9, boxY + 6 + ROW, '', COLORS.dim, D + 1);
+  const body = ui.text(ui.panelX + 9, boxY + 6 + 2 * ROW, '', COLORS.text, D + 1);
+  const describe = (i: number) => {
+    const e = log[i];
+    head.setText(e.title);
+    from.setText(wrap(`From ${e.from}`, w - 18)[0]);
+    body.setText(wrap(e.step, w - 18).slice(0, 3).join('\n')).setTint(e.state === 'done' ? COLORS.dim : COLORS.text);
+  };
+  const open = log.filter((e) => e.state !== 'done').length;
+  const rows = log.map((e) => ({ label: e.title, right: questTag(e), color: e.state === 'done' ? COLORS.dim : e.state === 'report' ? COLORS.gold : undefined }));
+  const maxRows = Math.max(1, Math.min(rows.length, Math.floor((boxY - 4 - top - 10 - ROW - 2) / 16)));
+  try {
+    let start = 0;
+    for (;;) {
+      // tapping a row shows it below; tapping it again does nothing more, Back closes
+      const r = await ui.choose(rows, { x: ui.panelX, y: top, w, maxRows, row: 16, start, tapSelects: true, title: `Quests  ${open} open`, onMove: describe });
+      if (r < 0) return;
+      start = r;
+    }
+  } finally {
+    [box, head, from, body].forEach((o) => o.destroy());
+    show(true);
+  }
 }
 
 async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {

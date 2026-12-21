@@ -74,6 +74,9 @@ export interface MapDef {
   warps: Warp[];
   chests: Chest[];
   triggers: Trigger[];
+  /** story scenes that play as soon as the map is entered (from any side), so they can't be walked around or
+   * stumbled on when leaving; the first whose conditions hold runs */
+  arrive?: Omit<Trigger, 'x' | 'y'>[];
   /** encounter tables; on non-world maps a single zone covering everything */
   zones?: Zone[];
   /** tiles that run a script when examined (signs, crystals) */
@@ -629,7 +632,8 @@ export const MAPS: Record<string, MapDef> = {
       { id: 'lyra', x: 8, y: 4, look: 'lyra', dir: 'left', talk: 'elder', hideIf: 'met_elder' },
     ],
     chests: [{ id: 'elder_chest', x: 10, y: 3, item: 'ether' }],
-    triggers: [{ x: 5, y: 6, script: 'elderIntro', unless: 'met_elder' }],
+    triggers: [],
+    arrive: [{ script: 'elderIntro', unless: 'met_elder' }],
   },
   inn: {
     id: 'inn',
@@ -881,10 +885,8 @@ export const MAPS: Record<string, MapDef> = {
       { id: 'tobin', x: 7, y: 4, look: 'tobin', dir: 'left', talk: 'odile', hideIf: 'met_odile' },
     ],
     chests: [{ id: 'chapel_chest', x: 10, y: 3, item: 'ether', count: 2 }],
-    triggers: [
-      { x: 5, y: 6, script: 'odileIntro', unless: 'met_odile' },
-      { x: 6, y: 6, script: 'odileIntro', unless: 'met_odile' },
-    ],
+    triggers: [],
+    arrive: [{ script: 'odileIntro', unless: 'met_odile' }],
   },
   harbour_house: {
     id: 'harbour_house',
@@ -988,9 +990,8 @@ export const MAPS: Record<string, MapDef> = {
       { id: 'pilgrim', x: 18, y: 8, look: 'priest', dir: 'left', talk: 'pilgrim' },
     ],
     chests: [{ id: 'cinder_well', x: 2, y: 16, item: 'frostflask', count: 2 }],
-    triggers: [
-      { x: 14, y: 16, script: 'cinderArrive', unless: 'cinder_met' },
-    ],
+    triggers: [],
+    arrive: [{ script: 'cinderArrive', unless: 'cinder_met' }],
     objects: [
       { x: 16, y: 8, script: 'bountyBoard' },
       { x: 21, y: 15, script: 'campfire' },
@@ -1121,3 +1122,9 @@ export const MAPS: Record<string, MapDef> = {
   ...MAPS5,
   ...MAPS6,
 };
+
+/** the arrival scene to play on entering a map, if any (see MapDef.arrive) */
+export function arrivalScript(map: MapDef, flags: readonly string[]): string | null {
+  const a = map.arrive?.find((t) => (!t.unless || !flags.includes(t.unless)) && (!t.if || flags.includes(t.if)));
+  return a?.script ?? null;
+}

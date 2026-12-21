@@ -10,6 +10,7 @@
 import { CLASSES } from '../data/classes';
 import { PAIRS, TALKS, bondFlag, talksOpen, type BondTalk } from '../data/bonds';
 import { ITEMS } from '../data/items';
+import { MAPS } from '../data/maps';
 import { SKILLS } from '../data/skills';
 import { attune, addItem, hasFlag, healAll, saveGame, setFlag } from './state';
 import { attuneScene, type Ctx } from './scripts';
@@ -47,22 +48,43 @@ async function talk(c: Ctx, t: BondTalk) {
   }
 }
 
+/** Campfires rest the party only away from towns (a town has an inn). */
+/** Rest is for the wilds: not in a town (it has an inn), but yes on town-kind fields with monsters (Thornveil, the Frostmarch). */
+export const canCampRest = (map: string) => MAPS[map]?.kind !== 'town' || !!MAPS[map]?.zones?.length;
+
+/** Rest at a campfire: free, like an inn. Everyone, fallen heroes too, back to full HP and MP. */
+export async function campRest(c: Ctx) {
+  await c.fadeOut(400);
+  healAll(c.st);
+  c.sfx('inn');
+  await c.wait(900);
+  await c.fadeIn(400);
+  c.refresh();
+  await c.say('The party rested by the fire. Everyone is back to full strength.', '');
+}
+
 export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ campfires
   async campfire(c) {
     if (!has(c, 'tut_campfire')) {
       flag(c, 'tut_campfire');
-      await c.say('A campfire. Rest here a moment: you can save, and your companions may have something on their minds.', '');
+      await c.say('A campfire. Rest here a moment: you can save, and your companions may have something on their minds. Out in the wilds, a campfire also lets the party rest to full for free.', '');
     }
     for (;;) {
       const open = talksOpen(c.st);
+      // a town has an inn, so its campfire is for talks and saving only: Rest is out in the wilds
+      const rest = canCampRest(c.st.map) ? ['Rest'] : [];
       // chapter 6: while the party is split, a campfire is where you switch to the other pair
       const other = awayNames(c.st);
       const swap = other ? [`Switch to ${other}`] : [];
-      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), ...swap, 'Save', 'Leave'];
+      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), ...swap, ...rest, 'Save', 'Leave'];
       const pick = await c.choose(opts, open.length ? 'Campfire  (new talks!)' : 'Campfire');
       if (pick < 0 || pick === opts.length - 1) return;
       if (swap.length && pick === open.length) return switchScene(c);
+      if (rest.length && pick === opts.length - 3) {
+        await campRest(c);
+        continue;
+      }
       if (pick === opts.length - 2) {
         if (saveGame(c.st)) {
           c.sfx('chest');

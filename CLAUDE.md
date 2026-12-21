@@ -27,8 +27,17 @@
 - Party strip while exploring: `src/ui/partyhud.ts` (redraws when `hudKey` changes; layout/colours in `hudlayout.ts`,
   tested in `tests/partyhud.test.ts`, `e2e/partybar.ts`). Hidden behind the field menu and shops (`withoutHud`), off via
   Settings `partyBar`; `ui.topInset` keeps toasts below it.
+- Quest log: field menu Quests (`src/game/quests.ts` `questLog`, pure, from flags; tested in `tests/quests.test.ts`, `e2e/quests.ts`).
+  A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
 - Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
   WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
+- Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
+  element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
+  (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.
+- Quick Heal (`src/game/quickheal.ts`): Purify on poisoned heroes first, then heals by HP per MP. Lyra's Teleport (L15, `fieldOnly`
+  skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
+  visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
+  the field Skills list which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
 - Battle Auto (everyone attacks until a tap) and Repeat (last round's actions, fixed up) buttons show at the start of a
   round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
@@ -67,6 +76,9 @@
   Map themes `snow`, `ice`, `coast`, `sunken` (themed ground, trees and walls in legend.ts); battle bgs `snow`, `deep`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
+- Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
+  from any side, not as tile triggers you can walk around. `tests/arrivals.test.ts` fails if a trigger beside an entrance can be
+  bypassed (unless an NPC on the map has the same talk script); `e2e/arrivals.ts` walks into Gullsnest Cove.
 - A script's `c.warp` restarts WorldScene and ends the script: pass a `then` script name to carry on in the new map.
 - `c.battle(troop, { loseOk: true })`: losing is part of the story (no game over; fallen heroes get 1 HP).
 - Ship: `state.ship` {x,y} on the world map and `state.sailing`; WorldScene moves it on water tiles only, landing on
@@ -81,6 +93,11 @@
 - Shard Attunement (`src/data/shards.ts`): each shard has 6 nodes unlocked by Shard Points (`spForXp` = XP/10) on
   the attuned hero (`hero.attuned`); swapped in the field menu's Shards entry. Balance tests attune Kael with the SP
   a player would have (`tests/chapter2.test.ts`).
+- Shard Resonance: a shard's skill (node 3) and capstone (node 6) depend on its holder (`resonance` per hero in
+  `src/data/shards.ts`, read through `nodesFor(shard, hero)`); the story's `defaultHero` keeps the original nodes, so an
+  unswapped game plays as before. Capstone perks are `Perk` in shards.ts, applied in battle.ts (`hasPerk`). The Shards
+  card previews each hero's version under "Attune to...". Checked by `tests/resonance.test.ts` (each hero's version vs the
+  shard as it was, in boss sims) and `e2e/resonance.ts`. A new shard needs a `resonance` entry for all four heroes.
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

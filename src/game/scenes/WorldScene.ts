@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
 import { ITEMS } from '../../data/items';
-import { MAPS, type Dir, type MapDef, type NpcDef } from '../../data/maps';
+import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
 import { cellAt, exitGroups, fillerFor, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
@@ -17,6 +17,7 @@ import { SCRIPTS, type Ctx } from '../scripts';
 import { game, settings } from '../session';
 import { addItem, autosave, hasFlag, setFlag } from '../state';
 import { safeInsets } from '../platform';
+import { markVisited } from '../teleport';
 import { nightMusic, nightRedirect, nightTide, nightTroop, nightWash } from '../night';
 import { TILESET } from './BootScene';
 
@@ -106,6 +107,7 @@ export class WorldScene extends Phaser.Scene {
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
     this.buildMap();
+    markVisited(st, this.map);
     this.buildHud();
     this.setupInput();
     this.cameras.main.fadeIn(300, 0, 0, 0);
@@ -122,6 +124,10 @@ export class WorldScene extends Phaser.Scene {
     else {
       autosave(st);
       if (data.then) void this.runScript(data.then);
+      else {
+        const scene = arrivalScript(this.map, st.flags);
+        if (scene) void this.runScript(scene);
+      }
     }
   }
 
@@ -1151,11 +1157,14 @@ export class WorldScene extends Phaser.Scene {
     this.path = [];
     this.marker.setVisible(false);
     this.busy = true;
+    let warp: Awaited<ReturnType<typeof openFieldMenu>>['warp'];
     try {
-      await this.withoutHud(() => openFieldMenu(this.ui, this.map.name));
+      warp = (await this.withoutHud(() => openFieldMenu(this.ui, this.map.name)))?.warp;
     } finally {
       this.busy = false;
       this.refreshParty();
     }
+    // Teleport: off to a town
+    if (warp) await this.warp(warp.to, warp.x, warp.y, warp.dir);
   }
 }

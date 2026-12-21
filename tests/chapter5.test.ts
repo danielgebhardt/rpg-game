@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from '../src/engine/pixel';
 import { startBattle, type Battle } from '../src/game/battle';
-import { canEquip, hasFlag, heroStats, newGame, newHero, ownedShards, shardSp, type GameState } from '../src/game/state';
+import { canEquip, hasFlag, heroStats, migrate, newGame, newHero, ownedShards, shardSp, type GameState } from '../src/game/state';
 import { MAPS } from '../src/data/maps';
 import { MAPS5 } from '../src/data/maps5';
 import { BOUNTIES } from '../src/data/bounties';
@@ -349,6 +349,36 @@ describe('chapter 5 story', () => {
     await run('ysolde');
     expect(hasFlag(st, 'chapter5_done')).toBe(true);
     expect(isNight(st)).toBe(true); // the night lasts into chapter 6
+  });
+
+  it('the Keeper\'s Lamp lights the lighthouse after the Cinder pilgrim\'s quest, old saves included', async () => {
+    const st = newGame();
+    st.party = [newHero('kael', 20)];
+    st.flags.push('barrow_quest', 'beat_warden');
+    st.inv.keeperlamp = 1;
+    const { c } = ctx(st);
+    const run = (id: string) => SCRIPTS[id](c);
+    await run('pilgrim');
+    expect(hasFlag(st, 'barrow_reward')).toBe(true);
+    expect(st.inv.keeperband).toBe(1);
+    expect(st.inv.keeperlamp).toBe(1); // the pilgrim relights it and gives it back
+    st.flags.push('ch5_start', 'long_night', 'lighthouse_quest');
+    await run('drownedKeeper');
+    await run('beaconLamp');
+    expect(hasFlag(st, 'lighthouse_lit')).toBe(true);
+
+    // a save from before the fix: the pilgrim kept the lamp
+    const old = newGame();
+    old.flags.push('barrow_quest', 'barrow_reward');
+    migrate(old);
+    expect(old.inv.keeperlamp).toBe(1);
+    migrate(old);
+    expect(old.inv.keeperlamp).toBe(1);
+    // nothing to give back once the lighthouse is lit, or before the quest is done
+    const lit = newGame();
+    lit.flags.push('barrow_reward', 'lighthouse_lit');
+    expect(migrate(lit).inv.keeperlamp).toBeUndefined();
+    expect(migrate(newGame()).inv.keeperlamp).toBeUndefined();
   });
 
   it('side quests pay out: Wick, the prisoners, the lighthouse and a bounty', async () => {

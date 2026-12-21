@@ -156,14 +156,17 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
   async pilgrim(c) {
     // side quest: the Keeper's Lamp from the Glass Barrow
     if (has(c, 'barrow_reward')) {
-      await c.say('The lamp burns again on the shrine. Small thing. But the ash falls a little softer around it, I swear.', 'Pilgrim');
+      await c.say('Keep that lamp lit, wherever you carry it. The ash falls a little softer since you brought it back, I swear.', 'Pilgrim');
       await c.say('The bounty board lists beasts that folk want dead. Take a notice, find the beast, and come back here for the purse.', 'Pilgrim');
       return;
     }
     if ((c.st.inv.keeperlamp ?? 0) > 0) {
       flag(c, 'barrow_reward');
-      addItem(c.st, 'keeperlamp', -1);
       await c.say('The Keeper\'s Lamp... you went down there. You actually went down there.', 'Pilgrim');
+      // the party keeps the lamp: the Drowned Lighthouse (chapter 5) is lit with it
+      c.sfx('holy');
+      await c.say('The pilgrim whispers over the cold wick, and a small flame wakes in it, steady as a held breath.', '');
+      await c.say('A Keeper\'s flame should not sit on a shrine while the world goes dark. Carry it. It will not drown, and it will not die.', 'Pilgrim');
       await c.say('This band was the last Keeper\'s, my teacher. I carried it all the way from the coast to lay it with the lamp. It belongs with someone who fights now.', 'Pilgrim');
       await give(c, 'keeperband');
       return;

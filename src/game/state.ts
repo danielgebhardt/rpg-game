@@ -6,7 +6,7 @@ import { CLASSES, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats } from '../
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { Dir } from '../data/maps';
-import { SHARDS, nodesOpen, type ShardNode } from '../data/shards';
+import { SHARDS, nodesFor, nodesOpen, type ShardNode } from '../data/shards';
 import type { Element } from '../data/skills';
 
 export interface Hero {
@@ -73,7 +73,7 @@ export function newGame(): GameState {
 export function shardNodes(h: Hero): ShardNode[] {
   if (!h.attuned) return [];
   const def = SHARDS[h.attuned.id];
-  return def ? def.nodes.slice(0, nodesOpen(h.attuned.id, h.attuned.sp)) : [];
+  return def ? nodesFor(h.attuned.id, h.id).slice(0, nodesOpen(h.attuned.id, h.attuned.sp)) : [];
 }
 
 /** Stats including equipment and shard bonuses. */
@@ -161,7 +161,8 @@ export function gainShardSp(st: GameState, sp: number): string[] {
     const before = nodesOpen(h.attuned.id, h.attuned.sp);
     h.attuned.sp += sp;
     const after = nodesOpen(h.attuned.id, h.attuned.sp);
-    for (let i = before; i < after; i++) msgs.push(`${def.name}: ${CLASSES[h.id].hero} gained ${def.nodes[i].name}! (${def.nodes[i].desc})`);
+    const nodes = nodesFor(h.attuned.id, h.id);
+    for (let i = before; i < after; i++) msgs.push(`${def.name}: ${CLASSES[h.id].hero} gained ${nodes[i].name}! (${nodes[i].desc})`);
   }
   return msgs;
 }
@@ -171,6 +172,8 @@ export function gainShardSp(st: GameState, sp: number): string[] {
  * story would have given them to (or the leader).
  */
 export function migrate(st: GameState): GameState {
+  // the Cinder pilgrim used to keep the Keeper's Lamp, which the Drowned Lighthouse needs: give it back
+  if (hasFlag(st, 'barrow_reward') && !hasFlag(st, 'lighthouse_lit') && !(st.inv.keeperlamp > 0)) st.inv.keeperlamp = 1;
   for (const id of ownedShards(st)) {
     if (shardHolder(st, id) || st.shardSp?.[id] !== undefined) continue;
     const want = SHARDS[id].defaultHero;

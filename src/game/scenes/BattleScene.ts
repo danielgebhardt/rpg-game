@@ -6,8 +6,9 @@ import Phaser from 'phaser';
 import { CLASSES } from '../../data/classes';
 import { ITEMS } from '../../data/items';
 import { SKILLS, type Fx } from '../../data/skills';
+import { skillFacts } from '../../data/skillinfo';
 import { textWidth, FONT } from '../../engine/textures';
-import { COLORS, DEPTH_UI, UI, drawWindow } from '../../ui/ui';
+import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
 import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
 import { spForXp } from '../../data/shards';
@@ -55,6 +56,12 @@ export class BattleScene extends Phaser.Scene {
   private statusG!: Phaser.GameObjects.Graphics;
   private msgG!: Phaser.GameObjects.Graphics;
   private msgT!: Phaser.GameObjects.BitmapText;
+  /** the help window above the field while a skill or item list is open */
+  private infoG!: Phaser.GameObjects.Graphics;
+  private infoT!: Phaser.GameObjects.BitmapText;
+  private infoF!: Phaser.GameObjects.BitmapText;
+  /** the skill each hero last picked, so the list opens on it */
+  private lastSkill: Record<string, string> = {};
   private fieldH = 300;
   private panelY = 0;
   private prevMusic: string | null = null;
@@ -263,6 +270,9 @@ export class BattleScene extends Phaser.Scene {
     this.enemyList = this.add.bitmapText(x + 7, this.panelY + 7, FONT, '').setDepth(DEPTH_UI - 9).setMaxWidth(72);
     this.msgG = this.add.graphics().setDepth(DEPTH_UI - 8).setVisible(false);
     this.msgT = this.add.bitmapText(W / 2, 31, FONT, '').setOrigin(0.5, 0).setDepth(DEPTH_UI - 7).setVisible(false);
+    this.infoG = this.add.graphics().setDepth(DEPTH_UI - 8).setVisible(false);
+    this.infoT = this.add.bitmapText(0, 0, FONT, '').setDepth(DEPTH_UI - 7).setVisible(false);
+    this.infoF = this.add.bitmapText(0, 0, FONT, '').setDepth(DEPTH_UI - 7).setTint(COLORS.dim).setVisible(false);
     // a visible Back button above the status window (tapping anywhere outside a menu also goes back)
     const bw = textWidth('< Back') + 16;
     const bh = 18;
@@ -405,6 +415,23 @@ export class BattleScene extends Phaser.Scene {
       this.setTidePhase(p, true);
       await this.wait(260);
     }
+  }
+
+  /** A wrapped help window at the top: a description, and a dimmer line of details under it. Empty hides it. */
+  private info(text: string, facts = '') {
+    const show = !!text;
+    for (const o of [this.infoG, this.infoT, this.infoF]) o.setVisible(show);
+    if (!show) return;
+    const w = this.ui.panelW;
+    const x = this.ui.panelX;
+    const y = 24;
+    const lh = 11;
+    const main = wrap(text, w - 18);
+    const sub = facts ? wrap(facts, w - 18) : [];
+    this.infoT.setPosition(x + 9, y + 7).setText(main.join('\n'));
+    this.infoF.setPosition(x + 9, y + 7 + main.length * lh + 2).setText(sub.join('\n'));
+    this.infoG.clear();
+    drawWindow(this.infoG, x, y, w, 12 + main.length * lh + (sub.length ? sub.length * lh + 2 : 0));
   }
 
   private message(text: string) {
@@ -638,13 +665,15 @@ export class BattleScene extends Phaser.Scene {
       if (pick === 1) {
         const ids = [...heroSkills(u.hero!), ...heroArts(st, u.id)];
         const sk = ids.map((id) => SKILLS[id]);
+        // tap a skill once to read what it does, tap it again to use it
         const r = await this.ui.choose(
-          sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
-          { x: this.ui.panelX, y: this.panelY - this.listRows(sk.length) * LIST_ROW - 10 - 14, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(sk.length), row: LIST_ROW, title: `MP ${u.mp}/${u.mmp}`, onMove: (k) => this.message(sk[k].desc) },
+          sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
+          { x: this.ui.panelX, y: this.panelY - this.listRows(sk.length) * LIST_ROW - 10 - 14, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(sk.length), row: LIST_ROW, title: `MP ${u.mp}/${u.mmp}`, tapSelects: true, start: Math.max(0, ids.indexOf(this.lastSkill[u.id] ?? '')), onMove: (k) => this.info(sk[k].desc, skillFacts(sk[k], u.id)) },
         );
-        this.message('');
+        this.info('');
         if (r < 0) continue;
         const s = sk[r];
+        this.lastSkill[u.id] = s.id;
         const t = await this.pickTarget(s.target);
         if (t === null) continue;
         return { kind: 'skill', skill: s.id, target: t };
@@ -653,9 +682,9 @@ export class BattleScene extends Phaser.Scene {
         const ids = this.battleItems();
         const r = await this.ui.choose(
           ids.map((id) => ({ label: ITEMS[id].name, right: `x${st.inv[id]}` })),
-          { x: this.ui.panelX, y: this.panelY - this.listRows(ids.length) * LIST_ROW - 10, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(ids.length), row: LIST_ROW, onMove: (k) => this.message(ITEMS[ids[k]].desc) },
+          { x: this.ui.panelX, y: this.panelY - this.listRows(ids.length) * LIST_ROW - 10, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(ids.length), row: LIST_ROW, tapSelects: true, onMove: (k) => this.info(ITEMS[ids[k]].desc) },
         );
-        this.message('');
+        this.info('');
         if (r < 0) continue;
         const it = ITEMS[ids[r]];
         if (it.effect?.damage || it.effect?.escape) return { kind: 'item', item: it.id, target: 0 };
