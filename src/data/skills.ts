@@ -86,6 +86,18 @@ export const SKILLS: Record<string, Skill> = {
   radiance: { id: 'radiance', name: 'Radiance', mp: 8, target: 'enemies', kind: 'magic', power: 100, element: 'holy', fx: 'holy', tide: 'dawn', pair: ['lyra', 'tobin'], desc: 'Dawn Art: holy light floods the field. Very strong holy magic on every foe.' },
   wildfire: { id: 'wildfire', name: 'Wildfire', mp: 7, target: 'enemies', kind: 'magic', power: 75, element: 'fire', fx: 'fire', status: 'poison', chance: 0.7, tide: 'dawn', pair: ['lyra', 'vex'], desc: 'Dawn Art: burning smoke. Strong fire magic on every foe, 70% chance to poison each.' },
   secondchance: { id: 'secondchance', name: 'Second Chance', mp: 10, target: 'allies', kind: 'heal', power: 120, fx: 'heal', tide: 'dawn', pair: ['tobin', 'vex'], desc: 'Dawn Art: brings back every fallen ally, then heals the whole party 120 HP plus MAG.' },
+  // chapter 6 shards: the Frost Shard and the Tide Shard
+  rimecut: { id: 'rimecut', name: 'Rime Cut', mp: 5, target: 'enemy', kind: 'phys', power: 1.7, element: 'ice', fx: 'ice', desc: 'A freezing blow at one foe for 1.7x a normal attack.' },
+  whiteout: { id: 'whiteout', name: 'Whiteout', mp: 0, target: 'enemies', kind: 'magic', power: 80, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art: a blizzard of ice magic on every foe.' },
+  moonpull: { id: 'moonpull', name: 'Moon Pull', mp: 6, target: 'enemy', kind: 'magic', power: 44, element: 'holy', fx: 'holy', desc: 'Bright water drags at one foe: holy magic a little stronger than Smite.' },
+  springtide: { id: 'springtide', name: 'Springtide', mp: 0, target: 'allies', kind: 'heal', power: 170, fx: 'heal', tide: 'dawn', desc: 'Shard Art: a great wave restores 170 HP plus MAG to every ally.' },
+  // resonance: the Frost and Tide Shards on the other heroes
+  hailstorm: { id: 'hailstorm', name: 'Hailstorm', mp: 9, target: 'enemies', kind: 'magic', power: 38, element: 'ice', fx: 'ice', desc: 'Hail batters every foe, a little harder than Glacier.' },
+  frostward: { id: 'frostward', name: 'Frost Ward', mp: 7, target: 'allies', kind: 'status', power: 0, status: 'defUp', fx: 'buff', desc: 'A shell of ice raises every ally\'s DEF by 60% for 4 rounds.' },
+  icicles: { id: 'icicles', name: 'Icicle Knives', mp: 6, target: 'enemy', kind: 'phys', power: 0.6, hits: 3, element: 'ice', fx: 'ice', desc: 'Three thrown ice knives at one foe, 0.6x a normal attack each.' },
+  breakwater: { id: 'breakwater', name: 'Breakwater', mp: 5, target: 'enemy', kind: 'phys', power: 1.6, element: 'holy', fx: 'holy', desc: 'A crashing holy blow at one foe for 1.6x a normal attack.' },
+  rainfall: { id: 'rainfall', name: 'Rainfall', mp: 8, target: 'ally', kind: 'heal', power: 110, status: 'cure', fx: 'heal', desc: 'Restores 110 HP plus MAG to one ally and cures poison.', field: true },
+  riptide: { id: 'riptide', name: 'Riptide', mp: 6, target: 'enemy', kind: 'phys', power: 0.9, hits: 2, element: 'holy', fx: 'holy', desc: 'Two quick holy cuts at one foe, 0.9x a normal attack each.' },
   // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
   spores: { id: 'spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
@@ -110,6 +122,10 @@ export const SKILLS: Record<string, Skill> = {
   duskblade: { id: 'duskblade', name: 'Dusk Blade', mp: 0, target: 'enemy', kind: 'phys', power: 1.8, element: 'dark', fx: 'dark', desc: '' },
   nightfall: { id: 'nightfall', name: 'Nightfall', mp: 0, target: 'enemies', kind: 'magic', power: 140, element: 'dark', fx: 'dark', push: -60, desc: '' },
   crystalbeam: { id: 'crystalbeam', name: 'Prism Beam', mp: 0, target: 'enemies', kind: 'magic', power: 42, element: 'holy', fx: 'holy', desc: '' },
+  blizzard: { id: 'blizzard', name: 'Blizzard', mp: 0, target: 'enemies', kind: 'magic', power: 36, element: 'ice', fx: 'ice', desc: '' },
+  frostbite: { id: 'frostbite', name: 'Frostbite', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, element: 'ice', fx: 'bite', desc: '' },
+  tidecrash: { id: 'tidecrash', name: 'Tide Crash', mp: 0, target: 'enemies', kind: 'phys', power: 0.95, fx: 'ice', desc: '' },
+  inkcloud: { id: 'inkcloud', name: 'Ink Cloud', mp: 0, target: 'enemies', kind: 'magic', power: 18, element: 'dark', fx: 'dark', push: -25, desc: '' },
   // wind-up attacks (EnemyDef.charge): announced a turn ahead, so Defend halves them
   duskcleave: { id: 'duskcleave', name: 'Dusk Cleave', mp: 0, target: 'enemies', kind: 'phys', power: 1.7, element: 'dark', fx: 'dark', desc: '' },
   glassstorm: { id: 'glassstorm', name: 'Glass Storm', mp: 0, target: 'enemies', kind: 'phys', power: 1.6, fx: 'slash', desc: '' },
@@ -118,5 +134,10 @@ export const SKILLS: Record<string, Skill> = {
   uproot: { id: 'uproot', name: 'Uproot', mp: 0, target: 'enemies', kind: 'phys', power: 1.5, fx: 'slash', desc: '' },
   pounce: { id: 'pounce', name: 'Death Leap', mp: 0, target: 'enemy', kind: 'phys', power: 2.8, fx: 'bite', desc: '' },
   knell: { id: 'knell', name: 'Death Knell', mp: 0, target: 'enemies', kind: 'magic', power: 50, element: 'dark', fx: 'dark', desc: '' },
+  avalanche: { id: 'avalanche', name: 'Avalanche', mp: 0, target: 'enemies', kind: 'phys', power: 1.8, element: 'ice', fx: 'ice', desc: '' },
+  gravefrost: { id: 'gravefrost', name: 'Grave Frost', mp: 0, target: 'enemies', kind: 'magic', power: 46, element: 'ice', fx: 'ice', desc: '' },
+  maelstrom: { id: 'maelstrom', name: 'Maelstrom', mp: 0, target: 'enemies', kind: 'phys', power: 1.8, fx: 'ice', desc: '' },
+  broadside: { id: 'broadside', name: 'Broadside', mp: 0, target: 'enemies', kind: 'phys', power: 1.7, element: 'fire', fx: 'fire', desc: '' },
+  clawcrush: { id: 'clawcrush', name: 'Claw Crush', mp: 0, target: 'enemy', kind: 'phys', power: 2.6, fx: 'bite', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

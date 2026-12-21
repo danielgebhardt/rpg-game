@@ -65,6 +65,19 @@
   While `long_night` is set, world troops f*/w* become night troops, random battles open at Dusk (`NIGHT_TIDE`) and outdoor
   maps get a blue wash. Boss balance is checked by simulated fights in `tests/battle.test.ts`,
   `tests/chapter2.test.ts`, `tests/chapter3.test.ts`, `tests/chapter4.test.ts`, `tests/chapter5.test.ts` (helpers in `tests/sim.ts`).
+- Chapter 6, Scattered (open in play: `scripts6.ts` with `CH6_OPEN = true`, `maps6.ts`, `enemies6.ts`, `items6.ts`,
+  `bounties6.ts`, `src/game/split.ts`; tests also use flag `ch6_open`): chapter 5's Ysolde ending calls `ch6Begin`, which splits
+  the party (`st.away` holds the other pair and its spot; `allHeroes`, `shardsAtHand` in state.ts). Kael + Tobin: Frostmarch >
+  Hearthwick `met_thane` > Rimeglass Vault `rime_a/b/c` > `beat_rimehorn` > `frost_found` (shard4). Lyra + Vex: Tidewell `met_pell`
+  (archivekey) > Saltmere sea gate `archive_open` > Sunken Archive `arch_a/b/c` > `beat_murkmother` > `tide_found` (shard5).
+  Campfires offer "Switch to ..." while split; finding a shard moves play to the other pair, the second one reunites at
+  Lanternrest (`chapter6_done`). Optional: frozen chapel (`chapel_quest` > `beat_hoarwraith` > `censer_found`), Black Gull wreck
+  (`wreck_quest` > `beat_gristle` > `gull_reward`), Hearthwick/Tidewell boards. Neither half links to the world map or the other;
+  after `chapter6_done` the Lanternrest carter (`lampCarter`), Hearthwick's gate (`hwGate`) and Tidewell's dockhand ferry the party.
+  Teleport is blocked while split (`teleportBlock`). At the reunion `catchUp` (split.ts) lifts the pair that waited to one level
+  below the strongest hero. Frost/Tide resonance perks: rimeMind, stillness, shatter, undercurrent, wellspring (battle.ts).
+  Bosses are pair fights of about 15 rounds with wind-ups and phases (`tests/chapter6.test.ts` sims at L22/24/25).
+  Map themes `snow`, `ice`, `coast`, `sunken` (themed ground, trees and walls in legend.ts); battle bgs `snow`, `deep`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering

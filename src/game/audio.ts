@@ -145,6 +145,39 @@ export const SONGS: Record<string, Song> = {
       drum: 'k:8 h:8 | k:8 h:4 h:4',
     },
   },
+  // chapter 6, the Frostmarch and the Rimeglass Vault: wide, cold and slow
+  frostmarch: {
+    bpm: 84,
+    loop: true,
+    parts: {
+      lead: 'a4:4 c5:4 e5:4 a5:4 | g5:6 e5:2 c5:8 | d5:4 f5:4 a5:4 g5:4 | e5:12 .:4 | a5:4 g5:4 f5:4 e5:4 | d5:6 e5:2 f5:8 | e5:4 c5:4 b4:4 g#4:4 | a4:12 .:4',
+      harm: 'e4:16 | e4:16 | f4:16 | g#4:12 .:4 | c5:16 | a4:16 | g#4:16 | e4:12 .:4',
+      bass: 'a2:8 e3:8 | c3:8 g2:8 | d3:8 a2:8 | e2:8 b2:8 | f2:8 c3:8 | d3:8 a2:8 | e2:8 e3:8 | a2:12 .:4',
+      drum: 'k:8 h:8 | h:8 k:4 h:4',
+    },
+  },
+  // chapter 6, Tidewell and the Saltmere: a lilting harbour tune
+  tidewell: {
+    bpm: 104,
+    loop: true,
+    parts: {
+      lead: 'g4:2 b4:2 d5:4 b4:2 d5:2 g5:4 | f#5:4 e5:4 d5:8 | c5:2 e5:2 g5:4 e5:2 c5:2 a4:4 | b4:4 a4:4 g4:8 | e5:2 f#5:2 g5:4 a5:4 g5:4 | f#5:4 d5:4 e5:8 | c5:4 b4:4 a4:4 d5:4 | g4:12 .:4',
+      harm: 'b4:16 | a4:16 | e4:16 | d4:16 | c5:16 | a4:16 | f#4:16 | b4:12 .:4',
+      bass: 'g2:4 d3:4 g3:4 d3:4 | d2:4 a2:4 d3:4 a2:4 | c3:4 g3:4 c3:4 g2:4 | g2:4 d3:4 g2:8 | c3:4 g3:4 c3:4 g3:4 | d3:4 a3:4 d3:4 a2:4 | d3:4 a2:4 d3:4 f#2:4 | g2:8 d2:4 g2:4',
+      drum: 'k:4 h:2 h:2 s:4 h:4 | k:4 h:2 h:2 s:4 h:2 h:2',
+    },
+  },
+  // chapter 6, the Sunken Archive and the Black Gull wreck: drowned and eerie
+  archive: {
+    bpm: 70,
+    loop: true,
+    parts: {
+      lead: 'e5:4 .:2 b4:2 g5:4 f#5:4 | e5:8 d#5:8 | c5:4 .:2 g4:2 e5:4 d5:4 | b4:12 .:4 | e5:4 g5:4 b5:4 a5:4 | g5:4 f#5:4 e5:8 | c5:4 b4:4 a4:4 d#5:4 | e5:12 .:4',
+      harm: 'g4:16 | f#4:16 | e4:16 | d#4:16 | g4:16 | c5:8 b4:8 | a4:8 f#4:8 | g4:12 .:4',
+      bass: 'e2:16 | b2:16 | a2:16 | b2:16 | e2:16 | c3:16 | a2:8 b2:8 | e2:12 .:4',
+      drum: 'k:8 .:8 | .:8 k:4 .:4',
+    },
+  },
   // Lanternrest, the lamplighters' refuge: warm, a little sad
   lanterns: {
     bpm: 92,

@@ -253,7 +253,10 @@ export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Elem
   const crit = b.rand() < critChance;
   const def = crit ? eff(t, 'def') * 0.5 : eff(t, 'def');
   let d = (eff(a, 'atk') * power - def / 3) * (0.88 + b.rand() * 0.12);
-  if (crit) d *= 1.6;
+  // Shatter (Frost Shard on Vex): critical hits deal double instead of 1.6x
+  if (crit) d *= hasPerk(a, 'shatter') ? 2 : 1.6;
+  // Stillness (Frost Shard on Tobin): 20% less damage taken
+  if (hasPerk(t, 'stillness')) d *= 0.8;
   const e = elementMul(t, el);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.5;
@@ -265,6 +268,7 @@ export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Ele
   const e = elementMul(t, el);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.7;
+  if (hasPerk(t, 'stillness')) d *= 0.8;
   return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist };
 }
 
@@ -671,6 +675,13 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         hurt(b, u, d, evs);
       }
       if (hasPerk(u, 'moonMind')) gainMp(u, 2, evs);
+      // Wellspring (Tide Shard on Tobin): 3 MP a round; Undercurrent (Tide Shard on Kael): 5% of max HP a round
+      if (hasPerk(u, 'wellspring')) gainMp(u, 3, evs);
+      if (hasPerk(u, 'undercurrent') && u.hp < u.mhp) {
+        const amount = Math.min(u.mhp - u.hp, Math.max(1, Math.round(u.mhp * 0.05)));
+        u.hp += amount;
+        evs.push({ t: 'heal', side: u.side, idx: u.idx, amount, hp: u.hp });
+      }
       for (const k of ['atkUp', 'defUp'] as const) {
         if (u.status[k]) {
           u.status[k]!--;
@@ -690,6 +701,7 @@ export function skillCost(b: Battle, sk: Skill, u?: Unit) {
   let mp = sk.mp;
   if (sk.element === 'dark' && tidePhase(b.tide) === 'dusk') mp = Math.ceil(mp / 2);
   if (u && sk.element === 'fire' && hasPerk(u, 'pyreMind')) mp = Math.max(0, mp - 2);
+  if (u && sk.element === 'ice' && hasPerk(u, 'rimeMind')) mp = Math.max(0, mp - 2);
   return mp;
 }
 

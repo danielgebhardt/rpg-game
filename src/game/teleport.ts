@@ -49,6 +49,8 @@ export const visited = (st: GameState, t: TownStop) =>
 
 /** Why Teleport can't be cast here, or '' if it can. */
 export function teleportBlock(st: GameState, map: MapDef): string {
+  // chapter 6: each pair is on its own road until both shards are found
+  if (st.away) return 'Not while the party is split.';
   if (map.kind === 'world') return st.sailing ? 'Land the ship first.' : '';
   if (townOf(map)) return '';
   return 'Only in towns and on the world map.';

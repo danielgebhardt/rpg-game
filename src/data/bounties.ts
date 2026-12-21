@@ -5,6 +5,7 @@
  */
 import { hasFlag, type GameState } from '../game/state';
 import { BOUNTIES5 } from './bounties5';
+import { BOUNTIES6 } from './bounties6';
 
 export interface Bounty {
   id: string;
@@ -80,6 +81,7 @@ export const BOUNTIES: Bounty[] = [
     board: 'greyfen',
   },
   ...BOUNTIES5,
+  ...BOUNTIES6,
 ];
 
 export type BountyStatus = 'open' | 'hunting' | 'slain' | 'paid';

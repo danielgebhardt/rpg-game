@@ -210,7 +210,7 @@ describe('campfire rest', () => {
     }
     expect(st.gold).toBe(123);
   });
-  it('town campfires have no Rest (the inn is for that), dungeon ones do', async () => {
+  it('town campfires have no Rest (the inn is for that), dungeon and wild ones do', async () => {
     const menus: string[][] = [];
     const st = party(15, 'moor');
     st.flags.push('tut_campfire');
@@ -219,11 +219,13 @@ describe('campfire rest', () => {
       st.map = id;
       menus.length = 0;
       await CH4.campfire(c);
-      expect(menus[0].includes('Rest'), id).toBe(MAPS[id].kind !== 'town');
+      expect(menus[0].includes('Rest'), id).toBe(MAPS[id].kind !== 'town' || !!MAPS[id].zones?.length);
       expect(menus[0].slice(-2)).toEqual(['Save', 'Leave']);
     }
     expect(canCampRest('greyfen')).toBe(false);
     expect(canCampRest('cinder')).toBe(false);
     expect(canCampRest('mine1')).toBe(true);
+    expect(canCampRest('frostmarch')).toBe(true); // a town-kind field with monsters
+    expect(canCampRest('hearthwick')).toBe(false);
   });
 });

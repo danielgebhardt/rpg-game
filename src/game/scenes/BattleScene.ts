@@ -20,7 +20,7 @@ import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../s
 const CMD_ROW = 20;
 const LIST_ROW = 18;
 
-type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine';
+type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep';
 
 interface BattleData {
   troop: string;
@@ -138,6 +138,8 @@ export class BattleScene extends Phaser.Scene {
       keep: { sky: [0x100818, 0x3a2050], far: 0x22142e, ground: [0x3a3048, 0x1a1424], mid: 0x120c18 },
       moor: { sky: [0x1a1a2e, 0x6a5a7a], far: 0x2a2a3a, ground: [0x5a5a48, 0x34342a], mid: 0x22221a },
       mine: { sky: [0x0a0a10, 0x26222a], far: 0x16141a, ground: [0x4a4440, 0x26221e], mid: 0x161210 },
+      snow: { sky: [0x1a2440, 0x6a7ea8], far: 0x8a9ab8, ground: [0xd8e2ee, 0x9aaac0], mid: 0x6a7a90 },
+      deep: { sky: [0x061418, 0x1a4a4a], far: 0x0e2a2c, ground: [0x3a6a62, 0x1a3a36], mid: 0x0e2422 },
     };
     const p = pal[bg];
     const horizon = Math.floor(H * 0.5);
@@ -146,7 +148,7 @@ export class BattleScene extends Phaser.Scene {
     // far silhouettes
     g.fillStyle(p.far, 1);
     const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine') {
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep') {
       // pillars / stalactites
       for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
         const w = 10 + rnd.between(0, 8);
@@ -194,7 +196,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillRect(0, Math.floor(y), W, 1);
     }
     // ambient particles
-    const tint = bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    const tint = bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
     if (bg !== 'field' && bg !== 'tower') {
       for (let i = 0; i < 14; i++) {
         const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);

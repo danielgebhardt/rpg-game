@@ -996,6 +996,66 @@ const ART: Record<string, Art> = {
     p.outline(INK);
     return p;
   },
+  // chapter 6: a shaggy horned beast of the Frostmarch (Rimehorn)
+  yeti(t) {
+    const p = new PixelCanvas(52, 54);
+    p.ellipse(26, 52, 20, 2, 0x201820);
+    // legs
+    p.ellipse(17, 44, 7, 8, shade3(darken(t, 0.15), 0.2, 0.35));
+    p.ellipse(35, 44, 7, 8, shade3(darken(t, 0.25), 0.2, 0.35));
+    // shaggy body
+    p.ellipse(26, 30, 18, 17, shade3(t, 0.25, 0.4));
+    for (let i = 0; i < 9; i++) p.line(12 + i * 3.5, 40, 11 + i * 3.5, 46, darken(t, 0.3));
+    // arms, hanging long
+    p.ellipse(7, 32, 6, 13, shade3(t, 0.25, 0.4));
+    p.ellipse(45, 32, 6, 13, shade3(darken(t, 0.1), 0.25, 0.4));
+    p.rect(3, 42, 3, 4, 0x2a2a3a);
+    p.rect(8, 43, 3, 4, 0x2a2a3a);
+    p.rect(42, 43, 3, 4, 0x2a2a3a);
+    p.rect(47, 42, 3, 4, 0x2a2a3a);
+    // face and great curling horns
+    p.ellipse(26, 17, 9, 8, shade3(lighten(t, 0.1), 0.2, 0.35));
+    p.ellipse(26, 20, 6, 4, 0x4a4a62);
+    for (const s of [-1, 1]) {
+      p.line(26 + s * 7, 12, 26 + s * 15, 6, 0xd8e8f8, 3);
+      p.line(26 + s * 15, 6, 26 + s * 19, 11, 0xd8e8f8, 3);
+      p.line(26 + s * 19, 11, 26 + s * 17, 15, 0xb0c8e0, 2);
+    }
+    glowEye(p, 21, 16, 0x60d0ff);
+    glowEye(p, 29, 16, 0x60d0ff);
+    p.px(24, 22, 0xffffff);
+    p.px(28, 22, 0xffffff);
+    p.outline(INK);
+    return p;
+  },
+  // chapter 6: a drowned many-armed thing of the Sunken Archive (Murkmother)
+  kraken(t) {
+    const p = new PixelCanvas(56, 52);
+    p.ellipse(28, 50, 22, 2, 0x101820);
+    // tentacles
+    for (let i = 0; i < 6; i++) {
+      const x0 = 12 + i * 6.4;
+      const sway = i % 2 ? 4 : -4;
+      p.line(x0, 30, x0 + sway, 40, darken(t, 0.2), 4);
+      p.line(x0 + sway, 40, x0 - sway / 2, 48, darken(t, 0.3), 3);
+      p.px(Math.round(x0 + sway), 41, lighten(t, 0.4));
+    }
+    p.line(8, 28, 2, 16, darken(t, 0.15), 4);
+    p.line(2, 16, 6, 6, darken(t, 0.2), 3);
+    p.line(48, 28, 54, 18, darken(t, 0.15), 4);
+    p.line(54, 18, 50, 8, darken(t, 0.2), 3);
+    // mantle
+    p.ellipse(28, 20, 17, 15, shade3(t, 0.25, 0.4));
+    p.ellipse(28, 30, 15, 5, shade3(darken(t, 0.1), 0.2, 0.35));
+    for (let i = 0; i < 5; i++) p.ellipse(18 + i * 5, 11 + (i % 2) * 4, 1.5, 1.5, lighten(t, 0.35));
+    // eyes, pale and huge
+    p.ellipse(21, 22, 4, 3.5, 0xe8f0c0);
+    p.ellipse(35, 22, 4, 3.5, 0xe8f0c0);
+    p.rect(20, 21, 2, 3, INK);
+    p.rect(34, 21, 2, 3, INK);
+    p.outline(INK);
+    return p;
+  },
 };
 
 export function monsterArt(art: string, tint: RGB): PixelCanvas {

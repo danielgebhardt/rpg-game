@@ -7,7 +7,7 @@ import { skillFacts } from '../data/skillinfo';
 import { heroArts } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
-import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, ownedShards, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
+import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
 import { SHARDS, nodesFor, nodesOpen } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
 import { questLog, questTag } from '../game/quests';
@@ -392,7 +392,7 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
   const st = game();
   let start = 0;
   for (;;) {
-    const ids = ownedShards(st);
+    const ids = shardsAtHand(st);
     if (!ids.length) {
       ui.toast('No shards recovered yet.');
       return;

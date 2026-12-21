@@ -16,6 +16,8 @@ import { attune, addItem, hasFlag, healAll, saveGame, setFlag } from './state';
 import { attuneScene, type Ctx } from './scripts';
 import { bountyBoard, hunt } from './scripts3';
 import { CH5, ch5Open } from './scripts5';
+import { switchScene } from './scripts6';
+import { awayNames } from './split';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -47,7 +49,8 @@ async function talk(c: Ctx, t: BondTalk) {
 }
 
 /** Campfires rest the party only away from towns (a town has an inn). */
-export const canCampRest = (map: string) => MAPS[map]?.kind !== 'town';
+/** Rest is for the wilds: not in a town (it has an inn), but yes on town-kind fields with monsters (Thornveil, the Frostmarch). */
+export const canCampRest = (map: string) => MAPS[map]?.kind !== 'town' || !!MAPS[map]?.zones?.length;
 
 /** Rest at a campfire: free, like an inn. Everyone, fallen heroes too, back to full HP and MP. */
 export async function campRest(c: Ctx) {
@@ -71,9 +74,13 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
       const open = talksOpen(c.st);
       // a town has an inn, so its campfire is for talks and saving only: Rest is out in the wilds
       const rest = canCampRest(c.st.map) ? ['Rest'] : [];
-      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), ...rest, 'Save', 'Leave'];
+      // chapter 6: while the party is split, a campfire is where you switch to the other pair
+      const other = awayNames(c.st);
+      const swap = other ? [`Switch to ${other}`] : [];
+      const opts = [...open.map((t) => `${t.pair.map((id) => CLASSES[id].hero).join(' & ')}: ${t.title}`), ...swap, ...rest, 'Save', 'Leave'];
       const pick = await c.choose(opts, open.length ? 'Campfire  (new talks!)' : 'Campfire');
       if (pick < 0 || pick === opts.length - 1) return;
+      if (swap.length && pick === open.length) return switchScene(c);
       if (rest.length && pick === opts.length - 3) {
         await campRest(c);
         continue;

@@ -109,9 +109,34 @@ const QUESTS: QuestDef[] = [
         : { step: 'Something at the bottom of Moonwell Hollow is drinking the light. Find it.' },
     doneText: 'The Moonwell glows again. You took its pearl.',
   },
+  // chapter 6: one for each half of the split party
+  {
+    id: 'chapel',
+    title: 'Saint Aldine\'s Censer',
+    from: 'Old Sigrun, Hearthwick',
+    started: (st) => f(st, 'chapel_quest'),
+    done: (st) => f(st, 'censer_found'),
+    next: (st) =>
+      f(st, 'beat_hoarwraith')
+        ? { step: 'The chapel is quiet. Take the censer from the altar.' }
+        : { step: 'Find the frozen Chapel of Saint Aldine up the west path of the Frostmarch, through the arch. Something there sings.' },
+    doneText: 'Tobin carries Saint Aldine\'s censer, warm in the cold.',
+  },
+  {
+    id: 'wreck',
+    title: 'The Black Gull',
+    from: 'Marrow, Tidewell',
+    started: (st) => f(st, 'wreck_quest'),
+    done: (st) => f(st, 'gull_reward'),
+    next: (st) =>
+      f(st, 'beat_gristle')
+        ? { step: 'Captain Gristle has stopped counting. Tell Marrow in Tidewell.', report: true }
+        : { step: 'Put Captain Gristle to rest in the wreck of the Black Gull, on the south shore of the Saltmere.' },
+    doneText: 'Gristle rests, and Vex and Marrow are square for good.',
+  },
 ];
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest' };
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell' };
 
 /** Everything taken on: open entries first (in story order), then finished ones. */
 export function questLog(st: GameState): QuestEntry[] {

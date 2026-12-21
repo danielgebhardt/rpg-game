@@ -2,6 +2,7 @@
 import type { Element } from './skills';
 import { ENEMIES4, TROOPS4 } from './enemies4';
 import { ENEMIES5, TROOPS5 } from './enemies5';
+import { ENEMIES6, TROOPS6 } from './enemies6';
 
 export interface EnemyDef {
   id: string;
@@ -120,6 +121,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     e({ id: 'wyrm', name: 'Umbral Wyrm', art: 'wyrm', tint: 0x3a2a5a, hp: 4600, atk: 54, def: 30, mag: 48, spd: 22, xp: 0, gold: 0, weak: ['holy'], resist: ['dark', 'fire'], moves: [['attack', 2], ['bite', 2], ['darkwave', 2], ['firebreath', 1]], boss: true }),
     ...ENEMIES4,
     ...ENEMIES5,
+    ...ENEMIES6,
   ].map((d) => [d.id, d]),
 );
 
@@ -193,4 +195,5 @@ export const TROOPS: Record<string, string[]> = {
   boss_wyrm: ['wyrm'],
   ...TROOPS4,
   ...TROOPS5,
+  ...TROOPS6,
 };

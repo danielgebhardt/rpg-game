@@ -11,7 +11,9 @@ import type { Element } from './skills';
 /** Shard capstone passives, read by the battle rules. */
 export type Perk =
   | 'kindle' | 'secondWind' | 'umbra'
-  | 'pyreMind' | 'hearthlight' | 'smolder' | 'vanguard' | 'quickcast' | 'guardianWind' | 'lastLight' | 'moonMind' | 'vigil';
+  | 'pyreMind' | 'hearthlight' | 'smolder' | 'vanguard' | 'quickcast' | 'guardianWind' | 'lastLight' | 'moonMind' | 'vigil'
+  // chapter 6: the Frost and Tide Shards
+  | 'rimeMind' | 'stillness' | 'shatter' | 'undercurrent' | 'wellspring';
 
 export interface ShardNode {
   /** SP needed to open this node */
@@ -105,6 +107,47 @@ export const SHARDS: Record<string, ShardDef> = {
       { sp: 230, name: 'Umbral Veil', desc: 'HP +25, DEF +4', stats: { hp: 25, def: 4 } },
       { sp: 360, name: 'Eclipse', desc: 'Shard Art (Dusk): darkness on every foe', skill: 'eclipse' },
       { sp: 520, name: 'Umbra', desc: 'Plain attacks drink a quarter of the damage', perk: 'umbra' },
+    ],
+  },
+  // chapter 6: found by the two halves of the split party
+  shard4: {
+    id: 'shard4',
+    name: 'Frost Shard',
+    defaultHero: 'kael',
+    blurb: 'Cold and stillness. Its bearer stands firm as a glacier and strikes with the bite of the north wind.',
+    resonance: {
+      kael: { skill: { sp: 0, name: 'Rime Cut', desc: 'Skill: a freezing blow at one foe', skill: 'rimecut' }, cap: { sp: 0, name: 'Permafrost', desc: 'ATK +5, DEF +5', stats: { atk: 5, def: 5 } } },
+      lyra: { skill: { sp: 0, name: 'Hailstorm', desc: 'Skill: hail batters every foe', skill: 'hailstorm' }, cap: { sp: 0, name: 'Rime Mind', desc: 'Ice skills cost 2 less MP', perk: 'rimeMind' } },
+      tobin: { skill: { sp: 0, name: 'Frost Ward', desc: 'Skill: raise every ally\'s DEF', skill: 'frostward' }, cap: { sp: 0, name: 'Stillness', desc: 'Takes 20% less damage', perk: 'stillness' } },
+      vex: { skill: { sp: 0, name: 'Icicle Knives', desc: 'Skill: three thrown ice knives', skill: 'icicles' }, cap: { sp: 0, name: 'Shatter', desc: 'Critical hits deal double damage', perk: 'shatter' } },
+    },
+    nodes: [
+      { sp: 20, name: 'Cold Blood', desc: 'DEF +4', stats: { def: 4 } },
+      { sp: 60, name: 'Ice Affinity', desc: 'Resist ice; ice damage +25%', affinity: 'ice' },
+      { sp: 130, name: 'Rime Cut', desc: 'Skill: a freezing blow at one foe', skill: 'rimecut' },
+      { sp: 230, name: 'Glacier Heart', desc: 'HP +40, DEF +3', stats: { hp: 40, def: 3 } },
+      { sp: 360, name: 'Whiteout', desc: 'Shard Art (Dawn): a blizzard on every foe', skill: 'whiteout' },
+      { sp: 520, name: 'Permafrost', desc: 'ATK +5, DEF +5', stats: { atk: 5, def: 5 } },
+    ],
+  },
+  shard5: {
+    id: 'shard5',
+    name: 'Tide Shard',
+    defaultHero: 'lyra',
+    blurb: 'Water and the pull of the moon. Its bearer mends what breaks and drags foes under bright water.',
+    resonance: {
+      lyra: { skill: { sp: 0, name: 'Moon Pull', desc: 'Skill: bright water drags at one foe', skill: 'moonpull' }, cap: { sp: 0, name: 'High Water', desc: 'MAG +6, SPD +4', stats: { mag: 6, spd: 4 } } },
+      kael: { skill: { sp: 0, name: 'Breakwater', desc: 'Skill: a crashing holy blow at one foe', skill: 'breakwater' }, cap: { sp: 0, name: 'Undercurrent', desc: 'Regain 5% of max HP every round', perk: 'undercurrent' } },
+      tobin: { skill: { sp: 0, name: 'Rainfall', desc: 'Skill: a big heal and cure for one ally', skill: 'rainfall' }, cap: { sp: 0, name: 'Wellspring', desc: 'Regain 3 MP every round', perk: 'wellspring' } },
+      vex: { skill: { sp: 0, name: 'Riptide', desc: 'Skill: two quick holy cuts', skill: 'riptide' }, cap: { sp: 0, name: 'Rip Current', desc: 'ATK +5, SPD +5', stats: { atk: 5, spd: 5 } } },
+    },
+    nodes: [
+      { sp: 20, name: 'Deep Well', desc: 'MP +15, MAG +2', stats: { mp: 15, mag: 2 } },
+      { sp: 60, name: 'Holy Affinity', desc: 'Resist holy; holy damage +25%', affinity: 'holy' },
+      { sp: 130, name: 'Moon Pull', desc: 'Skill: bright water drags at one foe', skill: 'moonpull' },
+      { sp: 230, name: 'Ebb and Flow', desc: 'HP +30, MAG +4', stats: { hp: 30, mag: 4 } },
+      { sp: 360, name: 'Springtide', desc: 'Shard Art (Dawn): a great wave heals the party', skill: 'springtide' },
+      { sp: 520, name: 'High Water', desc: 'MAG +6, SPD +4', stats: { mag: 6, spd: 4 } },
     ],
   },
 };
