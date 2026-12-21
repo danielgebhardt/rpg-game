@@ -87,10 +87,17 @@ export const SKILLS: Record<string, Skill> = {
   wildfire: { id: 'wildfire', name: 'Wildfire', mp: 7, target: 'enemies', kind: 'magic', power: 75, element: 'fire', fx: 'fire', status: 'poison', chance: 0.7, tide: 'dawn', pair: ['lyra', 'vex'], desc: 'Dawn Art: burning smoke. Strong fire magic on every foe, 70% chance to poison each.' },
   secondchance: { id: 'secondchance', name: 'Second Chance', mp: 10, target: 'allies', kind: 'heal', power: 120, fx: 'heal', tide: 'dawn', pair: ['tobin', 'vex'], desc: 'Dawn Art: brings back every fallen ally, then heals the whole party 120 HP plus MAG.' },
   // chapter 6 shards: the Frost Shard and the Tide Shard
-  rimecut: { id: 'rimecut', name: 'Rime Cut', mp: 5, target: 'enemy', kind: 'phys', power: 1.7, element: 'ice', fx: 'ice', desc: 'A freezing blow at one foe.' },
-  whiteout: { id: 'whiteout', name: 'Whiteout', mp: 0, target: 'enemies', kind: 'magic', power: 80, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: a blizzard on every foe.' },
-  undertow: { id: 'undertow', name: 'Undertow', mp: 6, target: 'enemy', kind: 'magic', power: 52, element: 'holy', fx: 'holy', desc: 'A pull of bright water at one foe.' },
-  springtide: { id: 'springtide', name: 'Springtide', mp: 0, target: 'allies', kind: 'heal', power: 170, fx: 'heal', tide: 'dawn', desc: 'Shard Art. Needs the Dawn: a great wave heals the party.' },
+  rimecut: { id: 'rimecut', name: 'Rime Cut', mp: 5, target: 'enemy', kind: 'phys', power: 1.7, element: 'ice', fx: 'ice', desc: 'A freezing blow at one foe for 1.7x a normal attack.' },
+  whiteout: { id: 'whiteout', name: 'Whiteout', mp: 0, target: 'enemies', kind: 'magic', power: 80, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art: a blizzard of ice magic on every foe.' },
+  moonpull: { id: 'moonpull', name: 'Moon Pull', mp: 6, target: 'enemy', kind: 'magic', power: 44, element: 'holy', fx: 'holy', desc: 'Bright water drags at one foe: holy magic a little stronger than Smite.' },
+  springtide: { id: 'springtide', name: 'Springtide', mp: 0, target: 'allies', kind: 'heal', power: 170, fx: 'heal', tide: 'dawn', desc: 'Shard Art: a great wave restores 170 HP plus MAG to every ally.' },
+  // resonance: the Frost and Tide Shards on the other heroes
+  hailstorm: { id: 'hailstorm', name: 'Hailstorm', mp: 9, target: 'enemies', kind: 'magic', power: 38, element: 'ice', fx: 'ice', desc: 'Hail batters every foe, a little harder than Glacier.' },
+  frostward: { id: 'frostward', name: 'Frost Ward', mp: 7, target: 'allies', kind: 'status', power: 0, status: 'defUp', fx: 'buff', desc: 'A shell of ice raises every ally\'s DEF by 60% for 4 rounds.' },
+  icicles: { id: 'icicles', name: 'Icicle Knives', mp: 6, target: 'enemy', kind: 'phys', power: 0.6, hits: 3, element: 'ice', fx: 'ice', desc: 'Three thrown ice knives at one foe, 0.6x a normal attack each.' },
+  breakwater: { id: 'breakwater', name: 'Breakwater', mp: 5, target: 'enemy', kind: 'phys', power: 1.6, element: 'holy', fx: 'holy', desc: 'A crashing holy blow at one foe for 1.6x a normal attack.' },
+  rainfall: { id: 'rainfall', name: 'Rainfall', mp: 8, target: 'ally', kind: 'heal', power: 110, status: 'cure', fx: 'heal', desc: 'Restores 110 HP plus MAG to one ally and cures poison.', field: true },
+  riptide: { id: 'riptide', name: 'Riptide', mp: 6, target: 'enemy', kind: 'phys', power: 0.9, hits: 2, element: 'holy', fx: 'holy', desc: 'Two quick holy cuts at one foe, 0.9x a normal attack each.' },
   // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
   spores: { id: 'spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },

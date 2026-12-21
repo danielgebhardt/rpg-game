@@ -21,7 +21,7 @@ import { NORTH_START, SOUTH_START } from '../data/maps6';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
 import { attuneScene, type Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
-import { awayNames, isSplit, reunite, splitParty, switchPairs } from './split';
+import { awayNames, catchUp, isSplit, reunite, splitParty, switchPairs } from './split';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -83,13 +83,21 @@ export async function switchScene(c: Ctx, why?: string) {
   await c.warp(to.map, to.x, to.y, to.dir);
 }
 
+/** Hearthwick's sled and Tidewell's barge back to Lanternrest, once the chapter is over. */
+async function rideBack(c: Ctx, line: string, who: string) {
+  if (await c.ask(line, who)) await c.warp('lanternrest', 13, 9, 'down');
+}
+
 /** After a shard is found: on to the other pair, or home to Lanternrest if both shards are found. */
 async function shardFound(c: Ctx) {
   if (has(c, 'frost_found') && has(c, 'tide_found')) {
     reunite(c.st);
     flag(c, 'reunited');
     healAll(c.st);
+    const ups = catchUp(c.st);
+    healAll(c.st);
     await c.say('Both pairs ride for Lanternrest, one down the sled road and one up the river on the lamplighters\' barge.', '');
+    for (const m of ups) await c.say(`The pair that waited kept training. ${m}`, '');
     await c.warp('lantern_hall', 5, 6, 'up', 'ch6Reunion');
     return;
   }
@@ -115,16 +123,14 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('The party splits up. Kael and Tobin head north to the Frostmarch; Lyra and Vex head south to Tidewell.', '');
       await c.say('Rest at any campfire to switch to the other pair. Gold and the bag are shared: the lamplighters carry parcels both ways.', '');
     }
-    await c.warp(NORTH_START.map, NORTH_START.x, NORTH_START.y, NORTH_START.dir, 'frostArrive');
-  },
-  async frostArrive(c) {
-    await c.say('Two days on the sled road. The lamplighters turn back at the edge of the snow, and the rest is on foot.', '');
-    if (inParty(c, 'tobin')) await c.say('I can\'t feel my nose. Is it still there? Don\'t look. Just tell me.', 'Tobin');
+    await c.warp(NORTH_START.map, NORTH_START.x, NORTH_START.y, NORTH_START.dir, 'frostmarchEnter');
   },
 
   // ------------------------------------------------------------ the Frostmarch
   async frostmarchEnter(c) {
     flag(c, 'frostmarch_seen');
+    await c.say('Two days on the sled road. The lamplighters turn back at the edge of the snow, and the rest is on foot.', '');
+    if (inParty(c, 'tobin')) await c.say('I can\'t feel my nose. Is it still there? Don\'t look. Just tell me.', 'Tobin');
     await c.say('The Frostmarch. Snow to the knees, and the sky as black here as everywhere else.', '');
     await c.say('Smoke to the east. A village. And north, up that path, something glitters in the dark.', 'Kael');
     if (inParty(c, 'tobin')) await c.say('Village first. Village with fires. Please.', 'Tobin');
@@ -141,6 +147,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Ha! Go and warm up. The Thane will want to hear how things stand down there.', 'Gate Warden');
   },
   async hwGate(c) {
+    if (has(c, 'chapter6_done')) return rideBack(c, 'The sled\'s waiting if you want it. Back down to Lanternrest?', 'Gate Warden');
     await c.say('Keep to the fires. The cold out there has teeth since the sun went.', 'Gate Warden');
   },
   async thane(c) {
@@ -301,6 +308,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The lamplighters said to ask for the Archivist. The big house in the middle.', 'Lyra');
   },
   async twDockhand(c) {
+    if (has(c, 'chapter6_done')) return rideBack(c, 'Barge is ready when you are. Up the river to Lanternrest?', 'Dockhand');
     await c.say('The barge goes back up the river when you\'re ready. No hurry. The tide doesn\'t care what time it is any more.', 'Dockhand');
   },
   async twKid(c) {
@@ -461,6 +469,14 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     c.refresh();
     await c.say('The captain lays down his coins, one by one, and is gone. The wreck creaks, and settles.', '');
     await c.say('Marrow will want to know.', 'Lyra');
+  },
+
+  // ------------------------------------------------------------ after the chapter: the lamplighters' roads stay open
+  async lampCarter(c) {
+    await c.say('The sled road north and the river barge south still run. Where to?', 'Lamplighter Carter');
+    const pick = await c.choose(['Hearthwick (north)', 'Tidewell (south)', 'Stay here'], 'Travel');
+    if (pick === 0) await c.warp('hearthwick', 1, 9, 'right');
+    else if (pick === 1) await c.warp('tidewell', 13, 16, 'up');
   },
 
   // ------------------------------------------------------------ together again

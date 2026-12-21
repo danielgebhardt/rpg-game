@@ -3,9 +3,9 @@
  * is `st.party`; the other pair waits in `st.away` with the spot where they stopped. Gold and the bag are
  * shared (the lamplighters run messages and parcels between the two). Pure rules, so they can be tested.
  */
-import { CLASSES } from '../data/classes';
+import { CLASSES, xpToNext } from '../data/classes';
 import type { Dir } from '../data/maps';
-import type { GameState } from './state';
+import { gainXp, type GameState } from './state';
 
 /** The order heroes stand in when the party is whole again. */
 const ORDER = ['kael', 'lyra', 'tobin', 'vex'];
@@ -52,6 +52,21 @@ export function switchPairs(st: GameState): Spot | null {
   st.y = y;
   st.dir = dir;
   return { map, x, y, dir };
+}
+
+/**
+ * When the pairs meet again, anyone more than a level behind the strongest catches up to one level below
+ * (the pair that waited was training too). Returns the level-up messages.
+ */
+export function catchUp(st: GameState): string[] {
+  const top = Math.max(...st.party.map((h) => h.level));
+  const msgs: string[] = [];
+  for (const h of st.party) {
+    if (h.hp <= 0 || h.level >= top - 1) continue;
+    while (h.level < top - 1) gainXp(h, xpToNext(h.level) - h.xp);
+    msgs.push(`${CLASSES[h.id].hero} caught up to level ${h.level}!`);
+  }
+  return msgs;
 }
 
 /** Bring both pairs back together, in the usual marching order. */

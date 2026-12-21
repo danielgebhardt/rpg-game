@@ -406,6 +406,8 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'weaverNight', x: 8, y: 7, look: 'woman', wander: true, talk: 'weaverNight' },
       { id: 'lamplighter', x: 16, y: 8, look: 'man', dir: 'down', talk: 'lamplighter' },
       { id: 'keeperFen', x: 23, y: 9, look: 'sailor', dir: 'left', talk: 'keeperFen' },
+      // chapter 6: once the pairs are back, the lamplighters' sled and barge still run north and south
+      { id: 'lampCarter', x: 12, y: 8, look: 'man', dir: 'down', talk: 'lampCarter', showIf: 'chapter6_done' },
     ],
     chests: [{ id: 'lantern_crate', x: 24, y: 16, item: 'sunflask', count: 2 }],
     triggers: [],
