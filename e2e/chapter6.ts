@@ -1,5 +1,5 @@
 /**
- * Chapter 6 scaffold in a phone-sized Chromium: the party splits at Lanternrest, a campfire switches to
+ * Chapter 6 in a phone-sized Chromium: the party splits at Lanternrest, a campfire switches to
  * the other pair, both bosses fall, the pairs meet again, and a look at every new map. Fails on any page error.
  * Usage: npm run build && npx tsx e2e/chapter6.ts [--shots]
  */
@@ -67,7 +67,7 @@ try {
     const r = (window as any).__rpg;
     const s = r.world.ctx().st;
     (window as any).__noEnc = true;
-    s.flags.push('met_elder', 'pass_open', 'vex_joined', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_start', 'long_night', 'shards_taken', 'beat_sable', 'ysolde_met', 'chapter5_done', 'ch6_open', 'tut_tide', 'tut_attune', 'tut_campfire');
+    s.flags.push('met_elder', 'pass_open', 'vex_joined', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_start', 'long_night', 'shards_taken', 'beat_sable', 'ysolde_met', 'chapter5_done', 'tut_tide', 'tut_attune', 'tut_campfire');
     s.party.length = 0;
     for (const id of ['kael', 'lyra', 'tobin', 'vex']) s.party.push(r.newHero(id, 40));
     const gear: Record<string, [string, string]> = { kael: ['frostbrand', 'rimeplate'], lyra: ['tidestaff', 'pearlrobe'], tobin: ['glaciermace', 'snowcloak'], vex: ['coralknife', 'sharkskin'] };
