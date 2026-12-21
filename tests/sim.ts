@@ -31,8 +31,11 @@ export function sk(b: Battle, st: GameState, i: number, s: string, t = 0): Actio
 export function play(b: Battle, st: GameState, moves: Record<string, (b: Battle) => Action>, opts: { flask?: string } = {}) {
   const low = () => b.heroes.findIndex((u) => u.hp > 0 && u.hp < u.mhp * 0.4);
   const dead = () => b.heroes.findIndex((u) => u.hp <= 0);
+  // a boss is winding up a big attack: brace for it
+  const brace = b.enemies.some((e) => e.hp > 0 && e.charging);
   const acts = b.heroes.map((u, i): Action | undefined => {
     if (u.hp <= 0) return undefined;
+    if (brace) return { kind: 'defend' };
     const l = low();
     if (u.id === 'tobin') {
       const d = dead();

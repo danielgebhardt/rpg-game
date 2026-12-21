@@ -24,6 +24,33 @@ export interface EnemyDef {
   boss?: boolean;
   /** how far each of its actions pushes the Dawn Tide (negative = toward Dusk); default by move */
   tide?: number;
+  /** a wind-up attack: every `every` rounds it spends its turn gathering (with `text`), then unleashes `skill` */
+  charge?: Charge;
+  /** boss phases, in order: when HP falls to `below` of max, the boss changes (moves, weak spots, a shove of the Tide) */
+  phases?: BossPhase[];
+}
+
+export interface Charge {
+  skill: string;
+  every: number;
+  /** said when it starts gathering, so the party can Defend */
+  text: string;
+}
+
+export interface BossPhase {
+  /** fraction of max HP at or under which this phase starts */
+  below: number;
+  /** said when the phase starts */
+  text: string;
+  moves?: [string, number][];
+  weak?: Element[];
+  resist?: Element[];
+  /** ATK and MAG multiplier from here on */
+  power?: number;
+  /** pushes the Dawn Tide when the phase starts */
+  push?: number;
+  /** replaces the wind-up attack (null stops it) */
+  charge?: Charge | null;
 }
 
 const e = (d: EnemyDef) => d;

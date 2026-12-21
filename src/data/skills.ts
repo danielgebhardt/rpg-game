@@ -100,5 +100,13 @@ export const SKILLS: Record<string, Skill> = {
   duskblade: { id: 'duskblade', name: 'Dusk Blade', mp: 0, target: 'enemy', kind: 'phys', power: 1.8, element: 'dark', fx: 'dark', desc: '' },
   nightfall: { id: 'nightfall', name: 'Nightfall', mp: 0, target: 'enemies', kind: 'magic', power: 140, element: 'dark', fx: 'dark', push: -60, desc: '' },
   crystalbeam: { id: 'crystalbeam', name: 'Prism Beam', mp: 0, target: 'enemies', kind: 'magic', power: 42, element: 'holy', fx: 'holy', desc: '' },
+  // wind-up attacks (EnemyDef.charge): announced a turn ahead, so Defend halves them
+  duskcleave: { id: 'duskcleave', name: 'Dusk Cleave', mp: 0, target: 'enemies', kind: 'phys', power: 1.7, element: 'dark', fx: 'dark', desc: '' },
+  glassstorm: { id: 'glassstorm', name: 'Glass Storm', mp: 0, target: 'enemies', kind: 'phys', power: 1.6, fx: 'slash', desc: '' },
+  moonfall: { id: 'moonfall', name: 'Moonfall', mp: 0, target: 'enemies', kind: 'phys', power: 2.2, element: 'ice', fx: 'ice', desc: '' },
+  undertow: { id: 'undertow', name: 'Undertow', mp: 0, target: 'enemies', kind: 'phys', power: 2.0, element: 'ice', fx: 'ice', desc: '' },
+  uproot: { id: 'uproot', name: 'Uproot', mp: 0, target: 'enemies', kind: 'phys', power: 1.5, fx: 'slash', desc: '' },
+  pounce: { id: 'pounce', name: 'Death Leap', mp: 0, target: 'enemy', kind: 'phys', power: 2.8, fx: 'bite', desc: '' },
+  knell: { id: 'knell', name: 'Death Knell', mp: 0, target: 'enemies', kind: 'magic', power: 50, element: 'dark', fx: 'dark', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

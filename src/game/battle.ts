@@ -37,6 +37,12 @@ export interface Unit {
   hero?: Hero;
   enemy?: EnemyDef;
   stolen?: boolean;
+  /** boss phases passed so far (EnemyDef.phases) */
+  phase?: number;
+  moves?: [string, number][];
+  charge?: EnemyDef['charge'];
+  /** gathering a wind-up attack: it lands on this unit's next turn */
+  charging?: boolean;
   /** elements this unit deals 25% more of (shard affinity) */
   boost?: Element[];
   /** attuned to a shard: plain attacks pull harder toward the Dawn */
@@ -53,6 +59,8 @@ export type Action =
   | { kind: 'item'; item: string; target: number }
   | { kind: 'defend' }
   | { kind: 'run' }
+  /** an enemy spends its turn winding up its charge attack */
+  | { kind: 'charge' }
   /** this hero's turn goes to a Dawn Art started by hero `by` */
   | { kind: 'assist'; by: number };
 
@@ -187,6 +195,9 @@ export function enemyUnits(troop: string): Unit[] {
       spd: d.spd,
       weak: d.weak ?? [],
       resist: d.resist ?? [],
+      moves: d.moves,
+      charge: d.charge,
+      phase: 0,
       status: {},
       defending: false,
       enemy: d,
@@ -262,6 +273,28 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
       return;
     }
     shiftTide(b, t.side === 'enemy' ? TIDE.enemyDown : TIDE.heroDown, evs);
+  } else if (t.enemy?.phases) nextPhase(b, t, evs);
+}
+
+/** A boss that has fallen far enough moves on to its next phase(s). */
+function nextPhase(b: Battle, t: Unit, evs: Ev[]) {
+  const phases = t.enemy?.phases ?? [];
+  while ((t.phase ?? 0) < phases.length && t.hp <= t.mhp * phases[t.phase ?? 0].below) {
+    const p = phases[t.phase ?? 0];
+    t.phase = (t.phase ?? 0) + 1;
+    evs.push({ t: 'msg', text: p.text });
+    if (p.moves) t.moves = p.moves;
+    if (p.weak) t.weak = p.weak;
+    if (p.resist) t.resist = p.resist;
+    if (p.power) {
+      t.atk = Math.round(t.atk * p.power);
+      t.mag = Math.round(t.mag * p.power);
+    }
+    if (p.charge !== undefined) {
+      t.charge = p.charge ?? undefined;
+      t.charging = false;
+    }
+    if (p.push) shiftTide(b, p.push, evs);
   }
 }
 
@@ -441,7 +474,15 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
 }
 
 function enemyAction(b: Battle, u: Unit): Action {
-  const moves = u.enemy?.moves ?? [['attack', 1]];
+  const anyHero = () => {
+    const targets = living(b.heroes);
+    return targets.length ? targets[Math.floor(b.rand() * targets.length)].idx : 0;
+  };
+  if (u.charge) {
+    if (u.charging) return { kind: 'skill', skill: u.charge.skill, target: anyHero() };
+    if (b.round % u.charge.every === 0) return { kind: 'charge' };
+  }
+  const moves = u.moves ?? u.enemy?.moves ?? [['attack', 1]];
   const total = moves.reduce((s, [, w]) => s + w, 0);
   let r = b.rand() * total;
   let pick = moves[0][0];
@@ -452,8 +493,7 @@ function enemyAction(b: Battle, u: Unit): Action {
       break;
     }
   }
-  const targets = living(b.heroes);
-  const target = targets.length ? targets[Math.floor(b.rand() * targets.length)].idx : 0;
+  const target = anyHero();
   if (pick === 'attack') return { kind: 'attack', target };
   return { kind: 'skill', skill: pick, target };
 }
@@ -511,6 +551,13 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     if (b.over) break;
     if (!canAct(u)) continue;
     if (a.kind === 'run' || a.kind === 'assist') continue;
+    if (a.kind === 'charge') {
+      if (!u.charge) continue;
+      u.charging = true;
+      evs.push({ t: 'act', side: u.side, idx: u.idx, label: '', fx: 'defend', targets: [] });
+      evs.push({ t: 'msg', text: u.charge.text });
+      continue;
+    }
     if (a.kind === 'defend') {
       evs.push({ t: 'act', side: u.side, idx: u.idx, label: 'Defend', fx: 'defend', targets: [] });
       continue;
@@ -531,6 +578,8 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     } else if (a.kind === 'skill') {
       const sk = SKILLS[a.skill];
       if (!sk) continue;
+      // a wound-up attack lands now
+      if (u.charging && a.skill === u.charge?.skill) u.charging = false;
       if (u.side === 'hero') {
         if (sk.tide && tidePhase(b.tide) !== sk.tide) {
           evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
