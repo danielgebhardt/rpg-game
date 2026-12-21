@@ -20,7 +20,7 @@ export const ENEMIES5: EnemyDef[] = [
   e({ id: 'legionhound', name: 'Legion Hound', art: 'wolf', tint: 0x4a2a3a, hp: 650, atk: 54, def: 22, mag: 10, spd: 30, xp: 160, gold: 90, weak: ['holy', 'fire'], moves: [['attack', 2], ['bite', 1]], steal: 'herb' }),
   e({ id: 'siegegolem', name: 'Siege Golem', art: 'golem', tint: 0x3a3a4a, hp: 1020, atk: 62, def: 38, mag: 4, spd: 6, xp: 210, gold: 130, weak: ['bolt'], resist: ['fire', 'ice'], moves: [['attack', 2], ['quake', 1]], drop: ['salve', 0.1], steal: 'tonic' }),
   e({ id: 'nightgargoyle', name: 'Night Gargoyle', art: 'imp', tint: 0x3a3a5a, hp: 600, atk: 54, def: 34, mag: 30, spd: 22, xp: 165, gold: 110, weak: ['bolt'], resist: ['ice', 'dark'], moves: [['attack', 2], ['darkwave', 1]], steal: 'plume' }),
-  e({ id: 'sable', name: 'Sable', art: 'knight', tint: 0x1a1a2a, hp: 5400, atk: 91, def: 46, mag: 54, spd: 26, xp: 3000, gold: 2500, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['attack', 3], ['duskblade', 1], ['tackle', 1], ['darkwave', 1]], boss: true,
+  e({ id: 'sable', name: 'Sable', art: 'sable', tint: 0x2a2a3a, hp: 5400, atk: 91, def: 46, mag: 54, spd: 26, xp: 3000, gold: 2500, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['attack', 3], ['duskblade', 1], ['tackle', 1], ['darkwave', 1]], boss: true,
     phases: [
       { below: 0.66, text: 'Sable draws a second blade!', moves: [['cutlass', 2], ['attack', 2], ['duskblade', 1], ['darkwave', 1]], charge: { skill: 'duskcleave', every: 3, text: 'Sable raises both blades...' } },
       { below: 0.33, text: 'Sable calls on the Dusk!', push: -40, power: 1.15, moves: [['darkwave', 2], ['drain', 2], ['cutlass', 1], ['gloom', 1]] },

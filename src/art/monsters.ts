@@ -393,6 +393,84 @@ const ART: Record<string, Art> = {
     p.outline(INK);
     return p;
   },
+  sable(t) {
+    // Sable: a tall woman in black plate, long silver hair, crimson sash, a blade in each hand
+    const p = new PixelCanvas(48, 62);
+    p.ellipse(24, 60, 14, 2, 0x100818);
+    // hair falling behind the shoulders
+    p.poly(
+      [
+        [16, 6],
+        [32, 6],
+        [34, 34],
+        [14, 34],
+      ],
+      (x) => (x < 22 ? 0xd8dce8 : 0xa8acc0),
+    );
+    // armoured legs and a long tasset skirt
+    p.rect(18, 42, 5, 16, darken(t, 0.1));
+    p.rect(25, 42, 5, 16, darken(t, 0.3));
+    p.rect(17, 56, 6, 3, lighten(t, 0.15));
+    p.rect(25, 56, 6, 3, t);
+    p.poly(
+      [
+        [16, 32],
+        [32, 32],
+        [35, 48],
+        [13, 48],
+      ],
+      (x) => (x < 24 ? lighten(t, 0.12) : darken(t, 0.2)),
+    );
+    // breastplate, narrow at the waist
+    p.poly(
+      [
+        [15, 16],
+        [33, 16],
+        [30, 33],
+        [18, 33],
+      ],
+      (x) => (x < 20 ? lighten(t, 0.25) : x > 28 ? darken(t, 0.25) : lighten(t, 0.08)),
+    );
+    p.line(24, 18, 24, 31, lighten(t, 0.35));
+    // crimson sash over the hip
+    p.poly(
+      [
+        [17, 31],
+        [31, 29],
+        [31, 32],
+        [17, 34],
+      ],
+      0xa01830,
+    );
+    p.line(29, 32, 32, 44, 0x801020, 2);
+    // spiked pauldrons
+    p.ellipse(13, 18, 5, 3.5, shade3(t, 0.35, 0.3));
+    p.ellipse(35, 18, 5, 3.5, shade3(t, 0.35, 0.3));
+    p.px(9, 15, lighten(t, 0.4));
+    p.px(39, 15, lighten(t, 0.4));
+    // arms down to the blades
+    p.line(12, 21, 9, 32, darken(t, 0.1), 3);
+    p.line(36, 21, 39, 32, darken(t, 0.3), 3);
+    // face, framed by hair, with a silver circlet
+    p.ellipse(24, 10, 5, 6, 0xd8c8c8);
+    p.rect(19, 5, 10, 2, 0xd8dce8);
+    p.rect(19, 7, 10, 1, 0xa0a8c0);
+    p.px(24, 7, 0xff3050);
+    p.rect(21, 10, 2, 1, 0x501030);
+    p.rect(26, 10, 2, 1, 0x501030);
+    p.rect(23, 14, 3, 1, 0x903040);
+    p.rect(18, 7, 2, 10, 0xd8dce8);
+    p.rect(29, 7, 2, 10, 0xa8acc0);
+    // two long blades, edges catching red light
+    p.line(9, 33, 2, 6, 0xd8dde8, 2);
+    p.line(3, 6, 2, 5, 0xff6070);
+    p.rect(6, 32, 6, 2, 0x6a1a2a);
+    p.line(39, 33, 46, 6, 0xd8dde8, 2);
+    p.line(45, 6, 46, 5, 0xff6070);
+    p.rect(36, 32, 6, 2, 0x6a1a2a);
+    p.outline(INK);
+    return p;
+  },
   knight(t) {
     const p = new PixelCanvas(36, 46);
     p.ellipse(18, 44, 12, 2, 0x201820);
