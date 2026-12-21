@@ -69,10 +69,12 @@ self.addEventListener('activate', (e) => {
 const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
 
 // Page loads: network first (new versions show up on the next launch), cached index when offline.
+// 'no-cache' revalidates with the server: GitHub Pages lets browsers keep index.html for 10 minutes,
+// which otherwise hides a fresh deploy from a reload.
 async function page(req) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await Promise.race([fetch(req), timeout(4000)]);
+    const res = await Promise.race([fetch(req, { cache: 'no-cache' }), timeout(4000)]);
     if (res.ok) cache.put(INDEX, res.clone());
     return res;
   } catch {
