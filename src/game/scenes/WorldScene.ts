@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
 import { ITEMS } from '../../data/items';
-import { MAPS, type Dir, type MapDef, type NpcDef } from '../../data/maps';
+import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
 import { cellAt, exitGroups, fillerFor, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
@@ -124,6 +124,10 @@ export class WorldScene extends Phaser.Scene {
     else {
       autosave(st);
       if (data.then) void this.runScript(data.then);
+      else {
+        const scene = arrivalScript(this.map, st.flags);
+        if (scene) void this.runScript(scene);
+      }
     }
   }
 
