@@ -97,13 +97,43 @@ try {
   await shot('c5-03-thornveil');
 
   // the Drowned Lighthouse: step from its rock onto the lighthouse tile
-  await warp('world', 45, 22, 'left');
+  await warp('world', 44, 23, 'up');
   await settle();
   await shot('c5-14-lighthouse-rock');
   await page.evaluate(() => (window as any).__rpg.world.tapAt(44 * 16 + 8, 22 * 16 + 8));
   await page.waitForFunction(() => (window as any).__rpg.world.ctx().st.map === 'lighthouse1', null, { timeout: 15000 }).catch(() => {});
   ok((await st()).map === 'lighthouse1', 'the lighthouse rock leads inside at night', `on ${(await st()).map}`);
   await settle();
+  // sail there, land, go in, come out and board again, with the ship moored on each side. The last one is an old
+  // save from before the rock had sand all round: the party east of the lighthouse, the ship where sand is now
+  const boat = () => ev(() => { const s = (window as any).__rpg.world.ctx().st; return { map: s.map, x: s.x, y: s.y, sailing: !!s.sailing, ship: s.ship }; });
+  const tapTile = (x: number, y: number) => page.evaluate(([x, y]) => (window as any).__rpg.world.tapAt(x * 16 + 8, y * 16 + 8), [x, y]);
+  const until = async (f: (b: any) => boolean) => { for (let i = 0; i < 50 && !f(await boat()); i++) await sleep(100); return f(await boat()); };
+  for (const [x, y] of [[42, 22], [44, 20], [46, 22], [44, 24]]) {
+    await page.evaluate(([x, y]) => { const s = (window as any).__rpg.world.ctx().st; s.ship = { x, y }; s.sailing = true; (window as any).__noEnc = true; }, [x, y]);
+    await warp('world', x, y);
+    await tapTile(44, 22);
+    const landed = await until((b) => !b.sailing);
+    await sleep(400);
+    await tapTile(44, 22);
+    const inside = await until((b) => b.map === 'lighthouse1');
+    await sleep(900);
+    await ev(() => void (window as any).__rpg.world.leave());
+    const out = await until((b) => b.map === 'world');
+    await sleep(900);
+    if (x === 42) await shot('c5-22-lighthouse-exit');
+    const s = (await boat()).ship;
+    await tapTile(s.x, s.y);
+    ok(landed && inside && out && (await until((b) => b.sailing)), `landed at the lighthouse and boarded again from ${x},${y}`, `ship at ${x},${y}: ${JSON.stringify([landed, inside, out, await boat()])}`);
+  }
+  await ev(() => { const s = (window as any).__rpg.world.ctx().st; s.ship = { x: 43, y: 22 }; s.sailing = false; });
+  await warp('world', 45, 22);
+  await tapTile(43, 22);
+  const aboard = await until((b) => b.sailing);
+  await sleep(300);
+  await tapTile(40, 22);
+  ok(aboard && (await until((b) => b.sailing && b.ship.x === 40)), 'an old save stuck east of the lighthouse can board and sail off', JSON.stringify(await boat()));
+  await ev(() => { (window as any).__rpg.world.ctx().st.sailing = false; });
 
   for (const [m, x, y, name] of [
     ['lanternrest', 2, 9, 'c5-04-lanternrest'],

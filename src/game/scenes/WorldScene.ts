@@ -474,6 +474,11 @@ export class WorldScene extends Phaser.Scene {
     return this.npcs.find((n) => n.spr.visible && n.x === x && n.y === y);
   }
 
+  /** The door, stairs or cave mouth open on this tile, if any. */
+  private warpAt(x: number, y: number) {
+    return this.map.warps.find((w) => w.x === x && w.y === y && (!w.showIf || hasFlag(game(), w.showIf)));
+  }
+
   private chestAt(x: number, y: number) {
     return this.map.chests.find((c) => c.x === x && c.y === y);
   }
@@ -651,11 +656,30 @@ export class WorldScene extends Phaser.Scene {
       if (across.length) goals = across;
       if (this.cells[ty]?.[tx]?.obj === 'counter') goals = [];
     }
+    // at sea, a tap further inland (such as on the lighthouse) lands on the shore beside it
+    const landings = new Map<string, { x: number; y: number }>();
+    if (shore && !goals.length) {
+      for (const [dx, dy] of Object.values(DIRS)) {
+        const land = { x: tx + dx, y: ty + dy };
+        if (this.cells[land.y]?.[land.x]?.solid ?? true) continue;
+        for (const [ex, ey] of Object.values(DIRS)) {
+          const g = { x: land.x + ex, y: land.y + ey };
+          if (!this.passable(g.x, g.y)) continue;
+          goals.push(g);
+          landings.set(`${g.x},${g.y}`, land);
+        }
+      }
+    }
     const start = { x: pl.x, y: pl.y };
     let best: { x: number; y: number }[] | null = null;
-    for (const g of goals) {
-      const p = findPath(start, g, this.passable, this.map.rows[0].length, this.map.rows.length, 400);
-      if (p && (!best || p.length < best.length)) best = p;
+    // walk around doors and cave mouths on the way, unless that is where the tap was or there is no other way
+    const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
+    for (const ok of [around, this.passable]) {
+      for (const g of goals) {
+        const p = findPath(start, g, ok, this.map.rows[0].length, this.map.rows.length, 400);
+        if (p && (!best || p.length < best.length)) best = p;
+      }
+      if (best) break;
     }
     if (!best) {
       sfx('bump');
@@ -663,8 +687,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.path = best;
     this.pathGoal = target ? { x: tx, y: ty } : null;
-    if (shore) this.shoreGoal = { x: tx, y: ty };
     const last = best[best.length - 1] ?? start;
+    if (shore) this.shoreGoal = landings.get(`${last.x},${last.y}`) ?? { x: tx, y: ty };
     this.marker.setPosition(last.x * T + 8, last.y * T + 8).setVisible(best.length > 0);
     if (!best.length && target) {
       this.faceToward(tx, ty);
@@ -923,7 +947,7 @@ export class WorldScene extends Phaser.Scene {
     const pl = this.player;
     const ch = m.rows[pl.y][pl.x];
     // doors and stairs
-    const warp = m.warps.find((w) => w.x === pl.x && w.y === pl.y && (!w.showIf || hasFlag(st, w.showIf)));
+    const warp = this.warpAt(pl.x, pl.y);
     if (warp) {
       this.path = [];
       this.marker.setVisible(false);
