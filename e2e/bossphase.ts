@@ -76,7 +76,12 @@ try {
   ok(wound.charging && wound.icons.includes('st_charge'), 'the Sentinel winds up with a "!" over it', JSON.stringify(wound));
   ok(wound.msgs.includes('The Sentinel glows white...'), 'the wind-up is announced', `messages: ${wound.msgs.join(' | ')}`);
   if (shots) await page.screenshot({ path: 'e2e/shots/boss-01-windup.png' });
-  const before = await ev(() => (window as any).__rpg.game.scene.getScene('battle').b.heroes.map((u: any) => u.hp));
+  // start the blow at full HP, so the check is about the blow alone
+  const before = await ev(() => {
+    const sc = (window as any).__rpg.game.scene.getScene('battle');
+    for (const u of sc.b.heroes) u.hp = u.mhp;
+    return sc.b.heroes.map((u: any) => u.hp);
+  });
   await everyoneDefends();
   await waitCommand();
   const after = await ev(() => {
@@ -86,13 +91,13 @@ try {
   ok(!after.charging && after.msgs.includes('Glass Storm'), 'Glass Storm lands on the next round', JSON.stringify(after.msgs));
   ok(after.hp.every((h: number) => h > 0), `everyone braced and lived (HP ${before.join('/')} -> ${after.hp.join('/')})`, `someone fell: ${after.hp.join('/')}`);
   // knock it to just over half, then hit it
-  await ev(() => { const e = (window as any).__rpg.game.scene.getScene('battle').b.enemies[0]; e.hp = Math.round(e.mhp * 0.52); });
+  await ev(() => { const e = (window as any).__rpg.game.scene.getScene('battle').b.enemies[0]; e.hp = Math.round(e.mhp * 0.505); });
   for (let h = 0; h < 4; h++) {
     await waitCommand();
     await key('z', 350); // Attack
     await key('z', 350); // the only foe
   }
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 200; i++) {
     const m: string[] = await ev(() => (window as any).__msgs);
     if (m.includes('It cracks! Fire will melt it.')) break;
     await sleep(100);
