@@ -463,6 +463,7 @@ export class BattleScene extends Phaser.Scene {
       await this.play(evs);
       this.syncShown();
       this.refreshPanel();
+      this.b.enemies.forEach((u, i) => u.hp > 0 && this.statusIcons('enemy', i));
     }
     await this.finish();
   }
@@ -880,7 +881,7 @@ export class BattleScene extends Phaser.Scene {
         case 'msg':
         case 'fail':
           this.message(e.text);
-          await this.wait(800);
+          await this.wait(Math.max(800, e.text.length * 28));
           this.message('');
           break;
         case 'tide':
@@ -1151,9 +1152,13 @@ export class BattleScene extends Phaser.Scene {
     for (const ic of v.icons) ic.destroy();
     v.icons = [];
     if (u.hp <= 0) return;
-    const keys = (['poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => u.status[k]);
+    const keys: string[] = (['poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => u.status[k]);
+    // a boss winding up a big attack: time to Defend
+    if (u.charging) keys.unshift('charge');
     keys.forEach((k, j) => {
       const ic = this.add.image(v.homeX - 8 + j * 8, v.homeY - v.spr.displayHeight - 4, `st_${k}`).setDepth(960);
+      // the wind-up warning is big and pulses, so it's hard to miss
+      if (k === 'charge') this.tweens.add({ targets: ic.setScale(2).setY(ic.y - 6), scale: 2.6, yoyo: true, repeat: -1, duration: 260 });
       v.icons.push(ic);
     });
   }
