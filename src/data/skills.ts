@@ -14,7 +14,7 @@ export interface Skill {
   power: number;
   element?: Element;
   fx: Fx;
-  status?: 'poison' | 'sleep' | 'atkUp' | 'defUp' | 'cure' | 'revive';
+  status?: 'poison' | 'sleep' | 'atkUp' | 'defUp' | 'cure' | 'revive' | 'doom';
   /** chance 0..1 that a status lands */
   chance?: number;
   hits?: number;
@@ -98,6 +98,32 @@ export const SKILLS: Record<string, Skill> = {
   breakwater: { id: 'breakwater', name: 'Breakwater', mp: 5, target: 'enemy', kind: 'phys', power: 1.6, element: 'holy', fx: 'holy', desc: 'A crashing holy blow at one foe for 1.6x a normal attack.' },
   rainfall: { id: 'rainfall', name: 'Rainfall', mp: 8, target: 'ally', kind: 'heal', power: 110, status: 'cure', fx: 'heal', desc: 'Restores 110 HP plus MAG to one ally and cures poison.', field: true },
   riptide: { id: 'riptide', name: 'Riptide', mp: 6, target: 'enemy', kind: 'phys', power: 0.9, hits: 2, element: 'holy', fx: 'holy', desc: 'Two quick holy cuts at one foe, 0.9x a normal attack each.' },
+  // chapter 7, tier 2 of the shard boards: a second skill per hero and shard (node 9) and the greater Shard Arts (node 11)
+  pyrecleave: { id: 'pyrecleave', name: 'Pyre Cleave', mp: 9, target: 'enemies', kind: 'phys', power: 1.15, element: 'fire', fx: 'fire', desc: 'A sweep of fire across every foe, 1.15x a normal attack on each.' },
+  sunlance: { id: 'sunlance', name: 'Sun Lance', mp: 12, target: 'enemy', kind: 'magic', power: 95, element: 'fire', fx: 'fire', desc: 'A lance of white fire: very strong fire magic on 1 foe.' },
+  hearthhymn: { id: 'hearthhymn', name: 'Hearth Hymn', mp: 13, target: 'allies', kind: 'heal', power: 85, status: 'cure', fx: 'heal', desc: 'Restores 85 HP plus MAG to every ally and cures them.', field: true },
+  flashfire: { id: 'flashfire', name: 'Flashfire', mp: 10, target: 'enemy', kind: 'phys', power: 0.85, hits: 3, element: 'fire', fx: 'fire', desc: 'Three burning cuts at one foe, 0.85x a normal attack each.' },
+  thunderfall: { id: 'thunderfall', name: 'Thunderfall', mp: 10, target: 'enemy', kind: 'phys', power: 2.6, element: 'bolt', fx: 'bolt', desc: 'A leaping lightning blow at one foe for 2.6x a normal attack.' },
+  stormcrown: { id: 'stormcrown', name: 'Storm Crown', mp: 15, target: 'enemies', kind: 'magic', power: 66, element: 'bolt', fx: 'bolt', desc: 'Lightning far stronger than Tempest (66 against 40) on every foe.' },
+  galehymn: { id: 'galehymn', name: 'Gale Hymn', mp: 11, target: 'allies', kind: 'heal', power: 45, status: 'defUp', fx: 'heal', desc: 'Restores 45 HP plus MAG to every ally and raises their DEF by 60% for 4 rounds.' },
+  thousandcuts: { id: 'thousandcuts', name: 'Thousand Cuts', mp: 11, target: 'enemy', kind: 'phys', power: 0.65, hits: 4, element: 'bolt', fx: 'bolt', desc: 'Four lightning cuts at one foe, 0.65x a normal attack each. Good against shells.' },
+  nightreaver: { id: 'nightreaver', name: 'Night Reaver', mp: 12, target: 'enemy', kind: 'phys', power: 2.4, element: 'dark', fx: 'dark', desc: 'A shadow blow at one foe for 2.4x a normal attack. Heals the user a third of the damage.' },
+  blackstar: { id: 'blackstar', name: 'Black Star', mp: 15, target: 'enemies', kind: 'magic', power: 66, element: 'dark', fx: 'dark', desc: 'A dead star falls: dark magic of power 66 on every foe.' },
+  souldraw: { id: 'souldraw', name: 'Soul Draw', mp: 11, target: 'enemy', kind: 'magic', power: 65, element: 'dark', fx: 'dark', desc: 'Strong dark magic (65) on one foe. The ally lowest on HP is healed by the damage dealt.' },
+  shadowdance: { id: 'shadowdance', name: 'Shadow Dance', mp: 12, target: 'enemy', kind: 'phys', power: 0.9, hits: 3, element: 'dark', fx: 'dark', desc: 'Three strikes from the shadows at one foe, 0.9x a normal attack each.' },
+  glacierbreak: { id: 'glacierbreak', name: 'Glacier Break', mp: 10, target: 'enemy', kind: 'phys', power: 2.6, element: 'ice', fx: 'ice', desc: 'A blow like a falling glacier at one foe for 2.6x a normal attack.' },
+  absolutezero: { id: 'absolutezero', name: 'Absolute Zero', mp: 12, target: 'enemy', kind: 'magic', power: 95, element: 'ice', fx: 'ice', desc: 'The cold between stars: very strong ice magic on 1 foe.' },
+  wintermercy: { id: 'wintermercy', name: 'Winter Mercy', mp: 11, target: 'ally', kind: 'heal', power: 220, status: 'defUp', fx: 'heal', desc: 'Restores 220 HP plus MAG to one ally and raises their DEF by 60% for 4 rounds.' },
+  shardrain: { id: 'shardrain', name: 'Shard Rain', mp: 9, target: 'enemies', kind: 'phys', power: 1.05, element: 'ice', fx: 'ice', desc: 'A rain of ice knives on every foe, 1.05x a normal attack on each.' },
+  tidebreaker: { id: 'tidebreaker', name: 'Tidebreaker', mp: 10, target: 'enemy', kind: 'phys', power: 2.5, element: 'holy', fx: 'holy', desc: 'A wave of light behind one blow: 2.5x a normal attack on one foe.' },
+  moonflood: { id: 'moonflood', name: 'Moon Flood', mp: 15, target: 'enemies', kind: 'magic', power: 62, element: 'holy', fx: 'holy', desc: 'Bright water sweeps the field: holy magic of power 62 on every foe.' },
+  highspring: { id: 'highspring', name: 'High Spring', mp: 16, target: 'allies', kind: 'heal', power: 125, status: 'cure', fx: 'heal', desc: 'Restores 125 HP plus MAG to every ally and cures them.', field: true },
+  crossrip: { id: 'crossrip', name: 'Cross Rip', mp: 10, target: 'enemy', kind: 'phys', power: 1.3, hits: 2, element: 'holy', fx: 'holy', desc: 'Two heavy holy cuts at one foe, 1.3x a normal attack each.' },
+  daybreak: { id: 'daybreak', name: 'Daybreak', mp: 0, target: 'enemies', kind: 'magic', power: 120, element: 'fire', fx: 'meteor', tide: 'dawn', desc: 'Shard Art: the sun itself. Sunburst grown from 70 to 120 power, on every foe.' },
+  jetstream: { id: 'jetstream', name: 'Jetstream', mp: 0, target: 'allies', kind: 'heal', power: 60, status: 'atkUp', fx: 'buff', tide: 'dawn', desc: 'Shard Art: Tailwind (ATK 40% and DEF 60% up for 4 rounds) that also restores 60 HP plus MAG.' },
+  totality: { id: 'totality', name: 'Totality', mp: 0, target: 'enemies', kind: 'magic', power: 150, element: 'dark', fx: 'dark', tide: 'dusk', desc: 'Shard Art: the whole sky goes out. Eclipse grown from 95 to 150 power, on every foe.' },
+  whitesilence: { id: 'whitesilence', name: 'White Silence', mp: 0, target: 'enemies', kind: 'magic', power: 130, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art: Whiteout grown from 80 to 130 power, on every foe.' },
+  moontide: { id: 'moontide', name: 'Moontide', mp: 0, target: 'allies', kind: 'heal', power: 280, status: 'cure', fx: 'heal', tide: 'dawn', desc: 'Shard Art: Springtide grown from 170 to 280 HP plus MAG for every ally, and it cures them.' },
   // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
   spores: { id: 'spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
@@ -139,5 +165,24 @@ export const SKILLS: Record<string, Skill> = {
   maelstrom: { id: 'maelstrom', name: 'Maelstrom', mp: 0, target: 'enemies', kind: 'phys', power: 1.8, fx: 'ice', desc: '' },
   broadside: { id: 'broadside', name: 'Broadside', mp: 0, target: 'enemies', kind: 'phys', power: 1.7, element: 'fire', fx: 'fire', desc: '' },
   clawcrush: { id: 'clawcrush', name: 'Claw Crush', mp: 0, target: 'enemy', kind: 'phys', power: 2.6, fx: 'bite', desc: '' },
+  // chapter 7: the Kiln Isle, Slagdeep, the Mirror Caverns and the Dawnforge
+  slagspit: { id: 'slagspit', name: 'Slag Spit', mp: 0, target: 'enemy', kind: 'magic', power: 40, element: 'fire', fx: 'fire', desc: '' },
+  kilnblast: { id: 'kilnblast', name: 'Kiln Blast', mp: 0, target: 'enemies', kind: 'magic', power: 44, element: 'fire', fx: 'fire', desc: '' },
+  glassdarts: { id: 'glassdarts', name: 'Glass Darts', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
+  glasscut: { id: 'glasscut', name: 'Glass Cut', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
+  dazzle: { id: 'dazzle', name: 'Dazzle', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.3, fx: 'sleep', desc: '' },
+  sparkstorm: { id: 'sparkstorm', name: 'Spark Storm', mp: 0, target: 'enemies', kind: 'magic', power: 40, element: 'bolt', fx: 'bolt', desc: '' },
+  prismray: { id: 'prismray', name: 'Prism Ray', mp: 0, target: 'enemy', kind: 'magic', power: 58, element: 'holy', fx: 'holy', desc: '' },
+  dirge: { id: 'dirge', name: 'Dirge', mp: 0, target: 'enemy', kind: 'status', power: 0, status: 'doom', chance: 0.9, fx: 'dark', desc: '' },
+  requiem: { id: 'requiem', name: 'Requiem', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'doom', chance: 0.6, fx: 'dark', desc: '' },
+  coldhands: { id: 'coldhands', name: 'Cold Hands', mp: 0, target: 'enemies', kind: 'magic', power: 36, element: 'dark', fx: 'dark', desc: '' },
+  pistol: { id: 'pistol', name: 'Flintlock', mp: 0, target: 'enemy', kind: 'phys', power: 1.6, fx: 'meteor', desc: '' },
+  oathcut: { id: 'oathcut', name: 'Knight\'s Cut', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
+  // chapter 7 wind-ups
+  slagflood: { id: 'slagflood', name: 'Slag Flood', mp: 0, target: 'enemies', kind: 'magic', power: 150, element: 'fire', fx: 'meteor', desc: '' },
+  wildspark: { id: 'wildspark', name: 'Falling Star', mp: 0, target: 'enemies', kind: 'magic', power: 105, fx: 'meteor', desc: '' },
+  shatterstorm: { id: 'shatterstorm', name: 'Shatterstorm', mp: 0, target: 'enemies', kind: 'phys', power: 1.9, fx: 'meteor', desc: '' },
+  volley: { id: 'volley', name: 'Fire at Will', mp: 0, target: 'enemies', kind: 'phys', power: 1.5, fx: 'meteor', desc: '' },
+  lastoath: { id: 'lastoath', name: 'Last Oath', mp: 0, target: 'enemy', kind: 'phys', power: 2.4, fx: 'slash', desc: '' },
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
 };

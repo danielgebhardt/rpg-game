@@ -7,8 +7,8 @@ import { skillFacts } from '../data/skillinfo';
 import { heroArts } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
-import { addItem, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
-import { SHARDS, nodesFor, nodesOpen } from '../data/shards';
+import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
+import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
 import { questLog, questTag } from '../game/quests';
 import { arrival, teleportBlock, teleportTowns } from '../game/teleport';
@@ -407,13 +407,21 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
     if (r < 0) return;
     start = r;
     const id = ids[r];
+    // after the Dawnforge a board has two pages; open on the one the shard is working on
+    const tier2 = !!st.party[0].tier2 && !!TIER2[id];
+    let page: 1 | 2 = tier2 && nodesOpen(id, shardSp(st, id)) === SHARDS[id].nodes.length ? 2 : 1;
     for (;;) {
-      const close = shardCard(ui, id);
+      const close = shardCard(ui, id, page);
       const holder = shardHolder(st, id);
-      const opts = ['Attune to...', ...(holder ? ['Set it down'] : []), 'Back'];
+      const flip = page === 1 ? 'See tier 2' : 'See tier 1';
+      const opts = ['Attune to...', ...(tier2 ? [flip] : []), ...(holder ? ['Set it down'] : []), 'Back'];
       const a = await ui.choose(opts, { x: ui.panelX, y: ui.H - opts.length * ROW - 16, w: 110 });
       close();
       if (a < 0 || opts[a] === 'Back') break;
+      if (opts[a] === flip) {
+        page = page === 1 ? 2 : 1;
+        continue;
+      }
       if (opts[a] === 'Set it down') {
         attune(st, id, null);
         sfx('cancel');
@@ -421,12 +429,12 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
         continue;
       }
       // Resonance: list each hero with the skill they would draw out; the card above previews their version
-      let card = shardCard(ui, id, st.party[0].id, true);
+      let card = shardCard(ui, id, page, st.party[0].id, true);
       const who = await ui.choose(
-        st.party.map((p) => ({ label: CLASSES[p.id].hero, right: nodesFor(id, p.id)[2].name, color: p === holder ? COLORS.name : undefined })),
+        st.party.map((p) => ({ label: CLASSES[p.id].hero, right: (page === 2 ? tier2For(id, p.id) : nodesFor(id, p.id))[2].name, color: p === holder ? COLORS.name : undefined })),
         {
           x: ui.panelX, y: ui.H - st.party.length * 16 - 36, w: ui.panelW, row: 16, tapSelects: true, title: 'Attune to...',
-          onMove: (i) => { card(); card = shardCard(ui, id, st.party[i].id, true); },
+          onMove: (i) => { card(); card = shardCard(ui, id, page, st.party[i].id, true); },
         },
       );
       card();
@@ -441,19 +449,22 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
   }
 }
 
-/** A window describing one shard: blurb, Shard Points and its six nodes. Returns a closer. */
-function shardCard(ui: UI, id: string, forHero?: string, preview = false) {
+/** A window describing one shard: blurb, Shard Points and six nodes (page 2: nodes 7 to 11 and the hero's own). Returns a closer. */
+function shardCard(ui: UI, id: string, page: 1 | 2 = 1, forHero?: string, preview = false) {
   const st = game();
   const def = SHARDS[id];
   const sp = shardSp(st, id);
-  const open = nodesOpen(id, sp);
+  const two = page === 2;
   const holder = shardHolder(st, id);
   const who = forHero ?? holder?.id;
-  const nodes = nodesFor(id, who);
+  const nodes = two ? tier2For(id, who) : nodesFor(id, who);
+  const heart = !!who && !!allHeroes(st).find((h) => h.id === who)?.heart;
+  const full = nodesOpen(id, sp) + (st.party[0].tier2 ? tier2Open(id, sp) : 0);
+  const open = two ? tier2Open(id, sp) : nodesOpen(id, sp);
   const w = ui.panelW;
   const x = ui.panelX;
   const blurb = wrap(def.blurb, w - 16);
-  const lines = def.nodes.length * 2 + blurb.length + 3;
+  const lines = nodes.length * 2 + blurb.length + 3;
   const h = lines * ROW + 12;
   const top = 8;
   const objs: Phaser.GameObjects.GameObject[] = [ui.win(x, top, w, h).setDepth(D + 5)];
@@ -464,17 +475,19 @@ function shardCard(ui: UI, id: string, forHero?: string, preview = false) {
   };
   const tag = preview && who ? `as ${CLASSES[who].hero}` : holder ? CLASSES[holder.id].hero : 'Not attuned';
   objs.push(ui.text(x + w - 8, ty, tag, holder || preview ? COLORS.name : COLORS.dim, D + 6).setOrigin(1, 0));
-  line(def.name, 0xffe080);
+  line(two ? `${def.name}, tier 2` : def.name, 0xffe080);
   for (const b of blurb) line(b, COLORS.dim);
-  const next = def.nodes[open];
+  const next = [...def.nodes, ...(st.party[0].tier2 ? TIER2[id].nodes : [])][full];
   line(`Shard Points ${sp}${next ? `  (next at ${next.sp})` : '  (complete)'}`, COLORS.mp);
   const RES = 0x9fe0ff;
   nodes.forEach((n, i) => {
-    const got = i < open;
+    // the last node of tier 2 is the hero's own: it opens with their quest, not with Shard Points
+    const mine = two && i === 5;
+    const got = mine ? heart : i < open;
     const own = who && def.resonance?.[who] && (i === 2 || i === 5);
     line(`${got ? '*' : '-'} ${n.name}`, own ? RES : got ? COLORS.text : COLORS.dim);
     if (own) objs.push(ui.text(x + w - 8, ty - ROW, `${CLASSES[who].hero}'s own`, RES, D + 6).setOrigin(1, 0));
-    line(n.desc, COLORS.dim, 10);
+    for (const d of mine && !heart ? [`${CLASSES[who!].hero}'s own quest opens this`] : [n.desc]) line(d, COLORS.dim, 10);
   });
   return () => objs.forEach((o) => o.destroy());
 }

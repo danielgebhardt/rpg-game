@@ -88,7 +88,7 @@ export interface MapDef {
   dark?: boolean;
   /** ash country: ash underfoot and dead trees instead of grass and green trees */
   theme?: Theme;
-  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep';
+  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror';
 }
 
 const WORLD = [
