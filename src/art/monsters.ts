@@ -787,6 +787,54 @@ const ART: Record<string, Art> = {
     p.outline(INK);
     return p;
   },
+  adept(t) {
+    // a hooded legion acolyte with a floating tome: no cape, crown or staff, so it never reads as Morvane
+    const p = new PixelCanvas(40, 50);
+    p.ellipse(20, 48, 13, 2, 0x100818);
+    // robe, flaring at the hem
+    p.poly(
+      [
+        [20, 12],
+        [32, 47],
+        [8, 47],
+      ],
+      (x) => (x < 20 ? t : darken(t, 0.35)),
+    );
+    // rope belt and robe seam
+    p.rect(13, 28, 14, 2, 0x7a6a50);
+    p.px(19, 30, 0x7a6a50);
+    p.px(19, 32, 0x7a6a50);
+    p.line(20, 31, 20, 46, darken(t, 0.5));
+    // sleeves reaching forward to the tome
+    p.ellipse(13, 23, 4, 6, shade3(t, 0.3, 0.3));
+    p.ellipse(28, 24, 4, 5, shade3(darken(t, 0.15), 0.3, 0.3));
+    // pointed hood with a dark face and pale blue eyes
+    p.poly(
+      [
+        [20, 0],
+        [28, 15],
+        [12, 15],
+      ],
+      (x) => (x < 20 ? lighten(t, 0.1) : darken(t, 0.25)),
+    );
+    p.ellipse(20, 11, 7, 6, shade3(t, 0.25, 0.35));
+    p.ellipse(20, 12, 4, 4, 0x140c1c);
+    glowEye(p, 17, 11, 0x80e0ff);
+    glowEye(p, 21, 11, 0x80e0ff);
+    // the floating tome, open, with dark light rising off it
+    p.rect(30, 26, 9, 6, 0x3a2418);
+    p.rect(31, 26, 3, 5, 0xe0d8c0);
+    p.rect(35, 26, 3, 5, 0xd0c8b0);
+    p.line(34, 26, 34, 31, 0x3a2418);
+    for (const [x, y] of [
+      [33, 22],
+      [36, 20],
+      [34, 17],
+    ])
+      p.px(x, y, 0x80e0ff);
+    p.outline(INK);
+    return p;
+  },
   sorcerer(t) {
     const p = new PixelCanvas(54, 64);
     p.ellipse(27, 62, 18, 2, 0x100818);
