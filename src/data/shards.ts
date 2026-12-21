@@ -1,11 +1,17 @@
 /**
  * Shard Attunement: each recovered piece of the Dawnshard is attuned to one hero and grows with them.
  * Winning battles earns Shard Points (SP) for every attuned shard whose hero is still standing; each
- * shard has a track of six nodes that open in order. The bonuses follow the shard, so moving it to
- * another hero moves everything it has learned.
+ * shard has a track of six nodes that open in order. The Shard Points follow the shard, so moving it to
+ * another hero keeps everything it has learned. Resonance: the skill (node 3) and capstone (node 6) depend
+ * on who holds the shard, so each hero draws out a different side of it.
  */
 import type { Stats } from './classes';
 import type { Element } from './skills';
+
+/** Shard capstone passives, read by the battle rules. */
+export type Perk =
+  | 'kindle' | 'secondWind' | 'umbra'
+  | 'pyreMind' | 'hearthlight' | 'smolder' | 'vanguard' | 'quickcast' | 'guardianWind' | 'lastLight' | 'moonMind' | 'vigil';
 
 export interface ShardNode {
   /** SP needed to open this node */
@@ -18,13 +24,13 @@ export interface ShardNode {
   /** a skill the hero can use while holding the shard */
   skill?: string;
   /** special passives, read by the battle rules */
-  perk?: 'kindle' | 'secondWind' | 'umbra';
+  perk?: Perk;
 }
 
 export interface ShardDef {
   id: string;
   name: string;
-  /** who the story hands the shard to; the player can move it */
+  /** who the story hands the shard to; the player can move it. This hero's resonance is the shard's own nodes */
   defaultHero: string;
   blurb: string;
   nodes: ShardNode[];
@@ -47,10 +53,10 @@ export const SHARDS: Record<string, ShardDef> = {
     defaultHero: 'kael',
     blurb: 'Warmth and flame. Turns its bearer into a fire striker who pulls battles toward the Dawn.',
     resonance: {
-      kael: { skill: { sp: 0, name: 'Ember Strike', desc: 'Skill: a burning blow at one foe' }, cap: { sp: 0, name: 'Kindle', desc: 'Battles start 30 toward the Dawn' } },
-      lyra: { skill: { sp: 0, name: 'Flame Lance', desc: 'Skill: a piercing spear of fire magic' }, cap: { sp: 0, name: 'Pyre Mind', desc: 'Fire spells cost half MP' } },
-      tobin: { skill: { sp: 0, name: 'Cauterize', desc: 'Skill: heal an ally and cure poison' }, cap: { sp: 0, name: 'Hearthlight', desc: 'Heals push the Tide twice as far' } },
-      vex: { skill: { sp: 0, name: 'Cinder Fang', desc: 'Skill: two fast fire stabs at one foe' }, cap: { sp: 0, name: 'Smolder', desc: 'Plain attacks may poison (burn)' } },
+      kael: { skill: { sp: 0, name: 'Ember Strike', desc: 'Skill: a burning blow at one foe', skill: 'emberstrike' }, cap: { sp: 0, name: 'Kindle', desc: 'Battles start 30 toward the Dawn', perk: 'kindle' } },
+      lyra: { skill: { sp: 0, name: 'Flame Lance', desc: 'Skill: a spear of fire magic at one foe', skill: 'flamelance' }, cap: { sp: 0, name: 'Pyre Mind', desc: 'Fire skills cost 2 less MP', perk: 'pyreMind' } },
+      tobin: { skill: { sp: 0, name: 'Cauterize', desc: 'Skill: heal an ally and cure poison', skill: 'cauterize' }, cap: { sp: 0, name: 'Hearthlight', desc: 'Heals push the Tide twice as far', perk: 'hearthlight' } },
+      vex: { skill: { sp: 0, name: 'Cinder Fang', desc: 'Skill: two fast fire stabs at one foe', skill: 'cinderfang' }, cap: { sp: 0, name: 'Smolder', desc: 'Plain attacks may poison (not bosses)', perk: 'smolder' } },
     },
     nodes: [
       { sp: 20, name: 'Warm Blood', desc: 'ATK +3, MAG +3', stats: { atk: 3, mag: 3 } },
@@ -67,10 +73,10 @@ export const SHARDS: Record<string, ShardDef> = {
     defaultHero: 'vex',
     blurb: 'Wind and speed. Its bearer moves first, cuts through crowds, and refuses to stay down.',
     resonance: {
-      kael: { skill: { sp: 0, name: 'Crosswind', desc: 'Skill: two lightning cuts at one foe' }, cap: { sp: 0, name: 'Vanguard', desc: 'Always acts first in the first round' } },
-      lyra: { skill: { sp: 0, name: 'Chain Spark', desc: 'Skill: lightning leaps across every foe' }, cap: { sp: 0, name: 'Quickcast', desc: 'Her first spell each battle is free' } },
-      tobin: { skill: { sp: 0, name: 'Zephyr', desc: 'Skill: a breeze heals the party a little' }, cap: { sp: 0, name: 'Guardian Wind', desc: 'Once a battle, the first ally to fall gets up' } },
-      vex: { skill: { sp: 0, name: 'Gale Slash', desc: 'Skill: a cutting wind across every foe' }, cap: { sp: 0, name: 'Second Wind', desc: 'Once a battle, get back up from a knockout' } },
+      kael: { skill: { sp: 0, name: 'Crosswind', desc: 'Skill: two lightning cuts at one foe', skill: 'crosswind' }, cap: { sp: 0, name: 'Vanguard', desc: 'Always acts first in the first round', perk: 'vanguard' } },
+      lyra: { skill: { sp: 0, name: 'Chain Spark', desc: 'Skill: lightning leaps across every foe', skill: 'chainspark' }, cap: { sp: 0, name: 'Quickcast', desc: 'The first skill each battle costs no MP', perk: 'quickcast' } },
+      tobin: { skill: { sp: 0, name: 'Zephyr', desc: 'Skill: a breeze heals and cures the party', skill: 'zephyr' }, cap: { sp: 0, name: 'Guardian Wind', desc: 'Once a battle, the first hero to fall gets up', perk: 'guardianWind' } },
+      vex: { skill: { sp: 0, name: 'Gale Slash', desc: 'Skill: a cutting wind across every foe', skill: 'galeslash' }, cap: { sp: 0, name: 'Second Wind', desc: 'Once a battle, get back up from a knockout', perk: 'secondWind' } },
     },
     nodes: [
       { sp: 20, name: 'Light Step', desc: 'SPD +5', stats: { spd: 5 } },
@@ -87,10 +93,10 @@ export const SHARDS: Record<string, ShardDef> = {
     defaultHero: 'vex',
     blurb: 'Shadow and hunger. Its bearer drinks the life of what it cuts, and grows strongest as the light fails.',
     resonance: {
-      kael: { skill: { sp: 0, name: 'Black Blade', desc: 'Skill: a heavy shadow blow at one foe' }, cap: { sp: 0, name: 'Last Light', desc: 'Below a quarter HP, ATK +50%' } },
-      lyra: { skill: { sp: 0, name: 'Night Bolt', desc: 'Skill: dark magic that drains MP' }, cap: { sp: 0, name: 'Moon Mind', desc: 'Regain 3 MP every round' } },
-      tobin: { skill: { sp: 0, name: 'Lifetap', desc: 'Skill: drain a foe to heal the weakest ally' }, cap: { sp: 0, name: 'Vigil', desc: 'Heals are 50% stronger at Dusk' } },
-      vex: { skill: { sp: 0, name: 'Soul Siphon', desc: 'Skill: a shadow cut that drinks life' }, cap: { sp: 0, name: 'Umbra', desc: 'Plain attacks drink a quarter of the damage' } },
+      kael: { skill: { sp: 0, name: 'Black Blade', desc: 'Skill: a heavy shadow blow at one foe', skill: 'blackblade' }, cap: { sp: 0, name: 'Last Light', desc: 'Below half HP, ATK and DEF +30%', perk: 'lastLight' } },
+      lyra: { skill: { sp: 0, name: 'Night Bolt', desc: 'Skill: dark magic at one foe', skill: 'nightbolt' }, cap: { sp: 0, name: 'Moon Mind', desc: 'Regain 2 MP every round', perk: 'moonMind' } },
+      tobin: { skill: { sp: 0, name: 'Lifetap', desc: 'Skill: drain a foe to heal the weakest ally', skill: 'lifetap' }, cap: { sp: 0, name: 'Vigil', desc: 'Heals are 50% stronger at Dusk', perk: 'vigil' } },
+      vex: { skill: { sp: 0, name: 'Soul Siphon', desc: 'Skill: a shadow cut that drinks life', skill: 'siphon' }, cap: { sp: 0, name: 'Umbra', desc: 'Plain attacks drink a quarter of the damage', perk: 'umbra' } },
     },
     nodes: [
       { sp: 20, name: 'Night Eyes', desc: 'ATK +3, SPD +3', stats: { atk: 3, spd: 3 } },
