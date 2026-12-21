@@ -666,7 +666,7 @@ export class BattleScene extends Phaser.Scene {
         const sk = ids.map((id) => SKILLS[id]);
         // tap a skill once to read what it does, tap it again to use it
         const r = await this.ui.choose(
-          sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
+          sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
           { x: this.ui.panelX, y: this.panelY - this.listRows(sk.length) * LIST_ROW - 10 - 14, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(sk.length), row: LIST_ROW, title: `MP ${u.mp}/${u.mmp}`, tapSelects: true, start: Math.max(0, ids.indexOf(this.lastSkill[u.id] ?? '')), onMove: (k) => this.info(sk[k].desc, skillFacts(sk[k], u.id)) },
         );
         this.info('');
