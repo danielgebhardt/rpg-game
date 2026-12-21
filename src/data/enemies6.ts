@@ -27,10 +27,10 @@ export const ENEMIES6: EnemyDef[] = [
     ], steal: 'elixir' }),
   // the frozen chapel (optional, Tobin's relic)
   e({ id: 'hoarwraith', name: 'The Hoarwraith', art: 'wraith', tint: 0xa8c8e8, hp: 1500, atk: 50, def: 18, mag: 88, spd: 22, xp: 2000, gold: 1600, weak: ['fire'], resist: ['ice', 'dark', 'holy'], tide: -8, moves: [['chill', 2], ['blizzard', 2], ['drain', 1]], boss: true,
-    charge: { skill: 'whiteout', every: 4, text: 'The air goes still and white...' },
+    charge: { skill: 'gravefrost', every: 4, text: 'The air goes still and white...' },
     phases: [
       { below: 0.6, text: 'Its frost cracks! Holy light burns it.', weak: ['holy', 'fire'], resist: ['ice', 'dark'], moves: [['drain', 2], ['blizzard', 1], ['shriek', 1]] },
-      { below: 0.25, text: 'The Hoarwraith howls for the dark!', push: -30, power: 1.15, moves: [['darkwave', 2], ['drain', 1], ['blizzard', 1]], charge: { skill: 'whiteout', every: 3, text: 'The air goes still and white...' } },
+      { below: 0.25, text: 'The Hoarwraith howls for the dark!', push: -30, power: 1.15, moves: [['darkwave', 2], ['drain', 1], ['blizzard', 1]], charge: { skill: 'gravefrost', every: 3, text: 'The air goes still and white...' } },
     ], steal: 'elixir' }),
   // the Saltmere (Lyra and Vex)
   e({ id: 'reefcrab', name: 'Reef Crab', art: 'crab', tint: 0xe07a5a, hp: 720, atk: 54, def: 42, mag: 6, spd: 8, xp: 175, gold: 100, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['tackle', 1]], steal: 'tonic' }),

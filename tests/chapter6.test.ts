@@ -463,17 +463,15 @@ function endOfCh5() {
 }
 
 describe('chapter 6 story', () => {
-  it('stays closed until it is switched on: chapter 5 ends as before', async () => {
-    if (CH6_OPEN) return;
+  it('is switched on: a save that finished chapter 5 before chapter 6 existed splits up at Ysolde', async () => {
+    expect(CH6_OPEN).toBe(true);
     const st = endOfCh5();
-    st.flags = st.flags.filter((f) => f !== 'chapter5_done');
-    const { c, log } = ctx(st);
+    expect(hasFlag(st, 'ch6_open')).toBe(false);
+    const { c } = ctx(st);
     await SCRIPTS.ysolde(c);
-    expect(hasFlag(st, 'chapter5_done')).toBe(true);
-    expect(isSplit(st)).toBe(false);
-    expect(log.some((l) => l.includes('Chapter 6, Scattered, is on the way'))).toBe(true);
-    await SCRIPTS.ch6Begin(c);
-    expect(hasFlag(st, 'ch6_start')).toBe(false);
+    expect(hasFlag(st, 'ch6_start')).toBe(true);
+    expect(isSplit(st)).toBe(true);
+    expect(st.party.map((h) => h.id)).toEqual(NORTH_PAIR);
   });
 
   it('runs from the split, through both halves, to the reunion', async () => {

@@ -67,3 +67,13 @@ describe('skill descriptions', () => {
     expect(skillFacts(SKILLS.shadow)).toContain('Half MP at Dusk');
   });
 });
+
+describe('skill table', () => {
+  it('has no id written twice (a later entry would silently replace a hero skill)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../src/data/skills.ts', import.meta.url), 'utf8');
+    const ids = [...src.matchAll(/^ {2}(\w+): \{ id:/gm)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(80);
+    expect(ids.filter((x, i) => ids.indexOf(x) !== i)).toEqual([]);
+  });
+});

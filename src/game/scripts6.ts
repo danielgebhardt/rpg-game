@@ -28,10 +28,10 @@ const flag = (c: Ctx, f: string) => setFlag(c.st, f);
 const inParty = (c: Ctx, id: string) => c.st.party.some((h) => h.id === id);
 
 /**
- * Chapter 6 is a scaffold being tuned. Until this is true, chapter 5 keeps its "on the way" ending and
- * nothing in normal play splits the party; tests and e2e open it with the `ch6_open` flag.
+ * Chapter 6 is open in play: chapter 5's ending (or Ysolde, for a save that finished chapter 5 before
+ * this) splits the party. Set this to false to close it again; tests and e2e also open it with `ch6_open`.
  */
-export const CH6_OPEN = false;
+export const CH6_OPEN = true;
 export const ch6Open = (st: GameState) => CH6_OPEN || hasFlag(st, 'ch6_open');
 
 /** The night still holds: story fights open deep in the Dusk. */
