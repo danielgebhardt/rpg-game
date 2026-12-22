@@ -924,6 +924,21 @@ def('lighthouseIcon', (p) => {
   p.rect(7, 0, 2, 1, 0x3a3a48);
   p.outline(0x1a1a22);
 });
+def('woodIcon', (p) => {
+  // Thornveil Wood: tall dark pines round a black gap with a lamp beside it (chapter 5)
+  const pine = (x: number, top: number, foot: number, w: number, c: RGB) => {
+    p.poly([[x - w, foot], [x, top], [x + w, foot]], c);
+    p.line(x, top + 1, x - w + 1, foot - 1, 0x86c4a8);
+  };
+  pine(8, 0, 11, 5, 0x2c6656);
+  pine(3, 3, 15, 4, 0x3a7c6a);
+  pine(13, 3, 15, 4, 0x3a7c6a);
+  p.ellipse(8, 13, 2.5, 4, 0x06080c);
+  p.rect(6, 13, 5, 3, 0x06080c);
+  p.rect(10, 10, 2, 2, 0xffe080);
+  p.rect(10, 12, 2, 1, 0xffa030);
+  p.outline(0x0a1814);
+});
 def('caveIcon', (p) => {
   p.poly(
     [
