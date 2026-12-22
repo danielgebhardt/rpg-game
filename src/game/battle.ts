@@ -17,6 +17,8 @@ export interface Status {
   atkUp?: number;
   /** rounds of Ward left: takes WARD_CUT less from every hit */
   defUp?: number;
+  /** rounds of Frost Ward left: takes FROST_WARD_CUT less instead (it outweighs Ward, the two don't add up) */
+  frostUp?: number;
   /** falls when this runs out, unless cured first */
   doom?: number;
   /** held in chains for this many rounds: can't act (bossmech.ts `bind`) */
@@ -289,13 +291,16 @@ const hasPerk = (u: Unit, p: Perk) => !!u.perks?.includes(p);
 
 /** Ward (status `defUp`, from Ward and every skill like it): the share of each hit it takes off, blow or spell. */
 export const WARD_CUT = 0.25;
+/** The same for Frost Ward (`frostUp`), which costs more. Under both, only this one counts; Ward takes over if it outlasts it. */
+export const FROST_WARD_CUT = 0.4;
+const wardCut = (t: Unit) => (t.status.frostUp ? FROST_WARD_CUT : t.status.defUp ? WARD_CUT : 0);
 
 /**
  * Standing cuts to damage taken: Ward, and Stillness (Frost Shard on Tobin, 20%). Every cut multiplies with the
  * others and with Defend, a resisted element and the Tide, so each takes its share of what is left and no pile
  * of them reaches zero.
  */
-const guardMul = (t: Unit) => (t.status.defUp ? 1 - WARD_CUT : 1) * (hasPerk(t, 'stillness') ? 0.8 : 1);
+const guardMul = (t: Unit) => (1 - wardCut(t)) * (hasPerk(t, 'stillness') ? 0.8 : 1);
 
 function eff(u: Unit, stat: 'atk' | 'def') {
   // Last Light (Dusk Shard on Kael): below half HP, ATK and DEF +30%
@@ -694,7 +699,7 @@ function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, cha
     evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
     return;
   }
-  if (status === 'atkUp' || status === 'defUp') {
+  if (status === 'atkUp' || status === 'defUp' || status === 'frostUp') {
     t.status[status] = 4;
     evs.push({ t: 'status', side: t.side, idx: t.idx, status, on: true });
     return;
@@ -969,7 +974,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         u.hp += amount;
         evs.push({ t: 'heal', side: u.side, idx: u.idx, amount, hp: u.hp });
       }
-      for (const k of ['atkUp', 'defUp'] as const) {
+      for (const k of ['atkUp', 'defUp', 'frostUp'] as const) {
         if (u.status[k]) {
           u.status[k]!--;
           if (!u.status[k]) evs.push({ t: 'status', side: u.side, idx: u.idx, status: k, on: false });

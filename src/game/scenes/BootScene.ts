@@ -110,6 +110,8 @@ export class BootScene extends Phaser.Scene {
     icon('st_blades', 0xff8a70, ['oo...oo', 'oxo.oxo', '.oxoxo.', '..oxo..', '.oxoxo.', 'oxo.oxo', 'oo...oo']);
     icon('st_mirror', 0xffffff, ['.ooooo.', '.oxxxo.', '.oxxoo.', '.oxoxo.', '.ooxxo.', '.oxxxo.', '.ooooo.']);
     icon('st_defUp', 0x70b0ff, ['xxxxxxx', 'xwwxxxx', 'xwxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...']);
+    // Frost Ward: a teal shield with a white frost star
+    icon('st_frostUp', 0x2890b8, ['xxxwxxx', 'xwxwxwx', 'xxwwwxx', 'xwxwxwx', '.xxwxx.', '..xxx..', '...x...']);
   }
 
   private fxTextures() {
