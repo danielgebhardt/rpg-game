@@ -1,6 +1,10 @@
 /** Skills and spells. Pure data; the battle engine reads it. */
 
 export type Element = 'none' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark';
+
+/** The colour of a foe while an element is its weak spot (red is hot: cold hurts it). `shiftTint` reads it for `EnemyDef.shift`. */
+export const WEAK_TINT: Record<Element, number> = { ice: 0xff4830, fire: 0x3a88ff, bolt: 0xb050f0, holy: 0x5a4088, dark: 0xffe070, none: 0xe0e0e0 };
+export const shiftTint = (step: { weak: Element[]; tint?: number }) => step.tint ?? WEAK_TINT[step.weak[0]];
 export type Target = 'enemy' | 'enemies' | 'ally' | 'allies' | 'self' | 'deadAlly';
 export type Fx = 'slash' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark' | 'heal' | 'buff' | 'poison' | 'sleep' | 'steal' | 'smoke' | 'meteor' | 'bite';
 

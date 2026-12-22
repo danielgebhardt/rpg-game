@@ -114,12 +114,10 @@
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
   one phone line (`tests/bossphases.test.ts`, `e2e/bossphase.ts`). Bosses should use these instead of big HP pools.
-- Boss messages: a `msg` event that explains a mechanic carries `tip` ('state' or 'once'); it stays up longer (`src/game/readtime.ts`, a tap moves on)
-  and is repeated at the top while the party chooses (`standingTips` in battle.ts, this round's 'once' lines). A new mechanic's line needs a `tip`
-  and, if it lasts, an entry in `standingTips` (`tests/bosstext.test.ts`, `e2e/bossphase.ts`).
-- Status icons (`BattleScene.statusIcons`, textures `st_<status>` in BootScene): beside each hero, over each foe, and under the name in the
-  party window; doom shows the rounds left. They follow `shown.status`, which the played-back `status` events update, not the already
-  resolved battle. A new status needs a texture and a place in that key list. Checked by `e2e/statusicons.ts`.
+- Boss messages in battle say what the boss just did, never how to beat it (the owner wants to work that out); hints go in the script's
+  dialogue right before `c.battle`. Lines about mechanics are `msg` events with `long: true`, which stay up longer (`src/game/readtime.ts`,
+  a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight), `e2e/bossphase.ts`.
+  A foe whose weak spot moves must show it: `shift` steps take the colour in `WEAK_TINT` (skills.ts), a phase that changes `weak` needs a `tint` (`e2e/starcolour.ts`).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
