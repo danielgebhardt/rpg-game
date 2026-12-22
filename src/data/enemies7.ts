@@ -51,7 +51,7 @@ export const ENEMIES7: EnemyDef[] = [
     ], steal: 'elixir' }),
   // ---------------------------------------------------------------- the heroes' own quests
   // Kael, alone: his father's reflection. When it takes a guard, wait it out.
-  e({ id: 'oathglass', name: 'The Oathglass', art: 'oathglass', tint: 0xb8c8e0, hp: 1950, atk: 98, def: 36, mag: 20, spd: 24, xp: 2200, gold: 0, weak: ['dark'], resist: ['holy'], moves: [['attack', 3], ['oathcut', 1]], boss: true,
+  e({ id: 'oathglass', name: 'The Oathglass', art: 'oathglass', tint: 0xb8c8e0, hp: 1950, atk: 98, def: 36, mag: 20, spd: 24, xp: 2200, gold: 0, weak: ['dark'], resist: ['holy'], moves: [['attack', 3], ['oathcut', 1], ['tackle', 1]], boss: true,
     stance: { kind: 'blades', every: 3, blades: 'He lowers his blade and stands still.' },
     phases: [
       { below: 0.4, text: '"Good. Now stop holding back."', power: 1.1, stance: { kind: 'blades', every: 4, blades: 'He lowers his blade and stands still.' }, charge: { skill: 'lastoath', every: 5, text: 'He raises the sword in both hands...' } },

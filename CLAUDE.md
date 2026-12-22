@@ -139,6 +139,9 @@
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
   one phone line (`tests/bossphases.test.ts`, `e2e/bossphase.ts`). Bosses should use these instead of big HP pools.
+- Boss moves (`movesNow` in battle.ts): a boss never picks the same move twice running, and favours one it hasn't used for two turns. So every
+  `moves` list of a boss (base, phase, `shift` page) needs at least three; a `shift` step can bring its own `moves` until a phase replaces them
+  (the Inkbound Codex: each page fights differently). Checked by `tests/bossrules.test.ts`.
 - Boss messages in battle say what the boss just did, never how to beat it (the owner wants to work that out); hints go in the script's
   dialogue right before `c.battle`. Lines about mechanics are `msg` events with `long: true`, which stay up longer (`src/game/readtime.ts`,
   a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight), `e2e/bossphase.ts`.

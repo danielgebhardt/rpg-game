@@ -24,6 +24,8 @@ const all: Skill[] = [
   s({ id: 'silverstar', name: 'Silver Starfall', target: 'enemies', kind: 'magic', power: 36, fx: 'meteor' }),
   s({ id: 'silverspark', name: 'Silver Spark', target: 'enemy', kind: 'magic', power: 54, element: 'bolt', fx: 'bolt' }),
   s({ id: 'silvermend', name: 'Silver Mend', target: 'allies', kind: 'heal', power: 210, fx: 'heal' }),
+  s({ id: 'silverfrost', name: 'Silver Frost', target: 'enemy', kind: 'magic', power: 50, element: 'ice', fx: 'ice' }),
+  s({ id: 'silversmite', name: 'Silver Light', target: 'enemy', kind: 'magic', power: 46, element: 'holy', fx: 'holy' }),
   s({ id: 'silverfang', name: 'Silver Fangs', target: 'enemy', kind: 'phys', power: 0.85, hits: 2, fx: 'slash' }),
   // the Stopped Hour
   s({ id: 'pendulum', name: 'Pendulum', target: 'enemy', kind: 'phys', power: 1.6, fx: 'slash' }),
@@ -32,6 +34,7 @@ const all: Skill[] = [
   // the Rider in Black
   s({ id: 'riderlance', name: 'Black Lance', target: 'enemy', kind: 'phys', power: 2.6, element: 'dark', fx: 'dark' }),
   s({ id: 'trample', name: 'Trample', target: 'enemies', kind: 'phys', power: 0.95, fx: 'bite' }),
+  s({ id: 'blackarc', name: 'Black Arc', target: 'enemies', kind: 'phys', power: 0.85, element: 'dark', fx: 'dark' }),
   // the Answerer
   s({ id: 'wellwater', name: 'Deep Water', target: 'enemies', kind: 'magic', power: 50, element: 'ice', fx: 'ice' }),
   s({ id: 'whisperdown', name: 'Whisper', target: 'enemy', kind: 'magic', power: 72, element: 'dark', fx: 'dark' }),
@@ -43,6 +46,7 @@ const all: Skill[] = [
   s({ id: 'wyrmmouth', name: 'The Mouth Opens', target: 'enemies', kind: 'magic', power: 120, element: 'dark', fx: 'dark', push: -30 }),
   // bounties
   s({ id: 'ramcharge', name: 'Gatebreaker', target: 'enemies', kind: 'phys', power: 1.9, fx: 'bite' }),
+  s({ id: 'polethrust', name: 'Halberd Thrust', target: 'enemy', kind: 'phys', power: 1.25, fx: 'slash' }),
   s({ id: 'sootfall', name: 'Sootfall', target: 'enemies', kind: 'magic', power: 40, element: 'dark', fx: 'smoke', status: 'poison', chance: 0.3 }),
   s({ id: 'halberdfall', name: 'Changing of the Guard', target: 'enemy', kind: 'phys', power: 2.3, fx: 'slash' }),
 ];

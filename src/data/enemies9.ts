@@ -40,7 +40,7 @@ export const ENEMIES9: EnemyDef[] = [
       { below: 0.45, text: 'It lifts the great door off its hinges.', power: 1.1, moves: [['chainlash', 2], ['anchordrop', 2], ['attack', 1]], charge: { skill: 'doorslam', every: 4, text: 'The Chainwarden raises the door...' } },
     ], steal: 'elixir' }),
   // the Lampeater: as strong as the dark is deep
-  e({ id: 'lampeater', name: 'The Lampeater', art: 'lampeater', tint: 0x241430, hp: 10100, atk: 221, def: 40, mag: 148, spd: 22, xp: 4800, gold: 3600, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['attack', 2], ['gulp', 2], ['lampspit', 1]], boss: true,
+  e({ id: 'lampeater', name: 'The Lampeater', art: 'lampeater', tint: 0x241430, hp: 10100, atk: 230, def: 40, mag: 154, spd: 22, xp: 4800, gold: 3600, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['attack', 2], ['gulp', 2], ['lampspit', 1]], boss: true,
     mech: { veil: {
       dusk: { mul: 0.45, tint: 0x241430, text: 'The dark closes over it like water.' },
       twilight: { mul: 0.85, tint: 0x6a4478, text: 'Its edges show in the half-light.' },
@@ -52,9 +52,9 @@ export const ENEMIES9: EnemyDef[] = [
     ], steal: 'elixir' }),
   // the four in silver: their own party, back to front. The healer keeps the others standing.
   e({ id: 'silverkael', name: 'Silver Kael', art: 'silverkael', tint: 0xb8d0e8, hp: 4900, atk: 182, def: 52, mag: 44, spd: 24, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['attack', 2], ['silverblade', 2], ['silvercleave', 1]], boss: true, steal: 'megatonic' }),
-  e({ id: 'silverlyra', name: 'Silver Lyra', art: 'silverlyra', tint: 0xb8d0e8, hp: 3300, atk: 78, def: 34, mag: 94, spd: 27, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy', 'fire', 'ice'], moves: [['silverspark', 2], ['silverstar', 1]], boss: true, steal: 'hiether' }),
-  e({ id: 'silvertobin', name: 'Silver Tobin', art: 'silvertobin', tint: 0xb8d0e8, hp: 3500, atk: 142, def: 44, mag: 82, spd: 18, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['silvermend', 3], ['attack', 2]], boss: true, steal: 'elixir' }),
-  e({ id: 'silvervex', name: 'Silver Vex', art: 'silvervex', tint: 0xb8d0e8, hp: 3400, atk: 171, def: 38, mag: 33, spd: 44, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['attack', 1], ['silverfang', 2]], boss: true, steal: 'smokeball' }),
+  e({ id: 'silverlyra', name: 'Silver Lyra', art: 'silverlyra', tint: 0xb8d0e8, hp: 3300, atk: 78, def: 34, mag: 94, spd: 27, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy', 'fire', 'ice'], moves: [['silverspark', 2], ['silverfrost', 2], ['silverstar', 1]], boss: true, steal: 'hiether' }),
+  e({ id: 'silvertobin', name: 'Silver Tobin', art: 'silvertobin', tint: 0xb8d0e8, hp: 3500, atk: 142, def: 44, mag: 82, spd: 18, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['silvermend', 3], ['attack', 1], ['silversmite', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'silvervex', name: 'Silver Vex', art: 'silvervex', tint: 0xb8d0e8, hp: 3400, atk: 171, def: 38, mag: 33, spd: 44, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['attack', 1], ['silverfang', 2], ['silverneedle', 1]], boss: true, steal: 'smokeball' }),
   // the Stopped Hour: takes back what was done to it, unless enough is done at once
   e({ id: 'stoppedhour', name: 'The Stopped Hour', art: 'stoppedhour', tint: 0xa88840, hp: 12100, atk: 247, def: 46, mag: 146, spd: 26, xp: 5200, gold: 3800, weak: ['bolt'], resist: ['holy', 'fire'], tide: -8, moves: [['attack', 2], ['pendulum', 2], ['scatterhours', 1]], boss: true,
     mech: { rewind: { first: 2, every: 4, need: 0.12, text: 'The hands begin to turn backward.', back: 'The hour runs back. Its wounds close.', jam: 'The clockwork jams! The hands stop.' } },
@@ -77,10 +77,10 @@ export const ENEMIES9: EnemyDef[] = [
     ], steal: 'elixir' }),
 
   // ---------------------------------------------------------------- optional bosses
-  e({ id: 'riderblack', name: 'The Rider in Black', art: 'riderblack', tint: 0x2a2436, hp: 10700, atk: 316, def: 46, mag: 88, spd: 36, xp: 5000, gold: 3500, weak: ['holy'], resist: ['dark', 'ice'], tide: -8, moves: [['attack', 3], ['trample', 2]], boss: true,
+  e({ id: 'riderblack', name: 'The Rider in Black', art: 'riderblack', tint: 0x2a2436, hp: 10700, atk: 316, def: 46, mag: 88, spd: 36, xp: 5000, gold: 3500, weak: ['holy'], resist: ['dark', 'ice'], tide: -8, moves: [['attack', 2], ['trample', 2], ['duskblade', 1]], boss: true,
     mech: { mark: { first: 1, every: 2, skill: 'riderlance', text: 'The Rider\'s lance swings toward %.' } },
     phases: [
-      { below: 0.4, text: 'The horse goes down. He gets up alone.', power: 1.1, moves: [['attack', 3], ['duskblade', 1]], stance: { kind: 'blades', every: 4, blades: 'He plants the lance and waits.' } },
+      { below: 0.4, text: 'The horse goes down. He gets up alone.', power: 1.1, moves: [['attack', 2], ['duskblade', 1], ['blackarc', 2]], stance: { kind: 'blades', every: 4, blades: 'He plants the lance and waits.' } },
     ], steal: 'elixir' }),
   e({ id: 'answerer', name: 'The Answerer', art: 'answerer', tint: 0x2a6a70, hp: 13500, atk: 200, def: 48, mag: 144, spd: 30, xp: 12000, gold: 9000, weak: ['fire'], resist: ['ice', 'dark'], tide: -8, moves: [['wellwater', 2], ['whisperdown', 2], ['attack', 1]], boss: true,
     mech: { echo: { text: 'The well says it back: "%..."' } },
@@ -89,13 +89,13 @@ export const ENEMIES9: EnemyDef[] = [
     ], steal: 'elixir' }),
 
   // ---------------------------------------------------------------- bounties from Lastlight's board
-  e({ id: 'gatebreaker', name: 'Old Gatebreaker', art: 'gatebreaker', tint: 0x7a5a48, hp: 9400, atk: 321, def: 58, mag: 54, spd: 12, xp: 2600, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 3], ['quake', 1]], boss: true,
+  e({ id: 'gatebreaker', name: 'Old Gatebreaker', art: 'gatebreaker', tint: 0x7a5a48, hp: 9400, atk: 346, def: 58, mag: 54, spd: 12, xp: 2600, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 3], ['quake', 1], ['slagspit', 1]], boss: true,
     shell: { hits: 7, every: 5, text: 'Slag hardens over the Gatebreaker.', broken: 'The slag shatters! It stumbles.' },
     charge: { skill: 'ramcharge', every: 4, text: 'It paws the road and lowers its head...' }, steal: 'megatonic' }),
-  e({ id: 'sootmother', name: 'The Soot Mother', art: 'sootmother', tint: 0x4a4450, hp: 9400, atk: 261, def: 40, mag: 168, spd: 22, xp: 2600, gold: 0, weak: ['holy', 'fire'], resist: ['dark'], tide: -8, moves: [['sootfall', 2], ['attack', 2], ['gulp', 1]], boss: true,
+  e({ id: 'sootmother', name: 'The Soot Mother', art: 'sootmother', tint: 0x4a4450, hp: 9400, atk: 261, def: 40, mag: 168, spd: 22, xp: 2600, gold: 0, weak: ['holy', 'fire'], resist: ['dark'], tide: -8, moves: [['sootfall', 2], ['attack', 2], ['darkwave', 1], ['gulp', 1]], boss: true,
     summon: { id: 'livingdark', n: 1, every: 4, text: 'She shakes a child out of her skirts.' },
     mech: { regrow: { share: 0.06, stop: 'holy', text: 'Soot settles into her wounds.', stopText: 'The light burns the soot away.' } }, steal: 'elixir' }),
-  e({ id: 'gaunt', name: 'Sergeant Gaunt', art: 'gaunt', tint: 0x5a4a78, hp: 6800, atk: 291, def: 48, mag: 56, spd: 24, xp: 1300, gold: 0, weak: ['bolt'], resist: ['dark'], moves: [['attack', 3], ['duskblade', 1]], boss: true,
+  e({ id: 'gaunt', name: 'Sergeant Gaunt', art: 'gaunt', tint: 0x5a4a78, hp: 6800, atk: 291, def: 48, mag: 56, spd: 24, xp: 1300, gold: 0, weak: ['bolt'], resist: ['dark'], moves: [['attack', 3], ['duskblade', 1], ['polethrust', 2]], boss: true,
     mech: { mark: { first: 1, every: 3, skill: 'halberdfall', text: 'Gaunt points his halberd at %.' } },
     twin: { after: 3, text: '"On your feet, soldier. Watch isn\'t over."' }, steal: 'megatonic' }),
   e({ id: 'grim', name: 'Corporal Grim', art: 'grim', tint: 0x8a4a4a, hp: 6300, atk: 269, def: 40, mag: 159, spd: 30, xp: 1300, gold: 0, weak: ['ice'], resist: ['dark'], moves: [['burningoil', 2], ['attack', 2], ['hex', 1]], boss: true,
