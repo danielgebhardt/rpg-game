@@ -2,6 +2,7 @@
  * Monster battle sprites, built from shaded shapes with a dark outline.
  * Each takes the monster's tint so one shape serves several monsters.
  */
+import { ART8 } from './monsters8';
 import { PixelCanvas, darken, lighten, mix, shade3, type RGB } from '../engine/pixel';
 import { INK, eye, glowEye, type Art } from './monsterparts';
 import { ART7 } from './monsters7';
@@ -1171,6 +1172,8 @@ const ART: Record<string, Art> = {
     p.outline(INK);
     return p;
   },
+  // chapter 8
+  ...ART8,
 };
 
 export function monsterArt(art: string, tint: RGB): PixelCanvas {

@@ -54,7 +54,7 @@ describe('quest log', () => {
 
   it('has a step for every quest at every stage and every bounty board town', () => {
     // every flag the log reads, all at once and one by one, never yields an empty step
-    const flags = ['grotto_quest', 'beat_tidemaw', 'corin_home', 'grotto_reward', 'barrow_quest', 'beat_warden', 'barrow_reward', 'cove_quest', 'beat_merrow', 'wick_quest', 'wick_found', 'wick_reward', 'lighthouse_quest', 'beat_drownedkeeper', 'lighthouse_lit', 'lighthouse_reward', 'moonwell_seen', 'beat_hollowqueen', 'moonwell_pearl', 'chapel_quest', 'beat_hoarwraith', 'censer_found', 'wreck_quest', 'beat_gristle', 'gull_reward', 'met_ansa', 'oath_quest', 'oath_woken', 'heart_kael', 'spark_quest', 'heart_lyra', 'quiet_quest', 'beat_palechoir', 'heart_tobin', 'cove7_quest', 'beat_nettle', 'heart_vex'];
+    const flags = ['grotto_quest', 'beat_tidemaw', 'corin_home', 'grotto_reward', 'barrow_quest', 'beat_warden', 'barrow_reward', 'cove_quest', 'beat_merrow', 'wick_quest', 'wick_found', 'wick_reward', 'lighthouse_quest', 'beat_drownedkeeper', 'lighthouse_lit', 'lighthouse_reward', 'moonwell_seen', 'beat_hollowqueen', 'moonwell_pearl', 'chapel_quest', 'beat_hoarwraith', 'censer_found', 'wreck_quest', 'beat_gristle', 'gull_reward', 'met_ansa', 'oath_quest', 'oath_woken', 'heart_kael', 'spark_quest', 'heart_lyra', 'quiet_quest', 'beat_palechoir', 'heart_tobin', 'cove7_quest', 'beat_nettle', 'heart_vex', 'mason_quest', 'cm_lamps', 'cm_forge', 'cm_bell', 'glass_quest', 'beat_briarheart', 'rose_found', 'glass_reward', 'cat_quest', 'cat_found', 'cat_reward', 'keepers_quest', 'beat_firstkeeper', 'keepers_done'];
     for (let n = 1; n <= flags.length; n++) {
       for (const e of questLog(withFlags(...flags.slice(0, n)))) {
         expect(e.step.length).toBeGreaterThan(10);
@@ -64,7 +64,7 @@ describe('quest log', () => {
     for (const b of BOUNTIES) {
       const e = entry(withFlags(`bounty:${b.id}`, `bounty_slain:${b.id}`), `bounty:${b.id}`)!;
       expect(e.step).not.toMatch(/undefined/);
-      expect(e.from).toMatch(/Cinder Hamlet|Greyfen|Lanternrest|Hearthwick|Tidewell|Cullet/);
+      expect(e.from).toMatch(/Cinder Hamlet|Greyfen|Lanternrest|Hearthwick|Tidewell|Cullet|Candlemere/);
     }
   });
 });

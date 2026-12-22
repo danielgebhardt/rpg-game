@@ -255,7 +255,7 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     if (has(c, 'flame_taken') && !has(c, 'reforged')) return CH7.recast(c);
     if (has(c, 'chapter7_done')) {
       await c.say('Five shards, and every one of them awake. My grandmother would have liked you. She didn\'t like anyone.', 'Ansa');
-      await SCRIPTS.ch8Begin?.(c);
+      await SCRIPTS.ch8Ready?.(c);
       return;
     }
     if (has(c, 'reforged')) {
@@ -454,7 +454,6 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('He has a door he wants to open, and we have just made the key. He won\'t send anyone this time. He\'ll wait.', 'Kael');
     await c.say('Then we don\'t keep him waiting long.', 'Kael');
     await c.say('That is the end of Chapter 7. The island is yours to explore: talk to Ansa in Cullet when you are ready for what comes next.', '');
-    await SCRIPTS.ch8Begin?.(c);
   },
 
   // ------------------------------------------------------------ the Mirror Caverns (optional)

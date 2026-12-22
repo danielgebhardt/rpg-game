@@ -788,6 +788,215 @@ def('coral', (p) => {
   p.px(3, 1, 0xffc0a0);
   p.outline(0x3a1a14);
 });
+// chapter 8: the Vesper Vale (autumn grass, gold trees), Vesperholt (hedges, black roses, parquet, papered
+// walls and its furniture), its glasshouse, and the crypts beneath
+function vale(p: PixelCanvas, seed = 61) {
+  speckle(p, 0x9a8a44, seed, [
+    [0x86763a, 26],
+    [0xb09c50, 16],
+  ]);
+  const r = rng(seed + 3);
+  for (let i = 0; i < 3; i++) p.px(Math.floor(r() * 15), Math.floor(r() * 15), 0xc8642c);
+}
+def('vale', (p) => vale(p, 61));
+def('vale2', (p) => {
+  vale(p, 62);
+  const r = rng(63);
+  for (let i = 0; i < 7; i++) {
+    const x = Math.floor(r() * 14) + 1;
+    const y = Math.floor(r() * 14) + 1;
+    p.px(x, y, 0xd87a30);
+    p.px(x + 1, y, 0xa84a24);
+  }
+});
+def('valeflowers', (p) => {
+  vale(p, 64);
+  for (const [x, y] of [[3, 4], [10, 2], [6, 10], [13, 12]]) {
+    p.rect(x, y, 2, 2, 0xf0ecff);
+    p.px(x, y, 0xf0c060);
+    p.px(x + 1, y + 2, 0x5a6a2a);
+  }
+});
+/** A round-headed tree with a clear trunk, its crown in ragged clumps of leaf. */
+function crown(p: PixelCanvas, trunk: RGB, leaf: RGB, seed: number) {
+  p.ellipse(8, 15, 4.5, 1.2, 0x4a3e24);
+  p.rect(7, 9, 2, 6, trunk);
+  p.px(6, 14, trunk);
+  p.px(9, 14, trunk);
+  p.line(8, 11, 5, 8, trunk);
+  p.line(8, 10, 11, 7, trunk);
+  for (const [x, y, r, k] of [[4, 7, 3, -0.2], [12, 6.5, 3, -0.25], [8, 7, 3.5, -0.12], [6, 4, 3.2, 0], [10.5, 3.5, 3, 0], [8, 2.5, 2.5, 0.18]]) p.ellipse(x, y, r, r * 0.85, k < 0 ? darken(leaf, -k) : lighten(leaf, k));
+  const r = rng(seed);
+  for (let i = 0; i < 22; i++) {
+    const x = Math.floor(r() * 14) + 1;
+    const y = Math.floor(r() * 9);
+    if (p.get(x, y) !== null) p.px(x, y, i % 2 ? lighten(leaf, 0.35) : darken(leaf, 0.35));
+  }
+  p.outline(0x2a1810);
+}
+def('goldtree', (p) => crown(p, 0x6a4428, 0xd89430, 67));
+def('hedge', (p) => {
+  p.rect(0, 0, 16, 16, 0x2e5030);
+  const r = rng(65);
+  for (let i = 0; i < 34; i++) p.px(Math.floor(r() * 16), Math.floor(r() * 12), i % 2 ? 0x3e6a3c : 0x244226);
+  p.rect(0, 0, 16, 1, 0x4a7a46);
+  p.rect(0, 13, 16, 3, 0x182e1c);
+});
+def('blackrose', (p) => {
+  p.ellipse(8, 10, 7, 5.5, 0x2a4a2c);
+  p.ellipse(7, 8, 5, 3.5, 0x3a5e38);
+  for (const [x, y] of [[4, 8], [9, 6], [12, 10], [7, 12]]) {
+    p.ellipse(x, y, 1.8, 1.8, 0x3a1028);
+    p.px(x, y, 0x8a2848);
+  }
+  p.outline(0x101a12);
+});
+def('glassTop', (p) => {
+  p.fill(0x3a5a5c);
+  p.rect(0, 0, 16, 1, 0x8ab0a8);
+  p.rect(7, 0, 2, 16, 0x5a7a78);
+});
+def('glassFace', (p) => {
+  p.fill(0x6a9a98);
+  p.poly([[1, 13], [8, 2], [11, 2], [4, 13]], 0x9ac8c0);
+  for (const x of [0, 7, 15]) p.rect(x, 0, 1, 16, 0xd0d8d0);
+  p.rect(0, 0, 16, 1, 0xd0d8d0);
+  p.rect(0, 8, 16, 1, 0xd0d8d0);
+  p.rect(0, 13, 16, 3, 0x5a5048);
+});
+def('parquet', (p) => {
+  p.fill(0x7a5236);
+  for (let y = 0; y < 16; y += 4) {
+    p.rect(0, y, 16, 1, 0x8e6242);
+    p.rect(0, y + 3, 16, 1, 0x5c3c28);
+    p.rect((y * 2 + 3) % 16, y, 1, 4, 0x5c3c28);
+  }
+});
+def('manorTop', (p) => {
+  p.fill(0x24141c);
+  p.rect(0, 0, 16, 1, 0x4a2c38);
+});
+def('manorFace', (p) => {
+  p.fill(0x5a2a3a);
+  for (let x = 1; x < 16; x += 4) p.rect(x, 1, 1, 9, 0x6e3848);
+  for (const [x, y] of [[3, 3], [11, 3], [7, 6], [15, 6]]) p.px(x, y, 0xc09048);
+  p.rect(0, 0, 16, 1, 0xa87c40);
+  p.rect(0, 10, 16, 1, 0xa87c40);
+  p.rect(0, 11, 16, 5, 0x4a2e22);
+  for (let x = 2; x < 16; x += 6) p.rect(x, 12, 3, 3, 0x3a2219);
+});
+def('crypt', (p) => stoneFloor(p, 0x5a6072, 66));
+def('cryptTop', (p) => {
+  p.fill(0x181c28);
+  p.rect(0, 0, 16, 1, 0x363c50);
+});
+def('cryptFace', (p) => {
+  brickFace(p, 0x4a5064, 0x20242f);
+  p.ellipse(8, 7, 2, 2, 0xa08a48);
+  p.ellipse(8, 7, 1, 1, 0x4a5064);
+  p.rect(0, 15, 16, 1, 0x10121a);
+});
+const stick = (p: PixelCanvas) => {
+  p.rect(7, 8, 2, 6, 0xb08838);
+  p.rect(5, 14, 6, 1, 0xd0a848);
+  p.rect(5, 7, 6, 1, 0xd0a848);
+  p.rect(7, 3, 2, 4, 0xece4cc);
+};
+def('candleOut', (p) => {
+  stick(p);
+  p.px(8, 2, 0x3a3030);
+  p.outline(0x140e10);
+});
+def('candleLit', (p, f) => {
+  stick(p);
+  p.ellipse(8, 1.5, 1.5, f % 2 ? 1.6 : 2.2, 0xffb040);
+  p.px(8, 1, 0xfff0b0);
+  p.outline(0x140e10);
+}, 2);
+const bellPosts = (p: PixelCanvas) => {
+  p.rect(1, 1, 14, 2, 0x7a5030);
+  p.rect(2, 3, 2, 13, 0x6a4428);
+  p.rect(12, 3, 2, 13, 0x5a3820);
+};
+def('bellframe', (p) => {
+  bellPosts(p);
+  // a frayed rope where the bell was
+  p.rect(8, 3, 1, 4, 0xb09a70);
+  p.outline(0x1e120c);
+});
+def('villagebell', (p) => {
+  bellPosts(p);
+  p.rect(7, 3, 2, 1, 0x3a3030);
+  p.ellipse(8, 6.5, 2.5, 2.5, 0xe8b84a);
+  p.rect(5, 7, 6, 4, 0xd8a038);
+  p.rect(4, 11, 8, 1, 0xf0d070);
+  p.rect(6, 6, 1, 4, 0xfff0b0);
+  p.rect(7, 12, 2, 1, 0x6a4a20);
+  p.outline(0x1e120c);
+});
+def('clock', (p) => {
+  p.rect(4, 0, 8, 16, 0x5a3420);
+  p.rect(5, 6, 6, 9, 0x2a1810);
+  p.rect(7, 7, 1, 5, 0xc89838);
+  p.ellipse(7.5, 12, 1.5, 1.5, 0xe8c058);
+  p.ellipse(8, 3.5, 2.8, 2.8, 0xf0e8d0);
+  p.line(8, 3, 10, 4, 0x140e10);
+  p.px(8, 2, 0x140e10);
+  p.outline(0x140e10);
+});
+def('cradle', (p) => {
+  p.poly([[1, 6], [14, 6], [12, 12], [3, 12]], 0x8a5a34);
+  p.rect(3, 4, 10, 3, 0xe8e0f0);
+  p.rect(9, 5, 4, 2, 0x6a4a40);
+  p.line(1, 13, 4, 14, 0x6a4024);
+  p.line(4, 14, 11, 14, 0x6a4024);
+  p.line(11, 14, 14, 13, 0x6a4024);
+  p.outline(0x1a1010);
+});
+def('portrait', (p) => {
+  p.rect(2, 0, 12, 14, 0xb88a34);
+  p.rect(4, 2, 8, 10, 0x2a201c);
+  p.ellipse(8, 6, 2, 2.4, 0xd8b898);
+  p.rect(5, 9, 6, 3, 0x5a3a5a);
+  p.rect(6, 3, 4, 1, 0x3a2418);
+  p.outline(0x140e10);
+});
+def('cat', (p) => {
+  p.ellipse(8, 11, 4, 3.5, 0xe8e0d8);
+  p.ellipse(8, 6, 3, 2.6, 0xe8e0d8);
+  p.poly([[5, 5], [5, 1], [8, 4]], 0xe8e0d8);
+  p.poly([[11, 5], [11, 1], [8, 4]], 0xe8e0d8);
+  p.line(12, 12, 14, 7, 0x4a3a3a);
+  p.px(7, 6, 0x3a9a4a);
+  p.px(9, 6, 0x3a9a4a);
+  p.rect(6, 10, 2, 3, 0x4a3a3a);
+  p.outline(0x140e10);
+});
+def('whitetree', (p) => crown(p, 0xd8d4e0, 0xe8e2f6, 68));
+// Vesper houses: slate roofs, grey stone, amber light behind the glass
+def('slate', (p) => {
+  p.fill(0x46425a);
+  for (let y = 0; y < 16; y += 4) {
+    p.rect(0, y, 16, 1, 0x2c2a3c);
+    for (let x = (y / 4) % 2 ? 3 : 0; x < 16; x += 6) p.rect(x, y + 1, 1, 3, 0x34324a);
+    p.rect((y * 3) % 13, y + 1, 2, 1, 0x605c78);
+  }
+});
+const vesperWall = (p: PixelCanvas) => {
+  brickFace(p, 0x8a8494, 0x5c5868);
+  p.rect(0, 0, 16, 2, 0x34303f);
+  p.rect(0, 15, 16, 1, 0x3a3644);
+};
+def('vesperFace', vesperWall);
+def('vesperWindow', (p) => {
+  vesperWall(p);
+  p.ellipse(8, 6, 3.5, 3.5, 0x2a2430);
+  p.rect(4, 6, 8, 7, 0x2a2430);
+  p.ellipse(8, 6, 2.5, 2.5, 0xe8a848);
+  p.rect(5, 6, 6, 6, 0xd08a34);
+  p.rect(7, 3, 1, 9, 0x2a2430);
+  p.rect(5, 8, 6, 1, 0x2a2430);
+});
 // Hollow Mine props
 def('rails', (p) => {
   p.rect(4, 0, 1, 16, 0x8a8a98);

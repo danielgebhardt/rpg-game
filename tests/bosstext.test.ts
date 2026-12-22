@@ -21,6 +21,8 @@ const round = (b: Battle, st: ReturnType<typeof newGame>) => {
 const lines = Object.values(ENEMIES).flatMap((e) => [
   ...[e, ...(e.phases ?? [])].flatMap((p) => [p.summon?.text, p.shell?.text, p.shell?.broken, p.stance?.blades, p.stance?.mirror, ...(p.shift?.cycle.map((c) => c.text) ?? []), p.charge?.text, p.charge?.cancel?.text]),
   ...(e.phases ?? []).map((p) => p.text), e.twin?.text, e.flee?.warn,
+  // chapter 8's mechanics (bossmech.ts)
+  ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.ward?.text, m?.regrow?.text, m?.regrow?.stopText, m?.barrier?.text, m?.barrier?.breakText, m?.barrier?.lastText, m?.adapt?.text]),
 ]).filter((t): t is string => !!t);
 
 describe('boss messages', () => {
@@ -72,6 +74,12 @@ describe('hints before the battle', () => {
     ['huntBellows', 'bounty_oldbellows', /lightning/i],
     ['sentinel', 'boss_sentinel', /fire/i],
     ['hoarwraith', 'boss_hoarwraith', /holy light/i],
+    ['wray', 'boss_wray', /help home first/i],
+    ['duet', 'boss_duet', /both at once/i],
+    ['codex', 'boss_codex', /changes with the page/i],
+    ['morvaneShadow', 'boss_shadow', /get used to[\s\S]*nobody swings/i],
+    ['briarheart', 'boss_briarheart', /fire/i],
+    ['firstKeeper', 'boss_firstkeeper', /before the bell tolls/i],
   ];
   for (const [script, troop, hint] of hints)
     it(script, async () => {

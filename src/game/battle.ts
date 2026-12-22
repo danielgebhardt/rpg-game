@@ -8,6 +8,7 @@ import { ENEMIES, TROOPS, type EnemyDef } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import type { Perk } from '../data/shards';
 import { shiftTint, SKILLS, type Element, type Fx, type Skill } from '../data/skills';
+import { mechAction, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechSwap, type MechState } from './bossmech';
 import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
 
 export interface Status {
@@ -46,6 +47,8 @@ export interface Unit {
   charge?: EnemyDef['charge'];
   /** gathering a wind-up attack: it lands on this unit's next turn */
   charging?: boolean;
+  /** boss mechanics (EnemyDef.mech) and where they stand, see bossmech.ts */
+  m?: MechState;
   /** chapter 7 boss mechanics, as they stand now (a phase can swap them) */
   summon?: EnemyDef['summon'];
   shellDef?: EnemyDef['shell'];
@@ -111,6 +114,8 @@ export type Ev =
   | { t: 'guard'; idx: number }
   /** a foe changes colour: its weak spot has moved */
   | { t: 'look'; idx: number; tint: number }
+  /** a foe has learned to resist an element (bossmech.ts `adapt`): it is wrapped in that element's light */
+  | { t: 'learn'; idx: number; element: Element }
   | { t: 'fail'; text: string }
   | { t: 'tide'; tide: number; from: number };
 
@@ -244,6 +249,7 @@ export function enemyUnits(troop: string): Unit[] {
       resist: d.resist ?? [],
       moves: d.moves,
       charge: d.charge,
+      m: mechState(d.mech),
       phase: 0,
       summon: d.summon,
       shellDef: d.shell,
@@ -319,6 +325,13 @@ export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Ele
 }
 
 function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extract<Ev, { t: 'dmg' }>> = {}) {
+  const through = mechSoak(b, t, amount, evs);
+  if (through <= 0) {
+    // a barrier took it: the number shows, the HP stays
+    evs.push({ t: 'dmg', side: t.side, idx: t.idx, amount, hp: t.hp, ...extra, weak: false, resist: true });
+    return;
+  }
+  amount = through;
   t.hp = Math.max(0, t.hp - amount);
   evs.push({ t: 'dmg', side: t.side, idx: t.idx, amount, hp: t.hp, ...extra });
   if (t.status.sleep && b.rand() < 0.5) {
@@ -369,6 +382,7 @@ function nextPhase(b: Battle, t: Unit, evs: Ev[]) {
       t.charge = p.charge ?? undefined;
       t.charging = false;
     }
+    if (p.mech) t.m = mechSwap(t.m, p.mech);
     if (p.summon !== undefined) t.summon = p.summon ?? undefined;
     if (p.stance !== undefined) {
       t.stanceDef = p.stance ?? undefined;
@@ -744,6 +758,8 @@ function enemyAction(b: Battle, u: Unit): Action {
     const targets = living(b.heroes);
     return targets.length ? targets[Math.floor(b.rand() * targets.length)].idx : 0;
   };
+  const forced = mechAction(u);
+  if (forced) return forced;
   if (u.charge) {
     if (u.charging) return { kind: 'skill', skill: u.charge.skill, target: anyHero() };
     if (b.round % u.charge.every === 0) return { kind: 'charge' };
@@ -827,6 +843,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       if (!reeling.includes(u)) reeling.push(u);
       continue;
     }
+    const from = evs.length;
     if (a.kind === 'charge') {
       if (!u.charge) continue;
       u.charging = true;
@@ -894,6 +911,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           // the pair strikes with the better of their two arms
           applySkill(b, { ...u, atk: Math.max(u.atk, partner.atk), mag: Math.max(u.mag, partner.mag), status: { ...u.status, atkUp: u.status.atkUp || partner.status.atkUp } }, sk, a.target, evs);
           shiftTide(b, -b.tide, evs);
+          mechAfterTurn(b, u, a, evs.slice(from), evs);
           checkOver(b);
           continue;
         }
@@ -905,6 +923,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     } else if (a.kind === 'item') {
       useItem(b, st, u, a.item, a.target, evs);
     }
+    mechAfterTurn(b, u, a, evs.slice(from), evs);
     checkOver(b);
   }
 
@@ -941,6 +960,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         }
       }
     }
+    mechRoundEnd(b, evs);
     for (const u of reeling) u.reeling = false;
     checkOver(b);
     if (!b.over) bossUpkeep(b, evs);

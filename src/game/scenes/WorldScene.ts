@@ -267,7 +267,7 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const o = this.cells[y][x].obj;
-        if (o === 'crystal' || o === 'lamp' || o === 'torch') {
+        if (o === 'crystal' || o === 'lamp' || o === 'torch' || o === 'candleLit') {
           const gl = this.add
             .image(x * T + 8, y * T + 6, 'glow')
             .setBlendMode(Phaser.BlendModes.ADD)
@@ -1159,6 +1159,8 @@ export class WorldScene extends Phaser.Scene {
       battle: async (troop, o) => {
         const r = await this.battle(troop, o?.music, o?.tide, o?.loseOk);
         if (r === 'lose' && !o?.loseOk) this.gameOver();
+        // the script goes on: keep the party still through any pause in it (runScript lets go at the end)
+        else this.busy = true;
         return r;
       },
       refresh: () => {
