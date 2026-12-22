@@ -7,6 +7,7 @@ import { T, TILE_COLS } from '../../art/tiles';
 import { ITEMS } from '../../data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
 import { cellAt, exitGroups, fillerFor, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
+import { mapBodies } from '../../world/body';
 import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
 import { innFlow, shopFlow } from '../../ui/shop';
@@ -42,6 +43,8 @@ interface NpcObj extends Walker {
   homeY: number;
   nextWander: number;
   moving: boolean;
+  /** the tiles a map monster fills (src/world/body.ts) */
+  body?: { x: number; y: number }[];
 }
 
 export interface WorldData {
@@ -200,9 +203,10 @@ export class WorldScene extends Phaser.Scene {
 
     // people
     this.npcs = [];
+    const bodies = mapBodies(m, MAPS);
     for (const def of m.npcs) {
       const spr = this.makeWalkerSprite(def.look);
-      const n: NpcObj = { spr, shadow: this.add.image(0, 0, 'shadow').setAlpha(0.3), x: def.x, y: def.y, dir: def.dir ?? 'down', stride: 0, def, homeX: def.x, homeY: def.y, nextWander: this.time.now + 1000 + Math.random() * 2000, moving: false };
+      const n: NpcObj = { spr, shadow: this.add.image(0, 0, 'shadow').setAlpha(0.3), x: def.x, y: def.y, dir: def.dir ?? 'down', stride: 0, def, homeX: def.x, homeY: def.y, nextWander: this.time.now + 1000 + Math.random() * 2000, moving: false, body: bodies.get(def.id) };
       this.placeWalker(n);
       this.npcs.push(n);
     }
@@ -471,7 +475,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private npcAt(x: number, y: number) {
-    return this.npcs.find((n) => n.spr.visible && n.x === x && n.y === y);
+    return this.npcs.find((n) => n.spr.visible && n.x === x && n.y === y) ?? this.npcs.find((n) => this.fills(n, x, y));
+  }
+
+  /** Does a big monster's sprite cover this tile? (Not if the party already stands in it, so that it can walk out.) */
+  private fills(n: NpcObj, x: number, y: number) {
+    if (!n.body || !n.spr.visible || n.x !== n.def.x || n.y !== n.def.y) return false;
+    const on = (px: number, py: number) => n.body!.some((c) => c.x === px && c.y === py);
+    return on(x, y) && !on(this.player.x, this.player.y);
   }
 
   /** The door, stairs or cave mouth open on this tile, if any. */
@@ -655,6 +666,9 @@ export class WorldScene extends Phaser.Scene {
         .filter((g) => this.passable(g.x, g.y));
       if (across.length) goals = across;
       if (this.cells[ty]?.[tx]?.obj === 'counter') goals = [];
+      // a big monster can be tapped anywhere on its body: walk up to its nearest side
+      const big = this.npcAt(tx, ty);
+      if (big?.body) goals = big.body.flatMap((c) => Object.values(DIRS).map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }))).filter((g) => this.passable(g.x, g.y));
     }
     // at sea, a tap further inland (such as on the lighthouse) lands on the shore beside it
     const landings = new Map<string, { x: number; y: number }>();
@@ -686,12 +700,14 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.path = best;
-    this.pathGoal = target ? { x: tx, y: ty } : null;
     const last = best[best.length - 1] ?? start;
+    // the part of a big monster beside where the walk ends, otherwise the tapped tile itself
+    const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
+    this.pathGoal = target ? touch : null;
     if (shore) this.shoreGoal = landings.get(`${last.x},${last.y}`) ?? { x: tx, y: ty };
     this.marker.setPosition(last.x * T + 8, last.y * T + 8).setVisible(best.length > 0);
     if (!best.length && target) {
-      this.faceToward(tx, ty);
+      this.faceToward(touch.x, touch.y);
       void this.interact();
     }
   }

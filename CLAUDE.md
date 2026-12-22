@@ -92,6 +92,8 @@
   `charge.cancel` (an element breaks the wind-up), status `doom`. Give each boss a different mix (`tests/chapter7.test.ts` checks it).
   `tests/sim7.ts` plays them with a player who reads the text; `sloppy` does not.
 - `MapDef.wild`: an outdoor 'town' kind map that still allows campfire Rest. `Zone.battleBg`: backdrop per zone. Themes `kiln`, `slag`, `forge`, `mirror`.
+- Monsters standing on a map (`look: 'mon:<id>'`) fill the tiles their sprite covers (`src/world/body.ts` `mapBodies`): solid and tappable all over,
+  except doors, triggers, arrival tiles and any tile that would cut the map in two. Checked by `tests/body.test.ts`, `e2e/bigmonsters.ts`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
