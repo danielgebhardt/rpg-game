@@ -49,7 +49,7 @@ const boss = async (script: string, name: string) => {
   await sleep(2000);
   await shot(name);
   ok(await ev(() => (window as any).__rpg.game.scene.isActive('battle')), `${script}: the fight starts`, `${script}: no battle`);
-  await ev(() => { for (const e of (window as any).__rpg.battle.b.enemies) e.hp = Math.min(e.hp, 200); });
+  await ev(() => { for (const e of (window as any).__rpg.battle.b.enemies) e.hp = Math.min(e.hp, 60); });
   await settle(1500);
 };
 
