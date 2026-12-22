@@ -9,6 +9,7 @@ import { MAPS5 } from './maps5';
 import { MAPS6 } from './maps6';
 import { ISLE_GATES, ISLE_NPCS, ISLE_TRIGGERS, ISLE_WARPS, ISLE_ZONE, MAPS7 } from './maps7';
 import { MAPS8 } from './maps8';
+import { LASTLIGHT_AT, MAPS9 } from './maps9';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -66,8 +67,9 @@ export interface Zone {
 }
 
 /** Ground themes: ash country, the Duskmoor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country,
- * slag, forge and mirrors, and chapter 8's autumn vale (its walls are a glasshouse's), manor and crypt. */
-export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken' | 'kiln' | 'slag' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt';
+ * slag, forge and mirrors, and chapter 8's autumn vale (its walls are a glasshouse's), manor and crypt,
+ * and chapter 9's camp (tents for houses) and Duskhold's black glass. */
+export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken' | 'kiln' | 'slag' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'camp' | 'dusk';
 
 export interface MapDef {
   id: string;
@@ -95,7 +97,7 @@ export interface MapDef {
   wild?: boolean;
   /** ash country: ash underfoot and dead trees instead of grass and green trees */
   theme?: Theme;
-  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt';
+  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'dusk';
 }
 
 const WORLD = [
@@ -125,7 +127,7 @@ const WORLD = [
     '~~~~MMFFFFFF......FFFMMFMMM~~~::::~~~~~~~~~:::~~m;;;^^^^^;;;;^^^^^^^;;;;;;m~',
     '~~~~~MMMMFFFFFFFFFFFFMMMMM~~~~~~~~~~~~~~~~~~~~~mmg;;;;;;;;;;;;;;;;;;;;;;;;mm',
     '~~~~~~~MMMMMMMMMMMMMMMMM~~~~~~~~~~~~~~~~~~~~~~~m;;;;;;;;;;;;g;;;;;;;%%%%;;;m',
-    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~mm;;;;g;;;;;;;;;mm;;;;%%%%;;;m',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~mmm~~~~mm;;;;g;;;;;;;;;mm;;;;%%%%;;;m',
     '~~~~~~~~~~~~~~~~~~~~~~~~~~x::::::xxxAAAAKAAAAAmm;;;;;;;;;G;;;;m;;;;;%%%%;;;m',
     '~~~~~~~~~~~~~~~~~~~~~~xxxxxxxxxxxxxxAALL=LLLAA;;;;;;;;;;;=;;;;;g;;;;;;;;;;;m',
     '~~~~~~~~~~~~~~~~~~~xxxxxxxxxxxxxxxxxAALL==================;;;;;;;;g;;;;;;;;m',
@@ -559,6 +561,8 @@ export const MAPS: Record<string, MapDef> = {
       { x: 70, y: 20, to: 'cove1', tx: 5, ty: 17, dir: 'up' },
       // chapter 7: the Kiln Isle, once the mist parts
       ...ISLE_WARPS,
+      // chapter 9: the camp under Duskhold
+      { x: 40, y: 27, to: LASTLIGHT_AT.map, tx: LASTLIGHT_AT.x, ty: LASTLIGHT_AT.y, dir: LASTLIGHT_AT.dir, showIf: 'chapter8_done' },
     ],
     chests: [],
     // the caldera's heat turns travellers back until the hamlet has told them what lives there
@@ -1140,6 +1144,7 @@ export const MAPS: Record<string, MapDef> = {
   ...MAPS6,
   ...MAPS7,
   ...MAPS8,
+  ...MAPS9,
 };
 
 /** the arrival scene to play on entering a map, if any (see MapDef.arrive) */

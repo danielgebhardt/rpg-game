@@ -12,6 +12,12 @@ import { kit, sk } from './sim';
 export const CH6_GEAR = ['wintersedge', 'glaciermace', 'rimeplate', 'snowcloak', 'tidestaff', 'gullsdue', 'pearlrobe', 'sharkskin', 'tidecharm', 'frostfang'];
 export const CH7_GEAR = ['cullsword', 'blowpipe', 'kilnmace', 'glassfang', 'annealplate', 'spunrobe', 'ashleather', 'lensring', 'forgegloves'];
 
+export const CH8_GEAR = ['keepersteel', 'vesperstaff', 'saintsbell_mace', 'nightneedle', 'wardenplate', 'duskweave', 'valewalker', 'candlemerechime', 'firstbell', 'eliannering', 'duskwardcharm'];
+export const CH9_GEAR = ['allyblade', 'watchstaff', 'campmace', 'scoutknife', 'allyplate', 'watchrobe', 'scoutcoat', 'firstbell', 'eliannering', 'lamplighterring', 'chainlink'];
+/** what lies in chests on each floor of Duskhold, for the bosses above it */
+export const CH9_LOW = [...CH9_GEAR, 'gatemail', 'silverstaff', 'chainlink'];
+export const CH9_HIGH = [...CH9_LOW, 'silverrobe', 'lastwordmace', 'duskiron', 'sleeplesscoat', 'minutehand', 'scoutbadge', 'lamplighterring', 'riderspur', 'eliannering', 'chainlink'];
+
 export interface Setup {
   level: number;
   gear?: string[];
@@ -71,7 +77,7 @@ export function round7(b: Battle, st: GameState, o: Setup) {
   };
   let broken = false;
   const acts = b.heroes.map((u, i): Action | undefined => {
-    if (u.hp <= 0) return undefined;
+    if (u.hp <= 0 || u.status.bound) return undefined;
     const phys = u.id === 'kael' || u.id === 'vex';
     // support first
     const dead = b.heroes.find((h) => h.hp <= 0);
@@ -102,6 +108,8 @@ export function round7(b: Battle, st: GameState, o: Setup) {
         if (!broken && i === b.heroes.length - 1) return { kind: 'defend' };
       } else return { kind: 'defend' };
     }
+    // chapter 9: the one a foe has marked keeps their guard up
+    if (u.status.marked && smart) return { kind: 'defend' };
     const hurt = low(0.45);
     if (hurt && !healed) {
       if (u.id === 'tobin') {

@@ -7,6 +7,7 @@
 
 type Chan = 'lead' | 'harm' | 'bass' | 'drum';
 import { SONGS8 } from './songs8';
+import { SONGS9 } from './songs9';
 
 export interface Song {
   bpm: number;
@@ -226,6 +227,7 @@ export const SONGS: Record<string, Song> = {
   },
   // chapter 8: the Vesper Vale, Vesperholt, the nursery, the crypts
   ...SONGS8,
+  ...SONGS9,
   // Lanternrest, the lamplighters' refuge: warm, a little sad
   lanterns: {
     bpm: 92,

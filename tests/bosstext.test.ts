@@ -22,7 +22,9 @@ const lines = Object.values(ENEMIES).flatMap((e) => [
   ...[e, ...(e.phases ?? [])].flatMap((p) => [p.summon?.text, p.shell?.text, p.shell?.broken, p.stance?.blades, p.stance?.mirror, ...(p.shift?.cycle.map((c) => c.text) ?? []), p.charge?.text, p.charge?.cancel?.text]),
   ...(e.phases ?? []).map((p) => p.text), e.twin?.text, e.flee?.warn,
   // chapter 8's mechanics (bossmech.ts)
-  ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.ward?.text, m?.regrow?.text, m?.regrow?.stopText, m?.barrier?.text, m?.barrier?.breakText, m?.barrier?.lastText, m?.adapt?.text]),
+  ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.ward?.text, m?.regrow?.text, m?.regrow?.stopText, m?.barrier?.text, m?.barrier?.breakText, m?.barrier?.lastText, m?.adapt?.text,
+    // and chapter 9's
+    m?.bind?.freeText, m?.veil?.dusk.text, m?.veil?.twilight.text, m?.veil?.dawn.text, m?.rewind?.text, m?.rewind?.back, m?.rewind?.jam, m?.struggle?.text, m?.bind?.text, m?.mark?.text, m?.echo?.text]),
 ]).filter((t): t is string => !!t);
 
 describe('boss messages', () => {
@@ -80,6 +82,13 @@ describe('hints before the battle', () => {
     ['morvaneShadow', 'boss_shadow', /get used to[\s\S]*nobody swings/i],
     ['briarheart', 'boss_briarheart', /fire/i],
     ['firstKeeper', 'boss_firstkeeper', /before the bell tolls/i],
+    ['chainwarden', 'boss_chainwarden', /keep hitting it until it lets go/i],
+    ['lampeater', 'boss_lampeater', /tide back toward the dawn/i],
+    ['silverFour', 'boss_silver', /he is the healer/i],
+    ['stoppedHour', 'boss_stoppedhour', /everything at once/i],
+    ['lastKeeper', 'boss_keepermorvane', /get your guard up[\s\S]*bring the dawn[\s\S]*do not waste it/i],
+    ['riderBlack', 'boss_riderblack', /get your guard up/i],
+    ['answerer', 'boss_answerer', /who goes last/i],
   ];
   for (const [script, troop, hint] of hints)
     it(script, async () => {

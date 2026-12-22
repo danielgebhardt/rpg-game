@@ -5,6 +5,7 @@ import { ENEMIES4, TROOPS4 } from './enemies4';
 import { ENEMIES5, TROOPS5 } from './enemies5';
 import { ENEMIES6, TROOPS6 } from './enemies6';
 import { ENEMIES8, TROOPS8 } from './enemies8';
+import { ENEMIES9, TROOPS9 } from './enemies9';
 import { ENEMIES7, TROOPS7 } from './enemies7';
 
 export interface EnemyDef {
@@ -186,6 +187,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     ...ENEMIES5,
     ...ENEMIES6,
     ...ENEMIES8,
+    ...ENEMIES9,
     ...ENEMIES7,
   ].map((d) => [d.id, d]),
 );
@@ -262,5 +264,6 @@ export const TROOPS: Record<string, string[]> = {
   ...TROOPS5,
   ...TROOPS6,
   ...TROOPS8,
+  ...TROOPS9,
   ...TROOPS7,
 };

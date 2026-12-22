@@ -1,5 +1,6 @@
 /** Skills and spells. Pure data; the battle engine reads it. */
 import { SKILLS8 } from './skills8';
+import { SKILLS9 } from './skills9';
 
 export type Element = 'none' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark';
 
@@ -194,4 +195,5 @@ export const SKILLS: Record<string, Skill> = {
   drain: { id: 'drain', name: 'Drain', mp: 0, target: 'enemy', kind: 'magic', power: 22, element: 'dark', fx: 'dark', desc: '' },
   // chapter 8's monsters and bosses
   ...SKILLS8,
+  ...SKILLS9,
 };

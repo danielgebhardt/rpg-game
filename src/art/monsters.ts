@@ -3,6 +3,7 @@
  * Each takes the monster's tint so one shape serves several monsters.
  */
 import { ART8 } from './monsters8';
+import { ART9 } from './monsters9';
 import { PixelCanvas, darken, lighten, mix, shade3, type RGB } from '../engine/pixel';
 import { INK, eye, glowEye, type Art } from './monsterparts';
 import { ART7 } from './monsters7';
@@ -1174,6 +1175,8 @@ const ART: Record<string, Art> = {
   },
   // chapter 8
   ...ART8,
+  // chapter 9
+  ...ART9,
 };
 
 export function monsterArt(art: string, tint: RGB): PixelCanvas {
