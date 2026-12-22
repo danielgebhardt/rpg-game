@@ -1,5 +1,6 @@
 import { healAll, newHero } from './game/state';
 import Phaser from 'phaser';
+import { pauseAudioWhenHidden } from './game/audio';
 import { BattleScene } from './game/scenes/BattleScene';
 import { BootScene } from './game/scenes/BootScene';
 import { GameOverScene } from './game/scenes/GameOverScene';
@@ -64,4 +65,5 @@ function initWebApp() {
 }
 
 initWebApp();
+pauseAudioWhenHidden();
 boot();
