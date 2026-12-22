@@ -1001,7 +1001,7 @@ export class BattleScene extends Phaser.Scene {
           else Object.assign(cur, { [e.status]: e.status === 'poison' || e.status === 'marked' ? e.on : (e.left ?? (e.on ? 1 : 0)) });
           this.statusIcons(e.side, e.idx);
           if (e.on && e.status !== 'cure') {
-            const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'DEF up', doom: 'Doomed', bound: 'Chained', marked: 'Marked' };
+            const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'Warded', doom: 'Doomed', bound: 'Chained', marked: 'Marked' };
             this.popNumber(e.side, e.idx, label[e.status] ?? '', 0xd0a0ff);
           } else if (e.status === 'cure') this.popNumber(e.side, e.idx, 'Cured', 0x80ff9a);
           await this.wait(320);

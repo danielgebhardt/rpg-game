@@ -29,6 +29,8 @@ export interface Setup {
   heart?: boolean;
   tide?: number;
   sloppy?: boolean;
+  /** keep Ward up at all times, or never cast it (default: every fifth round) */
+  ward?: 'always' | 'never';
   tonics?: number;
 }
 /** Frost and Tide only, as the party arrives; all five once Ansa has recast them. */
@@ -142,7 +144,7 @@ export function round7(b: Battle, st: GameState, o: Setup) {
     }
     if (u.id === 'vex') return sk(b, st, i, 'thousandcuts', t) ?? (u.mp >= 5 ? sk(b, st, i, 'twinfang', t) : null) ?? { kind: 'attack', target: t };
     if (u.id === 'tobin') {
-      if (boss && b.round % 5 === 1) {
+      if (boss && (o.ward ? o.ward === 'always' && !u.status.defUp : b.round % 5 === 1)) {
         const a = sk(b, st, i, 'shield');
         if (a) return a;
       }

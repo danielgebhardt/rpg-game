@@ -144,6 +144,9 @@
   a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight), `e2e/bossphase.ts`.
   A foe whose weak spot moves must show it: `shift` steps take the colour in `WEAK_TINT` (skills.ts), a phase that changes `weak` needs a `tint` (`e2e/starcolour.ts`).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
+- Ward (status `defUp`: Ward, Frost Ward, Aegis Oath, Gale Hymn, Winter Mercy, Tailwind, Jetstream) takes `WARD_CUT` (25%) off every hit, blow or
+  spell; it does not touch DEF. It multiplies with Defend, a resisted element (affinities), Stillness and the Tide (`guardMul` in battle.ts), so cuts
+  never add up to zero. `Setup.ward` in `tests/sim7.ts` plays bosses with it always up or never. Checked by `tests/ward.test.ts`.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
   can start leaning with `c.battle(troop, { tide })`.
