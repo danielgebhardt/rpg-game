@@ -72,7 +72,7 @@ export const ENEMIES7: EnemyDef[] = [
   // Vex: Quartermaster Nettle, who never fights alone
   e({ id: 'nettleguard', name: 'Gull Marine', art: 'bandit', tint: 0x3a5a7a, hp: 700, atk: 97, def: 32, mag: 14, spd: 26, xp: 230, gold: 170, weak: ['bolt'], moves: [['attack', 2], ['cutlass', 1]], drop: ['smokeball', 0.2], steal: 'smokeball' }),
   e({ id: 'nettle', name: 'Quartermaster Nettle', art: 'nettle', tint: 0x5a8a4a, hp: 6300, atk: 156, def: 34, mag: 30, spd: 30, xp: 2200, gold: 3000, weak: ['bolt', 'holy'], moves: [['attack', 2], ['pistol', 2], ['cutlass', 1]], boss: true,
-    summon: { id: 'nettleguard', n: 1, every: 4, text: 'Nettle whistles. "Marines! Earn your keep!"' },
+    summon: { id: 'nettleguard', n: 1, every: 4, text: 'Nettle whistles. "Marines! To me!"' },
     phases: [
       { below: 0.35, text: '"Fine. I\'ll do it myself."', power: 1.15, summon: null, moves: [['pistol', 2], ['cutlass', 2], ['attack', 1]], charge: { skill: 'volley', every: 3, text: 'Nettle draws four pistols at once...' } },
     ], steal: 'elixir' }),
@@ -84,7 +84,7 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'gaffersfolly', name: 'Gaffer\'s Folly', art: 'gaffersfolly', tint: 0x6ad0c0, hp: 6000, atk: 158, def: 34, mag: 90, spd: 10, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire', 'bolt'], moves: [['attack', 2], ['kilnblast', 1], ['slagspit', 1]], boss: true,
     shell: { hits: 9, every: 3, text: 'Thick glass closes over the Folly.', broken: 'The glass cracks wide open!' }, steal: 'hiether' }),
   e({ id: 'oldbellows', name: 'Old Bellows', art: 'oldbellows', tint: 0x8a4a3a, hp: 6900, atk: 160, def: 36, mag: 75, spd: 18, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 3], ['tackle', 1], ['slagspit', 1]], boss: true,
-    charge: { skill: 'slagflood', every: 4, text: 'Old Bellows swells up. Thunder scares it.', cancel: { element: 'bolt', text: 'It jumps out of its skin! The breath is lost.' } }, steal: 'salve' }),
+    charge: { skill: 'slagflood', every: 4, text: 'Old Bellows swells up. Thunder scares it.', cancel: { element: 'bolt', text: 'Its skin jumps! The breath is lost.' } }, steal: 'salve' }),
 ];
 
 export const TROOPS7: Record<string, string[]> = {
