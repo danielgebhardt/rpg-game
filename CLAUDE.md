@@ -106,6 +106,10 @@
   `showIf: bounty:<id>`, `hideIf: bounty_slain:<id>`. Maps can use `theme: 'ash'` (ash ground, dead trees).
 - Ways out of dungeons/rooms (`exitGroups` in `legend.ts`: 'X' gaps and open edges) get a daylight glow and bobbing arrow
   (WorldScene `markExit`); the floor is drawn on through the wall past an 'X'. Checked by `tests/exits.test.ts`, `e2e/exits.ts`.
+- Ways from a town or outdoor map into the next area (`areaExits` in `legend.ts`: warps on edge tiles of 'town' kind maps) get the same
+  glow and arrow plus a signpost and name plate, all derived from the warps: a new map gets them for free, but needs a tree beside the
+  opening for the post. Not house doors, nor the plain road (`exit`) to the world map. Thornveil Wood has a world map spot (tile `$`,
+  `thornveil_seen`) and a south path back out. Checked by `tests/areaexits.test.ts`, `e2e/areaexits.ts`.
 - Boss phases and wind-ups (`EnemyDef.phases`, `EnemyDef.charge` in enemies.ts; battle.ts `nextPhase`, `enemyAction`): a phase
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit

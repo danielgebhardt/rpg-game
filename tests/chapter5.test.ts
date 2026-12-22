@@ -192,7 +192,7 @@ describe('chapter 5 maps', () => {
     for (const m of Object.values(MAPS)) {
       if (ids.has(m.id)) continue;
       // the only ways in from outside are world map places that open with the night (or once Lanternrest is found)
-      for (const w of m.warps) expect(ids.has(w.to) && !['long_night', 'lantern_met'].includes(w.showIf ?? ''), `${m.id} -> ${w.to}`).toBe(false);
+      for (const w of m.warps) expect(ids.has(w.to) && !['thornveil_seen', 'long_night', 'lantern_met'].includes(w.showIf ?? ''), `${m.id} -> ${w.to}`).toBe(false);
       if (m.exit) expect(ids.has(m.exit.to)).toBe(false);
     }
   });

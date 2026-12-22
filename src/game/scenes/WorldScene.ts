@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
 import { ITEMS } from '../../data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
-import { cellAt, exitGroups, fillerFor, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
+import { areaExits, areaName, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { mapBodies } from '../../world/body';
 import { findPath } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
@@ -20,10 +20,13 @@ import { addItem, autosave, hasFlag, setFlag } from '../state';
 import { safeInsets } from '../platform';
 import { markVisited } from '../teleport';
 import { nightMusic, nightRedirect, nightTide, nightTroop, nightWash } from '../night';
+import { FONT } from '../../engine/textures';
 import { TILESET } from './BootScene';
 
 const STEP_MS = 165;
 const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+/** ways out and their names: over a dungeon's gloom and the night's blue wash, under the menus */
+const DEPTH_MARK = DEPTH_UI - 90;
 const FRAME_BASE: Record<Dir, number> = { down: 0, up: 3, right: 6, left: 6 };
 
 interface Walker {
@@ -173,7 +176,17 @@ export class WorldScene extends Phaser.Scene {
       objs.push(orow);
     }
     // ways out: the floor runs on through the outer wall beyond an 'X' gap, so it reads as a passage
-    this.exits = exitGroups(m, flags);
+    const areas = areaExits(m, flags);
+    this.exits = [...exitGroups(m, flags), ...areas];
+    // a signpost beside each way into the next area
+    this.signs.clear();
+    for (const a of areas)
+      if (a.sign) {
+        const { x, y } = a.sign;
+        this.cells[y][x].obj = 'sign';
+        objs[y][x] = TILESET.index.sign;
+        this.signs.set(`${x},${y}`, a);
+      }
     this.exitOpen.clear();
     for (const g of this.exits)
       for (const c of g.cells) {
@@ -268,6 +281,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     this.exitMarks = this.exits.map((g) => this.markExit(g));
+    this.areaLabels = areas.map((a) => this.labelArea(a));
     if (m.kind === 'world') this.addClouds(W, H);
     // the Long Night (chapter 5): a deep blue wash over outdoor maps
     if (nightWash(st, m)) this.add.rectangle(0, 0, 8000, 8000, 0x0a1040, 0.45).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI - 100);
@@ -338,7 +352,7 @@ export class WorldScene extends Phaser.Scene {
       .setTint(0xffe8b0)
       .setScale(dx ? 0.7 : 0.45 + across * 0.3, dy ? 0.7 : 0.45 + across * 0.3)
       .setAlpha(this.map.dark ? 0.85 : 0.65)
-      .setDepth(501);
+      .setDepth(DEPTH_MARK);
     // and a wider, softer patch of daylight further out, like light at the end of a tunnel
     const spill = this.add
       .image(x + dx * 26, y + dy * 26, 'glow')
@@ -346,15 +360,38 @@ export class WorldScene extends Phaser.Scene {
       .setTint(0xfff0c8)
       .setScale(dx ? 1.1 : 0.8 + across * 0.35, dy ? 1.1 : 0.8 + across * 0.35)
       .setAlpha(this.map.dark ? 0.45 : 0.3)
-      .setDepth(501);
+      .setDepth(DEPTH_MARK);
     this.tweens.add({ targets: [glow, spill], alpha: '*=0.55', yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.inOut' });
     const ANGLE: Record<ExitDir, number> = { down: 0, up: 180, left: 90, right: -90 };
     const arrow = this.add
       .image(x - dx * 2, y - dy * 2 - (dy ? 0 : 1), 'exitArrow')
       .setAngle(ANGLE[g.dir])
-      .setDepth(502);
+      .setDepth(DEPTH_MARK + 1);
     this.tweens.add({ targets: arrow, x: arrow.x + dx * 3, y: arrow.y + dy * 3, yoyo: true, repeat: -1, duration: 500, ease: 'Sine.inOut' });
     return { glow, arrow, group: g };
+  }
+
+  /** The map an area's way out leads to right now (Brindle changes during the siege). */
+  private beyond(a: AreaExit) {
+    return areaName(MAPS[nightRedirect(game(), a.to)]);
+  }
+
+  /** The name of the area beyond, on a small plate over its signpost (or over the way out if there is no post). */
+  private labelArea(a: AreaExit) {
+    const at = a.sign ?? a.cells[0];
+    const W = this.map.rows[0].length * T;
+    const text = this.add.bitmapText(0, 0, FONT, this.beyond(a)).setDepth(DEPTH_MARK + 3);
+    const w = text.width + 6;
+    const h = text.height + 2;
+    // over the post on a road that runs sideways, otherwise on the far side of the post from the road, so the
+    // name never covers the party walking out
+    const upright = a.dir === 'up' || a.dir === 'down';
+    const left = upright ? (at.x < a.cells[0].x ? at.x * T - w : (at.x + 1) * T) : at.x * T + 8 - w / 2;
+    const x = Math.round(Math.max(1, Math.min(W - w - 1, left)));
+    const y = upright ? at.y * T + 2 : at.y * T - h + 1;
+    text.setPosition(x + 3, y + 1).setTint(0xfff2c8);
+    this.add.rectangle(x, y, w, h, 0x2a1c10, 0.8).setOrigin(0).setDepth(DEPTH_MARK + 2);
+    return text;
   }
 
   private addClouds(W: number, H: number) {
@@ -713,7 +750,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private interactableAt(x: number, y: number) {
-    return !!(this.npcAt(x, y) || this.chestAt(x, y) || this.map.objects?.some((o) => o.x === x && o.y === y) || this.cells[y]?.[x]?.obj === 'counter');
+    return !!(this.npcAt(x, y) || this.chestAt(x, y) || this.map.objects?.some((o) => o.x === x && o.y === y) || this.signs.has(`${x},${y}`) || this.cells[y]?.[x]?.obj === 'counter');
   }
 
   private faceToward(x: number, y: number) {
@@ -796,6 +833,9 @@ export class WorldScene extends Phaser.Scene {
   private exits: ExitGroup[] = [];
   /** cells past an 'X' gap that are drawn as floor (still solid) so the way out reads as a passage */
   private exitOpen = new Set<string>();
+  /** signposts at the ways into neighbouring areas, by tile, and the name plates over them */
+  private signs = new Map<string, AreaExit>();
+  areaLabels: Phaser.GameObjects.BitmapText[] = [];
   exitMarks: { glow: Phaser.GameObjects.Image; arrow: Phaser.GameObjects.Image; group: ExitGroup }[] = [];
   private animateTiles() {
     this.frameAnim++;
@@ -1064,6 +1104,12 @@ export class WorldScene extends Phaser.Scene {
         addItem(st, chest.item, chest.count ?? 1);
         await this.ui.say(`Found ${chest.count && chest.count > 1 ? chest.count + ' x ' : ''}${ITEMS[chest.item].name}!`);
       }
+      return;
+    }
+    const sign = this.signs.get(`${tx},${ty}`);
+    if (sign) {
+      const WAY: Record<ExitDir, string> = { up: 'north', down: 'south', left: 'west', right: 'east' };
+      await this.ui.say(`The sign points ${WAY[sign.dir]}: ${this.beyond(sign)}.`);
       return;
     }
     const obj = this.map.objects?.find((o) => o.x === tx && o.y === ty);

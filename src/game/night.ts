@@ -18,6 +18,8 @@ export const isNight = (st: GameState) => hasFlag(st, 'long_night') && !hasFlag(
 /** Where a warp really goes: Brindle is held by Sable's soldiers from the start of chapter 5 until Sable falls. */
 export function nightRedirect(st: GameState, to: string): string {
   if (to === 'brindle' && hasFlag(st, 'ch5_start') && !hasFlag(st, 'beat_sable')) return 'brindle_siege';
+  // and once she has, Thornveil's west road comes out in the freed village, not back in the siege
+  if (to === 'brindle_siege' && hasFlag(st, 'beat_sable')) return 'brindle';
   return to;
 }
 
