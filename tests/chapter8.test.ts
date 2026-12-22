@@ -23,6 +23,7 @@ import { CH8_OPEN } from '../src/game/scripts8';
 import { cellAt, exitGroups } from '../src/world/legend';
 import { findPath } from '../src/world/path';
 import { kit, play, sk } from './sim';
+import { fight7, type Setup } from './sim7';
 
 /** What the party may arrive in (chapter 6's best), and what Candlemere sells. Chapter 7's gear sits between. */
 const ARRIVE = ['wintersedge', 'tidestaff', 'glaciermace', 'gullsdue', 'rimeplate', 'pearlrobe', 'snowcloak', 'sharkskin', 'lanterncharm'];
@@ -105,26 +106,31 @@ describe('chapter 8 balance (four heroes, every battle from Dusk)', () => {
     }
   });
 
-  it('story bosses cost something, are beatable at the level the party gets there, and end in time', () => {
-    for (const [t, L] of [['boss_wray', 28], ['boss_duet', 28], ['boss_codex', 29], ['boss_shadow', 30]] as const) {
-      const r = fight(t, L, 30);
-      expect(r.wins, t).toBeGreaterThanOrEqual(22);
-      expect(r.left, t).toBeLessThan(0.85);
-      expect(r.rounds, t).toBeLessThanOrEqual(20);
-    }
-  });
-
-  it('optional bosses and bounties are beatable at 30; the First Keeper is the hardest fight here', () => {
-    for (const t of ['boss_briarheart', 'bounty_gallowscrow', 'bounty_weepingsuit', 'bounty_lanternthief']) {
-      const r = fight(t, 30, 30);
-      expect(r.wins, t).toBeGreaterThanOrEqual(24);
-      expect(r.rounds, t).toBeLessThanOrEqual(16);
-    }
-    const first = fight('boss_firstkeeper', 30, 30);
-    expect(first.wins).toBeGreaterThanOrEqual(15);
-    expect(first.wins).toBeLessThan(30);
-    expect(first.rounds).toBeLessThanOrEqual(24);
-  });
+  /**
+   * Bosses are played by chapter 7's careful player (sim7), who comes closest to how the owner plays: the
+   * Slagfather, a win at level 25 with 84% of the party's HP left, felt "a little too easy" to him.
+   */
+  const LATE = { gear: CANDLE, tier2: true, shards: { kael: ['shard1', 900], lyra: ['shard3', 900], tobin: ['shard5', 800], vex: ['shard2', 900] } } satisfies Partial<Setup>;
+  // boss, level it is met at, least wins of 30, most rounds
+  const bosses = [
+    ['boss_wray', 28, 24, 17],
+    ['boss_duet', 28, 21, 14],
+    ['boss_codex', 29, 25, 14],
+    ['boss_shadow', 30, 25, 18],
+    ['boss_briarheart', 29, 24, 17],
+    ['bounty_gallowscrow', 29, 24, 14],
+    ['bounty_weepingsuit', 29, 24, 15],
+    ['bounty_lanternthief', 29, 24, 16],
+    ['boss_firstkeeper', 30, 22, 20],
+  ] as const;
+  for (const [t, level, least, most] of bosses)
+    it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
+      const r = fight7(t, 30, { ...LATE, level });
+      expect(r.wins).toBeGreaterThanOrEqual(least);
+      expect(r.rounds).toBeGreaterThanOrEqual(9);
+      expect(r.rounds).toBeLessThanOrEqual(most);
+      expect(r.hp, 'party HP left').toBeLessThan(0.84);
+    });
 
   it('leaves the party about three levels stronger: enough XP, no grinding', () => {
     // each boss once, and the fights a player meets walking through (about 8 on each of the 12 fighting floors)
@@ -285,7 +291,7 @@ describe('chapter 8 bosses each play differently', () => {
 
     const crow = lab('bounty_gallowscrow');
     crow.foe.spd = 1;
-    for (let i = 0; i < 4 && !crow.foe.charging; i++) runRound(crow.b, crow.st, DEF);
+    for (let i = 0; i < 6 && !crow.foe.charging; i++) runRound(crow.b, crow.st, DEF);
     expect(crow.foe.charging).toBe(true);
     expect(msgs(runRound(crow.b, crow.st, [{ kind: 'defend' }, { kind: 'skill', skill: 'spark', target: 0 }, { kind: 'defend' }, { kind: 'defend' }]))).toContain(ENEMIES.gallowscrow.charge!.cancel!.text);
 
