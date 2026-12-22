@@ -5,12 +5,13 @@
 import Phaser from 'phaser';
 import { CLASSES } from '../../data/classes';
 import { ITEMS } from '../../data/items';
-import { SKILLS, type Fx } from '../../data/skills';
+import { ELEMENT_TINT, shiftTint, SKILLS, type Element, type Fx } from '../../data/skills';
 import { skillFacts } from '../../data/skillinfo';
-import { textWidth, FONT } from '../../engine/textures';
+import { addTexture, textWidth, FONT } from '../../engine/textures';
+import { monsterArt } from '../../art/monsters';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
-import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, standingTips, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../battle';
+import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../battle';
 import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
@@ -43,6 +44,9 @@ interface View {
   icons: Phaser.GameObjects.Image[];
   /** rounds left, beside a doom icon */
   counts: Phaser.GameObjects.BitmapText[];
+  /** the element a foe has learned to resist, and the light round it that shows which */
+  learned?: Element;
+  aura?: Phaser.GameObjects.Image;
 }
 
 /** room each status icon takes on the field (9 px, drawn twice the size, outlines overlapping) */
@@ -75,9 +79,6 @@ export class BattleScene extends Phaser.Scene {
   private activeHero = -1;
   /** Auto battle: everyone attacks each round until a tap stops it */
   private auto = false;
-  /** this round's news about the foes, and whether it is up while the party chooses */
-  private news: string[] = [];
-  private tipsOn = false;
   /** a boss's move name stays up until this time */
   private labelUntil = 0;
   /** last round's actions, for Repeat */
@@ -105,7 +106,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Leaves a message up long enough to read. A tap or key moves on, once it has been up for a moment. */
-  private waitRead(text: string, tip = false) {
+  private waitRead(text: string, long = false) {
     return new Promise<void>((resolve) => {
       const kb = this.input.keyboard;
       const from = this.time.now;
@@ -118,7 +119,7 @@ export class BattleScene extends Phaser.Scene {
       const skip = () => {
         if (this.time.now - from > 250) done();
       };
-      const timer = this.time.delayedCall(readMs(text, tip), done);
+      const timer = this.time.delayedCall(readMs(text, long), done);
       this.input.on('pointerdown', skip);
       kb?.on('keydown', skip);
     });
@@ -131,17 +132,9 @@ export class BattleScene extends Phaser.Scene {
     if (left > 0) await this.wait(left);
   }
 
-  /** While the party chooses, the top of the screen repeats what the foes are up to. */
-  private showTips(on: boolean) {
-    this.tipsOn = on;
-    this.info('');
-  }
-
   create(data: BattleData) {
     this.auto = false;
     this.lastActs = null;
-    this.news = [];
-    this.tipsOn = false;
     this.labelUntil = 0;
     // the HP/MP shown during playback belong to one battle; empty means "show the battle's own values"
     this.shown = { hero: [], enemy: [] };
@@ -260,6 +253,45 @@ export class BattleScene extends Phaser.Scene {
     this.add.image(W / 2, H / 2, 'vignette').setDisplaySize(W * 1.3, H * 1.3).setDepth(-40);
   }
 
+  /** The texture of a foe in another colour (drawn the first time it is needed), or its usual one. */
+  private lookKey(u: Unit, tint?: number) {
+    const base = `mon_${u.id}`;
+    if (tint === undefined) return base;
+    const key = `${base}_${tint.toString(16)}`;
+    if (!this.textures.exists(key)) addTexture(this, key, monsterArt(u.enemy!.art, tint));
+    return key;
+  }
+
+  /** A foe changes colour, in a burst of the new one. */
+  private recolour(idx: number, tint: number) {
+    const spr = this.enemyViews[idx].spr;
+    const key = this.lookKey(this.b.enemies[idx], tint);
+    if (spr.texture.key === key) return;
+    spr.setTexture(key);
+    const c = this.center('enemy', idx);
+    sfx('buff');
+    this.flashAt(c.x, c.y, tint);
+    this.burst(c.x, c.y, tint, 16, { vy: -30, spread: 22, life: 600, tex: 'star', scale: 1 });
+  }
+
+  /** Wrap a foe in the light of the element it has just learned to resist (a second lesson replaces the first). */
+  private learn(idx: number, element: Element) {
+    const v = this.enemyViews[idx];
+    const tint = ELEMENT_TINT[element];
+    const c = this.center('enemy', idx);
+    v.learned = element;
+    if (!v.aura) {
+      const size = Math.max(v.spr.width, v.spr.height) * v.scale * 1.5;
+      v.aura = this.add.image(c.x, c.y, 'glow').setDepth(v.spr.depth - 1).setBlendMode(Phaser.BlendModes.ADD);
+      v.aura.setDisplaySize(size, size);
+      this.tweens.add({ targets: v.aura, alpha: 0.65, yoyo: true, repeat: -1, duration: 900 });
+    }
+    v.aura.setTint(tint);
+    sfx('buff');
+    this.flashAt(c.x, c.y, tint);
+    this.statusIcons('enemy', idx);
+  }
+
   private placeEnemies(W: number) {
     const es = this.b.enemies;
     // helpers a boss may call later stand hidden to either side of it
@@ -267,7 +299,8 @@ export class BattleScene extends Phaser.Scene {
     const areaX = W * 0.34;
     const midY = this.fieldH * 0.7;
     this.enemyViews = es.map((e, i) => {
-      const tex = this.textures.get(`mon_${e.id}`).getSourceImage() as HTMLCanvasElement;
+      const key = this.lookKey(e, e.shift && shiftTint(e.shift.cycle[0]));
+      const tex = this.textures.get(key).getSourceImage() as HTMLCanvasElement;
       const scale = Math.max(1, Math.min(2, Math.floor((Math.min(150, W * 0.5) / tex.width) * 2) / 2));
       let x = areaX;
       let y = midY;
@@ -280,7 +313,7 @@ export class BattleScene extends Phaser.Scene {
         y = midY + (i - 1) * 38;
         if (i === 2) x = areaX - W * 0.14 + W * 0.02;
       }
-      const spr = this.add.image(Math.round(x), Math.round(y), `mon_${e.id}`).setOrigin(0.5, 1).setScale(scale).setDepth(y);
+      const spr = this.add.image(Math.round(x), Math.round(y), key).setOrigin(0.5, 1).setScale(scale).setDepth(y);
       if (e.enemy?.boss && !e.enemy.twin) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
       if (e.reserve) {
         const k = es.filter((o, j) => j < i && o.reserve).length;
@@ -483,7 +516,6 @@ export class BattleScene extends Phaser.Scene {
 
   /** A wrapped help window at the top: a description, and a dimmer line of details under it. Empty hides it. */
   private info(text: string, facts = '') {
-    if (!text && this.tipsOn) text = [...new Set([...standingTips(this.b), ...this.news])].slice(0, 4).join('\n');
     const show = !!text;
     for (const o of [this.infoG, this.infoT, this.infoF]) o.setVisible(show);
     if (!show) return;
@@ -491,7 +523,7 @@ export class BattleScene extends Phaser.Scene {
     const x = this.ui.panelX;
     const y = 24;
     const lh = 11;
-    const main = text.split('\n').flatMap((t) => wrap(t, w - 18));
+    const main = wrap(text, w - 18);
     const sub = facts ? wrap(facts, w - 18) : [];
     this.infoT.setPosition(x + 9, y + 7).setText(main.join('\n'));
     this.infoF.setPosition(x + 9, y + 7 + main.length * lh + 2).setText(sub.join('\n'));
@@ -504,10 +536,8 @@ export class BattleScene extends Phaser.Scene {
     if (!text) {
       this.msgG.setVisible(false);
       this.msgT.setVisible(false);
-      if (this.tipsOn) this.info('');
       return;
     }
-    if (this.tipsOn) for (const o of [this.infoG, this.infoT, this.infoF]) o.setVisible(false);
     const w = Math.min(this.ui.panelW, textWidth(text) + 24);
     this.msgG.clear();
     drawWindow(this.msgG, Math.floor((W - w) / 2), 24, w, 20);
@@ -554,9 +584,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async chooseActions(): Promise<(Action | undefined)[]> {
     if (this.auto) return this.autoActs();
-    this.showTips(true);
     const acts = await this.chooseEach();
-    this.showTips(false);
     this.lastActs = acts;
     return acts;
   }
@@ -899,7 +927,6 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private async play(evs: Ev[]) {
-    this.news = [];
     for (const e of evs) {
       switch (e.t) {
         case 'act':
@@ -963,10 +990,8 @@ export class BattleScene extends Phaser.Scene {
         case 'msg':
         case 'fail': {
           await this.labelRead();
-          const tip = e.t === 'msg' ? e.tip : undefined;
-          if (tip === 'once') this.news.push(e.text);
           this.message(e.text);
-          await this.waitRead(e.text, !!tip);
+          await this.waitRead(e.text, e.t === 'msg' && e.long);
           this.message('');
           break;
         }
@@ -979,6 +1004,12 @@ export class BattleScene extends Phaser.Scene {
         case 'guard':
           this.statusIcons('enemy', e.idx);
           await this.wait(120);
+          break;
+        case 'look':
+          this.recolour(e.idx, e.tint);
+          break;
+        case 'learn':
+          this.learn(e.idx, e.element);
           break;
         case 'escape':
           if (e.foe) {
@@ -1279,7 +1310,11 @@ export class BattleScene extends Phaser.Scene {
     const v = this.view(side, idx);
     const u = side === 'hero' ? this.b.heroes[idx] : this.b.enemies[idx];
     this.clearIcons(v);
-    if (this.shownHp(side, idx) <= 0) return;
+    if (this.shownHp(side, idx) <= 0) {
+      v.aura?.destroy();
+      v.aura = undefined;
+      return;
+    }
     const st = this.shown[side][idx]?.status ?? u.status;
     const keys: string[] = (['doom', 'poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => st[k]);
     // a boss winding up a big attack: time to Defend
@@ -1289,6 +1324,7 @@ export class BattleScene extends Phaser.Scene {
     if (u.shell) keys.unshift('shell');
     // chapter 8: a barrier to break before it bursts (bossmech.ts)
     if (u.m?.barrier) keys.unshift('barrier');
+    if (v.learned) keys.push(`learn_${v.learned}`);
     const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror';
     const count = (x: number, y: number, scale: number, depth: number) =>
       v.counts.push(this.add.bitmapText(x, y, FONT, `${st.doom}`).setOrigin(1, 0.5).setScale(scale).setTint(COLORS.gold).setDepth(depth));

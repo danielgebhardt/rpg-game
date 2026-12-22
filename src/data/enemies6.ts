@@ -23,13 +23,13 @@ export const ENEMIES6: EnemyDef[] = [
   e({ id: 'rimehorn', name: 'Rimehorn', art: 'yeti', tint: 0xc8d8e8, hp: 1700, atk: 124, def: 22, mag: 44, spd: 18, xp: 2600, gold: 2000, weak: ['fire'], resist: ['ice'], tide: -8, moves: [['attack', 3], ['frostbite', 2], ['blizzard', 1]], boss: true,
     charge: { skill: 'avalanche', every: 3, text: 'Rimehorn rears up on its hind legs...' },
     phases: [
-      { below: 0.5, text: 'Its horns shatter! It goes wild.', power: 1.15, weak: ['fire', 'bolt'], resist: [], moves: [['attack', 2], ['quake', 2], ['frostbite', 1], ['blizzard', 1]] },
+      { below: 0.5, text: 'Its horns shatter! It goes wild.', tint: 0xc86a5a, power: 1.15, weak: ['fire', 'bolt'], resist: [], moves: [['attack', 2], ['quake', 2], ['frostbite', 1], ['blizzard', 1]] },
     ], steal: 'elixir' }),
   // the frozen chapel (optional, Tobin's relic)
   e({ id: 'hoarwraith', name: 'The Hoarwraith', art: 'wraith', tint: 0xa8c8e8, hp: 1500, atk: 50, def: 18, mag: 88, spd: 22, xp: 2000, gold: 1600, weak: ['fire'], resist: ['ice', 'dark', 'holy'], tide: -8, moves: [['chill', 2], ['blizzard', 2], ['drain', 1]], boss: true,
     charge: { skill: 'gravefrost', every: 4, text: 'The air goes still and white...' },
     phases: [
-      { below: 0.6, text: 'Its frost cracks! Holy light burns it.', weak: ['holy', 'fire'], resist: ['ice', 'dark'], moves: [['drain', 2], ['blizzard', 1], ['shriek', 1]] },
+      { below: 0.6, text: 'Its shroud of frost cracks!', tint: 0x6a5a90, weak: ['holy', 'fire'], resist: ['ice', 'dark'], moves: [['drain', 2], ['blizzard', 1], ['shriek', 1]] },
       { below: 0.25, text: 'The Hoarwraith howls for the dark!', push: -30, power: 1.15, moves: [['darkwave', 2], ['drain', 1], ['blizzard', 1]], charge: { skill: 'gravefrost', every: 3, text: 'The air goes still and white...' } },
     ], steal: 'elixir' }),
   // the Saltmere (Lyra and Vex)
@@ -59,7 +59,7 @@ export const ENEMIES6: EnemyDef[] = [
     charge: { skill: 'pounce', every: 4, text: 'Frostjaw crouches in the snow...' }, steal: 'tonic' }),
   e({ id: 'reefking', name: 'The Reef King', art: 'crab', tint: 0xff9a5a, hp: 2500, atk: 84, def: 46, mag: 30, spd: 10, xp: 1000, gold: 0, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 3], ['tackle', 1], ['tidecrash', 1]], boss: true,
     charge: { skill: 'clawcrush', every: 4, text: 'The Reef King raises its great claw...' },
-    phases: [{ below: 0.5, text: 'Its shell cracks open!', weak: ['bolt', 'fire'], resist: ['ice'], power: 1.1 }], steal: 'salve' }),
+    phases: [{ below: 0.5, text: 'Its shell cracks open!', tint: 0xb0c8e0, weak: ['bolt', 'fire'], resist: ['ice'], power: 1.1 }], steal: 'salve' }),
 ];
 
 export const TROOPS6: Record<string, string[]> = {

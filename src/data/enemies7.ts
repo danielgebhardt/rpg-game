@@ -20,9 +20,9 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'slagworm', name: 'Slag Worm', art: 'worm', tint: 0xc05030, hp: 960, atk: 108, def: 36, mag: 27, spd: 16, xp: 270, gold: 130, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], steal: 'salve' }),
   e({ id: 'slagfather', name: 'The Slagfather', art: 'slagfather', tint: 0xb84a22, hp: 8000, atk: 150, def: 36, mag: 98, spd: 16, xp: 3000, gold: 2600, weak: ['ice'], resist: ['fire'], tide: -8, moves: [['attack', 3], ['kilnblast', 2], ['slagspit', 1]], boss: true,
     // the lesson: a wind-up can be broken
-    charge: { skill: 'slagflood', every: 3, text: 'Slag wells up! Ice would set it hard.', cancel: { element: 'ice', text: 'The slag sets hard! No flood comes.' } },
+    charge: { skill: 'slagflood', every: 3, text: 'Slag wells up inside it...', cancel: { element: 'ice', text: 'The slag sets hard! No flood comes.' } },
     phases: [
-      { below: 0.4, text: 'Its crust splits. White heat pours out!', power: 1.12, weak: ['ice', 'bolt'], moves: [['kilnblast', 2], ['attack', 2], ['slagspit', 1]] },
+      { below: 0.4, text: 'Its crust splits. White heat pours out!', tint: 0xffb060, power: 1.12, weak: ['ice', 'bolt'], moves: [['kilnblast', 2], ['attack', 2], ['slagspit', 1]] },
     ], steal: 'elixir' }),
   // ---------------------------------------------------------------- the Mirror Caverns (optional)
   e({ id: 'mirrorling', name: 'Mirrorling', art: 'mirrorling', tint: 0xb8d8f0, hp: 760, atk: 100, def: 34, mag: 49, spd: 26, xp: 260, gold: 140, weak: ['dark'], resist: ['holy'], moves: [['attack', 2], ['glasscut', 1], ['dazzle', 1]], steal: 'hiether' }),
@@ -30,9 +30,9 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'prismeye', name: 'Prism Eye', art: 'eye', tint: 0xb07ad8, hp: 700, atk: 59, def: 34, mag: 68, spd: 22, xp: 260, gold: 140, weak: ['dark', 'bolt'], resist: ['holy'], moves: [['prismray', 2], ['stare', 1]], steal: 'hiether' }),
   e({ id: 'glassknight', name: 'Glass Knight', art: 'knight', tint: 0x9ac8c8, hp: 1050, atk: 111, def: 44, mag: 14, spd: 16, xp: 300, gold: 170, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['glasscut', 1]], drop: ['megatonic', 0.12], steal: 'salve' }),
   e({ id: 'mirrorqueen', name: 'The Mirror Queen', art: 'mirrorqueen', tint: 0xc8b8f0, hp: 6900, atk: 220, def: 34, mag: 155, spd: 26, xp: 3000, gold: 3000, weak: ['dark'], resist: ['holy', 'ice'], tide: -8, moves: [['attack', 2], ['prismray', 2], ['glassdarts', 3], ['dazzle', 1]], boss: true,
-    stance: { kind: 'both', every: 3, blades: 'She lifts a hundred knives. Don\'t strike!', mirror: 'She turns to mirror. Don\'t cast!' },
+    stance: { kind: 'both', every: 3, blades: 'She lifts a hundred knives.', mirror: 'She turns to mirror.' },
     phases: [
-      { below: 0.45, text: 'Cracks run through every mirror!', power: 1.12, weak: ['dark', 'bolt'], moves: [['glassdarts', 2], ['prismray', 2], ['attack', 1]] },
+      { below: 0.45, text: 'Cracks run through every mirror!', tint: 0x9080c8, power: 1.12, weak: ['dark', 'bolt'], moves: [['glassdarts', 2], ['prismray', 2], ['attack', 1]] },
     ], steal: 'elixir' }),
   // ---------------------------------------------------------------- the Dawnforge, inside Mount Kiln
   e({ id: 'forgeguard', name: 'Forge Guardian', art: 'knight', tint: 0xd08a3a, hp: 1150, atk: 116, def: 46, mag: 16, spd: 16, xp: 330, gold: 190, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], drop: ['megatonic', 0.12], steal: 'megatonic' }),
@@ -46,22 +46,22 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'glasswyrm', name: 'The Glasswyrm', art: 'glasswyrm', tint: 0x8ae0d0, hp: 7000, atk: 164, def: 32, mag: 108, spd: 22, xp: 5000, gold: 5000, weak: ['bolt'], resist: ['fire', 'holy'], tide: -8, moves: [['attack', 2], ['glassdarts', 2], ['prismray', 1]], boss: true,
     shell: { hits: 6, every: 4, text: 'A shell of glass covers the wyrm.', broken: 'The shell shatters! The wyrm reels!' },
     phases: [
-      { below: 0.6, text: 'It breathes in the light of the forge!', push: -25, shell: null, moves: [['prismray', 2], ['glassdarts', 1], ['kilnblast', 2]], summon: { id: 'glassshard', n: 2, every: 4, text: 'Splinters of the wyrm rise and move!' }, stance: { kind: 'mirror', every: 4, mirror: 'Its scales turn to mirrors. Don\'t cast!' } },
-      { below: 0.28, text: 'The wyrm is cracked through and raging!', power: 1.12, weak: ['bolt', 'ice'], resist: [], stance: null, summon: null, shell: { hits: 5, every: 5, text: 'Broken glass knits into a shell.', broken: 'The shell shatters! The wyrm reels!' }, moves: [['attack', 2], ['glassdarts', 2], ['prismray', 1]], charge: { skill: 'shatterstorm', every: 4, text: 'Every pane of the wyrm starts to ring...' } },
+      { below: 0.6, text: 'It breathes in the light of the forge!', push: -25, shell: null, moves: [['prismray', 2], ['glassdarts', 1], ['kilnblast', 2]], summon: { id: 'glassshard', n: 2, every: 4, text: 'Splinters of the wyrm rise and move!' }, stance: { kind: 'mirror', every: 4, mirror: 'Its scales turn to mirrors.' } },
+      { below: 0.28, text: 'The wyrm is cracked through and raging!', tint: 0xe08aa0, power: 1.12, weak: ['bolt', 'ice'], resist: [], stance: null, summon: null, shell: { hits: 5, every: 5, text: 'Broken glass knits into a shell.', broken: 'The shell shatters! The wyrm reels!' }, moves: [['attack', 2], ['glassdarts', 2], ['prismray', 1]], charge: { skill: 'shatterstorm', every: 4, text: 'Every pane of the wyrm starts to ring...' } },
     ], steal: 'elixir' }),
   // ---------------------------------------------------------------- the heroes' own quests
   // Kael, alone: his father's reflection. When it takes a guard, wait it out.
   e({ id: 'oathglass', name: 'The Oathglass', art: 'oathglass', tint: 0xb8c8e0, hp: 1950, atk: 98, def: 36, mag: 20, spd: 24, xp: 2200, gold: 0, weak: ['dark'], resist: ['holy'], moves: [['attack', 3], ['oathcut', 1]], boss: true,
-    stance: { kind: 'blades', every: 3, blades: 'He lowers his blade and waits for yours.' },
+    stance: { kind: 'blades', every: 3, blades: 'He lowers his blade and stands still.' },
     phases: [
-      { below: 0.4, text: '"Good. Now stop holding back."', power: 1.1, stance: { kind: 'blades', every: 4, blades: 'He lowers his blade and waits for yours.' }, charge: { skill: 'lastoath', every: 5, text: 'He raises the sword in both hands...' } },
+      { below: 0.4, text: '"Good. Now stop holding back."', power: 1.1, stance: { kind: 'blades', every: 4, blades: 'He lowers his blade and stands still.' }, charge: { skill: 'lastoath', every: 5, text: 'He raises the sword in both hands...' } },
     ], steal: 'megatonic' }),
   // Lyra: the Fallen Spark. Its weak spot turns; so must she.
   e({ id: 'fallenspark', name: 'The Fallen Spark', art: 'fallenspark', tint: 0xffe8a0, hp: 6300, atk: 80, def: 32, mag: 80, spd: 26, xp: 2400, gold: 1500, tide: -6, moves: [['prismray', 2], ['sparkstorm', 2], ['kilnblast', 1]], boss: true,
     shift: { every: 2, cycle: [
-      { weak: ['ice'], resist: ['fire', 'bolt', 'holy'], text: 'The star burns red. Cold would hurt it.' },
-      { weak: ['fire'], resist: ['ice', 'bolt', 'holy'], text: 'The star burns blue. Heat would hurt it.' },
-      { weak: ['bolt'], resist: ['fire', 'ice', 'holy'], text: 'The star turns violet. It hates thunder.' },
+      { weak: ['ice'], resist: ['fire', 'bolt', 'holy'], text: 'The star burns red.' },
+      { weak: ['fire'], resist: ['ice', 'bolt', 'holy'], text: 'The star burns blue.' },
+      { weak: ['bolt'], resist: ['fire', 'ice', 'holy'], text: 'The star turns violet.' },
     ] },
     charge: { skill: 'wildspark', every: 5, text: 'The star draws itself in tight...' }, steal: 'elixir' }),
   // Tobin: the Pale Choir. Its song counts down; a cure stops the count.
@@ -84,7 +84,7 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'gaffersfolly', name: 'Gaffer\'s Folly', art: 'gaffersfolly', tint: 0x6ad0c0, hp: 6000, atk: 174, def: 34, mag: 99, spd: 10, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire', 'bolt'], moves: [['attack', 2], ['kilnblast', 2], ['slagspit', 1]], boss: true,
     shell: { hits: 7, every: 3, text: 'Thick glass closes over the Folly.', broken: 'The glass cracks wide open!' }, steal: 'hiether' }),
   e({ id: 'oldbellows', name: 'Old Bellows', art: 'oldbellows', tint: 0x8a4a3a, hp: 6900, atk: 220, def: 36, mag: 104, spd: 18, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 2], ['kilnblast', 1]], boss: true,
-    charge: { skill: 'slagflood', every: 3, text: 'Old Bellows swells up. Thunder scares it.', cancel: { element: 'bolt', text: 'Its skin jumps! The breath is lost.' } },
+    charge: { skill: 'slagflood', every: 3, text: 'Old Bellows swells up...', cancel: { element: 'bolt', text: 'Its skin jumps! The breath is lost.' } },
     phases: [
       { below: 0.45, text: 'Smoke pours out of Old Bellows!', power: 1.12, moves: [['attack', 2], ['kilnblast', 2], ['tackle', 1]] },
     ], steal: 'salve' }),

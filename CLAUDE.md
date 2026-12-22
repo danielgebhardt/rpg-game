@@ -82,7 +82,7 @@
   `src/art/monsters7.ts`): the reunion (or Ysolde, for saves past it) runs `ch7Begin` (`ch7_start`, `isle_shown`: the Kiln Isle's
   tiles are world `gates`, sea until then) > Cullet `cullet_met` > `met_ansa` > Slagdeep `slag_a/b/c` > `beat_slagfather` > First Hearth
   (key item firstflame) > Ansa `reforged` (the three stolen shards return with their SP) > Mount Kiln `bellows_a/b` > `beat_twins` >
-  lens mirrors `mirror_a/b/c` > `lens_open` > `beat_glasswyrm` > `shards_tier2`, `chapter7_done`, then `SCRIPTS.ch8Begin?.(c)` (must stay last).
+  lens mirrors `mirror_a/b/c` > `lens_open` > `beat_glasswyrm` > `shards_tier2`, `chapter7_done`; talking to Ansa again starts chapter 8.
   Hero quests (`heart_<hero>`, sets `hero.heart`, each gives a weapon): Kael `oath_quest` (a duel alone), Lyra `spark_quest`, Tobin
   `quiet_quest`, Vex `cove7_quest` (sneak past lit tiles; `coveSeen`). Optional: Mirror Queen, Cullet bounties.
 - Tier 2 shard boards (`TIER2`, `HEARTS`, `tier2For` in shards.ts; `raiseShards` in state.ts sets `hero.tier2` and caps SP at `TIER1_SP`):
@@ -92,9 +92,9 @@
   `charge.cancel` (an element breaks the wind-up), status `doom`. Give each boss a different mix (`tests/chapter7.test.ts` checks it).
   `tests/sim7.ts` plays them with a player who reads the text; `sloppy` does not.
 - `MapDef.wild`: an outdoor 'town' kind map that still allows campfire Rest. `Zone.battleBg`: backdrop per zone. Themes `kiln`, `slag`, `forge`, `mirror`.
-- Chapter 8, Vesperholt (a scaffold, closed: `CH8_OPEN = false` in `scripts8.ts`; tests use flag `ch8_open`; `maps8.ts`, `enemies8.ts`,
-  `items8.ts`, `bounties8.ts`, `bonds8.ts`, `skills8.ts`, `songs8.ts`, `src/art/monsters8.ts`): chapter 7's ending and Ansa call
-  `ch8Begin` last, which does nothing while closed and moves the party itself (Sable's truce, a coach to the Vesper Vale).
+- Chapter 8, Vesperholt (open in play: `CH8_OPEN` in `scripts8.ts`; `maps8.ts`, `enemies8.ts`,
+  `items8.ts`, `bounties8.ts`, `bonds8.ts`, `skills8.ts`, `songs8.ts`, `src/art/monsters8.ts`): after `chapter7_done` Ansa asks if the party is ready to
+  leave the island (`ch8Ready`), then `ch8Begin` moves it (Sable's truce, a coach to the Vesper Vale).
   `ch8_start` > `vale_seen` > `candle_met` > `met_ansel` (ironkey) > `manor_open` > levers `garden_a/b` > `beat_wray` > `beat_duet` >
   four candles `candle_sun/moon/bell/rose` > `nursery_open` > `lyra_truth` > `beat_codex` > `read_journal` > `clock_set` (ten past four) >
   `plot_open` > `aldric_grave` > `sanct_a/b/c` > `beat_shadow` > `chapter8_done`. Optional: glasshouse (`glass_quest` > `beat_briarheart` >
@@ -102,7 +102,8 @@
   `cat_found` > `cat_reward`), Candlemere board, the gold sink
   `RESTORE` (Mason Orla: `mason_quest` > `cm_lamps` > `cm_forge` > `cm_bell`, 100,000 gold in all; map `gates` change the village). The coach (`valeCoach`, `coachReturn` in Greyfen) links the vale to the world.
 - Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
-  (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). What holds right now comes from `mechTips`.
+  (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). Its lines are `long`
+  messages; the element `adapt` has learned shows as a `learn` event (a glow and shield icon in `ELEMENT_TINT`).
 - Monsters standing on a map (`look: 'mon:<id>'`) fill the tiles their sprite covers (`src/world/body.ts` `mapBodies`): solid and tappable all over,
   except doors, triggers, arrival tiles and any tile that would cut the map in two. Checked by `tests/body.test.ts`, `e2e/bigmonsters.ts`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
@@ -125,12 +126,10 @@
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
   one phone line (`tests/bossphases.test.ts`, `e2e/bossphase.ts`). Bosses should use these instead of big HP pools.
-- Boss messages: a `msg` event that explains a mechanic carries `tip` ('state' or 'once'); it stays up longer (`src/game/readtime.ts`, a tap moves on)
-  and is repeated at the top while the party chooses (`standingTips` in battle.ts, this round's 'once' lines). A new mechanic's line needs a `tip`
-  and, if it lasts, an entry in `standingTips` (`tests/bosstext.test.ts`, `e2e/bossphase.ts`).
-- Status icons (`BattleScene.statusIcons`, textures `st_<status>` in BootScene): beside each hero, over each foe, and under the name in the
-  party window; doom shows the rounds left. They follow `shown.status`, which the played-back `status` events update, not the already
-  resolved battle. A new status needs a texture and a place in that key list. Checked by `e2e/statusicons.ts`.
+- Boss messages in battle say what the boss just did, never how to beat it (the owner wants to work that out); hints go in the script's
+  dialogue right before `c.battle`. Lines about mechanics are `msg` events with `long: true`, which stay up longer (`src/game/readtime.ts`,
+  a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight), `e2e/bossphase.ts`.
+  A foe whose weak spot moves must show it: `shift` steps take the colour in `WEAK_TINT` (skills.ts), a phase that changes `weak` needs a `tint` (`e2e/starcolour.ts`).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles

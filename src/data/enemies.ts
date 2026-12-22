@@ -79,7 +79,8 @@ export interface Stance {
 
 export interface Shift {
   every: number;
-  cycle: { weak: Element[]; resist: Element[]; text: string }[];
+  /** the foe takes the colour of the first weak element (`WEAK_TINT` in skills.ts) so the change can be seen; `tint` overrides it */
+  cycle: { weak: Element[]; resist: Element[]; text: string; tint?: number }[];
 }
 
 export interface Charge {
@@ -112,6 +113,8 @@ export interface BossPhase {
   shell?: Shell | null;
   stance?: Stance | null;
   shift?: Shift | null;
+  /** its colour from here on (give one when `weak` changes, so the change can be seen) */
+  tint?: number;
 }
 
 const e = (d: EnemyDef) => d;

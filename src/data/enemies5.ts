@@ -36,7 +36,7 @@ export const ENEMIES5: EnemyDef[] = [
   // the Glass Gallery (Siegeworks) mini-boss
   e({ id: 'glasssentinel', name: 'Glass Sentinel', art: 'golem', tint: 0x6a5a8a, hp: 4100, atk: 95, def: 42, mag: 48, spd: 18, xp: 1200, gold: 900, weak: ['bolt'], resist: ['dark', 'ice'], tide: -6, moves: [['attack', 2], ['quake', 1], ['crystalbeam', 1]], boss: true,
     charge: { skill: 'glassstorm', every: 3, text: 'The Sentinel glows white...' },
-    phases: [{ below: 0.5, text: 'It cracks! Fire will melt it.', weak: ['fire'], resist: ['bolt', 'dark', 'ice'], power: 1.3, moves: [['quake', 2], ['attack', 1], ['darkwave', 1]] }], steal: 'megatonic' }),
+    phases: [{ below: 0.5, text: 'Cracks run through the glass!', tint: 0xe07a3a, weak: ['fire'], resist: ['bolt', 'dark', 'ice'], power: 1.3, moves: [['quake', 2], ['attack', 1], ['darkwave', 1]] }], steal: 'megatonic' }),
   // Moonwell Hollow (optional, opens with the night)
   e({ id: 'moonmoth', name: 'Moon Moth', art: 'pixie', tint: 0xc8d0ff, hp: 460, atk: 30, def: 22, mag: 44, spd: 32, xp: 165, gold: 90, weak: ['fire'], moves: [['attack', 2], ['lullaby', 1], ['chill', 1]], steal: 'ether' }),
   e({ id: 'hollowimp', name: 'Hollow Imp', art: 'imp', tint: 0x4a5a8a, hp: 560, atk: 50, def: 26, mag: 42, spd: 24, xp: 170, gold: 100, weak: ['holy'], resist: ['dark'], moves: [['attack', 1], ['drain', 1], ['glacier', 1]], steal: 'hiether' }),
@@ -44,7 +44,7 @@ export const ENEMIES5: EnemyDef[] = [
   e({ id: 'mooncrab', name: 'Moonshell', art: 'crab', tint: 0x8a9ac0, hp: 820, atk: 58, def: 46, mag: 6, spd: 8, xp: 185, gold: 120, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 2], ['tackle', 1]], steal: 'tonic' }),
   e({ id: 'hollowqueen', name: 'The Hollow Queen', art: 'pixie', tint: 0x9aa0ff, hp: 4500, atk: 56, def: 30, mag: 56, spd: 30, xp: 2600, gold: 2200, weak: ['fire', 'holy'], resist: ['ice', 'dark'], tide: -8, moves: [['attack', 1], ['lullaby', 1], ['glacier', 2], ['drain', 1]], boss: true,
     phases: [
-      { below: 0.5, text: 'Her moonlight turns black!', push: -30, power: 1.15, weak: ['holy'], resist: ['ice', 'dark', 'fire'], moves: [['darkwave', 2], ['drain', 1], ['lullaby', 2]], charge: { skill: 'moonfall', every: 3, text: 'The Queen draws in the moon...' } },
+      { below: 0.5, text: 'Her moonlight turns black!', tint: 0x4a3a68, push: -30, power: 1.15, weak: ['holy'], resist: ['ice', 'dark', 'fire'], moves: [['darkwave', 2], ['drain', 1], ['lullaby', 2]], charge: { skill: 'moonfall', every: 3, text: 'The Queen draws in the moon...' } },
     ], steal: 'elixir' }),
   // bounties posted at Lanternrest
   e({ id: 'thornmaw', name: 'Thornmaw', art: 'golem', tint: 0x2a4a2a, hp: 4800, atk: 80, def: 38, mag: 10, spd: 10, xp: 900, gold: 0, weak: ['fire'], moves: [['attack', 3], ['quake', 2], ['tackle', 1]], boss: true, charge: { skill: 'uproot', every: 4, text: 'Thornmaw digs its roots in...' }, steal: 'salve' }),

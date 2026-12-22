@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from '../src/engine/pixel';
 import { textWidth } from '../src/engine/textures';
-import { runRound, standingTips, startBattle, type Action, type Battle, type Ev } from '../src/game/battle';
+import { runRound, startBattle, type Action, type Battle, type Ev } from '../src/game/battle';
 import { mechBrace, type Mech } from '../src/game/bossmech';
 import { hasFlag, newGame, newHero, type GameState } from '../src/game/state';
 import { BOUNTIES } from '../src/data/bounties';
@@ -19,7 +19,6 @@ import { questLog } from '../src/game/quests';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { SHIP_HOME } from '../src/game/scripts3';
 import { canCampRest } from '../src/game/scripts4';
-import { CH8_OPEN } from '../src/game/scripts8';
 import { cellAt, exitGroups } from '../src/world/legend';
 import { findPath } from '../src/world/path';
 import { kit, play, sk } from './sim';
@@ -89,18 +88,18 @@ function fight(troop: string, L: number, n: number, gear = CANDLE) {
 }
 
 describe('chapter 8 balance (four heroes, every battle from Dusk)', () => {
-  it('the vale and the garden are fair at level 28, even in chapter 6\'s best gear', () => {
+  it('the vale and the garden are fair at level 30, even in chapter 6\'s best gear', () => {
     for (const t of Object.keys(TROOPS8).filter((t) => /^(vv|mg)/.test(t))) {
-      const r = fight(t, 28, 10, ARRIVE);
+      const r = fight(t, 30, 10, ARRIVE);
       expect(r.wins, t).toBe(10);
       expect(r.rounds, t).toBeGreaterThanOrEqual(1.8);
       expect(r.rounds, t).toBeLessThanOrEqual(7);
     }
   });
 
-  it('the manor, the sanctum and the side dungeons are fair at level 29 in Candlemere gear', () => {
+  it('the manor, the sanctum and the side dungeons are fair at level 31 in Candlemere gear', () => {
     for (const t of Object.keys(TROOPS8).filter((t) => /^(vh|hs|gh|kr)/.test(t))) {
-      const r = fight(t, 29, 10);
+      const r = fight(t, 31, 10);
       expect(r.wins, t).toBeGreaterThanOrEqual(9);
       expect(r.rounds, t).toBeLessThanOrEqual(9);
     }
@@ -108,20 +107,21 @@ describe('chapter 8 balance (four heroes, every battle from Dusk)', () => {
 
   /**
    * Bosses are played by chapter 7's careful player (sim7), who comes closest to how the owner plays: the
-   * Slagfather, a win at level 25 with 84% of the party's HP left, felt "a little too easy" to him.
+   * Slagfather, a win at level 25 with 84% of the party's HP left, felt "a little too easy" to him, and Captain Nettle,
+   * 65 to 75% left over 12 to 16 rounds, "a good difficulty". He was level 29 with every chapter 7 side quest done.
    */
-  const LATE = { gear: CANDLE, tier2: true, shards: { kael: ['shard1', 900], lyra: ['shard3', 900], tobin: ['shard5', 800], vex: ['shard2', 900] } } satisfies Partial<Setup>;
+  const LATE = { gear: CANDLE, tier2: true, heart: true, shards: { kael: ['shard1', 900], lyra: ['shard3', 900], tobin: ['shard5', 800], vex: ['shard2', 900] } } satisfies Partial<Setup>;
   // boss, level it is met at, least wins of 30, most rounds
   const bosses = [
-    ['boss_wray', 28, 24, 17],
-    ['boss_duet', 28, 21, 14],
-    ['boss_codex', 29, 25, 14],
-    ['boss_shadow', 30, 25, 18],
-    ['boss_briarheart', 29, 24, 17],
-    ['bounty_gallowscrow', 29, 24, 14],
-    ['bounty_weepingsuit', 29, 24, 15],
-    ['bounty_lanternthief', 29, 24, 16],
-    ['boss_firstkeeper', 30, 22, 20],
+    ['boss_wray', 30, 24, 17],
+    ['boss_duet', 30, 21, 14],
+    ['boss_codex', 31, 25, 14],
+    ['boss_shadow', 32, 25, 18],
+    ['boss_briarheart', 31, 24, 17],
+    ['bounty_gallowscrow', 31, 24, 14],
+    ['bounty_weepingsuit', 31, 24, 15],
+    ['bounty_lanternthief', 31, 24, 16],
+    ['boss_firstkeeper', 32, 22, 20],
   ] as const;
   for (const [t, level, least, most] of bosses)
     it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
@@ -139,10 +139,10 @@ describe('chapter 8 balance (four heroes, every battle from Dusk)', () => {
     const bosses = troops.filter(([t]) => /^(boss|bounty)/.test(t)).reduce((s, [, ids]) => s + xpOf(ids), 0);
     const normal = troops.filter(([t]) => !/^(boss|bounty)/.test(t));
     const each = normal.reduce((s, [, ids]) => s + xpOf(ids), 0) / normal.length;
-    const h = newHero('kael', 28);
+    const h = newHero('kael', 30);
     let need = 0;
-    for (let L = 28; L < 31; L++) need += Math.floor(18 * L ** 1.85 + 12);
-    expect(h.level).toBe(28);
+    for (let L = 30; L < 33; L++) need += Math.floor(18 * L ** 1.85 + 12);
+    expect(h.level).toBe(30);
     expect(bosses + each * 8 * 12).toBeGreaterThan(need);
   });
 });
@@ -305,7 +305,7 @@ describe('chapter 8 bosses each play differently', () => {
 });
 
 describe('chapter 8 boss messages', () => {
-  it('every mechanic line gets the longer time, and what still holds is repeated while the party chooses', () => {
+  it('every mechanic line gets the longer time, and the Shadow shows what it has learned', () => {
     const mechLines = (m?: Mech) => (m ? [m.ward?.text, m.regrow?.text, m.regrow?.stopText, m.barrier?.text, m.barrier?.breakText, m.barrier?.lastText] : []);
     const seen = new Set<string>();
     for (const troop of Object.keys(TROOPS8).filter((t) => /^(boss|bounty)/.test(t))) {
@@ -319,16 +319,14 @@ describe('chapter 8 boss messages', () => {
         for (const h of b.heroes) h.mp = h.mmp;
         const evs = runRound(b, st, [{ kind: 'defend' }, spell, { kind: 'defend' }, { kind: 'defend' }]);
         if (b.over) break;
-        const tips = standingTips(b);
-        for (const e of evs) {
+        for (const [k, e] of evs.entries()) {
           if (e.t !== 'msg') continue;
           if (known.has(e.text) || /learns to stand/.test(e.text)) {
-            expect(e.tip, `${troop}: ${e.text}`).toBeDefined();
+            expect(e.long, `${troop}: ${e.text}`).toBeDefined();
             seen.add(e.text);
           }
-          if (e.tip === 'state') expect(tips, `${troop} round ${i + 1}`).toContain(e.text);
+          if (/learns to stand/.test(e.text)) expect(evs[k - 1]).toMatchObject({ t: 'learn', element: b.enemies[0].m!.learned });
         }
-        expect(tips.length, troop).toBeLessThanOrEqual(4);
       }
     }
     expect(seen.size).toBeGreaterThanOrEqual(8);
@@ -490,22 +488,30 @@ function ctx(st: GameState, picks: number[] = [], lose = false) {
   return { c, log };
 }
 
-function endOfCh7(open = true) {
+function endOfCh7() {
   const st = party(28);
   st.flags.push('long_night', 'chapter6_done', 'chapter7_done', 'tut_campfire', 'tut_bounty');
-  if (open) st.flags.push('ch8_open');
   st.ship = { x: 60, y: 40 };
   st.map = 'world';
   return st;
 }
 
 describe('chapter 8 story', () => {
-  it('is closed in play: its beginning does nothing until CH8_OPEN is true', async () => {
-    expect(CH8_OPEN).toBe(false);
-    const st = endOfCh7(false);
-    const before = JSON.stringify(st);
-    await SCRIPTS.ch8Begin(ctx(st).c);
-    expect(JSON.stringify(st)).toBe(before);
+  it('begins at Ansa\'s, only once chapter 7 is done and only when the player is ready', async () => {
+    const st = endOfCh7();
+    st.map = 'cu_forge';
+    st.flags.push('cullet_met', 'met_ansa', 'flame_taken', 'reforged');
+    const { c } = ctx(st);
+    st.flags = st.flags.filter((f) => f !== 'chapter7_done');
+    await SCRIPTS.ansa(c);
+    expect(st.map).toBe('cu_forge');
+    st.flags.push('chapter7_done');
+    await SCRIPTS.ansa({ ...c, ask: async () => false });
+    expect(st.map).toBe('cu_forge');
+    expect(hasFlag(st, 'ch8_start')).toBe(false);
+    await SCRIPTS.ansa({ ...c, ask: async () => true });
+    expect(st.map).toBe(VALE_START.map);
+    expect(hasFlag(st, 'ch8_start')).toBe(true);
   });
 
   it('begins wherever chapter 7 ends, and brings the ship home so it can\'t be stranded', async () => {

@@ -1,8 +1,7 @@
 /**
- * Chapter 8: The Keeper's Truth. A scaffold, closed in play until chapter 7 has landed: every beat is
- * playable end to end, but the words, pacing and rewards are a first pass.
+ * Chapter 8: The Keeper's Truth. Open in play.
  *
- * Chapter 7's ending calls `ch8Begin` as its last step. Sable comes to the party under a truce and sends them
+ * Once chapter 7 is done, Ansa asks whether the party is ready to leave the Kiln Isle (`ch8Ready` > `ch8Begin`). Sable comes to the party under a truce and sends them
  * to Vesperholt, the manor where Morvane was born. `ch8Begin` moves the party itself, so it does not matter
  * where chapter 7 ends.
  *
@@ -25,8 +24,8 @@ import { SHIP_HOME, bountyBoard } from './scripts3';
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
 
-/** Closed until chapter 7 is in and Daniel is near it. Tests and e2e open the chapter with the flag `ch8_open`. */
-export const CH8_OPEN = false;
+/** False closes the chapter in play; the flag `ch8_open` then opens it for tests. */
+export const CH8_OPEN: boolean = true;
 export const ch8Open = (st: GameState) => CH8_OPEN || hasFlag(st, 'ch8_open');
 
 /** The Long Night still holds: story fights open deep in the Dusk. */
@@ -139,6 +138,12 @@ function shipHome(st: GameState) {
 
 export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the truce (called by chapter 7's ending)
+  /** Ansa, once the shards are raised: the party leaves the island only when the player says so. */
+  async ch8Ready(c) {
+    if (has(c, 'ch8_start') || !ch8Open(c.st)) return;
+    if (!(await c.ask('Something is coming for you. I can hear it in the glass. Have you done all you came to the island for? Are you ready to leave?', 'Ansa'))) return;
+    await CH8.ch8Begin(c);
+  },
   async ch8Begin(c) {
     if (has(c, 'ch8_start') || !ch8Open(c.st)) return;
     flag(c, 'ch8_start');

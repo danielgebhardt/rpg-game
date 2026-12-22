@@ -33,8 +33,6 @@ export interface MechState {
   learned?: Element;
   /** the ward has been explained */
   warned?: boolean;
-  /** it grew back at the end of the last round */
-  grew?: boolean;
 }
 
 export const mechState = (def: Mech | undefined): MechState | undefined => (def ? { def, taken: {} } : undefined);
@@ -45,7 +43,7 @@ export const mechSwap = (m: MechState | undefined, def: Mech): MechState => ({ .
 const EL_NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightning', holy: 'light', dark: 'shadow', none: 'blows' };
 
 const up = (u: Unit) => u.hp > 0;
-const say = (evs: Ev[], text: string, tip: 'state' | 'once') => evs.push({ t: 'msg', text, tip });
+const say = (evs: Ev[], text: string) => evs.push({ t: 'msg', text, long: true });
 const others = (b: Battle, u: Unit) => b.enemies.filter((e) => e !== u);
 
 /** Damage that gets through to a foe's HP (0 = its barrier took it all). */
@@ -57,7 +55,7 @@ export function mechSoak(b: Battle, t: Unit, amount: number, evs: Ev[]): number 
     if (m.barrier.hp <= 0) {
       m.barrier = undefined;
       m.reelUntil = b.round + 1;
-      say(evs, m.def.barrier!.breakText, 'once');
+      say(evs, m.def.barrier!.breakText);
     }
     return 0;
   }
@@ -65,7 +63,7 @@ export function mechSoak(b: Battle, t: Unit, amount: number, evs: Ev[]): number 
   if (m.def.ward && others(b, t).some(up)) {
     if (!m.warned) {
       m.warned = true;
-      say(evs, m.def.ward.text, 'state');
+      say(evs, m.def.ward.text);
     }
     d *= 1 - m.def.ward.cut;
   }
@@ -85,19 +83,6 @@ export function mechAction(u: Unit): Action | null {
 
 /** A big blow is about to land (its barrier's fuse has run out): time to Defend. */
 export const mechBrace = (u: Unit) => !!u.m?.barrier && u.m.barrier.left <= 0;
-
-/** What holds true about this foe right now (battle.ts `standingTips` repeats it while the party chooses). */
-export function mechTips(b: Battle, u: Unit): string[] {
-  const m = u.m;
-  if (!m) return [];
-  const d = m.def;
-  const out: string[] = [];
-  if (d.ward && others(b, u).some(up)) out.push(d.ward.text);
-  if (d.barrier && m.barrier) out.push(m.barrier.left <= 0 ? d.barrier.lastText : d.barrier.text);
-  if (d.regrow && m.grew) out.push(d.regrow.text);
-  if (d.adapt && m.learned) out.push(d.adapt.text.replace('%', EL_NAME[m.learned]));
-  return out;
-}
 
 const elementOf = (a: Action): Element | undefined => (a.kind === 'skill' ? SKILLS[a.skill]?.element : a.kind === 'item' ? ITEMS[a.item]?.effect?.element : undefined);
 
@@ -135,13 +120,11 @@ export function mechRoundEnd(b: Battle, evs: Ev[]) {
     if (!m || !up(t)) continue;
     const d = m.def;
     if (d.regrow) {
-      m.grew = false;
-      if (m.taken[d.regrow.stop]) say(evs, d.regrow.stopText, 'once');
+      if (m.taken[d.regrow.stop]) say(evs, d.regrow.stopText);
       else if (t.hp < t.mhp) {
         const amount = Math.min(t.mhp - t.hp, Math.round(t.mhp * d.regrow.share));
         t.hp += amount;
-        m.grew = true;
-        say(evs, d.regrow.text, 'state');
+        say(evs, d.regrow.text);
         evs.push({ t: 'heal', side: t.side, idx: t.idx, amount, hp: t.hp });
       }
     }
@@ -150,15 +133,16 @@ export function mechRoundEnd(b: Battle, evs: Ev[]) {
       if (top && top !== m.learned) {
         t.resist = [...t.resist.filter((e) => e !== m.learned), top];
         m.learned = top;
-        say(evs, d.adapt.text.replace('%', EL_NAME[top]), 'state');
+        evs.push({ t: 'learn', idx: t.idx, element: top });
+        say(evs, d.adapt.text.replace('%', EL_NAME[top]));
       }
     }
     if (d.barrier) {
       if (m.barrier) {
-        if (--m.barrier.left === 0) say(evs, d.barrier.lastText, 'state');
+        if (--m.barrier.left === 0) say(evs, d.barrier.lastText);
       } else if (b.round >= d.barrier.first && (b.round - d.barrier.first) % d.barrier.every === 0) {
         m.barrier = { hp: Math.round(t.mhp * d.barrier.hp), left: d.barrier.fuse };
-        say(evs, d.barrier.text, 'state');
+        say(evs, d.barrier.text);
       }
     }
     m.taken = {};

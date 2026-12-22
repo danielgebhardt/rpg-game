@@ -41,14 +41,50 @@ const run = async (id: string, max = 400) => {
   await page.evaluate((id) => void (window as any).__rpg.world.runScript(id), id);
   await settle(max);
 };
+const command = async () => {
+  for (let i = 0; i < 200; i++) {
+    if (await ev(() => { const sc = (window as any).__rpg.game.scene.getScene('battle'); return sc?.ui?.top === 'choose' && sc.activeHero >= 0; })) return;
+    await sleep(150);
+  }
+};
+/** one round of everyone defending, up to the next time the party chooses */
+const defendRound = async () => {
+  await ev(() => { for (const h of (window as any).__rpg.battle.b.heroes) h.hp = h.mhp; });
+  for (let h = 0; h < 4; h++) {
+    await command();
+    for (let k = 0; k < 3; k++) await key('ArrowDown', 120);
+    await key('z', 350);
+  }
+  await command();
+};
+const look = () => ev(() => { const v = (window as any).__rpg.game.scene.getScene('battle').enemyViews[0]; return { key: v.spr.texture.key as string, learned: v.learned as string | undefined, aura: !!v.aura, tint: v.aura?.tintTopLeft as number }; });
+/** the book's pages change colour with its weak spot */
+const codexTurns = async () => {
+  const seen = new Set([(await look()).key]);
+  for (let i = 0; i < 3 && seen.size < 2; i++) { await defendRound(); seen.add((await look()).key); }
+  await shot('c8-codex-turned');
+  ok(seen.size > 1, 'the Codex changes colour with its page', `the Codex stayed ${[...seen]}`);
+};
+/** the Shadow glows with the element it has learned to resist */
+const shadowLearns = async () => {
+  ok(!(await look()).aura, 'the Shadow starts with nothing learned', 'an aura before any lesson');
+  for (const el of ['fire', 'ice']) {
+    await page.evaluate((el) => { (window as any).__rpg.battle.b.enemies[0].m.taken = { [el]: 50 }; }, el);
+    await defendRound();
+    await shot(`c8-shadow-${el}`);
+    const l = await look();
+    ok(l.aura && l.learned === el, `the Shadow is wrapped in ${el}`, JSON.stringify(l));
+  }
+};
 /** start a boss script, screenshot the fight, then soften the boss (the e2e party only attacks) and win */
-const boss = async (script: string, name: string) => {
+const boss = async (script: string, name: string, during?: () => Promise<void>) => {
   await ev(() => { const r = (window as any).__rpg; r.healAll(r.world.ctx().st); });
   await page.evaluate((id) => void (window as any).__rpg.world.runScript(id), script);
   for (let i = 0; i < 60 && !(await ev(() => (window as any).__rpg.game.scene.isActive('battle'))); i++) await key('z', 300);
   await sleep(2000);
   await shot(name);
   ok(await ev(() => (window as any).__rpg.game.scene.isActive('battle')), `${script}: the fight starts`, `${script}: no battle`);
+  await during?.();
   await ev(() => { for (const e of (window as any).__rpg.battle.b.enemies) e.hp = Math.min(e.hp, 60); });
   await settle(1500);
 };
@@ -63,12 +99,12 @@ try {
   await key('z');
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('world'), null, { timeout: 10000 });
   await settle();
-  // the party at the end of chapter 7 (strong, so story fights end fast), with chapter 8 opened for the test
+  // the party at the end of chapter 7 (strong, so story fights end fast)
   await ev(() => {
     const r = (window as any).__rpg;
     const s = r.world.ctx().st;
     (window as any).__noEnc = true;
-    s.flags.push('met_elder', 'pass_open', 'vex_joined', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_start', 'long_night', 'shards_taken', 'beat_sable', 'chapter5_done', 'ch6_start', 'chapter6_done', 'chapter7_done', 'ch8_open', 'tut_tide', 'tut_attune', 'tut_campfire', 'tut_bounty');
+    s.flags.push('met_elder', 'pass_open', 'vex_joined', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_start', 'long_night', 'shards_taken', 'beat_sable', 'chapter5_done', 'ch6_start', 'chapter6_done', 'chapter7_done', 'cullet_met', 'met_ansa', 'flame_taken', 'reforged', 'tut_tide', 'tut_attune', 'tut_campfire', 'tut_bounty');
     s.party.length = 0;
     for (const id of ['kael', 'lyra', 'tobin', 'vex']) s.party.push(r.newHero(id, 40));
     const gear: Record<string, [string, string]> = { kael: ['valeblade', 'stewardplate'], lyra: ['tallowstaff', 'vesperrobe'], tobin: ['bellmace', 'vesperrobe'], vex: ['wickknife', 'ridingleather'] };
@@ -76,7 +112,8 @@ try {
     r.healAll(s);
   });
 
-  await run('ch8Begin');
+  // Ansa asks if the party is ready to leave the island; yes starts the chapter
+  await run('ansa');
   ok((await st()).map === 'vesper_vale', 'Sable\'s coach brings the party to the Vesper Vale', `on ${(await st()).map}`);
   await shot('c8-01-vale');
   await warp('candlemere', 1, 9, 'right');
@@ -151,7 +188,7 @@ try {
   await shot('c8-16-nursery');
   await run('nurseryCradle');
   await warp('manor_library', 15, 7, 'up');
-  await boss('codex', 'c8-22-codex');
+  await boss('codex', 'c8-22-codex', codexTurns);
   await warp('manor_library', 8, 4, 'up');
   await run('journal');
   await warp('manor_hall', 10, 3, 'up');
@@ -168,7 +205,7 @@ try {
   await run('aldricGrave');
   await shot('c8-18-grave');
   await warp('sanctum3', 12, 8, 'up');
-  await boss('morvaneShadow', 'c8-23-shadow');
+  await boss('morvaneShadow', 'c8-23-shadow', shadowLearns);
   const end = (await st()).flags;
   for (const f of ['beat_wray', 'beat_duet', 'lyra_truth', 'beat_codex', 'read_journal', 'aldric_grave', 'beat_shadow', 'chapter8_done']) ok(end.includes(f), f, `missing ${f}`);
 

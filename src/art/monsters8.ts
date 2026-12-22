@@ -149,9 +149,9 @@ export const ART8: Record<string, (t: RGB) => PixelCanvas> = {
     // covers, open like jaws
     p.poly([[31, 42], [6, 36], [9, 5], [31, 13]], (x) => mix(t, darken(t, 0.35), (x - 6) / 30));
     p.poly([[33, 42], [58, 36], [55, 5], [33, 13]], (x) => mix(darken(t, 0.45), t, (x - 33) / 30));
-    // pages
-    p.poly([[31, 40], [10, 34], [12, 9], [31, 16]], (x) => (x % 5 === 0 ? 0xc0b490 : 0xe8dcb8));
-    p.poly([[33, 40], [54, 34], [52, 9], [33, 16]], (x) => (x % 5 === 0 ? 0xa89c7c : 0xd0c4a0));
+    // pages, stained with the colour of the mood it is in
+    p.poly([[31, 40], [10, 34], [12, 9], [31, 16]], (x) => mix(x % 5 === 0 ? 0xc0b490 : 0xe8dcb8, t, 0.5));
+    p.poly([[33, 40], [54, 34], [52, 9], [33, 16]], (x) => mix(x % 5 === 0 ? 0xa89c7c : 0xd0c4a0, t, 0.5));
     for (let i = 0; i < 6; i++) {
       p.line(14, 14 + i * 4, 27, 18 + i * 4, 0x4a4058);
       p.line(37, 18 + i * 4, 50, 14 + i * 4, 0x4a4058);

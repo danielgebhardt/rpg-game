@@ -19,6 +19,8 @@ export interface Setup {
   /** shard and points per hero */
   shards?: Record<string, [string, number]>;
   tier2?: boolean;
+  /** the hero quests of chapter 7 are done */
+  heart?: boolean;
   tide?: number;
   sloppy?: boolean;
   tonics?: number;
@@ -31,6 +33,7 @@ export function party7(o: Setup): GameState {
   const st = newGame();
   st.party = (o.ids ?? ['kael', 'lyra', 'tobin', 'vex']).map((id) => newHero(id, o.level));
   if (o.tier2) raiseShards(st);
+  if (o.heart) for (const h of st.party) h.heart = true;
   for (const h of st.party) {
     const s = o.shards?.[h.id];
     if (s) h.attuned = { id: s[0], sp: s[1] };
