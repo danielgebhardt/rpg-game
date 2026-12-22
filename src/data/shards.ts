@@ -13,7 +13,9 @@ export type Perk =
   | 'kindle' | 'secondWind' | 'umbra'
   | 'pyreMind' | 'hearthlight' | 'smolder' | 'vanguard' | 'quickcast' | 'guardianWind' | 'lastLight' | 'moonMind' | 'vigil'
   // chapter 6: the Frost and Tide Shards
-  | 'rimeMind' | 'stillness' | 'shatter' | 'undercurrent' | 'wellspring';
+  | 'rimeMind' | 'stillness' | 'shatter' | 'undercurrent' | 'wellspring'
+  // chapter 7: tier 2's element mastery, and each hero's own last node (HEARTS)
+  | 'mastery' | 'oathkeeper' | 'firstSpark' | 'courage' | 'secondCut';
 
 export interface ShardNode {
   /** SP needed to open this node */
@@ -25,6 +27,8 @@ export interface ShardNode {
   affinity?: Element;
   /** a skill the hero can use while holding the shard */
   skill?: string;
+  /** the skill this one grows out of: it takes that one's place in the list */
+  replaces?: string;
   /** special passives, read by the battle rules */
   perk?: Perk;
 }
@@ -152,8 +156,109 @@ export const SHARDS: Record<string, ShardDef> = {
   },
 };
 
-/** How many of a shard's nodes are open at this many SP. */
+/** Tier 2, opened at the Dawnforge: nodes 7 to 11 of each board. Node 9 (the second skill) depends on who holds the shard. */
+export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { name: string; desc: string; skill: string }> }> = {
+  shard1: {
+    nodes: [
+      { sp: 720, name: 'Banked Coals', desc: 'ATK +4, MAG +4', stats: { atk: 4, mag: 4 } },
+      { sp: 980, name: 'Fire Mastery', desc: 'Fire damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 1300, name: 'Pyre Cleave', desc: 'Skill: a fiery sweep across every foe', skill: 'pyrecleave' },
+      { sp: 1700, name: 'Hearthwall', desc: 'HP +50, DEF +4', stats: { hp: 50, def: 4 } },
+      { sp: 2200, name: 'Daybreak', desc: 'Shard Art (Dawn): Sunburst, far stronger', skill: 'daybreak', replaces: 'sunburst' },
+    ],
+    deep: {
+      kael: { name: 'Pyre Cleave', desc: 'Skill: a fiery sweep across every foe', skill: 'pyrecleave' },
+      lyra: { name: 'Sun Lance', desc: 'Skill: white fire on one foe', skill: 'sunlance' },
+      tobin: { name: 'Hearth Hymn', desc: 'Skill: heal and cure the party', skill: 'hearthhymn' },
+      vex: { name: 'Flashfire', desc: 'Skill: three burning cuts at one foe', skill: 'flashfire' },
+    },
+  },
+  shard2: {
+    nodes: [
+      { sp: 720, name: 'Fleet Foot', desc: 'SPD +6, HP +20', stats: { spd: 6, hp: 20 } },
+      { sp: 980, name: 'Storm Mastery', desc: 'Lightning damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 1300, name: 'Thousand Cuts', desc: 'Skill: four lightning cuts at one foe', skill: 'thousandcuts' },
+      { sp: 1700, name: 'Stormrunner', desc: 'ATK +5, SPD +5', stats: { atk: 5, spd: 5 } },
+      { sp: 2200, name: 'Jetstream', desc: 'Shard Art (Dawn): Tailwind that heals too', skill: 'jetstream', replaces: 'tailwind' },
+    ],
+    deep: {
+      kael: { name: 'Thunderfall', desc: 'Skill: a leaping lightning blow', skill: 'thunderfall' },
+      lyra: { name: 'Storm Crown', desc: 'Skill: heavy lightning on every foe', skill: 'stormcrown' },
+      tobin: { name: 'Gale Hymn', desc: 'Skill: heal the party and raise DEF', skill: 'galehymn' },
+      vex: { name: 'Thousand Cuts', desc: 'Skill: four lightning cuts at one foe', skill: 'thousandcuts' },
+    },
+  },
+  shard3: {
+    nodes: [
+      { sp: 720, name: 'Night Sight', desc: 'ATK +4, SPD +4', stats: { atk: 4, spd: 4 } },
+      { sp: 980, name: 'Shadow Mastery', desc: 'Dark damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 1300, name: 'Shadow Dance', desc: 'Skill: three shadow strikes at one foe', skill: 'shadowdance' },
+      { sp: 1700, name: 'Umbral Mantle', desc: 'HP +45, DEF +5', stats: { hp: 45, def: 5 } },
+      { sp: 2200, name: 'Totality', desc: 'Shard Art (Dusk): Eclipse, far stronger', skill: 'totality', replaces: 'eclipse' },
+    ],
+    deep: {
+      kael: { name: 'Night Reaver', desc: 'Skill: a shadow blow that drinks life', skill: 'nightreaver' },
+      lyra: { name: 'Black Star', desc: 'Skill: darkness on every foe', skill: 'blackstar' },
+      tobin: { name: 'Soul Draw', desc: 'Skill: drain a foe, heal the weakest', skill: 'souldraw' },
+      vex: { name: 'Shadow Dance', desc: 'Skill: three shadow strikes at one foe', skill: 'shadowdance' },
+    },
+  },
+  shard4: {
+    nodes: [
+      { sp: 720, name: 'Winter Blood', desc: 'DEF +6', stats: { def: 6 } },
+      { sp: 980, name: 'Ice Mastery', desc: 'Ice damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 1300, name: 'Glacier Break', desc: 'Skill: a crushing ice blow at one foe', skill: 'glacierbreak' },
+      { sp: 1700, name: 'Glacier\'s Weight', desc: 'HP +60, ATK +4', stats: { hp: 60, atk: 4 } },
+      { sp: 2200, name: 'White Silence', desc: 'Shard Art (Dawn): Whiteout, far stronger', skill: 'whitesilence', replaces: 'whiteout' },
+    ],
+    deep: {
+      kael: { name: 'Glacier Break', desc: 'Skill: a crushing ice blow at one foe', skill: 'glacierbreak' },
+      lyra: { name: 'Absolute Zero', desc: 'Skill: killing cold on one foe', skill: 'absolutezero' },
+      tobin: { name: 'Winter Mercy', desc: 'Skill: a huge heal and DEF for one ally', skill: 'wintermercy' },
+      vex: { name: 'Shard Rain', desc: 'Skill: ice knives on every foe', skill: 'shardrain' },
+    },
+  },
+  shard5: {
+    nodes: [
+      { sp: 720, name: 'Deeper Well', desc: 'MP +20, MAG +3', stats: { mp: 20, mag: 3 } },
+      { sp: 980, name: 'Holy Mastery', desc: 'Holy damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 1300, name: 'Moon Flood', desc: 'Skill: bright water on every foe', skill: 'moonflood' },
+      { sp: 1700, name: 'Spring Flood', desc: 'HP +45, MAG +6', stats: { hp: 45, mag: 6 } },
+      { sp: 2200, name: 'Moontide', desc: 'Shard Art (Dawn): Springtide, far stronger', skill: 'moontide', replaces: 'springtide' },
+    ],
+    deep: {
+      kael: { name: 'Tidebreaker', desc: 'Skill: a wave of light in one blow', skill: 'tidebreaker' },
+      lyra: { name: 'Moon Flood', desc: 'Skill: bright water on every foe', skill: 'moonflood' },
+      tobin: { name: 'High Spring', desc: 'Skill: a big heal and cure for the party', skill: 'highspring' },
+      vex: { name: 'Cross Rip', desc: 'Skill: two heavy holy cuts', skill: 'crossrip' },
+    },
+  },
+};
+
+/** SP at which a shard's first six nodes are all open. When the Dawnforge remakes a shard, tier 2 counts on from here. */
+export const TIER1_SP = 520;
+
+/** The last node of the board: a hero's own, won in their personal quest. It goes with the hero, whichever shard they hold. */
+export const HEARTS: Record<string, ShardNode> = {
+  kael: { sp: 0, name: 'Oathkeeper', desc: 'ATK +4. Takes blows for badly hurt allies', stats: { atk: 4 }, perk: 'oathkeeper' },
+  lyra: { sp: 0, name: 'First Spark', desc: 'MAG +8. No foe resists her elements', stats: { mag: 8 }, perk: 'firstSpark' },
+  tobin: { sp: 0, name: 'Courage', desc: 'MAG +4. Heals +25%; they cure as well', stats: { mag: 4 }, perk: 'courage' },
+  vex: { sp: 0, name: 'Second Cut', desc: 'SPD +4. Plain attacks strike twice', stats: { spd: 4 }, perk: 'secondCut' },
+};
+
+/** Tier 2 of a shard's board as this hero would have it: nodes 7 to 11, then the hero's own. */
+export function tier2For(id: string, heroId: string | undefined): ShardNode[] {
+  const t = TIER2[id];
+  if (!t) return [];
+  const own = heroId ? t.deep[heroId] : undefined;
+  const nodes = t.nodes.map((n, i) => (i === 2 && own ? { ...own, sp: n.sp } : n));
+  return heroId && HEARTS[heroId] ? [...nodes, HEARTS[heroId]] : nodes;
+}
+
+/** How many of a shard's first six nodes are open at this many SP. */
 export const nodesOpen = (shard: string, sp: number) => SHARDS[shard]?.nodes.filter((n) => sp >= n.sp).length ?? 0;
+/** How many of nodes 7 to 11 are open at this many SP (once the shard has been through the Dawnforge). */
+export const tier2Open = (shard: string, sp: number) => TIER2[shard]?.nodes.filter((n) => sp >= n.sp).length ?? 0;
 
 /** Shard Points for winning a battle worth this much XP: about a tenth, so the Ember Shard reaches
  *  its Shard Art around level 11 (Stormwing) and its last node early in chapter 3. */

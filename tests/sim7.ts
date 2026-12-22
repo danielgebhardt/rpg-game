@@ -1,0 +1,176 @@
+/**
+ * Simulated fights for chapter 7: the whole party, played by someone who reads what the boss says. They brace for
+ * wind-ups (or break them with the right element), hold their blows and spells against the matching stance, cure
+ * doom, aim at the weak spot of the moment and keep the twins level. `sloppy` plays on without looking.
+ */
+import { rng } from '../src/engine/pixel';
+import { SKILLS, type Element } from '../src/data/skills';
+import { runRound, startBattle, type Action, type Battle } from '../src/game/battle';
+import { addItem, heroSkills, newGame, newHero, raiseShards, type GameState } from '../src/game/state';
+import { kit, sk } from './sim';
+
+export const CH6_GEAR = ['wintersedge', 'glaciermace', 'rimeplate', 'snowcloak', 'tidestaff', 'gullsdue', 'pearlrobe', 'sharkskin', 'tidecharm', 'frostfang'];
+export const CH7_GEAR = ['cullsword', 'blowpipe', 'kilnmace', 'glassfang', 'annealplate', 'spunrobe', 'ashleather', 'lensring', 'forgegloves'];
+
+export interface Setup {
+  level: number;
+  gear?: string[];
+  ids?: string[];
+  /** shard and points per hero */
+  shards?: Record<string, [string, number]>;
+  tier2?: boolean;
+  tide?: number;
+  sloppy?: boolean;
+  tonics?: number;
+}
+/** Frost and Tide only, as the party arrives; all five once Ansa has recast them. */
+export const TWO: Setup['shards'] = { kael: ['shard4', 260], lyra: ['shard5', 260] };
+export const FOUR: Setup['shards'] = { kael: ['shard1', 520], lyra: ['shard3', 520], tobin: ['shard5', 420], vex: ['shard2', 520] };
+
+export function party7(o: Setup): GameState {
+  const st = newGame();
+  st.party = (o.ids ?? ['kael', 'lyra', 'tobin', 'vex']).map((id) => newHero(id, o.level));
+  if (o.tier2) raiseShards(st);
+  for (const h of st.party) {
+    const s = o.shards?.[h.id];
+    if (s) h.attuned = { id: s[0], sp: s[1] };
+  }
+  kit(st, o.gear ?? CH6_GEAR);
+  for (const [i, n] of [['megatonic', o.tonics ?? 10], ['plume', 4], ['rimeflask', 5], ['antidote', 8], ['hiether', 4]] as const) st.inv[i] = 0, addItem(st, i, n);
+  return st;
+}
+
+
+export function round7(b: Battle, st: GameState, o: Setup) {
+  const foes = b.enemies.filter((e) => e.hp > 0);
+  if (!foes.length) return;
+  const boss = foes.find((e) => e.enemy?.boss);
+  const smart = !o.sloppy;
+  // keep the twins level: hit whichever has more of its strength left; otherwise clear helpers first, weakest first
+  const twins = foes.filter((e) => e.enemy?.twin);
+  const target = twins.length > 1 && smart ? twins.reduce((a, c) => (c.hp / c.mhp > a.hp / a.mhp ? c : a)) : foes.reduce((a, c) => (c.hp < a.hp ? c : a));
+  const t = target.idx;
+  const charging = foes.find((e) => e.charging);
+  const cancel = charging?.charge?.cancel?.element;
+  const low = (f: number) => b.heroes.find((h) => h.hp > 0 && h.hp < h.mhp * f);
+  let healed = false;
+  let raised = false;
+  let cured = false;
+  const inv = { ...st.inv };
+  const item = (id: string, target: number): Action | null => (inv[id] > 0 ? (inv[id]--, { kind: 'item', item: id, target }) : null);
+  const breakIt = (i: number, el: Element): Action | null => {
+    const known = heroSkills(st.party[i]).filter((s) => SKILLS[s].element === el && !SKILLS[s].tide && !SKILLS[s].pair && SKILLS[s].kind !== 'heal');
+    for (const s of known) {
+      const a = sk(b, st, i, s, charging!.idx);
+      if (a) return a;
+    }
+    return el === 'ice' ? item('rimeflask', 0) : null;
+  };
+  let broken = false;
+  const acts = b.heroes.map((u, i): Action | undefined => {
+    if (u.hp <= 0) return undefined;
+    const phys = u.id === 'kael' || u.id === 'vex';
+    // support first
+    const dead = b.heroes.find((h) => h.hp <= 0);
+    const doomed = smart ? b.heroes.find((h) => h.hp > 0 && h.status.doom && h.status.doom <= 2) : undefined;
+    if (doomed && !cured) {
+      const a = (u.id === 'tobin' ? sk(b, st, i, 'purify', doomed.idx) : null) ?? (u.id !== 'kael' ? item('antidote', doomed.idx) : null);
+      if (a) {
+        cured = b.heroes.filter((h) => h.hp > 0 && h.status.doom).length < 2;
+        return a;
+      }
+    }
+    if (dead && !raised && b.heroes.length > 1) {
+      const a = (u.id === 'tobin' ? sk(b, st, i, 'raise', dead.idx) : null) ?? (u.id !== 'lyra' ? item('plume', dead.idx) : null);
+      if (a) {
+        raised = true;
+        return a;
+      }
+    }
+    if (charging && smart) {
+      if (cancel) {
+        if (!broken) {
+          const a = breakIt(i, cancel);
+          if (a) {
+            broken = true;
+            return a;
+          }
+        }
+        if (!broken && i === b.heroes.length - 1) return { kind: 'defend' };
+      } else return { kind: 'defend' };
+    }
+    const hurt = low(0.45);
+    if (hurt && !healed) {
+      if (u.id === 'tobin') {
+        const many = b.heroes.filter((h) => h.hp > 0 && h.hp < h.mhp * 0.6).length > 1;
+        const a = (many ? sk(b, st, i, 'highspring') ?? sk(b, st, i, 'rainfall') ?? sk(b, st, i, 'mend') : null) ?? sk(b, st, i, 'restore', hurt.idx) ?? sk(b, st, i, 'heal', hurt.idx);
+        if (a) {
+          healed = !many;
+          return a;
+        }
+      }
+      if (u.id !== 'tobin' && u.id !== 'lyra' && hurt.hp < hurt.mhp * 0.35) {
+        const a = item('megatonic', hurt.idx);
+        if (a) {
+          healed = true;
+          return a;
+        }
+      }
+    }
+    if (u.mp < 12 && !phys && u.mmp > 40) {
+      const a = item('hiether', i);
+      if (a) return a;
+    }
+    // read the stance
+    if (smart && target.stance === 'blades' && phys) return { kind: 'defend' };
+    if (smart && target.stance === 'mirror' && !phys) return u.id === 'tobin' ? (sk(b, st, i, 'mend') ?? { kind: 'defend' }) : { kind: 'defend' };
+    const group = foes.length > 1;
+    if (u.id === 'kael') {
+      const best = target.weak.includes('ice') ? sk(b, st, i, 'glacierbreak', t) ?? sk(b, st, i, 'rimecut', t) : null;
+      return best ?? (group && !twins.length ? sk(b, st, i, 'cleave', t) : null) ?? (u.mp >= 12 && !target.resist.includes('holy') ? sk(b, st, i, 'dawnblade', t) : null) ?? sk(b, st, i, 'power', t) ?? { kind: 'attack', target: t };
+    }
+    if (u.id === 'vex') return sk(b, st, i, 'thousandcuts', t) ?? (u.mp >= 5 ? sk(b, st, i, 'twinfang', t) : null) ?? { kind: 'attack', target: t };
+    if (u.id === 'tobin') {
+      if (boss && b.round % 5 === 1) {
+        const a = sk(b, st, i, 'shield');
+        if (a) return a;
+      }
+      const low60 = low(0.65);
+      if (low60) {
+        const a = sk(b, st, i, 'mend');
+        if (a) return a;
+      }
+      return (u.mp > 40 && !target.resist.includes('holy') ? sk(b, st, i, 'smite', t) : null) ?? { kind: 'attack', target: t };
+    }
+    // Lyra: the strongest spell for the weak spot she can see
+    const known = heroSkills(st.party[i]).map((s) => SKILLS[s]).filter((s) => s.kind === 'magic' && !s.pair && !s.tide);
+    const score = (s: (typeof known)[number]) => {
+      const el = s.element ?? 'none';
+      const m = target.weak.includes(el) ? 1.6 : target.resist.includes(el) ? 0.4 : 1;
+      return (s.power + u.mag * 1.1) * m * (s.target === 'enemies' ? Math.min(2.5, foes.length) : 1);
+    };
+    for (const s of known.sort((x, y) => score(y) - score(x))) {
+      const a = sk(b, st, i, s.id, t);
+      if (a) return a;
+    }
+    return { kind: 'attack', target: t };
+  });
+  runRound(b, st, acts);
+}
+
+/** Fight a troop n times; returns wins, the average number of rounds and how much HP the party ended on. */
+export function fight7(troop: string, n: number, o: Setup) {
+  let wins = 0;
+  let rounds = 0;
+  let hp = 0;
+  for (let seed = 1; seed <= n; seed++) {
+    const st = party7(o);
+    const b = startBattle(st, troop, rng(seed), { tide: o.tide ?? -60 });
+    let r = 0;
+    while (!b.over && r++ < 60) round7(b, st, o);
+    if (b.over === 'win') wins++;
+    rounds += r;
+    hp += b.heroes.reduce((s, h) => s + h.hp / h.mhp, 0) / b.heroes.length;
+  }
+  return { wins, rounds: +(rounds / n).toFixed(1), hp: +(hp / n).toFixed(2) };
+}

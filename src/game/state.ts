@@ -6,7 +6,7 @@ import { CLASSES, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats } from '../
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { Dir } from '../data/maps';
-import { SHARDS, nodesFor, nodesOpen, type ShardNode } from '../data/shards';
+import { HEARTS, SHARDS, TIER1_SP, nodesFor, nodesOpen, tier2For, tier2Open, type ShardNode } from '../data/shards';
 import type { Element } from '../data/skills';
 
 export interface Hero {
@@ -19,6 +19,10 @@ export interface Hero {
   poison?: boolean;
   /** the Dawnshard piece this hero is attuned to, and the Shard Points it has earned */
   attuned?: { id: string; sp: number };
+  /** chapter 7: the shards have been through the Dawnforge, so boards run on to tier 2 */
+  tier2?: boolean;
+  /** chapter 7: this hero's own quest is done, which opens the last node of tier 2 */
+  heart?: boolean;
 }
 
 export interface GameState {
@@ -72,8 +76,27 @@ export function newGame(): GameState {
 /** The shard nodes this hero has open. */
 export function shardNodes(h: Hero): ShardNode[] {
   if (!h.attuned) return [];
-  const def = SHARDS[h.attuned.id];
-  return def ? nodesFor(h.attuned.id, h.id).slice(0, nodesOpen(h.attuned.id, h.attuned.sp)) : [];
+  const { id, sp } = h.attuned;
+  if (!SHARDS[id]) return [];
+  const open = nodesFor(id, h.id).slice(0, nodesOpen(id, sp));
+  if (h.tier2) {
+    open.push(...tier2For(id, h.id).slice(0, tier2Open(id, sp)));
+    if (h.heart && HEARTS[h.id]) open.push(HEARTS[h.id]);
+  }
+  return open;
+}
+
+/**
+ * The Dawnforge remakes every shard: boards run on to tier 2. Points a finished shard piled up past its sixth
+ * node had nowhere to go, so each shard counts on from there and the new nodes open one by one.
+ */
+export function raiseShards(st: GameState) {
+  for (const h of allHeroes(st)) {
+    if (h.tier2) continue;
+    h.tier2 = true;
+    if (h.attuned) h.attuned.sp = Math.min(h.attuned.sp, TIER1_SP);
+  }
+  for (const id of Object.keys(st.shardSp ?? {})) st.shardSp![id] = Math.min(st.shardSp![id], TIER1_SP);
 }
 
 /** Stats including equipment and shard bonuses. */
@@ -110,7 +133,11 @@ export function gearDelta(h: Hero, slot: 'weapon' | 'armor' | 'accessory', itemI
 }
 
 /** Class skills by level, then the attuned shard's skills. */
-export const heroSkills = (h: Hero) => [...skillsAt(CLASSES[h.id], h.level), ...shardNodes(h).flatMap((n) => (n.skill ? [n.skill] : []))];
+export const heroSkills = (h: Hero) => {
+  const nodes = shardNodes(h);
+  const old = new Set(nodes.flatMap((n) => (n.replaces ? [n.replaces] : [])));
+  return [...skillsAt(CLASSES[h.id], h.level), ...nodes.flatMap((n) => (n.skill && !old.has(n.skill) ? [n.skill] : []))];
+};
 export const heroAffinities = (h: Hero): Element[] => shardNodes(h).flatMap((n) => (n.affinity ? [n.affinity] : []));
 export const heroPerks = (h: Hero) => shardNodes(h).flatMap((n) => (n.perk ? [n.perk] : []));
 
@@ -158,11 +185,10 @@ export function gainShardSp(st: GameState, sp: number): string[] {
   for (const h of st.party) {
     if (!h.attuned || h.hp <= 0) continue;
     const def = SHARDS[h.attuned.id];
-    const before = nodesOpen(h.attuned.id, h.attuned.sp);
+    const had = shardNodes(h).map((n) => n.name);
     h.attuned.sp += sp;
-    const after = nodesOpen(h.attuned.id, h.attuned.sp);
-    const nodes = nodesFor(h.attuned.id, h.id);
-    for (let i = before; i < after; i++) msgs.push(`${def.name}: ${CLASSES[h.id].hero} gained ${nodes[i].name}! (${nodes[i].desc})`);
+    const nodes = shardNodes(h);
+    for (let i = 0; i < nodes.length; i++) if (!had.includes(nodes[i].name)) msgs.push(`${def.name}: ${CLASSES[h.id].hero} gained ${nodes[i].name}! (${nodes[i].desc})`);
   }
   return msgs;
 }

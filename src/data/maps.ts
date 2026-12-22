@@ -7,6 +7,7 @@ import { ELDER_HOUSE, INN, KAEL_HOUSE, SHOP } from './interiors';
 import { MAPS4 } from './maps4';
 import { MAPS5 } from './maps5';
 import { MAPS6 } from './maps6';
+import { ISLE_GATES, ISLE_NPCS, ISLE_TRIGGERS, ISLE_WARPS, ISLE_ZONE, MAPS7 } from './maps7';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -59,10 +60,12 @@ export interface Zone {
   x1: number;
   y1: number;
   troops: string[];
+  /** battle backdrop here, when it isn't the map's own */
+  battleBg?: MapDef['battleBg'];
 }
 
-/** Ground themes: ash country, the Duskmoor, and chapter 6's snow, ice, coast and drowned stone. */
-export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken';
+/** Ground themes: ash country, the Duskmoor, chapter 6's snow, ice, coast and drowned stone, and chapter 7's kiln country, slag, forge and mirrors. */
+export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken' | 'kiln' | 'slag' | 'forge' | 'mirror';
 
 export interface MapDef {
   id: string;
@@ -86,9 +89,11 @@ export interface MapDef {
   /** tiles hidden (made ordinary ground) once a flag is set, such as a boulder */
   gates?: { x: number; y: number; flag: string; /** the map character shown once open (default: ground) */ to?: string }[];
   dark?: boolean;
+  /** an outdoor place without random battles that is still the wilds: its campfire lets the party rest */
+  wild?: boolean;
   /** ash country: ash underfoot and dead trees instead of grass and green trees */
   theme?: Theme;
-  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep';
+  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror';
 }
 
 const WORLD = [
@@ -528,6 +533,7 @@ export const MAPS: Record<string, MapDef> = {
       { id: 'bogking', x: 55, y: 34, look: 'mon:bogking', talk: 'huntBogking', showIf: 'bounty:bogking', hideIf: 'bounty_slain:bogking' },
       { id: 'nightmare', x: 67, y: 33, look: 'mon:nightmare', talk: 'huntNightmare', showIf: 'bounty:nightmare', hideIf: 'bounty_slain:nightmare' },
       { id: 'morvane', x: 40, y: 27, look: 'mon:morvane_gate', talk: 'duskGate', showIf: 'dusk_found', hideIf: 'dusk_taken' },
+      ...ISLE_NPCS,
     ],
     warps: [
       { x: 11, y: 16, to: 'brindle', tx: 15, ty: 19, dir: 'up' },
@@ -547,6 +553,8 @@ export const MAPS: Record<string, MapDef> = {
       { x: 50, y: 35, to: 'mine4', tx: 10, ty: 1, dir: 'down' },
       { x: 57, y: 27, to: 'greyfen', tx: 12, ty: 17, dir: 'up' },
       { x: 70, y: 20, to: 'cove1', tx: 5, ty: 17, dir: 'up' },
+      // chapter 7: the Kiln Isle, once the mist parts
+      ...ISLE_WARPS,
     ],
     chests: [],
     // the caldera's heat turns travellers back until the hamlet has told them what lives there
@@ -554,6 +562,7 @@ export const MAPS: Record<string, MapDef> = {
       { x: 34, y: 36, script: 'calderaHeat', unless: 'met_marra' },
       { x: 44, y: 31, script: 'mineSealed', unless: 'mine_key' },
       { x: 40, y: 28, script: 'duskGate', if: 'dusk_found', unless: 'dusk_taken' },
+      ...ISLE_TRIGGERS,
     ],
     gates: [
       { x: 21, y: 16, flag: 'pass_open' },
@@ -565,8 +574,10 @@ export const MAPS: Record<string, MapDef> = {
       // chapter 5
       { x: 3, y: 11, flag: 'long_night', to: 'C' },
       { x: 17, y: 9, flag: 'lantern_met', to: 'B' },
+      ...ISLE_GATES,
     ],
     zones: [
+      ISLE_ZONE,
       // chapter 4: the Duskmoor, and the Duskhold valley under the black glass
       { x0: 46, y0: 17, x1: 75, y1: 41, troops: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'] },
       { x0: 36, y0: 26, x1: 45, y1: 30, troops: ['k1', 'k2', 'k3', 'k4'] },
@@ -1121,6 +1132,7 @@ export const MAPS: Record<string, MapDef> = {
   // ------------------------------------------------------------------ chapter 5 (src/data/maps5.ts)
   ...MAPS5,
   ...MAPS6,
+  ...MAPS7,
 };
 
 /** the arrival scene to play on entering a map, if any (see MapDef.arrive) */

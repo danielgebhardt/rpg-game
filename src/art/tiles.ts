@@ -951,6 +951,227 @@ def('shrine', (p) => {
   p.outline(0x1a1a2a);
 });
 
+// ---------------------------------------------------------------- chapter 7: the Kiln Isle, Slagdeep, the Dawnforge, the Mirror Caverns
+const kilnGround = (p: PixelCanvas, seed: number) =>
+  speckle(p, 0xb89a7c, seed, [
+    [0xa4866a, 26],
+    [0xcab090, 16],
+    [0x7ac8b8, 2],
+  ]);
+def('kiln', (p) => kilnGround(p, 61));
+def('kiln2', (p) => {
+  kilnGround(p, 62);
+  // a scatter of broken glass
+  for (const [x, y, c] of [[4, 5, 0x9ae8dc], [11, 4, 0xe0b0f0], [8, 11, 0x9ae8dc], [13, 12, 0xf0d890]]) {
+    p.px(x, y, c);
+    p.px(x + 1, y + 1, lighten(c, 0.5));
+    p.px(x, y + 1, darken(c, 0.35));
+  }
+});
+const glassCrown = (p: PixelCanvas, cx: number, cy: number, r: number, c: RGB) => {
+  p.poly([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]], (x, y) => (x < cx ? (y < cy ? lighten(c, 0.45) : c) : y < cy ? lighten(c, 0.12) : darken(c, 0.25)));
+  p.px(Math.round(cx - r / 2), Math.round(cy - r / 2), 0xffffff);
+};
+def('glasswood', (p) => {
+  kilnGround(p, 63);
+  p.rect(4, 8, 1, 4, 0x6a5a5a);
+  p.rect(12, 7, 1, 4, 0x6a5a5a);
+  p.rect(8, 13, 1, 3, 0x6a5a5a);
+  glassCrown(p, 4, 5, 4, 0x5ac0a8);
+  glassCrown(p, 12, 4, 4, 0x5a9ac8);
+  glassCrown(p, 8, 10, 4.5, 0x7a8ad0);
+});
+def('glasspeak', (p) => {
+  kilnGround(p, 64);
+  p.poly([[0, 16], [7, 1], [15, 16]], (x) => (x < 7 ? 0x9ab8c8 : 0x4a6a80));
+  p.poly([[4.5, 6], [7, 1], [9.5, 6]], 0xe8f8ff);
+  p.line(7, 1, 5, 15, 0xd0ecf4);
+  p.line(7, 1, 11, 15, 0x7a9ab0);
+  p.line(0, 15, 7, 1, 0x2a3a4a);
+  p.line(7, 1, 15, 15, 0x2a3a4a);
+});
+def('glasstree', (p) => {
+  p.ellipse(8, 14.5, 5, 1.6, 0x7a6450);
+  p.rect(7, 9, 2, 6, 0x6a5a5a);
+  glassCrown(p, 8, 6, 6, 0x4ab8a0);
+  glassCrown(p, 4, 9, 2.5, 0x6ad0b8);
+  glassCrown(p, 12, 9, 2.5, 0x3a9a90);
+  p.outline(0x1a2a30);
+});
+def('glasspine', (p) => {
+  p.ellipse(8, 14.5, 4, 1.4, 0x7a6450);
+  p.rect(7, 12, 2, 3, 0x6a5a5a);
+  for (let k = 0; k < 3; k++)
+    p.poly([[8, 1 + k * 3.5], [3.5 - k, 6.5 + k * 3], [12.5 + k, 6.5 + k * 3]], (x) => (x < 8 ? lighten(0x7a8ae0, 0.3 - k * 0.1) : darken(0x7a8ae0, 0.2)));
+  p.px(6, 4, 0xffffff);
+  p.outline(0x1a1a38);
+});
+def('slag', (p) => {
+  speckle(p, 0x5a4840, 65, [
+    [0x4a3a34, 28],
+    [0x6a564a, 18],
+  ]);
+  p.line(2, 11, 6, 9, 0x3a2a26);
+  p.line(10, 4, 13, 6, 0x3a2a26);
+});
+const seamTop = (p: PixelCanvas, base: RGB, seed: number, seam: RGB) => {
+  speckle(p, base, seed, [
+    [lighten(base, 0.1), 26],
+    [darken(base, 0.25), 18],
+  ]);
+  p.line(3, 2, 6, 6, darken(seam, 0.35));
+  p.line(12, 9, 10, 13, darken(seam, 0.35));
+};
+def('slagTop', (p) => seamTop(p, 0x2a1c1a, 66, 0xe05a20));
+def('slagFace', (p) => {
+  speckle(p, 0x5a3a30, 67, [
+    [0x4a2e26, 30],
+    [0x6e4a3a, 16],
+  ]);
+  p.rect(0, 0, 16, 2, 0x2a1c1a);
+  p.line(4, 3, 6, 8, 0xf08030);
+  p.line(6, 8, 4, 14, 0xe05a20);
+  p.line(12, 5, 11, 12, 0xe05a20);
+  p.px(6, 8, 0xffe080);
+  p.rect(0, 15, 16, 1, 0x1e1210);
+});
+def('forgeFloor', (p) => {
+  stoneFloor(p, 0x8a7668, 68);
+  p.px(3, 3, 0xc89a50);
+  p.px(11, 11, 0xc89a50);
+});
+def('forgeTop', (p) => {
+  p.fill(0x3a2c2c);
+  p.rect(0, 0, 16, 1, 0x6a5040);
+  const r = rng(69);
+  for (let i = 0; i < 14; i++) p.px(Math.floor(r() * 16), Math.floor(r() * 16), 0x4a3a36);
+});
+def('forgeFace', (p) => {
+  brickFace(p, 0x9a6a4a, 0x4a2e26);
+  p.rect(0, 0, 16, 2, 0xc89a50);
+  p.rect(0, 15, 16, 1, 0x241614);
+});
+def('glassFloor', (p) => {
+  stoneFloor(p, 0x6a84a0, 70);
+  p.line(2, 5, 5, 2, 0xa8c4dc);
+  p.line(9, 13, 12, 10, 0xa8c4dc);
+});
+def('mirrorTop', (p) => {
+  speckle(p, 0x2a3650, 71, [
+    [0x34425e, 24],
+    [0x202a40, 18],
+  ]);
+});
+def('mirrorFace', (p) => {
+  p.fill(0x5a7898);
+  p.rect(0, 0, 16, 2, 0x2a3650);
+  for (const [x, c] of [[0, 0x7a9cc0], [5, 0x9abcd8], [10, 0x6a8cb0]]) {
+    p.poly([[x, 2], [x + 5, 2], [x + 4, 15], [x + 1, 15]], c);
+    p.line(x + 1, 11, x + 3, 5, lighten(c, 0.6));
+  }
+  p.rect(0, 15, 16, 1, 0x1c2438);
+});
+def('lamplit', (p) => {
+  speckle(p, 0xf6dc80, 72, [
+    [0xffeca8, 26],
+    [0xe8c468, 16],
+  ]);
+});
+def('anvil', (p) => {
+  p.rect(5, 11, 6, 4, 0x6a4a30);
+  p.rect(6, 8, 4, 3, 0x4a4e5c);
+  p.poly([[1, 4], [15, 4], [13, 8], [5, 8]], 0x7a8090);
+  p.rect(2, 4, 12, 1, 0xb8c0d0);
+  p.outline(0x16141e);
+});
+def('furnace', (p, f) => {
+  p.rect(0, 0, 16, 16, 0x7a5848);
+  p.rect(0, 0, 16, 2, 0xa07a5a);
+  p.rect(0, 14, 16, 2, 0x4a3028);
+  for (let y = 4; y < 14; y += 4) p.rect(0, y, 16, 1, 0x5a3e32);
+  p.ellipse(8, 9, 5, 4.5, 0x1e1210);
+  p.ellipse(8, 10, 4, 3, f === 1 ? 0xf07a28 : 0xe06020);
+  p.ellipse(8, 11, 2.5, 1.8, f === 2 ? 0xfff0a0 : 0xffd060);
+}, 3);
+def('furnaceCold', (p) => {
+  p.rect(0, 0, 16, 16, 0x6a5650);
+  p.rect(0, 0, 16, 2, 0x8a7468);
+  p.rect(0, 14, 16, 2, 0x40302c);
+  for (let y = 4; y < 14; y += 4) p.rect(0, y, 16, 1, 0x4a3a36);
+  p.ellipse(8, 9, 5, 4.5, 0x14100f);
+  p.ellipse(8, 12, 3, 1, 0x4a4648);
+});
+def('mirror', (p) => {
+  p.rect(5, 13, 6, 2, 0x8a7040);
+  p.ellipse(8, 7, 5.5, 6.5, 0xb8944a);
+  p.ellipse(8, 7, 4, 5, 0x8ab0cc);
+  p.line(6, 9, 9, 3, 0xe8f6ff);
+  p.line(8, 10, 11, 5, 0xb8d8ea);
+  p.outline(0x1e1a28);
+});
+def('mirrorLit', (p) => {
+  p.rect(5, 13, 6, 2, 0x8a7040);
+  p.ellipse(8, 7, 5.5, 6.5, 0xe8c060);
+  p.ellipse(8, 7, 4, 5, 0xfff4c0);
+  p.ellipse(8, 7, 2, 2.5, 0xffffff);
+  p.outline(0x3a2a10);
+});
+const bellows = (p: PixelCanvas, lit: boolean) => {
+  p.rect(2, 12, 12, 3, 0x5a3a24);
+  p.poly([[2, 11], [12, 4], [14, 11]], 0x9a5a3a);
+  for (let i = 0; i < 3; i++) p.line(4 + i * 3, 11, 9 + i * 2, 6 + i, 0x6a3a24);
+  p.rect(0, 9, 3, 2, 0x8a8a98);
+  p.line(12, 4, 15, 1, 0xc89a50);
+  if (lit) {
+    p.ellipse(3, 7, 2, 2.5, 0xf08030);
+    p.px(3, 7, 0xffe080);
+  }
+  p.outline(0x1a100c);
+};
+def('bellows', (p) => bellows(p, false));
+def('bellowsLit', (p) => bellows(p, true));
+def('forgeIcon', (p) => {
+  p.poly([[0, 16], [8, 1], [16, 16]], (x) => (x < 8 ? 0x9a8078 : 0x5e4a4a));
+  p.poly([[5.5, 5.5], [8, 1], [10.5, 5.5]], 0xffa040);
+  p.px(8, 0, 0xffe080);
+  p.ellipse(8, 13, 3, 3, 0x2a1210);
+  p.rect(5.5, 13, 5, 3, 0x2a1210);
+  p.rect(7, 13, 2, 3, 0xf08030);
+  p.outline(0x20140f);
+});
+def('craterIcon', (p) => {
+  p.ellipse(8, 9, 7, 5, 0x8a705a);
+  p.ellipse(8, 9.5, 5.5, 3.6, 0x4a3a34);
+  p.ellipse(8, 9, 2, 2, 0xffe890);
+  p.px(8, 9, 0xffffff);
+  p.line(8, 2, 8, 5, 0xfff0b0);
+  p.outline(0x20180f);
+});
+def('quietIcon', (p) => {
+  p.rect(3, 7, 10, 8, 0xb8b8c8);
+  p.poly([[1, 7.5], [8, 1], [15, 7.5]], 0x4a4a62);
+  p.rect(7, 10, 2, 5, 0x1e1e2c);
+  p.rect(4, 9, 2, 2, 0x2a2a3c);
+  p.rect(10, 9, 2, 2, 0x2a2a3c);
+  p.outline(0x14141e);
+});
+def('coveIcon', (p) => {
+  p.ellipse(8, 13, 7, 2.5, 0x3a5ab0);
+  p.poly([[2, 10], [14, 10], [12, 14], [4, 14]], 0x4a3226);
+  p.rect(7, 1, 1, 9, 0x7a5a3a);
+  p.poly([[8, 2], [13, 8], [8, 8]], 0x24242e);
+  p.poly([[7, 3], [3, 8], [7, 8]], 0x34343e);
+  p.outline(0x101018);
+});
+def('mirrorIcon', (p) => {
+  p.poly([[0, 16], [8, 2], [16, 16]], (x) => (x < 8 ? 0x9ac0d8 : 0x5a7a9a));
+  p.line(3, 11, 7, 4, 0xe8f8ff);
+  p.ellipse(8, 13, 3.5, 3.5, 0x14203a);
+  p.rect(4.5, 13, 7, 3, 0x14203a);
+  p.px(8, 12, 0xd8f0ff);
+  p.outline(0x182030);
+});
+
 // ---------------------------------------------------------------- build
 
 export interface Tileset {

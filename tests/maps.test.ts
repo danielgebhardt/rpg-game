@@ -33,7 +33,7 @@ describe('maps', () => {
           }
       });
       it('people, warps and triggers stand on walkable ground', () => {
-        const ok = walk(m.id, ['met_elder', 'pass_open']);
+        const ok = walk(m.id, ['met_elder', 'pass_open', 'isle_shown']);
         for (const n of m.npcs) if (!n.look.toString().startsWith('mon:')) expect(ok(n.x, n.y), `npc ${n.id}`).toBe(true);
         for (const w of m.warps) {
           expect(ok(w.x, w.y), `warp at ${w.x},${w.y}`).toBe(true);
@@ -44,7 +44,7 @@ describe('maps', () => {
           expect(ok(t.x, t.y)).toBe(true);
           expect(SCRIPTS[t.script], t.script).toBeDefined();
         }
-        if (m.exit) expect(walk(m.exit.to)(m.exit.tx, m.exit.ty), `exit of ${m.id}`).toBe(true);
+        if (m.exit) expect(walk(m.exit.to, ['isle_shown'])(m.exit.tx, m.exit.ty), `exit of ${m.id}`).toBe(true);
       });
       it('every person and monster on the map has a sprite', () => {
         for (const n of m.npcs) {
@@ -65,7 +65,7 @@ describe('maps', () => {
   }
 
   it('every chest can be reached from where the party arrives', () => {
-    const flags = ['met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'ship_ready', 'cinder_met', 'met_marra', 'sluice_a', 'sluice_b', 'beat_pyreclaw', 'keeperseal', 'chapter3_done', 'duskroad_open', 'mine_key', 'mine_lever_a', 'mine_lever_b', 'mine_lever_c', 'beat_rockworm', 'beat_grimmald', 'dusk_found', 'met_greyfen', 'beat_merrow', 'dusk_taken', 'chapter4_done', 'rime_a', 'rime_b', 'rime_c', 'archive_open', 'arch_a', 'arch_b', 'arch_c'];
+    const flags = ['isle_shown', 'oath_quest', 'slag_a', 'slag_b', 'slag_c', 'bellows_open', 'beat_twins', 'lens_open', 'met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'ship_ready', 'cinder_met', 'met_marra', 'sluice_a', 'sluice_b', 'beat_pyreclaw', 'keeperseal', 'chapter3_done', 'duskroad_open', 'mine_key', 'mine_lever_a', 'mine_lever_b', 'mine_lever_c', 'beat_rockworm', 'beat_grimmald', 'dusk_found', 'met_greyfen', 'beat_merrow', 'dusk_taken', 'chapter4_done', 'rime_a', 'rime_b', 'rime_c', 'archive_open', 'arch_a', 'arch_b', 'arch_c'];
     // arrival points per map: warp targets and exits from every other map
     const starts: Record<string, [number, number][]> = {};
     const add = (id: string, x: number, y: number) => (starts[id] ??= []).push([x, y]);

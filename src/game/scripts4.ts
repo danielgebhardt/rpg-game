@@ -48,9 +48,8 @@ async function talk(c: Ctx, t: BondTalk) {
   }
 }
 
-/** Campfires rest the party only away from towns (a town has an inn). */
 /** Rest is for the wilds: not in a town (it has an inn), but yes on town-kind fields with monsters (Thornveil, the Frostmarch). */
-export const canCampRest = (map: string) => MAPS[map]?.kind !== 'town' || !!MAPS[map]?.zones?.length;
+export const canCampRest = (map: string) => MAPS[map]?.kind !== 'town' || !!MAPS[map]?.zones?.length || !!MAPS[map]?.wild;
 
 /** Rest at a campfire: free, like an inn. Everyone, fallen heroes too, back to full HP and MP. */
 export async function campRest(c: Ctx) {

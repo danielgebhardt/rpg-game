@@ -21,6 +21,7 @@ import { NORTH_START, SOUTH_START } from '../data/maps6';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
 import { attuneScene, type Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
+import { CH7 } from './scripts7';
 import { awayNames, catchUp, isSplit, reunite, splitParty, switchPairs } from './split';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
@@ -489,6 +490,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Two shards out of the cold and the deep. Morvane still holds the other three, and Sable is still out there.', 'Warden Ysolde');
     await c.say('He let us take them. Both of them. That\'s what worries me.', 'Kael');
     await c.say('Then let us make sure he regrets it. The old books say the Dawnshard was forged, once. If it was forged once, it can be forged again.', 'Warden Ysolde');
-    await c.say('That is the end of Chapter 6. Chapter 7, The Dawnforge, is on the way!', '');
+    await c.say('That is the end of Chapter 6.', '');
+    await CH7.ch7Begin(c);
   },
 };

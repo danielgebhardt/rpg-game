@@ -3,6 +3,7 @@ import type { Element } from './skills';
 import { ENEMIES4, TROOPS4 } from './enemies4';
 import { ENEMIES5, TROOPS5 } from './enemies5';
 import { ENEMIES6, TROOPS6 } from './enemies6';
+import { ENEMIES7, TROOPS7 } from './enemies7';
 
 export interface EnemyDef {
   id: string;
@@ -29,6 +30,52 @@ export interface EnemyDef {
   charge?: Charge;
   /** boss phases, in order: when HP falls to `below` of max, the boss changes (moves, weak spots, a shove of the Tide) */
   phases?: BossPhase[];
+  /** calls helpers to its side (they wait, unseen, in the troop until then) */
+  summon?: Summon;
+  /** a glass shell that softens every blow until enough hits land */
+  shell?: Shell;
+  /** a stance that turns one kind of attack back on whoever uses it, announced a round ahead */
+  stance?: Stance;
+  /** its weak spot moves every `every` rounds */
+  shift?: Shift;
+  /** half of a pair: gets back up `after` rounds after falling while the other half still stands */
+  twin?: { after: number; text: string };
+  /** runs away (the hunt can be tried again) once this many rounds have passed */
+  flee?: { after: number; warn: string; text: string };
+}
+
+export interface Summon {
+  id: string;
+  /** how many it can have at its side */
+  n: number;
+  /** every this many rounds it brings back everyone missing */
+  every: number;
+  text: string;
+}
+
+export interface Shell {
+  /** hits it takes to break (a hit on a weak spot counts twice) */
+  hits: number;
+  /** rounds after breaking until it grows back */
+  every: number;
+  /** said when it grows back */
+  text: string;
+  /** said when it breaks: the foe loses its next turn and takes 40% more damage meanwhile */
+  broken: string;
+}
+
+export interface Stance {
+  /** 'blades' answers weapon blows with a counter, 'mirror' throws spells back; 'both' swaps between the two */
+  kind: 'blades' | 'mirror' | 'both';
+  every: number;
+  /** said a round ahead, for the blades stance and for the mirror stance */
+  blades?: string;
+  mirror?: string;
+}
+
+export interface Shift {
+  every: number;
+  cycle: { weak: Element[]; resist: Element[]; text: string }[];
 }
 
 export interface Charge {
@@ -36,6 +83,8 @@ export interface Charge {
   every: number;
   /** said when it starts gathering, so the party can Defend */
   text: string;
+  /** a hit of this element while it gathers breaks the wind-up */
+  cancel?: { element: Element; text: string };
 }
 
 export interface BossPhase {
@@ -52,6 +101,11 @@ export interface BossPhase {
   push?: number;
   /** replaces the wind-up attack (null stops it) */
   charge?: Charge | null;
+  /** likewise the other boss mechanics (null stops them) */
+  summon?: Summon | null;
+  shell?: Shell | null;
+  stance?: Stance | null;
+  shift?: Shift | null;
 }
 
 const e = (d: EnemyDef) => d;
@@ -122,6 +176,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     ...ENEMIES4,
     ...ENEMIES5,
     ...ENEMIES6,
+    ...ENEMIES7,
   ].map((d) => [d.id, d]),
 );
 
@@ -196,4 +251,5 @@ export const TROOPS: Record<string, string[]> = {
   ...TROOPS4,
   ...TROOPS5,
   ...TROOPS6,
+  ...TROOPS7,
 };

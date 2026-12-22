@@ -20,7 +20,7 @@ import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../s
 const CMD_ROW = 20;
 const LIST_ROW = 18;
 
-type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep';
+type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror';
 
 interface BattleData {
   troop: string;
@@ -139,6 +139,9 @@ export class BattleScene extends Phaser.Scene {
       moor: { sky: [0x1a1a2e, 0x6a5a7a], far: 0x2a2a3a, ground: [0x5a5a48, 0x34342a], mid: 0x22221a },
       mine: { sky: [0x0a0a10, 0x26222a], far: 0x16141a, ground: [0x4a4440, 0x26221e], mid: 0x161210 },
       snow: { sky: [0x1a2440, 0x6a7ea8], far: 0x8a9ab8, ground: [0xd8e2ee, 0x9aaac0], mid: 0x6a7a90 },
+      kiln: { sky: [0x2a1c3a, 0xc07a5a], far: 0x6a4a5a, ground: [0xb8a48c, 0x7a6656], mid: 0x4a3a3a },
+      forge: { sky: [0x140a0a, 0x5a2414], far: 0x3a1c14, ground: [0x6a4a3a, 0x2e1c18], mid: 0x1c100e },
+      mirror: { sky: [0x101828, 0x4a6a8a], far: 0x8ab0c8, ground: [0x7a90a8, 0x3a4a60], mid: 0x2a3a50 },
       deep: { sky: [0x061418, 0x1a4a4a], far: 0x0e2a2c, ground: [0x3a6a62, 0x1a3a36], mid: 0x0e2422 },
     };
     const p = pal[bg];
@@ -148,7 +151,7 @@ export class BattleScene extends Phaser.Scene {
     // far silhouettes
     g.fillStyle(p.far, 1);
     const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep') {
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror') {
       // pillars / stalactites
       for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
         const w = 10 + rnd.between(0, 8);
@@ -196,7 +199,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillRect(0, Math.floor(y), W, 1);
     }
     // ambient particles
-    const tint = bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
     if (bg !== 'field' && bg !== 'tower') {
       for (let i = 0; i < 14; i++) {
         const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);
@@ -208,7 +211,8 @@ export class BattleScene extends Phaser.Scene {
 
   private placeEnemies(W: number) {
     const es = this.b.enemies;
-    const n = es.length;
+    // helpers a boss may call later stand hidden to either side of it
+    const n = es.filter((e) => !e.reserve).length;
     const areaX = W * 0.34;
     const midY = this.fieldH * 0.7;
     this.enemyViews = es.map((e, i) => {
@@ -226,7 +230,12 @@ export class BattleScene extends Phaser.Scene {
         if (i === 2) x = areaX - W * 0.14 + W * 0.02;
       }
       const spr = this.add.image(Math.round(x), Math.round(y), `mon_${e.id}`).setOrigin(0.5, 1).setScale(scale).setDepth(y);
-      if (e.enemy?.boss) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
+      if (e.enemy?.boss && !e.enemy.twin) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
+      if (e.reserve) {
+        const k = es.filter((o, j) => j < i && o.reserve).length;
+        const ry = Math.round(midY + 62 - (k >> 1) * 96);
+        spr.setPosition(Math.round(areaX + (k % 2 ? W * 0.17 : -W * 0.17)), ry).setDepth(ry).setVisible(false);
+      }
       // idle bob
       this.tweens.add({ targets: spr, scaleY: scale * 1.04, yoyo: true, repeat: -1, duration: 700 + i * 90, ease: 'Sine.inOut' });
       spr.setInteractive({ useHandCursor: false });
@@ -452,10 +461,15 @@ export class BattleScene extends Phaser.Scene {
 
   private async run() {
     await this.wait(350);
-    const names = this.b.enemies.map((e) => e.enemy!.name);
+    const names = this.b.enemies.filter((e) => !e.reserve).map((e) => e.enemy!.name);
     const first = names[0];
     this.message(this.b.boss ? `${first} attacks!` : names.length > 1 ? 'Monsters appeared!' : `A ${first} appeared!`);
     await this.wait(900);
+    this.b.enemies.forEach((_, i) => this.statusIcons('enemy', i));
+    for (const line of this.b.opening ?? []) {
+      this.message(line);
+      await this.wait(Math.max(1000, line.length * 34));
+    }
     this.message('');
     await this.tideTutorial();
     while (!this.b.over) {
@@ -875,7 +889,7 @@ export class BattleScene extends Phaser.Scene {
         case 'status':
           this.statusIcons(e.side, e.idx);
           if (e.on && e.status !== 'cure') {
-            const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'DEF up' };
+            const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'DEF up', doom: 'Doomed' };
             this.popNumber(e.side, e.idx, label[e.status] ?? '', 0xd0a0ff);
           } else if (e.status === 'cure') this.popNumber(e.side, e.idx, 'Cured', 0x80ff9a);
           await this.wait(320);
@@ -889,7 +903,21 @@ export class BattleScene extends Phaser.Scene {
         case 'tide':
           await this.animTide(e);
           break;
+        case 'join':
+          await this.joinAnim(e.idx, e.hp);
+          break;
+        case 'guard':
+          this.statusIcons('enemy', e.idx);
+          await this.wait(120);
+          break;
         case 'escape':
+          if (e.foe) {
+            sfx('run');
+            this.message(e.foe);
+            for (const v of this.enemyViews) this.tweens.add({ targets: v.spr, x: v.spr.x - 180, alpha: 0, duration: 600 });
+            await this.wait(1200);
+            break;
+          }
           sfx('run');
           this.message('Escaped!');
           for (const v of this.heroViews) this.tweens.add({ targets: v.spr, x: v.spr.x + 140, duration: 500 });
@@ -1148,19 +1176,36 @@ export class BattleScene extends Phaser.Scene {
     this.refreshPanel();
   }
 
+  /** A helper steps in, or a fallen twin gets back up. */
+  private async joinAnim(idx: number, hp: number) {
+    const v = this.enemyViews[idx];
+    this.tweens.killTweensOf(v.spr);
+    v.spr.setPosition(v.homeX - 60, v.homeY).setScale(v.scale).setAlpha(0).clearTint().setVisible(true);
+    this.setShown('enemy', idx, { hp });
+    sfx('encounter');
+    await new Promise<void>((r) => this.tweens.add({ targets: v.spr, x: v.homeX, alpha: 1, duration: 320, ease: 'Quad.out', onComplete: () => r() }));
+    this.tweens.add({ targets: v.spr, scaleY: v.scale * 1.04, yoyo: true, repeat: -1, duration: 760, ease: 'Sine.inOut' });
+    this.statusIcons('enemy', idx);
+    this.refreshPanel();
+  }
+
   private statusIcons(side: Unit['side'], idx: number) {
     const v = this.view(side, idx);
     const u = side === 'hero' ? this.b.heroes[idx] : this.b.enemies[idx];
     for (const ic of v.icons) ic.destroy();
     v.icons = [];
     if (u.hp <= 0) return;
-    const keys: string[] = (['poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => u.status[k]);
+    const keys: string[] = (['poison', 'sleep', 'atkUp', 'defUp', 'doom'] as const).filter((k) => u.status[k]);
     // a boss winding up a big attack: time to Defend
     if (u.charging) keys.unshift('charge');
+    // chapter 7 guards: a glass shell, or a stance that throws blows or spells back
+    if (u.stance) keys.unshift(u.stance === 'blades' ? 'blades' : 'mirror');
+    if (u.shell) keys.unshift('shell');
     keys.forEach((k, j) => {
       const ic = this.add.image(v.homeX - 8 + j * 8, v.homeY - v.spr.displayHeight - 4, `st_${k}`).setDepth(960);
       // the wind-up warning is big and pulses, so it's hard to miss
       if (k === 'charge') this.tweens.add({ targets: ic.setScale(2).setY(ic.y - 6), scale: 2.6, yoyo: true, repeat: -1, duration: 260 });
+      if (k === 'shell' || k === 'blades' || k === 'mirror') this.tweens.add({ targets: ic.setScale(2).setY(ic.y - 6), alpha: 0.6, yoyo: true, repeat: -1, duration: 420 });
       v.icons.push(ic);
     });
   }

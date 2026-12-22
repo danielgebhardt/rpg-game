@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { skillTide, type Unit } from '../src/game/battle';
 import { SKILLS } from '../src/data/skills';
 import { CLASSES } from '../src/data/classes';
-import { SHARDS } from '../src/data/shards';
+import { SHARDS, TIER2 } from '../src/data/shards';
 import { PAIRS } from '../src/data/bonds';
 import { skillFacts, tideLean } from '../src/data/skillinfo';
 
@@ -11,6 +11,7 @@ const heroSkillIds = [
   ...new Set([
     ...Object.values(CLASSES).flatMap((c) => c.learn.map(([, id]) => id)),
     ...Object.values(SHARDS).flatMap((s) => s.nodes.flatMap((n) => (n.skill ? [n.skill] : []))),
+    ...Object.values(TIER2).flatMap((t) => [...t.nodes.flatMap((n) => (n.skill ? [n.skill] : [])), ...Object.values(t.deep).map((d) => d.skill)]),
     ...PAIRS.map((p) => p.art),
   ]),
 ];

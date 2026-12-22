@@ -78,6 +78,20 @@
   below the strongest hero. Frost/Tide resonance perks: rimeMind, stillness, shatter, undercurrent, wellspring (battle.ts).
   Bosses are pair fights of about 15 rounds with wind-ups and phases (`tests/chapter6.test.ts` sims at L22/24/25).
   Map themes `snow`, `ice`, `coast`, `sunken` (themed ground, trees and walls in legend.ts); battle bgs `snow`, `deep`.
+- Chapter 7, The Dawnforge (open in play: `scripts7.ts` with `CH7_OPEN`, `maps7.ts`, `enemies7.ts`, `items7.ts`, `bounties7.ts`,
+  `src/art/monsters7.ts`): the reunion (or Ysolde, for saves past it) runs `ch7Begin` (`ch7_start`, `isle_shown`: the Kiln Isle's
+  tiles are world `gates`, sea until then) > Cullet `cullet_met` > `met_ansa` > Slagdeep `slag_a/b/c` > `beat_slagfather` > First Hearth
+  (key item firstflame) > Ansa `reforged` (the three stolen shards return with their SP) > Mount Kiln `bellows_a/b` > `beat_twins` >
+  lens mirrors `mirror_a/b/c` > `lens_open` > `beat_glasswyrm` > `shards_tier2`, `chapter7_done`, then `SCRIPTS.ch8Begin?.(c)` (must stay last).
+  Hero quests (`heart_<hero>`, sets `hero.heart`, each gives a weapon): Kael `oath_quest` (a duel alone), Lyra `spark_quest`, Tobin
+  `quiet_quest`, Vex `cove7_quest` (sneak past lit tiles; `coveSeen`). Optional: Mirror Queen, Cullet bounties.
+- Tier 2 shard boards (`TIER2`, `HEARTS`, `tier2For` in shards.ts; `raiseShards` in state.ts sets `hero.tier2` and caps SP at `TIER1_SP`):
+  five more nodes per shard, node 3 per holder, the last one `replaces` the Shard Art; the hero's own node needs `tier2` and `heart`.
+- Boss mechanics on EnemyDef besides phases/charge (battle.ts, `tests/bossrules.test.ts`): `summon`, `shell` (hits to break), `stance`
+  (blades counter attacks / mirror reflects spells), `shift` (moving weak spot), `twin` (revives unless both fall), `flee`,
+  `charge.cancel` (an element breaks the wind-up), status `doom`. Give each boss a different mix (`tests/chapter7.test.ts` checks it).
+  `tests/sim7.ts` plays them with a player who reads the text; `sloppy` does not.
+- `MapDef.wild`: an outdoor 'town' kind map that still allows campfire Rest. `Zone.battleBg`: backdrop per zone. Themes `kiln`, `slag`, `forge`, `mirror`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
