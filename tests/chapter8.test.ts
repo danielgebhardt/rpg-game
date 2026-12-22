@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from '../src/engine/pixel';
 import { textWidth } from '../src/engine/textures';
-import { runRound, startBattle, type Action, type Battle, type Ev } from '../src/game/battle';
+import { runRound, standingTips, startBattle, type Action, type Battle, type Ev } from '../src/game/battle';
 import { mechBrace, type Mech } from '../src/game/bossmech';
 import { hasFlag, newGame, newHero, type GameState } from '../src/game/state';
 import { BOUNTIES } from '../src/data/bounties';
@@ -301,6 +301,37 @@ describe('chapter 8 bosses each play differently', () => {
     expect(duet.b.over).toBeFalsy();
     for (let i = 0; i < 4; i++) runRound(duet.b, duet.st, DEF);
     expect(duet.b.enemies[1].hp).toBeGreaterThan(0);
+  });
+});
+
+describe('chapter 8 boss messages', () => {
+  it('every mechanic line gets the longer time, and what still holds is repeated while the party chooses', () => {
+    const mechLines = (m?: Mech) => (m ? [m.ward?.text, m.regrow?.text, m.regrow?.stopText, m.barrier?.text, m.barrier?.breakText, m.barrier?.lastText] : []);
+    const seen = new Set<string>();
+    for (const troop of Object.keys(TROOPS8).filter((t) => /^(boss|bounty)/.test(t))) {
+      const st = party(60);
+      const b = startBattle(st, troop, rng(5), { tide: NIGHT_TIDE });
+      const known = new Set(b.enemies.flatMap((e) => [e.enemy?.mech, ...(e.enemy?.phases ?? []).map((p) => p.mech)]).flatMap(mechLines));
+      for (let i = 0; i < 10 && !b.over; i++) {
+        for (const h of b.heroes) h.hp = h.mhp;
+        // fire one round, lightning the next, then nothing at all
+        const spell: Action = i % 3 === 2 ? { kind: 'defend' } : { kind: 'skill', skill: i % 3 ? 'spark' : 'fire', target: 0 };
+        for (const h of b.heroes) h.mp = h.mmp;
+        const evs = runRound(b, st, [{ kind: 'defend' }, spell, { kind: 'defend' }, { kind: 'defend' }]);
+        if (b.over) break;
+        const tips = standingTips(b);
+        for (const e of evs) {
+          if (e.t !== 'msg') continue;
+          if (known.has(e.text) || /learns to stand/.test(e.text)) {
+            expect(e.tip, `${troop}: ${e.text}`).toBeDefined();
+            seen.add(e.text);
+          }
+          if (e.tip === 'state') expect(tips, `${troop} round ${i + 1}`).toContain(e.text);
+        }
+        expect(tips.length, troop).toBeLessThanOrEqual(4);
+      }
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(8);
   });
 });
 

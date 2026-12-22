@@ -10,8 +10,9 @@ import { skillFacts } from '../../data/skillinfo';
 import { textWidth, FONT } from '../../engine/textures';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
-import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
+import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, standingTips, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
 import { mechBrace } from '../bossmech';
+import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
 import { heroArts } from '../../data/bonds';
 import { game } from '../session';
@@ -69,6 +70,11 @@ export class BattleScene extends Phaser.Scene {
   private activeHero = -1;
   /** Auto battle: everyone attacks each round until a tap stops it */
   private auto = false;
+  /** this round's news about the foes, and whether it is up while the party chooses */
+  private news: string[] = [];
+  private tipsOn = false;
+  /** a boss's move name stays up until this time */
+  private labelUntil = 0;
   /** last round's actions, for Repeat */
   private lastActs: (Action | undefined)[] | null = null;
   private autoBtn!: Phaser.GameObjects.Container;
@@ -93,9 +99,45 @@ export class BattleScene extends Phaser.Scene {
     return new Promise<void>((r) => this.time.delayedCall(ms, r));
   }
 
+  /** Leaves a message up long enough to read. A tap or key moves on, once it has been up for a moment. */
+  private waitRead(text: string, tip = false) {
+    return new Promise<void>((resolve) => {
+      const kb = this.input.keyboard;
+      const from = this.time.now;
+      const done = () => {
+        timer.remove();
+        this.input.off('pointerdown', skip);
+        kb?.off('keydown', skip);
+        resolve();
+      };
+      const skip = () => {
+        if (this.time.now - from > 250) done();
+      };
+      const timer = this.time.delayedCall(readMs(text, tip), done);
+      this.input.on('pointerdown', skip);
+      kb?.on('keydown', skip);
+    });
+  }
+
+  /** Keeps the name of a boss's move up for a moment, however quick the move was. */
+  private async labelRead() {
+    const left = this.labelUntil - this.time.now;
+    this.labelUntil = 0;
+    if (left > 0) await this.wait(left);
+  }
+
+  /** While the party chooses, the top of the screen repeats what the foes are up to. */
+  private showTips(on: boolean) {
+    this.tipsOn = on;
+    this.info('');
+  }
+
   create(data: BattleData) {
     this.auto = false;
     this.lastActs = null;
+    this.news = [];
+    this.tipsOn = false;
+    this.labelUntil = 0;
     // the HP/MP shown during playback belong to one battle; empty means "show the battle's own values"
     this.shown = { hero: [], enemy: [] };
     // Phaser reuses this scene object for every battle, so per-battle fields start fresh here
@@ -436,6 +478,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** A wrapped help window at the top: a description, and a dimmer line of details under it. Empty hides it. */
   private info(text: string, facts = '') {
+    if (!text && this.tipsOn) text = [...new Set([...standingTips(this.b), ...this.news])].slice(0, 4).join('\n');
     const show = !!text;
     for (const o of [this.infoG, this.infoT, this.infoF]) o.setVisible(show);
     if (!show) return;
@@ -443,7 +486,7 @@ export class BattleScene extends Phaser.Scene {
     const x = this.ui.panelX;
     const y = 24;
     const lh = 11;
-    const main = wrap(text, w - 18);
+    const main = text.split('\n').flatMap((t) => wrap(t, w - 18));
     const sub = facts ? wrap(facts, w - 18) : [];
     this.infoT.setPosition(x + 9, y + 7).setText(main.join('\n'));
     this.infoF.setPosition(x + 9, y + 7 + main.length * lh + 2).setText(sub.join('\n'));
@@ -456,8 +499,10 @@ export class BattleScene extends Phaser.Scene {
     if (!text) {
       this.msgG.setVisible(false);
       this.msgT.setVisible(false);
+      if (this.tipsOn) this.info('');
       return;
     }
+    if (this.tipsOn) for (const o of [this.infoG, this.infoT, this.infoF]) o.setVisible(false);
     const w = Math.min(this.ui.panelW, textWidth(text) + 24);
     this.msgG.clear();
     drawWindow(this.msgG, Math.floor((W - w) / 2), 24, w, 20);
@@ -476,7 +521,7 @@ export class BattleScene extends Phaser.Scene {
     this.b.enemies.forEach((_, i) => this.statusIcons('enemy', i));
     for (const line of this.b.opening ?? []) {
       this.message(line);
-      await this.wait(Math.max(1000, line.length * 34));
+      await this.waitRead(line, true);
     }
     this.message('');
     await this.tideTutorial();
@@ -504,7 +549,9 @@ export class BattleScene extends Phaser.Scene {
 
   private async chooseActions(): Promise<(Action | undefined)[]> {
     if (this.auto) return this.autoActs();
+    this.showTips(true);
     const acts = await this.chooseEach();
+    this.showTips(false);
     this.lastActs = acts;
     return acts;
   }
@@ -847,6 +894,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private async play(evs: Ev[]) {
+    this.news = [];
     for (const e of evs) {
       switch (e.t) {
         case 'act':
@@ -903,11 +951,15 @@ export class BattleScene extends Phaser.Scene {
           await this.wait(320);
           break;
         case 'msg':
-        case 'fail':
+        case 'fail': {
+          await this.labelRead();
+          const tip = e.t === 'msg' ? e.tip : undefined;
+          if (tip === 'once') this.news.push(e.text);
           this.message(e.text);
-          await this.wait(Math.max(800, e.text.length * 28));
+          await this.waitRead(e.text, !!tip);
           this.message('');
           break;
+        }
         case 'tide':
           await this.animTide(e);
           break;
@@ -933,12 +985,17 @@ export class BattleScene extends Phaser.Scene {
           break;
       }
     }
+    await this.labelRead();
     this.message('');
   }
 
   private async animAct(e: Extract<Ev, { t: 'act' }>) {
     const actor = this.view(e.side, e.idx);
-    if (e.label) this.message(e.label);
+    await this.labelRead();
+    this.message(e.label);
+    // a boss's move name stays up while the blows land, and long enough to read
+    const bossMove = !!e.label && e.side === 'enemy' && this.b.boss;
+    if (bossMove) this.labelUntil = this.time.now + LABEL_MS;
     if (e.side === 'hero') {
       const spr = actor.spr as Phaser.GameObjects.Sprite;
       const magic = e.fx !== 'attack' && e.fx !== 'slash' && e.fx !== 'bite' && e.fx !== 'defend' && e.fx !== 'steal' && e.fx !== 'poison';
@@ -963,7 +1020,7 @@ export class BattleScene extends Phaser.Scene {
       this.tweens.add({ targets: spr, x: actor.homeX, duration: 140 });
       if (this.shownHp('hero', e.idx) > 0) spr.setFrame(0);
     }
-    if (e.label) {
+    if (e.label && !bossMove) {
       await this.wait(120);
       this.message('');
     }

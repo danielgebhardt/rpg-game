@@ -101,7 +101,9 @@
   `rose_found` > `glass_reward`), Keepers' Rest (`keepers_quest` > `beat_firstkeeper` > `keepers_done`), Duchess the cat (`cat_quest` >
   `cat_found` > `cat_reward`), Candlemere board. The coach (`valeCoach`, `coachReturn` in Greyfen) links the vale to the world.
 - Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
-  (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off).
+  (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). What holds right now comes from `mechTips`.
+- Monsters standing on a map (`look: 'mon:<id>'`) fill the tiles their sprite covers (`src/world/body.ts` `mapBodies`): solid and tappable all over,
+  except doors, triggers, arrival tiles and any tile that would cut the map in two. Checked by `tests/body.test.ts`, `e2e/bigmonsters.ts`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
@@ -118,6 +120,9 @@
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
   one phone line (`tests/bossphases.test.ts`, `e2e/bossphase.ts`). Bosses should use these instead of big HP pools.
+- Boss messages: a `msg` event that explains a mechanic carries `tip` ('state' or 'once'); it stays up longer (`src/game/readtime.ts`, a tap moves on)
+  and is repeated at the top while the party chooses (`standingTips` in battle.ts, this round's 'once' lines). A new mechanic's line needs a `tip`
+  and, if it lasts, an entry in `standingTips` (`tests/bosstext.test.ts`, `e2e/bossphase.ts`).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
