@@ -377,6 +377,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     c.shake();
     await c.say('The statue at the end of the gallery turns its head. It is made of the same black glass as the walls, and something moves inside it.', '');
     if (inParty(c, 'vex')) await c.say('I really hoped that was a statue.', 'Vex');
+    if (inParty(c, 'lyra')) await c.say('Glass and lightning don\'t get on. And once it cracks, fire will melt it!', 'Lyra');
     const r = await c.battle('boss_sentinel', { music: 'boss', noRun: true, tide: DUSK });
     if (r !== 'win') return;
     flag(c, 'beat_sentinel');

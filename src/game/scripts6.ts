@@ -275,6 +275,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('A pale shape kneels at the altar, singing without breath. It turns. It has no face, only frost.', '');
     await c.say('Stay. Stay. The cold is quiet. The cold doesn\'t hurt any more.', 'The Hoarwraith');
     if (inParty(c, 'tobin')) await c.say('No. It hurts. That\'s how you know you\'re still alive. Get away from her altar.', 'Tobin');
+    if (inParty(c, 'kael')) await c.say('Fire for the frost, Tobin. Once that cracks, give it your holy light.', 'Kael');
     const r = await c.battle('boss_hoarwraith', { music: 'boss', tide: DUSK });
     if (r !== 'win') return;
     flag(c, 'beat_hoarwraith');

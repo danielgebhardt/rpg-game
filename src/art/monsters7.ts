@@ -304,11 +304,11 @@ export const ART7: Record<string, Art> = {
       const w = 0.16;
       p.poly(
         [[c + Math.cos(a - w) * 11, c + Math.sin(a - w) * 11], [c + Math.cos(a) * r, c + Math.sin(a) * r], [c + Math.cos(a + w) * 11, c + Math.sin(a + w) * 11]],
-        (x, y) => mix(0xffffff, i % 2 ? darken(t, 0.12) : t, Math.min(1, Math.hypot(x - c, y - c) / r)),
+        (x, y) => mix(0xffffff, i % 2 ? darken(t, 0.12) : t, Math.min(1, 0.35 + Math.hypot(x - c, y - c) / r)),
       );
     }
-    p.ellipse(c, c, 14, 14, (nx, ny) => mix(0xffffff, t, Math.min(1, Math.hypot(nx, ny))));
-    p.ellipse(c, c, 9, 9, 0xffffff);
+    p.ellipse(c, c, 14, 14, (nx, ny) => mix(0xffffff, t, Math.min(1, 0.4 + Math.hypot(nx, ny))));
+    p.ellipse(c, c, 9, 9, lighten(t, 0.72));
     // a sleeping child's face in the light
     p.line(27, 31, 30, 32, 0xc89040);
     p.line(34, 32, 37, 31, 0xc89040);

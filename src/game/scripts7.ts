@@ -44,11 +44,12 @@ async function give(c: Ctx, item: string, n = 1) {
 }
 
 /** Fight one of Cullet's bounty monsters where it stands. The Magpie can get away, and be tried again. */
-async function hunt(c: Ctx, id: string, growl: string) {
+async function hunt(c: Ctx, id: string, growl: string, hint: string, who: string) {
   const b = BOUNTIES.find((x) => x.id === id)!;
   if (bountyStatus(c.st, id) !== 'hunting') return;
   c.shake();
   await c.say(growl, b.name);
+  await c.say(hint, who);
   const r = await c.battle(b.troop, { music: 'boss', tide: DUSK });
   if (r !== 'win') {
     if (r === 'escape' && id === 'magpie') await c.say('The Magpie circles once, laughs, and settles back on its rock. It wants another go.', '');
@@ -404,6 +405,7 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('It\'s guarding the forge.', 'Tobin');
     await c.say('It\'s guarding the warm place it sleeps in. I know the feeling. Sorry, big fellow.', 'Vex');
     await c.say('That shell won\'t hold for ever. Lots of quick hits, then everything we have when it cracks!', 'Kael');
+    await c.say('And if its scales turn to mirrors, no spells. They\'d come straight back at us.', 'Lyra');
     const r = await c.battle('boss_glasswyrm', { music: 'forgewyrm', noRun: true, tide: DUSK });
     if (r !== 'win') return;
     flag(c, 'beat_glasswyrm');
@@ -476,13 +478,13 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('She breaks along every line at once. In each piece, for a moment, somebody looks relieved.', '');
   },
   async huntFolly(c) {
-    await hunt(c, 'gaffersfolly', 'A jar as big as a cottage hops round to face you. Something inside it knocks.');
+    await hunt(c, 'gaffersfolly', 'A jar as big as a cottage hops round to face you. Something inside it knocks.', 'Tap it till it cracks, the board said. Then run at it!', 'Kael');
   },
   async huntMagpie(c) {
-    await hunt(c, 'magpie', 'It is wearing a church bell as a hat. It looks at your sword and visibly wants it.');
+    await hunt(c, 'magpie', 'It is wearing a church bell as a hat. It looks at your sword and visibly wants it.', 'It won\'t stay long once it\'s bored. Hit it fast, and with lightning!', 'Vex');
   },
   async huntBellows(c) {
-    await hunt(c, 'oldbellows', 'The boar breathes out, and the grass catches fire. There is a chimney on its back.');
+    await hunt(c, 'oldbellows', 'The boar breathes out, and the grass catches fire. There is a chimney on its back.', 'When it swells up, scare it with lightning before that breath comes out!', 'Lyra');
   },
 
   // ------------------------------------------------------------ Kael: his father's sword
@@ -620,6 +622,7 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Kael, I\'d like to go first this time. If that\'s all right.', 'Tobin');
     await c.say('...Go on. I\'m right behind you.', 'Kael');
     await c.say('You were frightened, and nobody came. I\'m so sorry. I\'m here now. You can stop.', 'Tobin');
+    await c.say('If you feel a count begin, tell me! Purify stops it, or an antidote.', 'Tobin');
     const r = await c.battle('boss_palechoir', { music: 'boss', tide: DUSK });
     if (r !== 'win') return;
     flag(c, 'beat_palechoir');
