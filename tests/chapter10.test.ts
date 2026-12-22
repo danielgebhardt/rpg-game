@@ -39,17 +39,18 @@ describe('chapter 10 balance (four heroes)', () => {
     }
   });
 
-  // the target is Captain Nettle, whom the owner called "a good difficulty": 65 to 75% of the party's HP left over 12 to 16 rounds
+  // One step above chapter 7's Glasswyrm ("good but a little easy" to the owner, with 69% of the party's HP left in these
+  // fights): about 55 to 75% left over 11 to 17 rounds, and not a sure win. Provisional until chapter 8 has been played.
   // boss, level it is met at, gear, Tide it opens at, least wins of 30, most rounds
   const bosses: [string, number, string[], number, number, number][] = [
     ['boss_thousandeyed', 36, SHOP, -60, 26, 14],
-    ['boss_kinddream', 37, DREAM, -60, 22, 20],
-    ['boss_umbralwyrm', 38, DREAM, -30, 24, 19],
-    ['boss_wyrmunbound', 38, DREAM, 0, 26, 19],
-    ['boss_firstfour', 38, DREAM, -60, 22, 17],
-    ['bounty_gulpjaw', 36, SHOP, -60, 26, 16],
-    ['bounty_tallyman', 36, SHOP, -60, 26, 16],
-    ['bounty_unlitrider', 37, DREAM, -60, 26, 15],
+    ['boss_kinddream', 37, DREAM, -60, 21, 20],
+    ['boss_umbralwyrm', 38, DREAM, -30, 21, 18],
+    ['boss_wyrmunbound', 38, DREAM, 0, 26, 18],
+    ['boss_firstfour', 38, DREAM, -60, 20, 17],
+    ['bounty_gulpjaw', 36, SHOP, -60, 25, 17],
+    ['bounty_tallyman', 36, SHOP, -60, 25, 17],
+    ['bounty_unlitrider', 37, DREAM, -60, 25, 18],
   ];
   for (const [t, level, gear, tide, least, most] of bosses)
     it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
@@ -57,7 +58,7 @@ describe('chapter 10 balance (four heroes)', () => {
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(9);
       expect(r.rounds).toBeLessThanOrEqual(most);
-      expect(r.hp, 'party HP left').toBeLessThan(0.83);
+      expect(r.hp, 'party HP left').toBeLessThan(0.8);
     });
 });
 

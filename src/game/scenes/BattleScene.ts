@@ -1334,7 +1334,8 @@ export class BattleScene extends Phaser.Scene {
     const n = this.townLights++;
     // outward from the middle, so the row stays even however many there are
     const x = Math.round(W / 2 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (W / 12));
-    const y = Math.floor(this.fieldH * 0.5) - 2;
+    // in an arc over the foe, like lamps on a hill seen from the bottom of the well
+    const y = Math.round(this.fieldH * 0.27 + Math.ceil(n / 2) ** 2 * 1.2);
     sfx('holy');
     const halo = this.add.image(x, y, 'glow').setTint(0xffc860).setBlendMode(Phaser.BlendModes.ADD).setDepth(-60).setScale(0.1).setAlpha(0.9);
     this.tweens.add({ targets: halo, scale: 0.8, duration: 600, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: halo, alpha: 0.55, yoyo: true, repeat: -1, duration: 1100 }) });

@@ -104,6 +104,18 @@
 - Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
   (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). Its lines are `long`
   messages; the element `adapt` has learned shows as a `learn` event (a glow and shield icon in `ELEMENT_TINT`).
+- Chapter 10, Daybreak, the last one (a first version, closed in play: `CH10_OPEN` in `scripts10.ts` is false, tests use flag `ch10_open`;
+  `maps10.ts`, `enemies10.ts`, `items10.ts`, `skills10.ts`, `bounties10.ts`, `people10.ts` (the guests' lines, evening and morning), `songs10.ts`,
+  `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
+  leads to `brindle_vigil`, `brindleNow` in night.ts) > `vigil_seen` > `well_open` > `ribs_a/b` > `beat_thousandeyed` > four dreams `woke_<hero>` >
+  `all_awake` > `beat_kinddream` > `beat_wyrm` (two fights in a row, `onward: true` skips the first fanfare) > `long_night_over` (Brindle becomes
+  `brindle_dawn`, night ends) > `chapter10_done`, `game_clear`. It reads chapter 9's `morvane_home` / `morvane_kept`. Optional: `vg_supper`
+  (40,000 gold), `vg_oil` (60,000), the First Four, three bounties on Brindle's board.
+- Credits: `src/game/credits.ts` (pure, `creditLines` from the save) rolled by `scenes/CreditsScene.ts` (`c.ending()`), then play goes on.
+- Boss mechanics of chapter 10 (bossmech.ts): `eyes` (blows shut them, open ones burn), `feast` (heals off sleepers), `nightfall` (drags the Tide to
+  Dusk, then strikes), `swallow` (a hero is `inside`, out of reach until it takes enough damage), and `Battle.lights` (towns light their lamps for
+  the party, `townLights`: five always, more for side quests done). `EnemyDef.giant` draws a boss at double size. `MapDef.marks`: an arrow and
+  name plate over a way in that isn't a warp (the well).
 - Monsters standing on a map (`look: 'mon:<id>'`) fill the tiles their sprite covers (`src/world/body.ts` `mapBodies`): solid and tappable all over,
   except doors, triggers, arrival tiles and any tile that would cut the map in two. Checked by `tests/body.test.ts`, `e2e/bigmonsters.ts`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1

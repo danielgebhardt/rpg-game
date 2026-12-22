@@ -28,7 +28,7 @@ const all: Skill[] = [
   s({ id: 'fingerknives', name: 'Finger Knives', target: 'enemy', kind: 'phys', power: 0.75, hits: 2, status: 'poison', chance: 0.4, fx: 'poison' }),
   // the bounties
   s({ id: 'finalsum', name: 'Final Sum', target: 'enemy', kind: 'status', power: 0, status: 'doom', chance: 0.8, fx: 'dark' }),
-  s({ id: 'inkrain', name: 'Red Ink', target: 'enemies', kind: 'magic', power: 52, element: 'dark', fx: 'dark' }),
+  s({ id: 'inkrain', name: 'Red Ink', target: 'enemies', kind: 'magic', power: 72, element: 'dark', fx: 'dark' }),
   s({ id: 'paidinfull', name: 'Paid in Full', target: 'enemies', kind: 'magic', power: 165, element: 'dark', fx: 'dark' }),
   s({ id: 'wetchew', name: 'Wet Chew', target: 'enemy', kind: 'phys', power: 1.6, fx: 'bite' }),
   s({ id: 'belch', name: 'Pond Gas', target: 'enemies', kind: 'magic', power: 42, status: 'poison', chance: 0.4, fx: 'poison' }),
