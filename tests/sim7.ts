@@ -14,6 +14,9 @@ export const CH7_GEAR = ['cullsword', 'blowpipe', 'kilnmace', 'glassfang', 'anne
 
 export const CH8_GEAR = ['keepersteel', 'vesperstaff', 'saintsbell_mace', 'nightneedle', 'wardenplate', 'duskweave', 'valewalker', 'candlemerechime', 'firstbell', 'eliannering', 'duskwardcharm'];
 export const CH9_GEAR = ['allyblade', 'watchstaff', 'campmace', 'scoutknife', 'allyplate', 'watchrobe', 'scoutcoat', 'firstbell', 'eliannering', 'lamplighterring', 'chainlink'];
+/** what lies in chests on each floor of Duskhold, for the bosses above it */
+export const CH9_LOW = [...CH9_GEAR, 'gatemail', 'silverstaff', 'chainlink'];
+export const CH9_HIGH = [...CH9_LOW, 'silverrobe', 'lastwordmace', 'duskiron', 'sleeplesscoat', 'minutehand', 'scoutbadge', 'lamplighterring', 'riderspur', 'eliannering', 'chainlink'];
 
 export interface Setup {
   level: number;

@@ -369,7 +369,7 @@ export const MAPS9: Record<string, MapDef> = {
 
   causeway: {
     id: 'causeway',
-    name: 'The Black Causeway',
+    name: 'Black Causeway',
     kind: 'town',
     theme: 'ash',
     rows: CAUSEWAY,

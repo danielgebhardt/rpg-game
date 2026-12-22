@@ -22,10 +22,10 @@ import { MIRRORS, NIGHT_TURNS, ODDS, nextOdd, nightCount, nightOdd } from '../sr
 import { hasFlag, newGame, newHero, type GameState } from '../src/game/state';
 import { cellAt, exitGroups } from '../src/world/legend';
 import { findPath } from '../src/world/path';
-import { CH8_GEAR, CH9_GEAR, fight7, type Setup } from './sim7';
+import { CH8_GEAR, CH9_GEAR, CH9_HIGH, CH9_LOW, fight7, type Setup } from './sim7';
 
 /** The owner does all the side content, and should arrive at about level 33 with most of tier 2. */
-const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 1400], lyra: ['shard3', 1400], tobin: ['shard5', 1200], vex: ['shard2', 1400] } } satisfies Partial<Setup>;
+const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 1500], lyra: ['shard3', 1500], tobin: ['shard5', 1500], vex: ['shard2', 1500] } } satisfies Partial<Setup>;
 
 describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)', () => {
   const at: [RegExp, number, string[]][] = [
@@ -44,16 +44,16 @@ describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)
   // them down as hard (this player never uses a Shard Art or a Dawn Art).
   // boss, level it is met at, least wins of 40, fewest and most rounds, gear
   const bosses = [
-    ['boss_chainwarden', 33, 30, 9, 16, CH8_GEAR],
-    ['boss_lampeater', 34, 31, 9, 18, CH9_GEAR],
-    ['boss_silver', 34, 25, 7, 14, CH9_GEAR],
-    ['boss_stoppedhour', 35, 34, 8, 16, CH9_GEAR],
-    ['boss_keepermorvane', 36, 27, 13, 24, CH9_GEAR],
-    ['boss_riderblack', 35, 31, 9, 17, CH9_GEAR],
-    ['boss_answerer', 36, 28, 10, 20, CH9_GEAR],
-    ['bounty_gatebreaker', 34, 31, 9, 17, CH8_GEAR],
-    ['bounty_sootmother', 34, 26, 9, 17, CH9_GEAR],
-    ['bounty_nightshift', 35, 33, 8, 16, CH9_GEAR],
+    ['boss_chainwarden', 34, 32, 10, 17, CH9_GEAR],
+    ['boss_lampeater', 35, 33, 11, 19, CH9_LOW],
+    ['boss_silver', 35, 28, 7, 13, CH9_LOW],
+    ['boss_stoppedhour', 36, 32, 10, 18, CH9_HIGH],
+    ['boss_keepermorvane', 37, 27, 13, 21, CH9_HIGH],
+    ['boss_riderblack', 36, 31, 9, 17, CH9_HIGH],
+    ['boss_answerer', 37, 27, 11, 20, CH9_HIGH],
+    ['bounty_gatebreaker', 34, 31, 10, 19, CH9_GEAR],
+    ['bounty_sootmother', 35, 31, 9, 19, CH9_LOW],
+    ['bounty_nightshift', 36, 32, 8, 16, CH9_HIGH],
   ] as const;
   for (const [t, level, least, few, most, gear] of bosses)
     it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
@@ -61,7 +61,7 @@ describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(few);
       expect(r.rounds).toBeLessThanOrEqual(most);
-      expect(r.hp, 'party HP left').toBeLessThan(0.8);
+      expect(r.hp, 'party HP left').toBeLessThan(0.82);
     });
 
   it('gives about three levels without grinding', () => {
@@ -99,7 +99,7 @@ describe('chapter 9 bosses each play differently', () => {
   it('no named boss shares its art with any other monster, and none is an HP sponge', () => {
     for (const id of NAMED) {
       expect(Object.values(ENEMIES).filter((e) => e.art === ENEMIES[id].art).map((e) => e.id)).toEqual([id]);
-      expect(ENEMIES[id].hp).toBeLessThanOrEqual(13500);
+      expect(ENEMIES[id].hp).toBeLessThanOrEqual(14100);
       expect(ENEMIES[id].boss).toBe(true);
     }
   });

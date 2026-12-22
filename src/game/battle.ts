@@ -8,7 +8,7 @@ import { ENEMIES, TROOPS, type EnemyDef } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import type { Perk } from '../data/shards';
 import { shiftTint, SKILLS, type Element, type Fx, type Skill } from '../data/skills';
-import { mechAction, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechStunned, mechSwap, type MechState } from './bossmech';
+import { mechAction, mechEcho, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechStunned, mechSwap, type MechState } from './bossmech';
 import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
 
 export interface Status {
@@ -804,6 +804,8 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     // a broken shell, a held stance or a jammed clock costs a foe its turn
     if (!canAct(u) || u.reeling || u.stance || mechStunned(b, u)) continue;
     turns.push({ u, a: enemyAction(b, u), init: u.spd * (0.8 + b.rand() * 0.4) });
+    const echo = mechEcho(b, u);
+    if (echo) turns.push({ u, a: echo, init: u.spd * 0.5 });
   }
   const reeling = b.enemies.filter((u) => u.reeling);
   // sleepers lose their turn but count down

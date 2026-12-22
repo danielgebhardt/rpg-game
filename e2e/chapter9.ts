@@ -121,11 +121,12 @@ try {
   // walk up to the gatehouse, unlock it, and walk in
   await warp('causeway', 13, 3, 'up');
   await shot('c9-05-gatehouse');
-  await key('ArrowUp', 500);
+  const hold = async (k: string, ms: number) => { await page.keyboard.down(k); await sleep(ms); await page.keyboard.up(k); await sleep(350); };
+  await hold('ArrowUp', 500);
   await key('z', 400);
   await settle();
   ok((await st()).flags.includes('gatehouse_open'), 'Sable\'s key opens the gatehouse', 'gatehouse shut');
-  for (let i = 0; i < 6 && (await st()).map === 'causeway'; i++) await key('ArrowUp', 500);
+  for (let i = 0; i < 6 && (await st()).map === 'causeway'; i++) await hold('ArrowUp', 300);
   await sleep(900);
   await settle();
   ok((await st()).map === 'dk1', 'walked into Duskhold', `on ${(await st()).map}`);

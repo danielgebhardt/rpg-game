@@ -31,7 +31,7 @@ export interface Mech {
   rewind?: { first: number; every: number; need: number; text: string; back: string; jam: string };
   /** singles out a hero (`%` in the text) a round ahead; `skill` lands on them on its next turn */
   mark?: { first: number; every: number; skill: string; text: string };
-  /** answers with the last skill the party used in the round (`%` in the text) */
+  /** answers with the last skill the party used in the round (`%` in the text), as an extra turn */
   echo?: { text: string };
   /** something inside fights back: it loses its turn and takes half as much again for a round, in another colour */
   struggle?: { first: number; every: number; text: string; tint: number; back: number };
@@ -151,17 +151,20 @@ export function mechAction(b: Battle, u: Unit): Action | null {
     m.struck = target;
     return { kind: 'skill', skill: m.def.mark.skill, target };
   }
-  if (m?.echo) {
-    const skill = m.echo;
-    m.echo = undefined;
-    const heroes = b.heroes.filter(up);
-    return { kind: 'skill', skill, target: SKILLS[skill].target === 'ally' ? u.idx : (heroes[Math.floor(b.rand() * heroes.length)]?.idx ?? 0) };
-  }
   if (m?.barrier && m.barrier.left <= 0) {
     m.barrier = undefined;
     return { kind: 'skill', skill: m.def.barrier!.skill, target: 0 };
   }
   return null;
+}
+
+/** What an echo gives back this round, on top of the foe's own move. */
+export function mechEcho(b: Battle, u: Unit): Action | null {
+  const skill = u.m?.echo;
+  if (!skill) return null;
+  u.m!.echo = undefined;
+  const heroes = b.heroes.filter(up);
+  return { kind: 'skill', skill, target: SKILLS[skill].target === 'ally' ? u.idx : (heroes[Math.floor(b.rand() * heroes.length)]?.idx ?? 0) };
 }
 
 /** A big blow is about to land (its barrier's fuse has run out): time to Defend. */

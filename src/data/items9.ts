@@ -31,7 +31,7 @@ export const ITEMS9: Item[] = [
   armor('scoutcoat', 'Scout\'s Coat', 'light', 11500, 55, { spd: 8 }),
   // Ansa's dawn-forged work
   weapon('daybreaker', 'Daybreaker', 'sword', 30000, 92, { mag: 8 }),
-  weapon('dawnstaff', 'Staff of First Light', 'staff', 30000, 20, { mag: 55 }),
+  weapon('dawnstaff', 'Daystar Staff', 'staff', 30000, 20, { mag: 55 }),
   weapon('dawnmace', 'Morningbell', 'mace', 28000, 58, { mag: 32 }),
   weapon('dawnfang', 'Sliver of Dawn', 'dagger', 28000, 80, { spd: 15 }),
   { ...armor('dawnplate', 'Dawnforged Plate', 'heavy', 30000, 76), bonus: { def: 76, hp: 50 }, desc: 'DEF +76, HP +50' },

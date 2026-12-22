@@ -102,9 +102,9 @@ export class BootScene extends Phaser.Scene {
     // the element a foe has learned to resist (bossmech.ts): a shield in its colour
     for (const [el, tint] of Object.entries(ELEMENT_TINT)) icon(`st_learn_${el}`, tint, ['xxxxxxx', 'xwwxxxx', 'xwxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...']);
     icon('st_doom', 0xe0e0f0, ['.xxxxx.', 'xxxxxxx', 'xooxoox', 'xooxoox', 'xxxoxxx', '.xxxxx.', '.xoxox.']);
-    icon('st_bound', 0xb8c0d0, ['.ooo...', 'o...o..', 'o..ooo.', '.ooo..o', '..o...o', '...ooo.', '.......']);
+    icon('st_bound', 0xb8c0d0, ['.xxx...', 'x...x..', 'x..xxx.', '.xxx..x', '..x...x', '...xxx.', '.......']);
     icon('st_marked', 0xff4060, ['...x...', '.xxxxx.', '.x...x.', 'xx.o.xx', '.x...x.', '.xxxxx.', '...x...']);
-    icon('st_rewind', 0xffe080, ['.xxxxx.', 'x..o..x', 'x..o..x', 'x.oo..x', 'x.....x', 'x.....x', '.xxxxx.']);
+    icon('st_rewind', 0xffe080, ['..x....', '.xx....', 'xxxxxx.', '.xx...x', '..x...x', '......x', '.xxxxx.']);
     icon('st_echo', 0x80ffe0, ['x.x.x..', 'x..x.x.', 'x.x..x.', 'x.x..x.', 'x.x..x.', 'x..x.x.', 'x.x.x..']);
     icon('st_shell', 0x9ae8ff, ['..ooo..', '.oxxxo.', 'oxxxxxo', 'oxxxxxo', 'oxxxxxo', '.oxxxo.', '..ooo..']);
     icon('st_blades', 0xff8a70, ['oo...oo', 'oxo.oxo', '.oxoxo.', '..oxo..', '.oxoxo.', 'oxo.oxo', 'oo...oo']);

@@ -34,13 +34,13 @@ export const ENEMIES9: EnemyDef[] = [
 
   // ---------------------------------------------------------------- bosses
   // the Chainwarden: takes one of the four out of the fight until its grip is broken
-  e({ id: 'chainwarden', name: 'The Chainwarden', art: 'chainwarden', tint: 0x5a5e70, hp: 10200, atk: 213, def: 50, mag: 67, spd: 16, xp: 4600, gold: 3600, weak: ['bolt'], resist: ['fire', 'dark'], tide: -8, moves: [['attack', 3], ['chainlash', 2], ['anchordrop', 1]], boss: true,
+  e({ id: 'chainwarden', name: 'The Chainwarden', art: 'chainwarden', tint: 0x5a5e70, hp: 10600, atk: 224, def: 50, mag: 70, spd: 16, xp: 4600, gold: 3600, weak: ['bolt'], resist: ['fire', 'dark'], tide: -8, moves: [['attack', 3], ['chainlash', 2], ['anchordrop', 1]], boss: true,
     mech: { bind: { first: 1, every: 4, rounds: 3, hp: 0.1, squeeze: 0.1, text: 'Chains drag % off the ground!', freeText: 'The chains go slack!' } },
     phases: [
       { below: 0.45, text: 'It lifts the great door off its hinges.', power: 1.1, moves: [['chainlash', 2], ['anchordrop', 2], ['attack', 1]], charge: { skill: 'doorslam', every: 4, text: 'The Chainwarden raises the door...' } },
     ], steal: 'elixir' }),
   // the Lampeater: as strong as the dark is deep
-  e({ id: 'lampeater', name: 'The Lampeater', art: 'lampeater', tint: 0x241430, hp: 9000, atk: 181, def: 40, mag: 121, spd: 22, xp: 4800, gold: 3600, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['attack', 2], ['gulp', 2], ['lampspit', 1]], boss: true,
+  e({ id: 'lampeater', name: 'The Lampeater', art: 'lampeater', tint: 0x241430, hp: 10100, atk: 221, def: 40, mag: 148, spd: 22, xp: 4800, gold: 3600, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['attack', 2], ['gulp', 2], ['lampspit', 1]], boss: true,
     mech: { veil: {
       dusk: { mul: 0.45, tint: 0x241430, text: 'The dark closes over it like water.' },
       twilight: { mul: 0.85, tint: 0x6a4478, text: 'Its edges show in the half-light.' },
@@ -51,18 +51,18 @@ export const ENEMIES9: EnemyDef[] = [
       { below: 0.4, text: 'It coughs up a hundred lamps, burning.', power: 1.12, moves: [['lampspit', 3], ['gulp', 1], ['attack', 1]] },
     ], steal: 'elixir' }),
   // the four in silver: their own party, back to front. The healer keeps the others standing.
-  e({ id: 'silverkael', name: 'Silver Kael', art: 'silverkael', tint: 0xb8d0e8, hp: 4900, atk: 177, def: 52, mag: 43, spd: 24, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['attack', 2], ['silverblade', 2], ['silvercleave', 1]], boss: true, steal: 'megatonic' }),
-  e({ id: 'silverlyra', name: 'Silver Lyra', art: 'silverlyra', tint: 0xb8d0e8, hp: 3300, atk: 76, def: 34, mag: 91, spd: 27, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy', 'fire', 'ice'], moves: [['silverspark', 2], ['silverstar', 1]], boss: true, steal: 'hiether' }),
-  e({ id: 'silvertobin', name: 'Silver Tobin', art: 'silvertobin', tint: 0xb8d0e8, hp: 3500, atk: 138, def: 44, mag: 80, spd: 18, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['silvermend', 3], ['attack', 2]], boss: true, steal: 'elixir' }),
-  e({ id: 'silvervex', name: 'Silver Vex', art: 'silvervex', tint: 0xb8d0e8, hp: 3400, atk: 166, def: 38, mag: 32, spd: 44, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['attack', 1], ['silverfang', 2]], boss: true, steal: 'smokeball' }),
+  e({ id: 'silverkael', name: 'Silver Kael', art: 'silverkael', tint: 0xb8d0e8, hp: 4900, atk: 182, def: 52, mag: 44, spd: 24, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['attack', 2], ['silverblade', 2], ['silvercleave', 1]], boss: true, steal: 'megatonic' }),
+  e({ id: 'silverlyra', name: 'Silver Lyra', art: 'silverlyra', tint: 0xb8d0e8, hp: 3300, atk: 78, def: 34, mag: 94, spd: 27, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy', 'fire', 'ice'], moves: [['silverspark', 2], ['silverstar', 1]], boss: true, steal: 'hiether' }),
+  e({ id: 'silvertobin', name: 'Silver Tobin', art: 'silvertobin', tint: 0xb8d0e8, hp: 3500, atk: 142, def: 44, mag: 82, spd: 18, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['silvermend', 3], ['attack', 2]], boss: true, steal: 'elixir' }),
+  e({ id: 'silvervex', name: 'Silver Vex', art: 'silvervex', tint: 0xb8d0e8, hp: 3400, atk: 171, def: 38, mag: 33, spd: 44, xp: 1300, gold: 900, weak: ['dark'], resist: ['holy'], moves: [['attack', 1], ['silverfang', 2]], boss: true, steal: 'smokeball' }),
   // the Stopped Hour: takes back what was done to it, unless enough is done at once
-  e({ id: 'stoppedhour', name: 'The Stopped Hour', art: 'stoppedhour', tint: 0xa88840, hp: 10800, atk: 215, def: 46, mag: 127, spd: 26, xp: 5200, gold: 3800, weak: ['bolt'], resist: ['holy', 'fire'], tide: -8, moves: [['attack', 2], ['pendulum', 2], ['scatterhours', 1]], boss: true,
+  e({ id: 'stoppedhour', name: 'The Stopped Hour', art: 'stoppedhour', tint: 0xa88840, hp: 12100, atk: 247, def: 46, mag: 146, spd: 26, xp: 5200, gold: 3800, weak: ['bolt'], resist: ['holy', 'fire'], tide: -8, moves: [['attack', 2], ['pendulum', 2], ['scatterhours', 1]], boss: true,
     mech: { rewind: { first: 2, every: 4, need: 0.12, text: 'The hands begin to turn backward.', back: 'The hour runs back. Its wounds close.', jam: 'The clockwork jams! The hands stop.' } },
     phases: [
       { below: 0.4, text: 'All its bells ring four, again and again.', power: 1.1, moves: [['pendulum', 2], ['scatterhours', 2], ['smallhours', 1]], mech: { rewind: { first: 1, every: 3, need: 0.12, text: 'The hands begin to turn backward.', back: 'The hour runs back. Its wounds close.', jam: 'The clockwork jams! The hands stop.' } } },
     ], steal: 'elixir' }),
   // Lord Morvane: the Keeper's blade, then the night he serves, then the man against the mouth
-  e({ id: 'keepermorvane', name: 'Lord Morvane', art: 'keepermorvane', tint: 0x4a2460, hp: 13000, atk: 200, def: 50, mag: 130, spd: 28, xp: 9500, gold: 8000, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['keeperblade', 2], ['attack', 2], ['longdark', 1]], boss: true,
+  e({ id: 'keepermorvane', name: 'Lord Morvane', art: 'keepermorvane', tint: 0x4a2460, hp: 14000, atk: 260, def: 50, mag: 169, spd: 28, xp: 9500, gold: 8000, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['keeperblade', 2], ['attack', 2], ['longdark', 1]], boss: true,
     mech: { mark: { first: 2, every: 3, skill: 'nightfallblow', text: 'Morvane levels his sword at %.' } },
     phases: [
       { below: 0.68, text: '"Then see what I was holding back."', push: -40, moves: [['longdark', 2], ['keeperblade', 2], ['gulp', 1]],
@@ -77,7 +77,7 @@ export const ENEMIES9: EnemyDef[] = [
     ], steal: 'elixir' }),
 
   // ---------------------------------------------------------------- optional bosses
-  e({ id: 'riderblack', name: 'The Rider in Black', art: 'riderblack', tint: 0x2a2436, hp: 10400, atk: 298, def: 46, mag: 83, spd: 36, xp: 5000, gold: 3500, weak: ['holy'], resist: ['dark', 'ice'], tide: -8, moves: [['attack', 3], ['trample', 2]], boss: true,
+  e({ id: 'riderblack', name: 'The Rider in Black', art: 'riderblack', tint: 0x2a2436, hp: 10700, atk: 316, def: 46, mag: 88, spd: 36, xp: 5000, gold: 3500, weak: ['holy'], resist: ['dark', 'ice'], tide: -8, moves: [['attack', 3], ['trample', 2]], boss: true,
     mech: { mark: { first: 1, every: 2, skill: 'riderlance', text: 'The Rider\'s lance swings toward %.' } },
     phases: [
       { below: 0.4, text: 'The horse goes down. He gets up alone.', power: 1.1, moves: [['attack', 3], ['duskblade', 1]], stance: { kind: 'blades', every: 4, blades: 'He plants the lance and waits.' } },
@@ -89,16 +89,16 @@ export const ENEMIES9: EnemyDef[] = [
     ], steal: 'elixir' }),
 
   // ---------------------------------------------------------------- bounties from Lastlight's board
-  e({ id: 'gatebreaker', name: 'Old Gatebreaker', art: 'gatebreaker', tint: 0x7a5a48, hp: 9000, atk: 274, def: 58, mag: 46, spd: 12, xp: 2600, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 3], ['quake', 1]], boss: true,
+  e({ id: 'gatebreaker', name: 'Old Gatebreaker', art: 'gatebreaker', tint: 0x7a5a48, hp: 9400, atk: 321, def: 58, mag: 54, spd: 12, xp: 2600, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 3], ['quake', 1]], boss: true,
     shell: { hits: 7, every: 5, text: 'Slag hardens over the Gatebreaker.', broken: 'The slag shatters! It stumbles.' },
     charge: { skill: 'ramcharge', every: 4, text: 'It paws the road and lowers its head...' }, steal: 'megatonic' }),
-  e({ id: 'sootmother', name: 'The Soot Mother', art: 'sootmother', tint: 0x4a4450, hp: 8800, atk: 225, def: 40, mag: 145, spd: 22, xp: 2600, gold: 0, weak: ['holy', 'fire'], resist: ['dark'], tide: -8, moves: [['sootfall', 2], ['attack', 2], ['gulp', 1]], boss: true,
+  e({ id: 'sootmother', name: 'The Soot Mother', art: 'sootmother', tint: 0x4a4450, hp: 9400, atk: 261, def: 40, mag: 168, spd: 22, xp: 2600, gold: 0, weak: ['holy', 'fire'], resist: ['dark'], tide: -8, moves: [['sootfall', 2], ['attack', 2], ['gulp', 1]], boss: true,
     summon: { id: 'livingdark', n: 1, every: 4, text: 'She shakes a child out of her skirts.' },
     mech: { regrow: { share: 0.06, stop: 'holy', text: 'Soot settles into her wounds.', stopText: 'The light burns the soot away.' } }, steal: 'elixir' }),
-  e({ id: 'gaunt', name: 'Sergeant Gaunt', art: 'gaunt', tint: 0x5a4a78, hp: 6500, atk: 233, def: 48, mag: 45, spd: 24, xp: 1300, gold: 0, weak: ['bolt'], resist: ['dark'], moves: [['attack', 3], ['duskblade', 1]], boss: true,
+  e({ id: 'gaunt', name: 'Sergeant Gaunt', art: 'gaunt', tint: 0x5a4a78, hp: 6800, atk: 291, def: 48, mag: 56, spd: 24, xp: 1300, gold: 0, weak: ['bolt'], resist: ['dark'], moves: [['attack', 3], ['duskblade', 1]], boss: true,
     mech: { mark: { first: 1, every: 3, skill: 'halberdfall', text: 'Gaunt points his halberd at %.' } },
     twin: { after: 3, text: '"On your feet, soldier. Watch isn\'t over."' }, steal: 'megatonic' }),
-  e({ id: 'grim', name: 'Corporal Grim', art: 'grim', tint: 0x8a4a4a, hp: 6100, atk: 215, def: 40, mag: 127, spd: 30, xp: 1300, gold: 0, weak: ['ice'], resist: ['dark'], moves: [['burningoil', 2], ['attack', 2], ['hex', 1]], boss: true,
+  e({ id: 'grim', name: 'Corporal Grim', art: 'grim', tint: 0x8a4a4a, hp: 6300, atk: 269, def: 40, mag: 159, spd: 30, xp: 1300, gold: 0, weak: ['ice'], resist: ['dark'], moves: [['burningoil', 2], ['attack', 2], ['hex', 1]], boss: true,
     twin: { after: 3, text: '"On your feet, soldier. Watch isn\'t over."' }, steal: 'hiether' }),
 ];
 
