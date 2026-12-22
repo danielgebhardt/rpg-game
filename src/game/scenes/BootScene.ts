@@ -86,21 +86,22 @@ export class BootScene extends Phaser.Scene {
     const sh = new PixelCanvas(12, 4);
     sh.ellipse(6, 2, 6, 2, 0x000000);
     addTexture(this, 'shadow', sh);
-    // status icons
+    // status icons: a 7x7 drawing in a dark outline, so they read on any backdrop
     const icon = (key: string, c: number, rows: string[]) => {
-      const p = new PixelCanvas(7, 7);
-      p.pattern(0, 0, rows, { x: c, o: 0x101018 });
+      const p = new PixelCanvas(9, 9);
+      p.pattern(1, 1, rows, { x: c, o: 0x101018, w: 0xffffff });
+      p.outline(0x101018, true);
       addTexture(this, key, p);
     };
-    icon('st_poison', 0x9a50e0, ['..o....', '.oxo...', 'oxxxo..', 'oxxxo..', '.ooo...', '.......', '.......']);
-    icon('st_sleep', 0x9ad0ff, ['ooooo..', '...o...', '..o....', '.o.....', 'ooooo..', '.......', '.......']);
-    icon('st_atkUp', 0xff7050, ['...o...', '..oxo..', '.oxxxo.', '...x...', '...x...', '...x...', '.......']);
+    icon('st_poison', 0xb060ff, ['...x...', '...x...', '..xxx..', '.xxxxx.', '.xwxxx.', '.xxxxx.', '..xxx..']);
+    icon('st_sleep', 0x9ad0ff, ['xxxxxx.', '....xx.', '...xx..', '..xx...', '.xx....', 'xxxxxx.', '.......']);
+    icon('st_atkUp', 0xff7050, ['...x...', '..xxx..', '.xxxxx.', 'xxxxxxx', '..xxx..', '..xxx..', '..xxx..']);
     icon('st_charge', 0xffc040, ['.oxo...', '.oxo...', '.oxo...', '.oxo...', '..o....', '.oxo...', '..o....']);
-    icon('st_doom', 0xe0e0f0, ['.ooooo.', 'oxxxxxo', 'oxoxoxo', 'oxxxxxo', '.oxxxo.', '.oxoxo.', '..o.o..']);
+    icon('st_doom', 0xe0e0f0, ['.xxxxx.', 'xxxxxxx', 'xooxoox', 'xooxoox', 'xxxoxxx', '.xxxxx.', '.xoxox.']);
     icon('st_shell', 0x9ae8ff, ['..ooo..', '.oxxxo.', 'oxxxxxo', 'oxxxxxo', 'oxxxxxo', '.oxxxo.', '..ooo..']);
     icon('st_blades', 0xff8a70, ['oo...oo', 'oxo.oxo', '.oxoxo.', '..oxo..', '.oxoxo.', 'oxo.oxo', 'oo...oo']);
     icon('st_mirror', 0xffffff, ['.ooooo.', '.oxxxo.', '.oxxoo.', '.oxoxo.', '.ooxxo.', '.oxxxo.', '.ooooo.']);
-    icon('st_defUp', 0x70b0ff, ['.ooooo.', '.oxxxo.', '.oxxxo.', '..oxo..', '...o...', '.......', '.......']);
+    icon('st_defUp', 0x70b0ff, ['xxxxxxx', 'xwwxxxx', 'xwxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...']);
   }
 
   private fxTextures() {

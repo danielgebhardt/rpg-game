@@ -10,7 +10,7 @@ import { skillFacts } from '../../data/skillinfo';
 import { textWidth, FONT } from '../../engine/textures';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
-import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, standingTips, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type TidePhase, type Unit } from '../battle';
+import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, standingTips, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../battle';
 import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
 import { heroArts } from '../../data/bonds';
@@ -40,14 +40,19 @@ interface View {
   homeY: number;
   scale: number;
   icons: Phaser.GameObjects.Image[];
+  /** rounds left, beside a doom icon */
+  counts: Phaser.GameObjects.BitmapText[];
 }
+
+/** room each status icon takes on the field (9 px, drawn twice the size, outlines overlapping) */
+const ICON_STEP = 16;
 
 
 export class BattleScene extends Phaser.Scene {
   private ui!: UI;
   private b!: Battle;
-  /** HP/MP as the player has seen them so far: a round is resolved up front, then played back event by event */
-  private shown: Record<Unit['side'], { hp: number; mp: number }[]> = { hero: [], enemy: [] };
+  /** HP, MP and statuses as the player has seen them so far: a round is resolved up front, then played back event by event */
+  private shown: Record<Unit['side'], { hp: number; mp: number; status: Status }[]> = { hero: [], enemy: [] };
   private data0!: BattleData;
   private heroViews: View[] = [];
   private enemyViews: View[] = [];
@@ -281,7 +286,7 @@ export class BattleScene extends Phaser.Scene {
       // idle bob
       this.tweens.add({ targets: spr, scaleY: scale * 1.04, yoyo: true, repeat: -1, duration: 700 + i * 90, ease: 'Sine.inOut' });
       spr.setInteractive({ useHandCursor: false });
-      return { spr, homeX: spr.x, homeY: spr.y, scale, icons: [] };
+      return { spr, homeX: spr.x, homeY: spr.y, scale, icons: [], counts: [] };
     });
   }
 
@@ -294,7 +299,7 @@ export class BattleScene extends Phaser.Scene {
       const x = Math.round(W * 0.8 + (i % 2) * 10 - 5);
       const y = Math.round(mid - ((hs.length - 1) / 2) * step + i * step + 16);
       const spr = this.add.sprite(x, y, `bt_${h.id}`, h.hp > 0 ? 0 : 4).setOrigin(0.5, 1).setScale(hs3).setDepth(y);
-      return { spr, homeX: x, homeY: y, scale: hs3, icons: [] };
+      return { spr, homeX: x, homeY: y, scale: hs3, icons: [], counts: [] };
     });
   }
 
@@ -368,11 +373,11 @@ export class BattleScene extends Phaser.Scene {
   }
   private enemyList!: Phaser.GameObjects.BitmapText;
 
-  /** Catch the shown HP/MP up with the battle (between rounds, when nothing is being played back). */
+  /** Catch the shown HP, MP and statuses up with the battle (between rounds, when nothing is being played back). */
   private syncShown() {
     this.shown = {
-      hero: this.b.heroes.map((u) => ({ hp: u.hp, mp: u.mp })),
-      enemy: this.b.enemies.map((u) => ({ hp: u.hp, mp: u.mp })),
+      hero: this.b.heroes.map((u) => ({ hp: u.hp, mp: u.mp, status: { ...u.status } })),
+      enemy: this.b.enemies.map((u) => ({ hp: u.hp, mp: u.mp, status: { ...u.status } })),
     };
   }
 
@@ -510,7 +515,7 @@ export class BattleScene extends Phaser.Scene {
     const first = names[0];
     this.message(this.b.boss ? `${first} attacks!` : names.length > 1 ? 'Monsters appeared!' : `A ${first} appeared!`);
     await this.wait(900);
-    this.b.enemies.forEach((_, i) => this.statusIcons('enemy', i));
+    this.allStatusIcons();
     for (const line of this.b.opening ?? []) {
       this.message(line);
       await this.waitRead(line, true);
@@ -524,7 +529,7 @@ export class BattleScene extends Phaser.Scene {
       await this.play(evs);
       this.syncShown();
       this.refreshPanel();
-      this.b.enemies.forEach((u, i) => u.hp > 0 && this.statusIcons('enemy', i));
+      this.allStatusIcons();
     }
     await this.finish();
   }
@@ -871,7 +876,7 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ animation
 
-  private setShown(side: Unit['side'], idx: number, v: { hp?: number; mp?: number }) {
+  private setShown(side: Unit['side'], idx: number, v: { hp?: number; mp?: number; status?: Status }) {
     const cur = this.shown[side][idx];
     if (cur) Object.assign(cur, v);
   }
@@ -929,12 +934,16 @@ export class BattleScene extends Phaser.Scene {
           (v.spr as Phaser.GameObjects.Sprite).setFrame(0).clearTint();
           this.setShown('hero', e.idx, { hp: e.hp });
           this.popNumber('hero', e.idx, 'Revived', 0x80ff9a);
+          this.statusIcons('hero', e.idx);
           sfx('holy');
           this.refreshPanel();
           await this.wait(450);
           break;
         }
-        case 'status':
+        case 'status': {
+          const cur = this.shown[e.side][e.idx].status;
+          if (e.status === 'cure') Object.assign(cur, { poison: false, sleep: 0, doom: 0 });
+          else Object.assign(cur, { [e.status]: e.status === 'poison' ? e.on : (e.left ?? (e.on ? 1 : 0)) });
           this.statusIcons(e.side, e.idx);
           if (e.on && e.status !== 'cure') {
             const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'DEF up', doom: 'Doomed' };
@@ -942,6 +951,7 @@ export class BattleScene extends Phaser.Scene {
           } else if (e.status === 'cure') this.popNumber(e.side, e.idx, 'Cured', 0x80ff9a);
           await this.wait(320);
           break;
+        }
         case 'msg':
         case 'fail': {
           await this.labelRead();
@@ -1213,6 +1223,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async koAnim(side: Unit['side'], idx: number) {
     const v = this.view(side, idx);
+    this.setShown(side, idx, { status: {} });
     if (side === 'hero') {
       sfx('ko');
       (v.spr as Phaser.GameObjects.Sprite).setFrame(4);
@@ -1228,8 +1239,7 @@ export class BattleScene extends Phaser.Scene {
     this.burst(spr.x, spr.y - spr.displayHeight / 2, 0xffa0c0, 16, { vy: -30, spread: spr.displayWidth / 2, life: 500, tex: 'px', scale: 2 });
     await new Promise<void>((r) => this.tweens.add({ targets: spr, alpha: 0, scaleY: v.scale * 0.2, duration: 380, onComplete: () => r() }));
     spr.setVisible(false);
-    for (const ic of v.icons) ic.destroy();
-    v.icons = [];
+    this.clearIcons(v);
     this.refreshPanel();
   }
 
@@ -1246,24 +1256,71 @@ export class BattleScene extends Phaser.Scene {
     this.refreshPanel();
   }
 
+  private clearIcons(v: View) {
+    for (const o of [...v.icons, ...v.counts]) o.destroy();
+    v.icons = [];
+    v.counts = [];
+  }
+
+  private allStatusIcons() {
+    this.b.heroes.forEach((_, i) => this.statusIcons('hero', i));
+    this.b.enemies.forEach((u, i) => u.hp > 0 && this.statusIcons('enemy', i));
+  }
+
   private statusIcons(side: Unit['side'], idx: number) {
     const v = this.view(side, idx);
     const u = side === 'hero' ? this.b.heroes[idx] : this.b.enemies[idx];
-    for (const ic of v.icons) ic.destroy();
-    v.icons = [];
-    if (u.hp <= 0) return;
-    const keys: string[] = (['poison', 'sleep', 'atkUp', 'defUp', 'doom'] as const).filter((k) => u.status[k]);
+    this.clearIcons(v);
+    if (this.shownHp(side, idx) <= 0) return;
+    const st = this.shown[side][idx]?.status ?? u.status;
+    const keys: string[] = (['doom', 'poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => st[k]);
     // a boss winding up a big attack: time to Defend
     if (u.charging) keys.unshift('charge');
     // chapter 7 guards: a glass shell, or a stance that throws blows or spells back
     if (u.stance) keys.unshift(u.stance === 'blades' ? 'blades' : 'mirror');
     if (u.shell) keys.unshift('shell');
+    const big = (k: string) => k === 'charge' || k === 'shell' || k === 'blades' || k === 'mirror';
+    const count = (x: number, y: number, scale: number, depth: number) =>
+      v.counts.push(this.add.bitmapText(x, y, FONT, `${st.doom}`).setOrigin(1, 0.5).setScale(scale).setTint(COLORS.gold).setDepth(depth));
+    const top = v.homeY - v.spr.height * v.scale;
+    if (side === 'enemy') {
+      // a centred row over the monster's head
+      const y = Math.max(34, Math.round(top - 12));
+      const x0 = Math.round(v.homeX - ((keys.length - 1) * ICON_STEP) / 2);
+      keys.forEach((k, j) => {
+        const ic = this.add.image(x0 + j * ICON_STEP, y, `st_${k}`).setScale(2).setDepth(960);
+        // the wind-up warning pulses, so it's hard to miss
+        if (k === 'charge') this.tweens.add({ targets: ic, scale: 2.6, yoyo: true, repeat: -1, duration: 260 });
+        else if (big(k)) this.tweens.add({ targets: ic, alpha: 0.6, yoyo: true, repeat: -1, duration: 420 });
+        v.icons.push(ic);
+        if (k === 'doom') count(ic.x - 10, y, 2, 961);
+      });
+      return;
+    }
+    // heroes stand one above the other, so theirs go down the side facing the foe (over the head they'd sit on
+    // the next hero's feet), and again under the name in the party window
+    const perCol = v.scale >= 3 ? 3 : 2;
+    const row = this.statusRows[idx];
+    let px = row.name.x;
+    const under = this.statusBox.step >= 18;
+    if (!under) px += row.name.width + 3;
     keys.forEach((k, j) => {
-      const ic = this.add.image(v.homeX - 8 + j * 8, v.homeY - v.spr.displayHeight - 4, `st_${k}`).setDepth(960);
-      // the wind-up warning is big and pulses, so it's hard to miss
-      if (k === 'charge') this.tweens.add({ targets: ic.setScale(2).setY(ic.y - 6), scale: 2.6, yoyo: true, repeat: -1, duration: 260 });
-      if (k === 'shell' || k === 'blades' || k === 'mirror') this.tweens.add({ targets: ic.setScale(2).setY(ic.y - 6), alpha: 0.6, yoyo: true, repeat: -1, duration: 420 });
-      v.icons.push(ic);
+      // one column is all that fits before the foe; the window lists the rest
+      if (j < perCol) {
+        const x = v.homeX - 30;
+        const y = v.homeY - (perCol - j - 0.5) * ICON_STEP;
+        v.icons.push(this.add.image(x, y, `st_${k}`).setScale(2).setDepth(960));
+        if (k === 'doom') count(x - 10, y, 2, 961);
+      }
+      // a short window has room beside the name for the first one only
+      if (!under && j > 0) return;
+      const py = row.name.y + (under ? 9 : -1);
+      v.icons.push(this.add.image(px, py, `st_${k}`).setOrigin(0, 0).setDepth(DEPTH_UI - 9));
+      px += 10;
+      if (k === 'doom') {
+        count(px + 6, py + 5, 1, DEPTH_UI - 9);
+        px += 8;
+      }
     });
   }
 
