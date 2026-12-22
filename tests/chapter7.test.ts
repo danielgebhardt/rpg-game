@@ -541,6 +541,19 @@ describe('chapter 7 story', () => {
     expect(cellAt(MAPS.world, st.ship.x, st.ship.y - 1, new Set(['isle_shown'])).solid).toBe(false);
   });
 
+  it('a ship moored where the island rises is not left on dry land', async () => {
+    const y = ISLE.findIndex((r) => /[^~]/.test(r));
+    const x = ISLE[y].search(/[^~]/);
+    for (const [ship, moved] of [[{ x: ISLE_AT.x + x, y: ISLE_AT.y + y }, true], [{ x: 30, y: 24 }, false]] as const) {
+      const st = reunited();
+      st.flags.push('chapter6_done');
+      st.ship = { ...ship };
+      await SCRIPTS.ysolde(ctx(st).c);
+      if (moved) expect(cellAt(MAPS.world, st.ship.x, st.ship.y, new Set(['isle_shown'])).base).toBe('water');
+      else expect(st.ship).toEqual(ship);
+    }
+  });
+
   it('there are new campfire talks for the pairs chapter 6 kept apart', () => {
     const st = reunited();
     st.flags.push('cullet_met', 'met_ansa', 'reforged', 'heart_kael', 'heart_lyra', 'heart_tobin', 'heart_vex', 'forge_seen');

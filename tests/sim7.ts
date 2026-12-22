@@ -40,7 +40,6 @@ export function party7(o: Setup): GameState {
   return st;
 }
 
-const ELEMENTS: Element[] = ['ice', 'fire', 'bolt', 'dark', 'holy'];
 
 export function round7(b: Battle, st: GameState, o: Setup) {
   const foes = b.enemies.filter((e) => e.hp > 0);

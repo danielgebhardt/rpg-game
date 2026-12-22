@@ -18,7 +18,7 @@
 import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { CLASSES } from '../data/classes';
 import { ITEMS } from '../data/items';
-import { ISLE_AT } from '../data/maps7';
+import { ISLE, ISLE_AT } from '../data/maps7';
 import { HEARTS, SHARDS } from '../data/shards';
 import { SCRIPTS, type Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
@@ -144,6 +144,9 @@ async function pumpBellows(c: Ctx, f: string) {
   } else await c.say('One gauge on the gate swings to gold. The other still points to cold.', '');
 }
 
+/** Water off the island's south beach. */
+const MOORING = { x: ISLE_AT.x + 10, y: ISLE_AT.y + 12 };
+
 export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ Lanternrest: the mist parts
   async ch7Begin(c) {
@@ -157,6 +160,9 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The Frost Shard and the Tide Shard begin to ring, one high, one low. Both are pulling the same way: north and east, out to sea.', '');
     await c.say('...Found it.', 'Lyra');
     flag(c, 'isle_shown');
+    // a ship moored where the island rises would be stranded on land
+    const at = c.st.ship;
+    if (at && (ISLE[at.y - ISLE_AT.y]?.[at.x - ISLE_AT.x] ?? '~') !== '~') c.st.ship = { ...MOORING };
     c.refresh();
     await c.say('Far out on the black water, a bank of mist that has stood for three hundred years comes apart like wet paper.', '');
     await c.say('Two shards, against his three. He\'ll come for these as well.', 'Tobin');
@@ -180,7 +186,7 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
   async cuFerry(c) {
     await c.say('Lost your ship? The current round here carries everything off. I can row out and bring her round to the south beach.', 'Ferrywoman');
     if (!(await c.ask('Have the ship brought to the south beach?', 'Ferrywoman'))) return;
-    c.st.ship = { x: ISLE_AT.x + 10, y: ISLE_AT.y + 12 };
+    c.st.ship = { ...MOORING };
     await c.say('Done. She\'s on the beach due south of the village. Mind the crabs.', 'Ferrywoman');
   },
   async cuBoy(c) {
