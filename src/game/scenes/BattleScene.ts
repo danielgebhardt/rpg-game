@@ -334,11 +334,7 @@ export class BattleScene extends Phaser.Scene {
         if (i === 2) x = areaX - W * 0.14 + W * 0.02;
       }
       const spr = this.add.image(Math.round(x), Math.round(y), key).setOrigin(0.5, 1).setScale(scale).setDepth(y);
-      if (n === 4) {
-        // four against four: two ranks of two
-        const ry = Math.round(midY + (i < 2 ? -14 : 52));
-        spr.setPosition(Math.round(areaX + (i % 2 ? W * 0.15 : -W * 0.15) + (i < 2 ? 0 : W * 0.03)), ry).setDepth(ry);
-      } else if (e.enemy?.boss && !e.enemy.twin && n < 4) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
+      if (e.enemy?.boss && !e.enemy.twin && n < 4) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
       // a giant reaches as far as the party, and may go off the edge of the screen behind it
       if (e.enemy?.giant) spr.setPosition(Math.round(Math.min(areaX, W * 0.72 - tex.width)), Math.round(midY + 56));
       if (e.reserve) {
