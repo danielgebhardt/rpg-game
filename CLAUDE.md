@@ -41,6 +41,8 @@
 - Battle Auto (everyone attacks until a tap), All out (the same with the hardest-hitting skills, whatever the MP; pure picker
   `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last
   round's actions, fixed up) buttons show at the start of a round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
+- Sound stops while the app is hidden (`pauseAudioWhenHidden` in audio.ts suspends the AudioContext on `visibilitychange`;
+  `sfx` does nothing meanwhile). Checked by `e2e/background.ts`.
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
 - Story so far: chapter 1 (Brindle, Mosslight Cave, flags `met_elder` > `beat_mossback` > `shard1` > `pass_open`),
   chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
