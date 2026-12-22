@@ -33,11 +33,11 @@ const WALLS: Record<MapKind, [string, string]> = {
 };
 
 /** Ground for a themed map (chapter 4's moor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country, slag, forge and mirrors). */
-const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale', manor: 'parquet', crypt: 'crypt' };
+const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale', manor: 'parquet', crypt: 'crypt', hollow: 'hollow', dream: 'dreamFloor' };
 /** Rough ground: the second ground tile of a theme. */
-const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale2', manor: 'parquet', crypt: 'crypt' };
+const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale2', manor: 'parquet', crypt: 'crypt', hollow: 'hollow', dream: 'dreamFloor' };
 /** Themes with their own walls (the Rimeglass Vault's ice, the Sunken Archive's drowned brick, the glasshouse, the manor, the crypt). */
-const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'], vale: ['glassTop', 'glassFace'], manor: ['manorTop', 'manorFace'], crypt: ['cryptTop', 'cryptFace'] };
+const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'], vale: ['glassTop', 'glassFace'], manor: ['manorTop', 'manorFace'], crypt: ['cryptTop', 'cryptFace'], hollow: ['hollowTop', 'hollowFace'], dream: ['dreamTop', 'dreamFace'] };
 const wallsFor = (kind: MapKind, theme?: Theme) => (theme && THEME_WALLS[theme]) || WALLS[kind];
 
 function common(kind: MapKind, theme?: Theme): Legend {
@@ -128,6 +128,13 @@ function common(kind: MapKind, theme?: Theme): Legend {
     '/': o('whitetree'),
     7: o('villagebell'),
     8: o('bellframe'),
+    // chapter 10: the open well, the Wyrm's ribs, scales and heart, and the doors and floor of the Dreaming
+    ';': o('wellOpen'),
+    m: o('rib'),
+    ')': { base: 'wyrmscales', solid: true },
+    '+': o('heartstone'),
+    '"': { base: g, obj: 'dreamdoor', solid: false },
+    "'": { base: 'starfloor', solid: false },
   };
 }
 

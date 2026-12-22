@@ -23,6 +23,8 @@ const lines = Object.values(ENEMIES).flatMap((e) => [
   ...(e.phases ?? []).map((p) => p.text), e.twin?.text, e.flee?.warn,
   // chapter 8's mechanics (bossmech.ts)
   ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.ward?.text, m?.regrow?.text, m?.regrow?.stopText, m?.barrier?.text, m?.barrier?.breakText, m?.barrier?.lastText, m?.adapt?.text]),
+  // and chapter 10's
+  ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.eyes?.stare, m?.eyes?.shut, m?.feast?.text, m?.nightfall?.text, m?.swallow?.text, m?.swallow?.freeText]),
 ]).filter((t): t is string => !!t);
 
 describe('boss messages', () => {
@@ -80,12 +82,19 @@ describe('hints before the battle', () => {
     ['morvaneShadow', 'boss_shadow', /get used to[\s\S]*nobody swings/i],
     ['briarheart', 'boss_briarheart', /fire/i],
     ['firstKeeper', 'boss_firstkeeper', /before the bell tolls/i],
+    ['thousandEyed', 'boss_thousandeyed', /little jabs/i],
+    ['kindDream', 'boss_kinddream', /wake them up/i],
+    ['theWyrm', 'boss_umbralwyrm', /push back/i],
+    ['firstFour', 'boss_firstfour', /goes first[\s\S]*let him wait/i],
+    ['huntGulpjaw', 'bounty_gulpjaw', /hit it until it lets go/i],
+    ['huntTallyman', 'bounty_tallyman', /third breath/i],
+    ['huntRider', 'bounty_unlitrider', /light would keep them open/i],
   ];
   for (const [script, troop, hint] of hints)
     it(script, async () => {
       const st = newGame();
       st.party = ['kael', 'lyra', 'tobin', 'vex'].map((id) => newHero(id, 25));
-      st.flags.push('bounty:magpie', 'bounty:gaffersfolly', 'bounty:oldbellows');
+      st.flags.push('bounty:magpie', 'bounty:gaffersfolly', 'bounty:oldbellows', 'bounty:gulpjaw', 'bounty:tallyman', 'bounty:unlitrider');
       let said = '';
       let before = '';
       const c = new Proxy({ st, say: async (t: string) => void (said += t + '\n'), ask: async (t: string) => ((said += t + '\n'), true), battle: async (t: string) => ((before = `${t}\n${said}`), 'lose') } as Record<string, unknown>, {

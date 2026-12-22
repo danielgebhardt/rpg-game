@@ -232,9 +232,36 @@ const QUESTS: QuestDef[] = [
         : { step: 'Face the First Keeper in the Keepers\' Rest, south of the vale road. Break his bell of light before it tolls. He is very strong.' },
     doneText: 'The First Keeper has put his bell down at last.',
   },
+  {
+    id: 'vigilsupper',
+    title: 'The Vigil Supper',
+    from: 'the cook, Brindle inn',
+    started: (st) => f(st, 'vigil_seen'),
+    done: (st) => f(st, 'vg_supper'),
+    next: () => ({ step: 'Two hundred guests and nine eggs. Pay the cook in Brindle\'s inn 40000 gold to feed everyone.' }),
+    doneText: 'Everyone in the square was fed. Vex had four helpings.',
+  },
+  {
+    id: 'roadlamps',
+    title: 'Light the Road',
+    from: 'the oil merchant, Brindle General Store',
+    started: (st) => f(st, 'vigil_seen'),
+    done: (st) => f(st, 'vg_oil'),
+    next: () => ({ step: 'Pay the oil merchant in Brindle\'s store 60000 gold to fill the lamps along the road. They will shine in the last battle.' }),
+    doneText: 'Every lamp from the coast to the pass is full.',
+  },
+  {
+    id: 'firstfour',
+    title: 'The First Four',
+    from: 'four old graves, the Heart Road',
+    started: (st) => f(st, 'first_seen'),
+    done: (st) => f(st, 'beat_firstfour'),
+    next: () => ({ step: 'Four shades wait in the First Hall, west of the Heart Road under Brindle. They are very strong.' }),
+    doneText: 'They have lain down at last, all four together.',
+  },
 ];
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere' };
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere', brindle: 'Brindle' };
 
 /** Everything taken on: open entries first (in story order), then finished ones. */
 export function questLog(st: GameState): QuestEntry[] {

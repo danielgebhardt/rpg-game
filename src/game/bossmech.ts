@@ -1,5 +1,5 @@
 /**
- * Boss mechanics of chapter 8 (EnemyDef.mech): small rules that make one boss play differently from the next.
+ * Boss mechanics of chapters 8 and 10 (EnemyDef.mech): small rules that make one boss play differently from the next.
  * Pure, like battle.ts, which calls in at four points: when a foe is hurt (`mechSoak`), when it picks its move
  * (`mechAction`), after each unit's turn (`mechAfterTurn`) and at the end of a round (`mechRoundEnd`).
  * Messages say what the foe does, never what to do about it: the advice belongs in the scene before the fight
@@ -20,6 +20,24 @@ export interface Mech {
   /** a barrier worth `hp` of its max HP goes up on round `first` and every `every` rounds after; still up
    * `fuse` rounds later, it bursts as `skill`. Broken in time, the foe reels (takes 40% more) for a round */
   barrier?: { first: number; every: number; hp: number; fuse: number; skill: string; text: string; breakText: string; lastText: string };
+  /** chapter 10. It has many eyes: every blow that lands shuts one, and at the end of a round each eye still open burns
+   * one hero for `burn` of its plain magic. Then `more` open again, up to `max` */
+  eyes?: { start: number; more: number; max: number; burn: number; stare: string; shut: string };
+  /** at the end of a round it heals this share of its HP for every hero who is asleep */
+  feast?: { share: number; text: string };
+  /** drags the Tide `pull` toward Dusk every round; at full Dusk night falls on everyone with a spell of `power`, and
+   * the Tide springs back to `reset` */
+  nightfall?: { pull: number; power: number; reset: number; text: string };
+  /** at the end of round `first`, and every `every` rounds after, it swallows a hero: out of reach of friend and foe, and
+   * losing `bite` of their max HP a round, until it has taken `hold` of its own max HP in damage */
+  swallow?: { first: number; every: number; hold: number; bite: number; text: string; freeText: string };
+}
+
+/** What these rules borrow from battle.ts (passed in, so the two files don't import each other in a circle). */
+export interface MechTools {
+  hurt(t: Unit, amount: number): void;
+  magic(a: Unit, t: Unit, power: number, el?: Element): number;
+  tide(d: number): void;
 }
 
 /** A foe's mechanics and where they stand right now. */
@@ -33,12 +51,16 @@ export interface MechState {
   learned?: Element;
   /** the ward has been explained */
   warned?: boolean;
+  /** eyes open right now */
+  eyes?: number;
+  /** the hero it has swallowed, and the damage left until it lets go */
+  held?: { idx: number; left: number; bite: number; freeText: string };
 }
 
-export const mechState = (def: Mech | undefined): MechState | undefined => (def ? { def, taken: {} } : undefined);
+export const mechState = (def: Mech | undefined): MechState | undefined => (def ? { def, taken: {}, ...(def.eyes ? { eyes: def.eyes.start } : {}) } : undefined);
 
-/** A phase swaps the rules: a barrier that is up goes with the old ones. */
-export const mechSwap = (m: MechState | undefined, def: Mech): MechState => ({ ...(m ?? { taken: {} }), def, barrier: undefined });
+/** A phase swaps the rules: a barrier that is up goes with the old ones (a swallowed hero stays where they are). */
+export const mechSwap = (m: MechState | undefined, def: Mech): MechState => ({ ...(m ?? { taken: {} }), def, barrier: undefined, eyes: def.eyes ? (m?.eyes ?? def.eyes.start) : undefined });
 
 const EL_NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightning', holy: 'light', dark: 'shadow', none: 'blows' };
 
@@ -68,7 +90,33 @@ export function mechSoak(b: Battle, t: Unit, amount: number, evs: Ev[]): number 
     d *= 1 - m.def.ward.cut;
   }
   if (m.reelUntil !== undefined && b.round <= m.reelUntil) d *= 1.4;
-  return Math.max(1, Math.round(d));
+  d = Math.max(1, Math.round(d));
+  if (m.eyes) {
+    m.eyes--;
+    evs.push({ t: 'guard', idx: t.idx });
+    if (!m.eyes) say(evs, m.def.eyes!.shut);
+  }
+  if (m.held && (m.held.left -= d) <= 0) letGo(b, t, evs);
+  return d;
+}
+
+/** Whoever it swallowed is back on their feet (or on the floor) beside the others. */
+function letGo(b: Battle, t: Unit, evs: Ev[]) {
+  const held = t.m?.held;
+  if (!held) return;
+  t.m!.held = undefined;
+  const h = b.heroes[held.idx];
+  h.inside = false;
+  evs.push({ t: 'swallow', idx: h.idx, by: t.idx, on: false });
+  if (up(h)) say(evs, held.freeText.replace('%', h.name));
+}
+
+/** A swallowed hero comes out when the foe falls, when they fall themselves, or when nobody is left outside to help. */
+function checkHeld(b: Battle, evs: Ev[]) {
+  for (const t of b.enemies) {
+    if (!t.m?.held) continue;
+    if (!up(t) || !up(b.heroes[t.m.held.idx]) || !b.heroes.some((h) => up(h) && !h.inside)) letGo(b, t, evs);
+  }
 }
 
 /** A move the mechanics force on the foe this turn, if any. */
@@ -98,6 +146,7 @@ export function mechAfterTurn(b: Battle, u: Unit, a: Action, turn: Ev[], evs: Ev
       }
   }
   servantsFall(b, evs);
+  checkHeld(b, evs);
 }
 
 function servantsFall(b: Battle, evs: Ev[]) {
@@ -113,8 +162,10 @@ function servantsFall(b: Battle, evs: Ev[]) {
 }
 
 /** The end of a round: lessons are learned, thorns grow back, barriers go up and count down. */
-export function mechRoundEnd(b: Battle, evs: Ev[]) {
+export function mechRoundEnd(b: Battle, evs: Ev[], tools: MechTools) {
   servantsFall(b, evs);
+  checkHeld(b, evs);
+  const outside = () => b.heroes.filter((h) => up(h) && !h.inside);
   for (const t of b.enemies) {
     const m = t.m;
     if (!m || !up(t)) continue;
@@ -145,6 +196,71 @@ export function mechRoundEnd(b: Battle, evs: Ev[]) {
         say(evs, d.barrier.text);
       }
     }
+    if (d.eyes) {
+      if (m.eyes) {
+        say(evs, d.eyes.stare);
+        for (let i = 0; i < m.eyes; i++) {
+          const hs = outside();
+          if (!hs.length) break;
+          const h = hs[Math.floor(b.rand() * hs.length)];
+          tools.hurt(h, Math.max(1, Math.round(tools.magic(t, h, 0) * d.eyes.burn)));
+        }
+      }
+      m.eyes = Math.min(d.eyes.max, (m.eyes ?? 0) + d.eyes.more);
+      evs.push({ t: 'guard', idx: t.idx });
+    }
+    if (d.feast) {
+      const asleep = b.heroes.filter((h) => up(h) && h.status.sleep).length;
+      const amount = Math.min(t.mhp - t.hp, Math.round(t.mhp * d.feast.share * asleep));
+      if (amount > 0) {
+        t.hp += amount;
+        say(evs, d.feast.text);
+        evs.push({ t: 'heal', side: t.side, idx: t.idx, amount, hp: t.hp });
+      }
+    }
+    if (d.nightfall) {
+      tools.tide(-d.nightfall.pull);
+      if (b.tide <= -100) {
+        say(evs, d.nightfall.text);
+        const hs = outside();
+        evs.push({ t: 'act', side: t.side, idx: t.idx, label: 'Nightfall', fx: 'dark', targets: hs.map((h) => ({ side: h.side, idx: h.idx })) });
+        for (const h of hs) tools.hurt(h, tools.magic(t, h, d.nightfall.power, 'dark'));
+        tools.tide(d.nightfall.reset - b.tide);
+      }
+    }
+    if (m.held) {
+      const h = b.heroes[m.held.idx];
+      tools.hurt(h, Math.max(1, Math.round(h.mhp * m.held.bite)));
+    } else if (d.swallow && b.round >= d.swallow.first && (b.round - d.swallow.first) % d.swallow.every === 0) {
+      const hs = outside();
+      if (hs.length > 1) {
+        const h = hs[Math.floor(b.rand() * hs.length)];
+        h.inside = true;
+        m.held = { idx: h.idx, left: Math.round(t.mhp * d.swallow.hold), bite: d.swallow.bite, freeText: d.swallow.freeText };
+        say(evs, d.swallow.text.replace('%', h.name));
+        evs.push({ t: 'swallow', idx: h.idx, by: t.idx, on: true });
+      }
+    }
     m.taken = {};
   }
+  checkHeld(b, evs);
+  lightLamps(b, evs, tools);
+}
+
+/** How the Lights of Aldmere help: every other round a town lights its lamps, which pushes the Tide and mends everyone. */
+export const LIGHTS = { every: 2, push: 30, heal: 0.1 };
+
+function lightLamps(b: Battle, evs: Ev[], tools: MechTools) {
+  if (!b.lights?.length || b.round % LIGHTS.every || !b.enemies.some(up) || !b.heroes.some(up)) return;
+  const town = b.lights.shift()!;
+  evs.push({ t: 'light', town });
+  say(evs, `${town} lights its lamps.`);
+  for (const h of b.heroes) {
+    if (!up(h) || h.inside) continue;
+    const amount = Math.min(h.mhp - h.hp, Math.round(h.mhp * LIGHTS.heal));
+    if (amount <= 0) continue;
+    h.hp += amount;
+    evs.push({ t: 'heal', side: 'hero', idx: h.idx, amount, hp: h.hp });
+  }
+  tools.tide(LIGHTS.push);
 }

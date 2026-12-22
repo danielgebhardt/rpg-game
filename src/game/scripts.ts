@@ -13,6 +13,7 @@ import { CH5 } from './scripts5';
 import { CH6 } from './scripts6';
 import { CH7 } from './scripts7';
 import { CH8 } from './scripts8';
+import { CH10, ch10Open } from './scripts10';
 
 export interface Ctx {
   st: GameState;
@@ -22,7 +23,7 @@ export interface Ctx {
   shop(id: string, who: string): Promise<void>;
   inn(price: number, who: string): Promise<void>;
   /** loseOk: a story fight the party is meant to lose; losing doesn't end the game */
-  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number; loseOk?: boolean }): Promise<'win' | 'lose' | 'escape'>;
+  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number; loseOk?: boolean; /** the last battle: towns that light their lamps as it goes on */ lights?: string[]; /** the story goes straight on after a win: no fanfare */ onward?: boolean }): Promise<'win' | 'lose' | 'escape'>;
   refresh(): void;
   fadeOut(ms?: number): Promise<void>;
   fadeIn(ms?: number): Promise<void>;
@@ -38,6 +39,7 @@ export interface Ctx {
   walk(id: string, steps: Dir[]): Promise<void>;
   shake(): void;
   flash(color?: number): void;
+  /** the credits; when they are over the game carries on from where the party is saved */
   ending(): Promise<void>;
 }
 
@@ -122,6 +124,9 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
 
   async elder(c) {
     if (!has(c, 'met_elder')) return SCRIPTS.elderIntro(c);
+    // chapter 10: the way in for saves already past chapter 9, and the morning after
+    if (has(c, 'chapter9_done') && !has(c, 'ch10_start') && ch10Open(c.st)) return CH10.ch10Begin(c);
+    if (has(c, 'long_night_over')) return c.say('What are you doing indoors? Go and look at it!', 'Elder Maren');
     if (!has(c, 'beat_mossback')) {
       await c.say('Mosslight Cave is north, along the road. Be careful in the dark down there.', 'Elder Maren');
       return;
@@ -449,4 +454,5 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
   ...CH6,
   ...CH7,
   ...CH8,
+  ...CH10,
 };

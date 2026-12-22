@@ -24,7 +24,7 @@ export const TOWNS: TownStop[] = [
 ];
 
 /** Other maps that stand for a town on the list (Brindle under siege in the Long Night). */
-const SAME_TOWN: Record<string, string> = { brindle_siege: 'brindle' };
+const SAME_TOWN: Record<string, string> = { brindle_siege: 'brindle', brindle_vigil: 'brindle', brindle_dawn: 'brindle' };
 
 const townIds = new Set(TOWNS.map((t) => t.id));
 

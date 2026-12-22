@@ -5,6 +5,7 @@ import { ENEMIES4, TROOPS4 } from './enemies4';
 import { ENEMIES5, TROOPS5 } from './enemies5';
 import { ENEMIES6, TROOPS6 } from './enemies6';
 import { ENEMIES8, TROOPS8 } from './enemies8';
+import { ENEMIES10, TROOPS10 } from './enemies10';
 import { ENEMIES7, TROOPS7 } from './enemies7';
 
 export interface EnemyDef {
@@ -44,6 +45,8 @@ export interface EnemyDef {
   shift?: Shift;
   /** half of a pair: gets back up `after` rounds after falling while the other half still stands */
   twin?: { after: number; text: string };
+  /** drawn at double size in battle, filling the party's side of the sky (the last boss) */
+  giant?: boolean;
   /** runs away (the hunt can be tried again) once this many rounds have passed */
   flee?: { after: number; warn: string; text: string };
 }
@@ -186,6 +189,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     ...ENEMIES5,
     ...ENEMIES6,
     ...ENEMIES8,
+    ...ENEMIES10,
     ...ENEMIES7,
   ].map((d) => [d.id, d]),
 );
@@ -262,5 +266,6 @@ export const TROOPS: Record<string, string[]> = {
   ...TROOPS5,
   ...TROOPS6,
   ...TROOPS8,
+  ...TROOPS10,
   ...TROOPS7,
 };
