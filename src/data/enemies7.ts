@@ -29,7 +29,7 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'shardspider', name: 'Shard Spider', art: 'spider', tint: 0x9ac0e8, hp: 720, atk: 105, def: 32, mag: 27, spd: 28, xp: 250, gold: 130, weak: ['bolt'], moves: [['attack', 2], ['venombite', 1]], drop: ['antidote', 0.25], steal: 'antidote' }),
   e({ id: 'prismeye', name: 'Prism Eye', art: 'eye', tint: 0xb07ad8, hp: 700, atk: 59, def: 34, mag: 68, spd: 22, xp: 260, gold: 140, weak: ['dark', 'bolt'], resist: ['holy'], moves: [['prismray', 2], ['stare', 1]], steal: 'hiether' }),
   e({ id: 'glassknight', name: 'Glass Knight', art: 'knight', tint: 0x9ac8c8, hp: 1050, atk: 111, def: 44, mag: 14, spd: 16, xp: 300, gold: 170, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['glasscut', 1]], drop: ['megatonic', 0.12], steal: 'salve' }),
-  e({ id: 'mirrorqueen', name: 'The Mirror Queen', art: 'mirrorqueen', tint: 0xc8b8f0, hp: 6900, atk: 185, def: 34, mag: 130, spd: 26, xp: 3000, gold: 3000, weak: ['dark'], resist: ['holy', 'ice'], tide: -8, moves: [['attack', 2], ['prismray', 2], ['glassdarts', 2], ['dazzle', 1]], boss: true,
+  e({ id: 'mirrorqueen', name: 'The Mirror Queen', art: 'mirrorqueen', tint: 0xc8b8f0, hp: 6900, atk: 220, def: 34, mag: 155, spd: 26, xp: 3000, gold: 3000, weak: ['dark'], resist: ['holy', 'ice'], tide: -8, moves: [['attack', 2], ['prismray', 2], ['glassdarts', 3], ['dazzle', 1]], boss: true,
     stance: { kind: 'both', every: 3, blades: 'She lifts a hundred knives. Don\'t strike!', mirror: 'She turns to mirror. Don\'t cast!' },
     phases: [
       { below: 0.45, text: 'Cracks run through every mirror!', power: 1.12, weak: ['dark', 'bolt'], moves: [['glassdarts', 2], ['prismray', 2], ['attack', 1]] },
@@ -67,7 +67,7 @@ export const ENEMIES7: EnemyDef[] = [
   // Tobin: the Pale Choir. Its song counts down; a cure stops the count.
   e({ id: 'palechoir', name: 'The Pale Choir', art: 'palechoir', tint: 0xd0d0e0, hp: 7000, atk: 100, def: 30, mag: 104, spd: 20, xp: 2400, gold: 1500, weak: ['holy', 'fire'], resist: ['dark', 'ice'], tide: -10, moves: [['dirge', 2], ['coldhands', 2], ['drain', 1]], boss: true,
     phases: [
-      { below: 0.5, text: 'Every voice of the choir sings at once!', push: -20, moves: [['requiem', 1], ['coldhands', 2], ['dirge', 1], ['drain', 1]] },
+      { below: 0.5, text: 'Every voice of the choir sings at once!', push: -20, moves: [['requiem', 2], ['coldhands', 3], ['drain', 1]] },
     ], steal: 'elixir' }),
   // Vex: Quartermaster Nettle, who never fights alone
   e({ id: 'nettleguard', name: 'Gull Marine', art: 'bandit', tint: 0x3a5a7a, hp: 700, atk: 97, def: 32, mag: 14, spd: 26, xp: 230, gold: 170, weak: ['bolt'], moves: [['attack', 2], ['cutlass', 1]], drop: ['smokeball', 0.2], steal: 'smokeball' }),
@@ -79,12 +79,15 @@ export const ENEMIES7: EnemyDef[] = [
   // the Quiet House
   e({ id: 'palenurse', name: 'Pale Sister', art: 'wraith', tint: 0xc0c0d8, hp: 760, atk: 68, def: 32, mag: 65, spd: 20, xp: 250, gold: 120, weak: ['holy', 'fire'], resist: ['dark'], tide: -4, moves: [['coldhands', 1], ['drain', 2], ['dirge', 1]], steal: 'antidote' }),
   // ---------------------------------------------------------------- bounties from Cullet's board
-  e({ id: 'magpie', name: 'The Glass Magpie', art: 'magpie', tint: 0x3a4a9a, hp: 5000, atk: 146, def: 26, mag: 30, spd: 40, xp: 1200, gold: 0, weak: ['bolt'], moves: [['attack', 3], ['glassdarts', 1], ['gust', 1]], boss: true,
+  e({ id: 'magpie', name: 'The Glass Magpie', art: 'magpie', tint: 0x3a4a9a, hp: 5000, atk: 175, def: 26, mag: 30, spd: 40, xp: 1200, gold: 0, weak: ['bolt'], moves: [['attack', 2], ['glassdarts', 2], ['gust', 1]], boss: true,
     flee: { after: 8, warn: 'The Magpie eyes the sky...', text: 'The Magpie flies off with a rude noise!' }, steal: 'elixir' }),
-  e({ id: 'gaffersfolly', name: 'Gaffer\'s Folly', art: 'gaffersfolly', tint: 0x6ad0c0, hp: 6000, atk: 158, def: 34, mag: 90, spd: 10, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire', 'bolt'], moves: [['attack', 2], ['kilnblast', 1], ['slagspit', 1]], boss: true,
-    shell: { hits: 9, every: 3, text: 'Thick glass closes over the Folly.', broken: 'The glass cracks wide open!' }, steal: 'hiether' }),
-  e({ id: 'oldbellows', name: 'Old Bellows', art: 'oldbellows', tint: 0x8a4a3a, hp: 6900, atk: 160, def: 36, mag: 75, spd: 18, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 3], ['tackle', 1], ['slagspit', 1]], boss: true,
-    charge: { skill: 'slagflood', every: 4, text: 'Old Bellows swells up. Thunder scares it.', cancel: { element: 'bolt', text: 'Its skin jumps! The breath is lost.' } }, steal: 'salve' }),
+  e({ id: 'gaffersfolly', name: 'Gaffer\'s Folly', art: 'gaffersfolly', tint: 0x6ad0c0, hp: 6000, atk: 174, def: 34, mag: 99, spd: 10, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire', 'bolt'], moves: [['attack', 2], ['kilnblast', 2], ['slagspit', 1]], boss: true,
+    shell: { hits: 7, every: 3, text: 'Thick glass closes over the Folly.', broken: 'The glass cracks wide open!' }, steal: 'hiether' }),
+  e({ id: 'oldbellows', name: 'Old Bellows', art: 'oldbellows', tint: 0x8a4a3a, hp: 6900, atk: 220, def: 36, mag: 104, spd: 18, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 2], ['kilnblast', 1]], boss: true,
+    charge: { skill: 'slagflood', every: 3, text: 'Old Bellows swells up. Thunder scares it.', cancel: { element: 'bolt', text: 'Its skin jumps! The breath is lost.' } },
+    phases: [
+      { below: 0.45, text: 'Smoke pours out of Old Bellows!', power: 1.12, moves: [['attack', 2], ['kilnblast', 2], ['tackle', 1]] },
+    ], steal: 'salve' }),
 ];
 
 export const TROOPS7: Record<string, string[]> = {
