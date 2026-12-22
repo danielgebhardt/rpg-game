@@ -441,7 +441,7 @@ export const MAPS5: Record<string, MapDef> = {
     warps: [],
     npcs: [
       { id: 'ysolde', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'ysolde' },
-      { id: 'marenRest', x: 8, y: 6, look: 'elder', dir: 'left', talk: 'marenRest', showIf: 'lantern_met' },
+      { id: 'marenRest', x: 9, y: 6, look: 'elder', dir: 'left', talk: 'marenRest', showIf: 'lantern_met' },
     ],
     chests: [{ id: 'lantern_hall_chest', x: 10, y: 3, item: 'ether', count: 2 }],
     triggers: [],
