@@ -38,8 +38,9 @@
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
   the field Skills list which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
-- Battle Auto (everyone attacks until a tap) and Repeat (last round's actions, fixed up) buttons show at the start of a
-  round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
+- Battle Auto (everyone attacks until a tap), All out (the same with the hardest-hitting skills, whatever the MP; pure picker
+  `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last
+  round's actions, fixed up) buttons show at the start of a round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
 - Story so far: chapter 1 (Brindle, Mosslight Cave, flags `met_elder` > `beat_mossback` > `shard1` > `pass_open`),
   chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
