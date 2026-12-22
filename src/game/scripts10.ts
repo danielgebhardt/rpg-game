@@ -7,7 +7,7 @@
  * Chapter 9 leaves one of two flags behind: `morvane_home` (he came away with the party) or `morvane_kept` (he stayed
  * to hold the door at Duskhold).
  *
- * Flags, in story order: ch10_start > vigil_seen > well_open (Elder Maren) > hollow_seen > ribs_seen > ribs_a, ribs_b >
+ * Flags, in story order: ch10_start > vigil_seen > oldwell_open (Elder Maren) > hollow_seen > ribs_seen > ribs_a, ribs_b >
  * beat_thousandeyed > dreaming_seen > woke_kael, woke_lyra, woke_tobin, woke_vex > all_awake > beat_kinddream >
  * heart_seen > cradle_seen > beat_wyrm > long_night_over > dawn_seen > chapter10_done, game_clear (the credits).
  * Optional: three bounties from the vigil board, the First Four (first_seen > beat_firstfour), the vigil supper
@@ -234,8 +234,8 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
   },
   async vgMaren(c) {
     const say = (t: string) => c.say(t, 'Elder Maren');
-    if (!has(c, 'well_open')) {
-      flag(c, 'well_open');
+    if (!has(c, 'oldwell_open')) {
+      flag(c, 'oldwell_open');
       await say('The first Keepers could not kill it. A sleeping thing can\'t die. So they sang it to sleep, and locked the song in a crystal, and built a fortress round its mouth.');
       await say('My namesake thought somebody should live by its heart, too. Not to guard it. Just so that it would hear people. Bread, and babies, and arguments about fences.');
       await c.say('Did it work?', 'Lyra');
@@ -252,7 +252,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     if (has(c, 'long_night_over')) {
       if (!(await c.ask('Just a well now. The ladder is still there. Climb down?'))) return;
     } else {
-      if (!has(c, 'well_open')) {
+      if (!has(c, 'oldwell_open')) {
         await c.say('Brindle\'s old well. The lid is off. It is a long way down, and something is breathing.', '');
         await c.say('The Elder\'s right there. Let\'s hear what she has to say first.', 'Tobin');
         return;

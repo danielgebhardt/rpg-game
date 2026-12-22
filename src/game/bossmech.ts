@@ -54,7 +54,7 @@ export interface MechState {
   /** eyes open right now */
   eyes?: number;
   /** the hero it has swallowed, and the damage left until it lets go */
-  held?: { idx: number; left: number; bite: number; freeText: string };
+  gulp?: { idx: number; left: number; bite: number; freeText: string };
 }
 
 export const mechState = (def: Mech | undefined): MechState | undefined => (def ? { def, taken: {}, ...(def.eyes ? { eyes: def.eyes.start } : {}) } : undefined);
@@ -96,26 +96,26 @@ export function mechSoak(b: Battle, t: Unit, amount: number, evs: Ev[]): number 
     evs.push({ t: 'guard', idx: t.idx });
     if (!m.eyes) say(evs, m.def.eyes!.shut);
   }
-  if (m.held && (m.held.left -= d) <= 0) letGo(b, t, evs);
+  if (m.gulp && (m.gulp.left -= d) <= 0) letGo(b, t, evs);
   return d;
 }
 
 /** Whoever it swallowed is back on their feet (or on the floor) beside the others. */
 function letGo(b: Battle, t: Unit, evs: Ev[]) {
-  const held = t.m?.held;
-  if (!held) return;
-  t.m!.held = undefined;
-  const h = b.heroes[held.idx];
+  const gulp = t.m?.gulp;
+  if (!gulp) return;
+  t.m!.gulp = undefined;
+  const h = b.heroes[gulp.idx];
   h.inside = false;
   evs.push({ t: 'swallow', idx: h.idx, by: t.idx, on: false });
-  if (up(h)) say(evs, held.freeText.replace('%', h.name));
+  if (up(h)) say(evs, gulp.freeText.replace('%', h.name));
 }
 
 /** A swallowed hero comes out when the foe falls, when they fall themselves, or when nobody is left outside to help. */
 function checkHeld(b: Battle, evs: Ev[]) {
   for (const t of b.enemies) {
-    if (!t.m?.held) continue;
-    if (!up(t) || !up(b.heroes[t.m.held.idx]) || !b.heroes.some((h) => up(h) && !h.inside)) letGo(b, t, evs);
+    if (!t.m?.gulp) continue;
+    if (!up(t) || !up(b.heroes[t.m.gulp.idx]) || !b.heroes.some((h) => up(h) && !h.inside)) letGo(b, t, evs);
   }
 }
 
@@ -228,15 +228,15 @@ export function mechRoundEnd(b: Battle, evs: Ev[], tools: MechTools) {
         tools.tide(d.nightfall.reset - b.tide);
       }
     }
-    if (m.held) {
-      const h = b.heroes[m.held.idx];
-      tools.hurt(h, Math.max(1, Math.round(h.mhp * m.held.bite)));
+    if (m.gulp) {
+      const h = b.heroes[m.gulp.idx];
+      tools.hurt(h, Math.max(1, Math.round(h.mhp * m.gulp.bite)));
     } else if (d.swallow && b.round >= d.swallow.first && (b.round - d.swallow.first) % d.swallow.every === 0) {
       const hs = outside();
       if (hs.length > 1) {
         const h = hs[Math.floor(b.rand() * hs.length)];
         h.inside = true;
-        m.held = { idx: h.idx, left: Math.round(t.mhp * d.swallow.hold), bite: d.swallow.bite, freeText: d.swallow.freeText };
+        m.gulp = { idx: h.idx, left: Math.round(t.mhp * d.swallow.hold), bite: d.swallow.bite, freeText: d.swallow.freeText };
         say(evs, d.swallow.text.replace('%', h.name));
         evs.push({ t: 'swallow', idx: h.idx, by: t.idx, on: true });
       }

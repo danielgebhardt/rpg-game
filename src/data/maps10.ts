@@ -279,7 +279,7 @@ export const MAPS10: Record<string, MapDef> = {
       { x: 11, y: 15, script: 'campfire' },
       { x: 22, y: 13, script: 'vigilBoard' },
     ],
-    marks: [{ x: 16, y: 14, dir: 'down', to: 'hollow1', showIf: 'well_open' }],
+    marks: [{ x: 16, y: 14, dir: 'down', to: 'hollow1', showIf: 'oldwell_open' }],
   },
   vg_home: room('vg_home', 'Kael\'s House', HOUSE, 'brindle_vigil', [...DOORS.home], 'vigil', 'field', [{ id: 'vgMother', x: 5, y: 3, look: 'woman', dir: 'down', talk: 'vgMother' }]),
   vg_elder: room('vg_elder', 'Elder\'s House', HALL, 'brindle_vigil', [...DOORS.elder], 'vigil', 'field', [{ id: 'vgSage', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'vgSage' }], [

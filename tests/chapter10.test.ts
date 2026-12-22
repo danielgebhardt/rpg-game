@@ -153,7 +153,7 @@ describe('chapter 10 bosses each play differently', () => {
       const evs = runRound(b, st, DEF);
       expect(evs.some((e) => e.t === 'act' && e.side === 'hero' && e.idx === h.idx)).toBe(false);
       expect(hp - h.hp).toBe(Math.round(h.mhp * def.bite));
-      foe.m!.held!.left = 1;
+      foe.m!.gulp!.left = 1;
       const out = runRound(b, st, HIT);
       expect(out.some((e) => e.t === 'swallow' && !e.on && e.idx === h.idx)).toBe(true);
       expect(msgs(out)).toContain(def.freeText.replace('%', h.name));

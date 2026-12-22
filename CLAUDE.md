@@ -107,7 +107,7 @@
 - Chapter 10, Daybreak, the last one (a first version, closed in play: `CH10_OPEN` in `scripts10.ts` is false, tests use flag `ch10_open`;
   `maps10.ts`, `enemies10.ts`, `items10.ts`, `skills10.ts`, `bounties10.ts`, `people10.ts` (the guests' lines, evening and morning), `songs10.ts`,
   `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
-  leads to `brindle_vigil`, `brindleNow` in night.ts) > `vigil_seen` > `well_open` > `ribs_a/b` > `beat_thousandeyed` > four dreams `woke_<hero>` >
+  leads to `brindle_vigil`, `brindleNow` in night.ts) > `vigil_seen` > `oldwell_open` > `ribs_a/b` > `beat_thousandeyed` > four dreams `woke_<hero>` >
   `all_awake` > `beat_kinddream` > `beat_wyrm` (two fights in a row, `onward: true` skips the first fanfare) > `long_night_over` (Brindle becomes
   `brindle_dawn`, night ends) > `chapter10_done`, `game_clear`. It reads chapter 9's `morvane_home` / `morvane_kept`. Optional: `vg_supper`
   (40,000 gold), `vg_oil` (60,000), the First Four, three bounties on Brindle's board.

@@ -1386,7 +1386,7 @@ export class BattleScene extends Phaser.Scene {
     if (u.m?.barrier) keys.unshift('barrier');
     // chapter 10: how many eyes are open, and someone in its jaws
     if (u.m?.eyes) keys.unshift('eyes');
-    if (u.m?.held) keys.unshift('swallow');
+    if (u.m?.gulp) keys.unshift('swallow');
     if (v.learned) keys.push(`learn_${v.learned}`);
     const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror' || k === 'swallow';
     const count = (x: number, y: number, scale: number, depth: number, n = st.doom) =>
