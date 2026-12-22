@@ -35,7 +35,7 @@ export const ITEMS10: Item[] = [
   armor('vigilcoat', 'Night Watch Coat', 'light', 28000, 65, { spd: 9 }),
   { id: 'brindlecharm', name: 'Brindle Charm', kind: 'accessory', price: 18000, bonus: { hp: 120, def: 8 }, desc: 'HP +120, DEF +8' },
   // from the Dreaming, one for each hero who can tell the dream from the day
-  weapon('daybreak', 'Daybreak', 'sword', 0, 108, { mag: 10, spd: 5 }),
+  weapon('firstlight', 'First Light', 'sword', 0, 108, { mag: 10, spd: 5 }),
   weapon('morningstaff', 'Good Morning', 'staff', 0, 24, { mag: 68 }),
   weapon('lullstone', 'Elder Bell', 'mace', 0, 72, { mag: 42 }),
   weapon('lastlaugh', 'Last Laugh', 'dagger', 0, 94, { spd: 20 }),

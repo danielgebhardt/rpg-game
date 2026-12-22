@@ -104,7 +104,7 @@ const DREAMS: Dream[] = [
   {
     hero: 'kael',
     who: 'Ser Aldric',
-    item: 'daybreak',
+    item: 'firstlight',
     lines: [
       ['', 'It is morning in Brindle, and there is bacon. A man with Kael\'s chin looks up from the table.'],
       ['Ser Aldric', 'There he is! Sit down, sit down. You\'ve got so tall. Your mother has saved you the crisp bits.'],
@@ -483,7 +483,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     healAll(c.st);
     await c.say('The light of Brindle comes down the well like warm water, and picks you up, and puts you on your feet.', '');
     await c.say('If it swallows one of us, the rest keep hitting until it lets go. If the stars lean, get your heads down. And keep listening. They\'re all up there.', 'Vex');
-    const last = await c.battle('boss_wyrmunbound', { music: 'lastlight', tide: 0, lights: townLights(c.st), onward: true });
+    const last = await c.battle('boss_wyrmunbound', { music: 'townlights', tide: 0, lights: townLights(c.st), onward: true });
     if (last !== 'win') return;
     flag(c, 'beat_wyrm');
     c.music(null);

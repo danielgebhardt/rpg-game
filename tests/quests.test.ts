@@ -64,7 +64,7 @@ describe('quest log', () => {
     for (const b of BOUNTIES) {
       const e = entry(withFlags(`bounty:${b.id}`, `bounty_slain:${b.id}`), `bounty:${b.id}`)!;
       expect(e.step).not.toMatch(/undefined/);
-      expect(e.from).toMatch(/Cinder Hamlet|Greyfen|Lanternrest|Hearthwick|Tidewell|Cullet|Candlemere|Brindle/);
+      expect(e.from).toMatch(/Cinder Hamlet|Greyfen|Lanternrest|Hearthwick|Tidewell|Cullet|Candlemere|Lastlight|Brindle/);
     }
   });
 });

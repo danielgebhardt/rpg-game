@@ -3,6 +3,7 @@
  * `bond:<a>-<b>:<rank>`), and rank 1 teaches the pair their Dawn Art. Talks open as the story moves on.
  */
 import { TALKS8 } from './bonds8';
+import { TALKS9 } from './bonds9';
 import { hasFlag, type GameState } from '../game/state';
 
 export type Pair = [string, string];
@@ -217,6 +218,7 @@ export const TALKS: BondTalk[] = [
     ],
   },
   ...TALKS8,
+  ...TALKS9,
 ];
 
 /** Talks the party can have right now: both heroes present, story far enough along, earlier ranks done. */

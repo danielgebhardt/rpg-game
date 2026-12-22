@@ -17,6 +17,9 @@ export interface QuestEntry {
   state: 'open' | 'report' | 'done';
 }
 
+/** How many of Reeve Alder's four lost scouts have been sent home (chapter 9). */
+export const scoutsBack = (st: GameState) => ['scout_1', 'scout_2', 'scout_3', 'scout_4'].filter((x) => hasFlag(st, x)).length;
+
 interface QuestDef {
   id: string;
   title: string;
@@ -233,6 +236,40 @@ const QUESTS: QuestDef[] = [
     doneText: 'The First Keeper has put his bell down at last.',
   },
   {
+    id: 'lostscouts',
+    title: 'The Lost Scouts',
+    from: 'Reeve Alder, Lastlight',
+    started: (st) => f(st, 'scouts_quest'),
+    done: (st) => f(st, 'scouts_done'),
+    next: (st) => {
+      const n = scoutsBack(st);
+      return n >= 4 ? { step: 'All four scouts are safe. Tell Reeve Alder in the command tent at Lastlight.', report: true } : { step: `Find Alder's four scouts, one on each of Duskhold's lower floors. Found: ${n} of 4.` };
+    },
+    doneText: 'Dunn, Ivy, Hob and Tansy are all home.',
+  },
+  {
+    id: 'riderinblack',
+    title: 'The Rider in Black',
+    from: 'Headwoman Marra, Lastlight',
+    started: (st) => f(st, 'rider_quest'),
+    done: (st) => f(st, 'rider_done'),
+    next: (st) =>
+      f(st, 'beat_rider') ? { step: 'The Rider is gone. Tell Marra at Lastlight.', report: true } : { step: 'Find the Rider in the Black Stables, east off the Black Causeway.' },
+    doneText: 'The wagons run again. He is only a story now.',
+  },
+  {
+    id: 'answeringwell',
+    title: 'The Answering Well',
+    from: 'Steward Ansel, Lastlight',
+    started: (st) => f(st, 'well_quest'),
+    done: (st) => f(st, 'well_done'),
+    next: (st) =>
+      f(st, 'beat_answerer')
+        ? { step: 'The well is only a well. Tell Ansel at Lastlight.', report: true }
+        : { step: 'Silence whatever answers from the old well on the Black Causeway. It repeats the last thing it hears. It is very strong.' },
+    doneText: 'You call down the well, and nothing calls back.',
+  },
+  {
     id: 'vigilsupper',
     title: 'The Vigil Supper',
     from: 'the cook, Brindle inn',
@@ -261,7 +298,7 @@ const QUESTS: QuestDef[] = [
   },
 ];
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere', brindle: 'Brindle' };
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere', lastlight: 'Lastlight', brindle: 'Brindle' };
 
 /** Everything taken on: open entries first (in story order), then finished ones. */
 export function questLog(st: GameState): QuestEntry[] {

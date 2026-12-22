@@ -267,13 +267,13 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const o = this.cells[y][x].obj;
-        if (o === 'crystal' || o === 'lamp' || o === 'torch' || o === 'candleLit' || o === 'heartstone' || o === 'dreamdoor') {
+        if (o === 'crystal' || o === 'lamp' || o === 'torch' || o === 'candleLit' || o === 'biglampLit' || o === 'heartstone' || o === 'dreamdoor') {
           const gl = this.add
             .image(x * T + 8, y * T + 6, 'glow')
             .setBlendMode(Phaser.BlendModes.ADD)
             .setTint(o === 'crystal' ? 0x60c8ff : o === 'heartstone' ? 0xb050ff : o === 'dreamdoor' ? 0xffd0e8 : 0xffa040)
             .setAlpha(m.dark ? 0.9 : 0.5)
-            .setScale(o === 'crystal' ? 1.6 : 1.1)
+            .setScale(o === 'crystal' ? 1.6 : o === 'biglampLit' ? 2.4 : 1.1)
             .setDepth(501);
           this.tweens.add({ targets: gl, alpha: gl.alpha * 0.6, yoyo: true, repeat: -1, duration: 700 + Math.random() * 400 });
           this.glows.set(`${x},${y}`, gl);

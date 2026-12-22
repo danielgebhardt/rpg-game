@@ -33,16 +33,18 @@ const WALLS: Record<MapKind, [string, string]> = {
 };
 
 /** Ground for a themed map (chapter 4's moor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country, slag, forge and mirrors). */
-const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale', manor: 'parquet', crypt: 'crypt', hollow: 'hollow', dream: 'dreamFloor' };
+const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale', manor: 'parquet', crypt: 'crypt', camp: 'ash', dusk: 'duskFloor', hollow: 'hollow', dream: 'dreamFloor' };
 /** Rough ground: the second ground tile of a theme. */
-const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale2', manor: 'parquet', crypt: 'crypt', hollow: 'hollow', dream: 'dreamFloor' };
+const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale2', manor: 'parquet', crypt: 'crypt', camp: 'ash', dusk: 'duskFloor', hollow: 'hollow', dream: 'dreamFloor' };
 /** Themes with their own walls (the Rimeglass Vault's ice, the Sunken Archive's drowned brick, the glasshouse, the manor, the crypt). */
-const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'], vale: ['glassTop', 'glassFace'], manor: ['manorTop', 'manorFace'], crypt: ['cryptTop', 'cryptFace'], hollow: ['hollowTop', 'hollowFace'], dream: ['dreamTop', 'dreamFace'] };
-const wallsFor = (kind: MapKind, theme?: Theme) => (theme && THEME_WALLS[theme]) || WALLS[kind];
+const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'], vale: ['glassTop', 'glassFace'], manor: ['manorTop', 'manorFace'], crypt: ['cryptTop', 'cryptFace'], camp: ['canvasTop', 'canvasFace'], dusk: ['duskTop', 'duskFace'], hollow: ['hollowTop', 'hollowFace'], dream: ['dreamTop', 'dreamFace'] };
+const wallsFor = (kind: MapKind, theme?: Theme) => (theme && THEME_WALLS[theme]) || (kind === 'town' && theme === 'ash' ? THEME_WALLS.dusk! : undefined) || WALLS[kind];
 
 function common(kind: MapKind, theme?: Theme): Legend {
   const g = theme ? THEME_GROUND[theme] : GROUND[kind];
-  const ash = theme === 'ash';
+  const ash = theme === 'ash' || theme === 'camp';
+  // chapter 9's camp: tents where a village has houses
+  const camp = theme === 'camp';
   const moorT = theme === 'moor';
   const snowT = theme === 'snow' || theme === 'ice';
   const o = (obj: string, base = g) => ({ base, obj, solid: true });
@@ -76,11 +78,11 @@ function common(kind: MapKind, theme?: Theme): Legend {
     g: o('grave'),
     l: o('lamp'),
     K: o('crystal'),
-    r: { base: theme === 'vale' ? 'slate' : 'roofTop', solid: true },
-    R: { base: theme === 'vale' ? 'slate' : 'roofTopB', solid: true },
-    h: { base: theme === 'vale' ? 'vesperFace' : 'houseFace', solid: true },
-    w: { base: theme === 'vale' ? 'vesperWindow' : 'window', solid: true },
-    D: { base: theme === 'vale' ? 'vesperFace' : 'houseFace', obj: 'door', solid: false },
+    r: { base: camp ? 'canvasTop' : theme === 'vale' ? 'slate' : 'roofTop', solid: true },
+    R: { base: camp ? 'canvasTopB' : theme === 'vale' ? 'slate' : 'roofTopB', solid: true },
+    h: { base: camp ? 'canvasFace' : theme === 'vale' ? 'vesperFace' : 'houseFace', solid: true },
+    w: { base: camp ? 'canvasLit' : theme === 'vale' ? 'vesperWindow' : 'window', solid: true },
+    D: { base: camp ? 'canvasFace' : theme === 'vale' ? 'vesperFace' : 'houseFace', obj: camp ? 'tentflap' : 'door', solid: false },
     X: { base: g, solid: false },
     C: { base: 'carpet', solid: false },
     U: { base: g, obj: 'stairsUp', solid: false },
@@ -128,6 +130,15 @@ function common(kind: MapKind, theme?: Theme): Legend {
     '/': o('whitetree'),
     7: o('villagebell'),
     8: o('bellframe'),
+    // chapter 9: Duskhold's great lamps, the dark that stands in the way, mirrors, clocks and chains, and Lastlight's gear
+    F: o('biglamp'),
+    E: o('gloom'),
+    J: o('throne'),
+    M: o('tallmirror'),
+    W: o('banner'),
+    Z: o('armsrack'),
+    9: o('chainheap'),
+    0: o('bigclock'),
     // chapter 10: the open well, the Wyrm's ribs, scales and heart, and the doors and floor of the Dreaming
     ';': o('wellOpen'),
     m: o('rib'),
@@ -184,7 +195,7 @@ const WORLD: Legend = {
  */
 export function fillerFor(kind: MapKind, theme?: Theme): { base: string; obj?: string } | null {
   if (kind === 'town') {
-    if (theme === 'ash') return { base: 'ash', obj: 'deadtree' };
+    if (theme === 'ash' || theme === 'camp') return { base: 'ash', obj: 'deadtree' };
     if (theme === 'moor') return { base: 'moor', obj: 'gnarl' };
     if (theme === 'snow' || theme === 'ice') return { base: 'snow', obj: 'snowpine' };
     if (theme === 'kiln') return { base: 'kiln', obj: 'glasstree' };

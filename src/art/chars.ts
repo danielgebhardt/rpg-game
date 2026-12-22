@@ -255,6 +255,11 @@ export const LOOKS: Record<string, Look> = {
   orla: { hair: 0x9a4a2a, clothes: 0x7a7468, pants: 0x3a3a48, skin: 0xc89068, accent: 0xe0a040, hat: 'bandana', hatColor: 0xc8b48a },
   coachman: { hair: 0x4a3020, clothes: 0x5a4020, pants: 0x2a2018, accent: 0xc83a2a, hat: 'wizard', hatColor: 0x2a2430 },
   elianne: { hair: 0xe8c8f0, clothes: 0xd0b8e8, pants: 0xa898d0, skin: 0xeee4fa, accent: 0xffffff },
+  // chapter 9: Lastlight
+  sable9: { hair: 0xd8d8e8, clothes: 0x2a2030, pants: 0x18141f, accent: 0x9a4ac8, skin: 0xe0c8c0, boots: 0x100c14 },
+  marra9: { hair: 0xb8a8a0, clothes: 0x8a4a34, pants: 0x4a3430, accent: 0xe0b070, skin: 0xb8845c },
+  scout: { hair: 0x6a4a2a, clothes: 0x4a5a3a, pants: 0x3a3a30, accent: 0xb0a070, hat: 'hood', hatColor: 0x5a6a48 },
+  morvane9: { hair: 0xd0d0e0, clothes: 0x9a8468, pants: 0x4a4458, accent: 0xc8b088, skin: 0xd8c8c8 },
   // chapter 10: Ser Aldric, as Kael's dream remembers him
   aldric: { hair: 0x9a4426, clothes: 0xc8ccd8, pants: 0x5a4632, accent: 0xf0c040 },
   ghost: { hair: 0xb8d8f0, clothes: 0x98c0e0, pants: 0x7898c0, skin: 0xd0e8f8 },

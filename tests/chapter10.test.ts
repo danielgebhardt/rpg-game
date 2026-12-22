@@ -20,19 +20,19 @@ import { PEOPLE10 } from '../src/data/people10';
 import { SKILLS } from '../src/data/skills';
 import { cellAt } from '../src/world/legend';
 import { findPath } from '../src/world/path';
-import { fight7, type Setup } from './sim7';
+import { CH9_HIGH, fight7, type Setup } from './sim7';
 
-/** What the vigil's shop sells, and what the four dreams give. */
-const SHOP = ['vigilblade', 'lampstaff', 'watchmace', 'thresholdknife', 'vigilplate', 'vigilrobe', 'vigilcoat', 'brindlecharm'];
-const DREAM = ['daybreak', 'morningstaff', 'lullstone', 'lastlaugh', 'vigilplate', 'vigilrobe', 'vigilcoat', 'brindlecharm'];
+/** Chapter 9's best (sim7.ts), then what the vigil's shop sells, then what the hollow and its four dreams give. */
+const SHOP = [...CH9_HIGH, 'vigilblade', 'lampstaff', 'watchmace', 'thresholdknife', 'vigilplate', 'vigilrobe', 'vigilcoat'];
+const DREAM = [...SHOP, 'ribleather', 'starwoven', 'firstlight', 'morningstaff', 'lullstone', 'lastlaugh'];
 const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 1500], lyra: ['shard3', 1500], tobin: ['shard5', 1400], vex: ['shard2', 1500] } } satisfies Partial<Setup>;
 /** the towns that light their lamps whatever the player did before */
 const FEWEST = townLights(newGame());
 
 describe('chapter 10 balance (four heroes)', () => {
-  it('the hollow is fair from level 36, in what Brindle sells', () => {
+  it('the hollow is fair from level 37, in what Brindle sells', () => {
     for (const t of Object.keys(TROOPS10).filter((t) => t.startsWith('wy'))) {
-      const r = fight7(t, 10, { ...LATE, gear: SHOP, level: /8|9|10/.test(t) ? 37 : 36 });
+      const r = fight7(t, 10, { ...LATE, gear: SHOP, level: 37 });
       expect(r.wins, t).toBe(10);
       expect(r.rounds, t).toBeGreaterThanOrEqual(1.8);
       expect(r.rounds, t).toBeLessThanOrEqual(7);
@@ -40,21 +40,21 @@ describe('chapter 10 balance (four heroes)', () => {
   });
 
   // One step above chapter 7's Glasswyrm ("good but a little easy" to the owner, with 69% of the party's HP left in these
-  // fights): about 55 to 75% left over 11 to 17 rounds, and not a sure win. Provisional until chapter 8 has been played.
+  // fights): about 50 to 75% left over 11 to 17 rounds, and not a sure win. Provisional until chapters 8 and 9 have been played.
   // boss, level it is met at, gear, Tide it opens at, least wins of 30, most rounds
   const bosses: [string, number, string[], number, number, number][] = [
-    ['boss_thousandeyed', 36, SHOP, -60, 26, 14],
-    ['boss_kinddream', 37, DREAM, -60, 21, 20],
-    ['boss_umbralwyrm', 38, DREAM, -30, 21, 18],
-    ['boss_wyrmunbound', 38, DREAM, 0, 26, 18],
-    ['boss_firstfour', 38, DREAM, -60, 20, 17],
-    ['bounty_gulpjaw', 36, SHOP, -60, 25, 17],
-    ['bounty_tallyman', 36, SHOP, -60, 25, 17],
-    ['bounty_unlitrider', 37, DREAM, -60, 25, 18],
+    ['boss_thousandeyed', 37, SHOP, -60, 25, 14],
+    ['boss_kinddream', 37, DREAM, -60, 21, 18],
+    ['boss_umbralwyrm', 38, DREAM, -30, 22, 17],
+    ['boss_wyrmunbound', 38, DREAM, 0, 25, 18],
+    ['boss_firstfour', 38, DREAM, -60, 20, 16],
+    ['bounty_gulpjaw', 37, SHOP, -60, 25, 17],
+    ['bounty_tallyman', 37, SHOP, -60, 25, 17],
+    ['bounty_unlitrider', 37, DREAM, -60, 23, 17],
   ];
   for (const [t, level, gear, tide, least, most] of bosses)
     it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
-      const r = fight7(t, 30, { ...LATE, level, gear, tide, lights: t === 'boss_wyrmunbound' ? FEWEST : undefined });
+      const r = fight7(t, 30, { ...LATE, level, gear, tide, lights: t === 'boss_wyrmunbound' ? FEWEST : undefined, light: true });
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(9);
       expect(r.rounds).toBeLessThanOrEqual(most);
@@ -318,7 +318,7 @@ describe('chapter 10 story', () => {
       await run('dawnMaren');
       expect(log.at(-1)).toBe('credits');
       expect(hasFlag(st, 'game_clear') && hasFlag(st, 'chapter10_done')).toBe(true);
-      for (const i of ['daybreak', 'morningstaff', 'lullstone', 'lastlaugh']) expect(st.inv[i], i).toBe(1);
+      for (const i of ['firstlight', 'morningstaff', 'lullstone', 'lastlaugh']) expect(st.inv[i], i).toBe(1);
     });
 
   it('a wrong answer in a dream is a fight and then the way out, not a dead end', async () => {

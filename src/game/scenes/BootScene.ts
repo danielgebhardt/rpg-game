@@ -102,6 +102,10 @@ export class BootScene extends Phaser.Scene {
     // the element a foe has learned to resist (bossmech.ts): a shield in its colour
     for (const [el, tint] of Object.entries(ELEMENT_TINT)) icon(`st_learn_${el}`, tint, ['xxxxxxx', 'xwwxxxx', 'xwxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...']);
     icon('st_doom', 0xe0e0f0, ['.xxxxx.', 'xxxxxxx', 'xooxoox', 'xooxoox', 'xxxoxxx', '.xxxxx.', '.xoxox.']);
+    icon('st_bound', 0xb8c0d0, ['.xxx...', 'x...x..', 'x..xxx.', '.xxx..x', '..x...x', '...xxx.', '.......']);
+    icon('st_marked', 0xff4060, ['...x...', '.xxxxx.', '.x...x.', 'xx.o.xx', '.x...x.', '.xxxxx.', '...x...']);
+    icon('st_rewind', 0xffe080, ['..x....', '.xx....', 'xxxxxx.', '.xx...x', '..x...x', '......x', '.xxxxx.']);
+    icon('st_echo', 0x80ffe0, ['x.x.x..', 'x..x.x.', 'x.x..x.', 'x.x..x.', 'x.x..x.', 'x..x.x.', 'x.x.x..']);
     // chapter 10: open eyes (with a count), jaws with a hero in them, and the hero who is in there
     icon('st_eyes', 0xffe070, ['.......', '..xxx..', '.xwwwx.', 'xwwowwx', '.xwwwx.', '..xxx..', '.......']);
     icon('st_swallow', 0xc070ff, ['xxxxxxx', 'xwxwxwx', '.o.o.o.', '.......', '.w.w.w.', 'xwxwxwx', 'xxxxxxx']);

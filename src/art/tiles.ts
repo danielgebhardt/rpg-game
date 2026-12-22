@@ -1492,6 +1492,142 @@ def('mirrorIcon', (p) => {
   p.outline(0x182030);
 });
 
+// ---------------------------------------------------------------- chapter 9: Lastlight camp and Duskhold
+
+/** Camp canvas: patched cloth pulled over ropes. */
+const canvasRoof = (p: PixelCanvas, c: RGB, seed: number) => {
+  for (let x = 0; x < 16; x++) p.rect(x, 0, 1, 16, x % 8 < 4 ? c : darken(c, 0.14));
+  const r = rng(seed);
+  for (let i = 0; i < 10; i++) p.px(Math.floor(r() * 16), Math.floor(r() * 16), darken(c, 0.25));
+  p.rect(0, 15, 16, 1, darken(c, 0.45));
+};
+def('canvasTop', (p) => canvasRoof(p, 0xb09a70, 90));
+def('canvasTopB', (p) => canvasRoof(p, 0x5a6a9a, 91));
+def('canvasFace', (p) => {
+  for (let x = 0; x < 16; x++) p.rect(x, 0, 1, 16, x % 8 < 4 ? 0xd0bc90 : 0xb8a478);
+  p.rect(0, 0, 16, 2, 0x7a6644);
+  for (let x = 1; x < 16; x += 4) p.rect(x, 2, 2, 2, 0x8a7450);
+  p.rect(0, 15, 16, 1, 0x5a4a34);
+});
+def('canvasLit', (p) => {
+  for (let x = 0; x < 16; x++) p.rect(x, 0, 1, 16, x % 8 < 4 ? 0xe8c884 : 0xd8b470);
+  p.rect(0, 0, 16, 2, 0x7a6644);
+  p.ellipse(8, 9, 5, 5, 0xf8e0a0);
+  p.rect(6, 8, 4, 6, 0xc89850);
+  p.ellipse(8, 7, 2, 2, 0xc89850);
+  p.rect(0, 15, 16, 1, 0x5a4a34);
+});
+def('tentflap', (p) => {
+  p.poly([[8, 1], [14, 16], [2, 16]], 0x241a14);
+  p.poly([[8, 1], [3, 16], [0, 16]], 0xe0cc9c);
+  p.poly([[8, 1], [16, 16], [12, 16]], 0xa8946a);
+  p.px(8, 1, 0x5a4a34);
+});
+def('duskFloor', (p) => {
+  stoneFloor(p, 0x443c58, 92);
+  p.px(4, 4, 0x6a5c88);
+  p.px(12, 12, 0x6a5c88);
+});
+def('duskTop', (p) => {
+  speckle(p, 0x120c1c, 93, [
+    [0x1c1430, 26],
+    [0x0c0814, 20],
+  ]);
+});
+def('duskFace', (p) => {
+  p.fill(0x2c2240);
+  for (const [x, c] of [[0, 0x382c52], [6, 0x443466], [11, 0x30264a]]) {
+    p.poly([[x, 1], [x + 5, 1], [x + 4, 15], [x + 1, 15]], c);
+    p.line(x + 1, 12, x + 3, 4, lighten(c, 0.35));
+  }
+  p.rect(0, 0, 16, 1, 0x5a4880);
+  p.rect(0, 15, 16, 1, 0x0c0814);
+});
+const bigLamp = (p: PixelCanvas, lit: boolean, f = 0) => {
+  p.rect(3, 13, 10, 3, 0x5a4a34);
+  p.rect(6, 10, 4, 3, 0x7a6440);
+  p.rect(2, 2, 12, 9, 0x4a3c2c);
+  p.rect(3, 3, 10, 7, lit ? 0xffd880 : 0x1a1426);
+  if (lit) {
+    p.ellipse(8, 7, 3, 3, 0xfff4c8);
+    p.ellipse(8, 6.5 - (f % 2) * 0.5, 1.4, 2.4, 0xffffff);
+  } else p.line(4, 9, 7, 4, 0x3a3050);
+  p.rect(7, 3, 1, 7, 0x4a3c2c);
+  p.poly([[2, 2], [8, 0], [14, 2]], 0x8a7448);
+  p.outline(0x0e0a14);
+};
+def('biglamp', (p) => bigLamp(p, false));
+def('biglampLit', (p, f) => bigLamp(p, true, f), 2);
+def('gloom', (p, f) => {
+  // the dark standing up in the way: it breathes, and it has eyes
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x * 7 + y * 13 + f * 5) % 11 > 1) p.px(x, y, (x + y + f) % 5 ? 0x08050e : 0x160e24);
+  const [a, b] = f === 1 ? [5, 10] : f === 2 ? [4, 9] : [5, 9];
+  if (f !== 2) {
+    p.rect(3, a, 2, 1, 0xd8b8ff);
+    p.rect(7, a, 2, 1, 0xd8b8ff);
+  }
+  p.rect(10, b, 2, 1, 0x9070c0);
+  p.rect(13, b, 1, 1, 0x9070c0);
+}, 3);
+def('throne', (p) => {
+  p.poly([[2, 16], [2, 3], [5, 0], [8, 3], [11, 0], [14, 3], [14, 16]], (x) => (x < 8 ? 0x5a4a80 : 0x3a2e5a));
+  p.rect(5, 4, 6, 7, 0x8a1c3c);
+  p.rect(4, 11, 8, 2, 0xa82c4c);
+  p.rect(2, 9, 2, 5, 0x7a68a8);
+  p.rect(12, 9, 2, 5, 0x4a3c70);
+  p.ellipse(8, 2.5, 1.5, 1, 0xc8a0ff);
+  p.outline(0x0c0814);
+});
+def('tallmirror', (p) => {
+  p.rect(2, 0, 12, 16, 0xa8acc0);
+  p.rect(3, 1, 10, 14, 0x5a6078);
+  p.rect(4, 2, 8, 12, 0x9ac0d8);
+  p.line(5, 11, 10, 3, 0xe8f8ff);
+  p.line(6, 13, 11, 6, 0xc8e4f4);
+  p.ellipse(8, 0.5, 2, 1, 0xd8dcec);
+  p.outline(0x141624);
+});
+def('banner', (p) => {
+  p.rect(7, 0, 2, 16, 0x5a4230);
+  p.poly([[2, 2], [14, 2], [14, 11], [11, 9], [8, 12], [5, 9], [2, 11]], (x) => (x < 8 ? 0x3a6ac0 : 0x2c5098));
+  p.ellipse(8, 6, 2.5, 2.5, 0xffd860);
+  p.px(8, 6, 0xfff8d0);
+  p.rect(1, 1, 14, 1, 0x7a5a3a);
+  p.outline(0x140e14);
+});
+def('armsrack', (p) => {
+  p.rect(1, 5, 14, 2, 0x7a5a38);
+  p.rect(1, 12, 14, 2, 0x6a4c2e);
+  p.rect(2, 4, 1, 12, 0x5a4028);
+  p.rect(13, 4, 1, 12, 0x5a4028);
+  p.line(5, 14, 5, 1, 0xd0d8e4);
+  p.line(8, 14, 8, 0, 0xb8c0d0);
+  p.poly([[7, 0], [10, 2], [7, 4]], 0xd0d8e4);
+  p.line(11, 14, 11, 2, 0x8a5a30);
+  p.rect(10, 1, 3, 3, 0xa0a8b8);
+  p.outline(0x140e14);
+});
+def('chainheap', (p) => {
+  p.ellipse(8, 12, 7, 3.5, 0x4a4e5c);
+  for (const [x, y] of [[4, 11], [8, 9], [12, 11], [6, 13], [10, 13], [8, 12]]) {
+    p.ellipse(x, y, 2.2, 1.6, 0x8a90a4);
+    p.px(x, y, 0x20222c);
+  }
+  p.line(8, 8, 8, 0, 0x7a8094);
+  for (let y = 0; y < 8; y += 3) p.rect(7, y, 3, 2, 0xa0a8bc);
+  p.outline(0x101018);
+});
+def('bigclock', (p) => {
+  p.rect(2, 1, 12, 15, 0x3a2230);
+  p.ellipse(8, 6, 5, 5, 0xc09848);
+  p.ellipse(8, 6, 4, 4, 0xf0e8d0);
+  p.line(8, 6, 8, 3, 0x8a1c2c);
+  p.line(8, 6, 11, 7, 0x140e10);
+  p.rect(5, 12, 6, 3, 0x140c14);
+  p.px(8, 13, 0xe8c058);
+  p.outline(0x100a10);
+});
+
 // ---------------------------------------------------------------- build
 
 export interface Tileset {

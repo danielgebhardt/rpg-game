@@ -46,7 +46,7 @@ export const SONGS10: Record<string, Song> = {
     },
   },
   // the Lights of Aldmere: the title tune again, with everybody in it
-  lastlight: {
+  townlights: {
     bpm: 140,
     loop: true,
     parts: {

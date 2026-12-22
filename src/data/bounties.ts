@@ -8,6 +8,7 @@ import { BOUNTIES5 } from './bounties5';
 import { BOUNTIES6 } from './bounties6';
 import { BOUNTIES7 } from './bounties7';
 import { BOUNTIES8 } from './bounties8';
+import { BOUNTIES9 } from './bounties9';
 import { BOUNTIES10 } from './bounties10';
 
 export interface Bounty {
@@ -87,6 +88,7 @@ export const BOUNTIES: Bounty[] = [
   ...BOUNTIES6,
   ...BOUNTIES7,
   ...BOUNTIES8,
+  ...BOUNTIES9,
   ...BOUNTIES10,
 ];
 

@@ -8,7 +8,7 @@ import { ENEMIES, TROOPS, type EnemyDef } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import type { Perk } from '../data/shards';
 import { shiftTint, SKILLS, type Element, type Fx, type Skill } from '../data/skills';
-import { mechAction, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechSwap, type MechState } from './bossmech';
+import { mechAction, mechEcho, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechStunned, mechSwap, type MechState } from './bossmech';
 import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
 
 export interface Status {
@@ -18,6 +18,10 @@ export interface Status {
   defUp?: number;
   /** falls when this runs out, unless cured first */
   doom?: number;
+  /** held in chains for this many rounds: can't act (bossmech.ts `bind`) */
+  bound?: number;
+  /** singled out: a foe's next blow is for this hero (bossmech.ts `mark`) */
+  marked?: boolean;
 }
 
 export interface Unit {
@@ -285,7 +289,7 @@ export function startBattle(st: GameState, troop: string, rand: () => number = M
 const alive = (u: Unit) => u.hp > 0;
 /** standing where friend and foe can reach them */
 const here = (u: Unit) => alive(u) && !u.inside;
-export const canAct = (u: Unit) => here(u) && !u.status.sleep;
+export const canAct = (u: Unit) => here(u) && !u.status.sleep && !u.status.bound;
 const living = (us: Unit[]) => us.filter(alive);
 const reachable = (us: Unit[]) => us.filter(here);
 const sideOf = (b: Battle, side: Unit['side']) => (side === 'hero' ? b.heroes : b.enemies);
@@ -393,7 +397,7 @@ function nextPhase(b: Battle, t: Unit, evs: Ev[]) {
       t.charge = p.charge ?? undefined;
       t.charging = false;
     }
-    if (p.mech) t.m = mechSwap(t.m, p.mech);
+    if (p.mech) t.m = mechSwap(b, t.m, p.mech, evs);
     if (p.summon !== undefined) t.summon = p.summon ?? undefined;
     if (p.stance !== undefined) {
       t.stanceDef = p.stance ?? undefined;
@@ -769,7 +773,7 @@ function enemyAction(b: Battle, u: Unit): Action {
     const targets = reachable(b.heroes);
     return targets.length ? targets[Math.floor(b.rand() * targets.length)].idx : 0;
   };
-  const forced = mechAction(u);
+  const forced = mechAction(b, u);
   if (forced) return forced;
   if (u.charge) {
     if (u.charging) return { kind: 'skill', skill: u.charge.skill, target: anyHero() };
@@ -808,9 +812,11 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     if (canAct(u) && a) turns.push({ u, a, init: u.spd * (0.8 + b.rand() * 0.4) + (a.kind === 'defend' ? 100 : 0) + (b.round === 1 && hasPerk(u, 'vanguard') ? 1000 : 0) });
   });
   for (const u of b.enemies) {
-    // a broken shell or a held stance costs a foe its turn
-    if (!canAct(u) || u.reeling || u.stance) continue;
+    // a broken shell, a held stance or a jammed clock costs a foe its turn
+    if (!canAct(u) || u.reeling || u.stance || mechStunned(b, u)) continue;
     turns.push({ u, a: enemyAction(b, u), init: u.spd * (0.8 + b.rand() * 0.4) });
+    const echo = mechEcho(b, u);
+    if (echo) turns.push({ u, a: echo, init: u.spd * 0.5 });
   }
   const reeling = b.enemies.filter((u) => u.reeling);
   // sleepers lose their turn but count down

@@ -23,7 +23,7 @@ import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../s
 const CMD_ROW = 20;
 const LIST_ROW = 18;
 
-type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'hollow' | 'dream';
+type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'dusk' | 'hollow' | 'dream';
 
 interface BattleData {
   troop: string;
@@ -197,6 +197,7 @@ export class BattleScene extends Phaser.Scene {
       vale: { sky: [0x141a34, 0x7a5a6a], far: 0x3a2c3c, ground: [0x8a7a3a, 0x4a3c20], mid: 0x3a2a18 },
       manor: { sky: [0x140a14, 0x4a2430], far: 0x2c141e, ground: [0x6a4430, 0x34201a], mid: 0x1e100e },
       crypt: { sky: [0x080a12, 0x2a3040], far: 0x161a24, ground: [0x4a5060, 0x242832], mid: 0x12141c },
+      dusk: { sky: [0x06040c, 0x402048], far: 0x1c1028, ground: [0x3c3450, 0x161020], mid: 0x0a0610 },
       hollow: { sky: [0x05030c, 0x2c1240], far: 0x1a0c28, ground: [0x4a3a58, 0x1c1228], mid: 0x120a1c },
       dream: { sky: [0x2a2858, 0xe0a8b8], far: 0x8a78b0, ground: [0xb8a8d0, 0x6a5a90], mid: 0x5a4a80 },
     };
@@ -207,7 +208,7 @@ export class BattleScene extends Phaser.Scene {
     // far silhouettes
     g.fillStyle(p.far, 1);
     const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror' || bg === 'manor' || bg === 'crypt' || bg === 'hollow') {
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror' || bg === 'manor' || bg === 'crypt' || bg === 'dusk' || bg === 'hollow') {
       // pillars / stalactites
       for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
         const w = 10 + rnd.between(0, 8);
@@ -258,7 +259,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillRect(0, Math.floor(y), W, 1);
     }
     // ambient particles
-    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'vale' ? 0xffb860 : bg === 'manor' ? 0xffd890 : bg === 'crypt' ? 0x90c0ff : bg === 'hollow' ? 0xa060ff : bg === 'dream' ? 0xffe8f8 : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'vale' ? 0xffb860 : bg === 'manor' ? 0xffd890 : bg === 'crypt' ? 0x90c0ff : bg === 'hollow' ? 0xa060ff : bg === 'dream' ? 0xffe8f8 : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' || bg === 'dusk' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
     if (bg !== 'field' && bg !== 'tower') {
       for (let i = 0; i < 14; i++) {
         const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);
@@ -322,6 +323,10 @@ export class BattleScene extends Phaser.Scene {
       if (n === 2) {
         x = areaX + (i === 0 ? -W * 0.1 : W * 0.1);
         y = midY + (i === 0 ? -24 : 24);
+      } else if (n === 4) {
+        // two ranks of two
+        x = areaX + (i % 2 ? W * 0.13 : -W * 0.13) + (i > 1 ? 6 : -6);
+        y = midY + (i > 1 ? 46 : -26) + (i % 2) * 12;
       } else if (n >= 3) {
         const col = i % 2;
         x = areaX + (col === 0 ? -W * 0.14 : W * 0.08) + (i === 2 ? W * 0.12 : 0);
@@ -333,7 +338,7 @@ export class BattleScene extends Phaser.Scene {
         // four against four: two ranks of two
         const ry = Math.round(midY + (i < 2 ? -14 : 52));
         spr.setPosition(Math.round(areaX + (i % 2 ? W * 0.15 : -W * 0.15) + (i < 2 ? 0 : W * 0.03)), ry).setDepth(ry);
-      } else if (e.enemy?.boss && !e.enemy.twin) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
+      } else if (e.enemy?.boss && !e.enemy.twin && n < 4) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
       // a giant reaches as far as the party, and may go off the edge of the screen behind it
       if (e.enemy?.giant) spr.setPosition(Math.round(Math.min(areaX, W * 0.72 - tex.width)), Math.round(midY + 56));
       if (e.reserve) {
@@ -999,10 +1004,10 @@ export class BattleScene extends Phaser.Scene {
         case 'status': {
           const cur = this.shown[e.side][e.idx].status;
           if (e.status === 'cure') Object.assign(cur, { poison: false, sleep: 0, doom: 0 });
-          else Object.assign(cur, { [e.status]: e.status === 'poison' ? e.on : (e.left ?? (e.on ? 1 : 0)) });
+          else Object.assign(cur, { [e.status]: e.status === 'poison' || e.status === 'marked' ? e.on : (e.left ?? (e.on ? 1 : 0)) });
           this.statusIcons(e.side, e.idx);
           if (e.on && e.status !== 'cure') {
-            const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'DEF up', doom: 'Doomed' };
+            const label: Record<string, string> = { poison: 'Poisoned', sleep: 'Asleep', atkUp: 'ATK up', defUp: 'DEF up', doom: 'Doomed', bound: 'Chained', marked: 'Marked' };
             this.popNumber(e.side, e.idx, label[e.status] ?? '', 0xd0a0ff);
           } else if (e.status === 'cure') this.popNumber(e.side, e.idx, 'Cured', 0x80ff9a);
           await this.wait(320);
@@ -1376,7 +1381,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     const st = this.shown[side][idx]?.status ?? u.status;
-    const keys: string[] = (['doom', 'poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => st[k]);
+    const keys: string[] = (['bound', 'marked', 'doom', 'poison', 'sleep', 'atkUp', 'defUp'] as const).filter((k) => st[k]);
     // a boss winding up a big attack: time to Defend
     if (u.charging || mechBrace(u)) keys.unshift('charge');
     // chapter 7 guards: a glass shell, or a stance that throws blows or spells back
@@ -1384,11 +1389,14 @@ export class BattleScene extends Phaser.Scene {
     if (u.shell) keys.unshift('shell');
     // chapter 8: a barrier to break before it bursts (bossmech.ts)
     if (u.m?.barrier) keys.unshift('barrier');
+    // chapter 9: a clock running backward, an echo about to answer
+    if (u.m?.rewind) keys.unshift('rewind');
+    if (u.m?.echo) keys.unshift('echo');
     // chapter 10: how many eyes are open, and someone in its jaws
     if (u.m?.eyes) keys.unshift('eyes');
     if (u.m?.gulp) keys.unshift('swallow');
     if (v.learned) keys.push(`learn_${v.learned}`);
-    const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror' || k === 'swallow';
+    const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror' || k === 'rewind' || k === 'echo' || k === 'swallow';
     const count = (x: number, y: number, scale: number, depth: number, n = st.doom) =>
       v.counts.push(this.add.bitmapText(x, y, FONT, `${n}`).setOrigin(1, 0.5).setScale(scale).setTint(COLORS.gold).setDepth(depth));
     const top = v.homeY - v.spr.height * v.scale;

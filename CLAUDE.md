@@ -64,7 +64,7 @@
   board, a night pedlar on the world road. Night music: `longnight` (world at night via `nightMusic`), `lanterns`, `siege`.
   While `long_night` is set, world troops f*/w* become night troops, random battles open at Dusk (`NIGHT_TIDE`) and outdoor
   maps get a blue wash. Boss balance is checked by simulated fights in `tests/battle.test.ts`,
-  `tests/chapter2.test.ts`, `tests/chapter3.test.ts`, `tests/chapter4.test.ts`, `tests/chapter5.test.ts` (helpers in `tests/sim.ts`).
+  `tests/chapter2.test.ts`, `tests/chapter3.test.ts`, `tests/chapter4.test.ts`, `tests/chapter5.test.ts` to `tests/chapter9.test.ts` (helpers in `tests/sim.ts`).
 - Chapter 6, Scattered (open in play: `scripts6.ts` with `CH6_OPEN = true`, `maps6.ts`, `enemies6.ts`, `items6.ts`,
   `bounties6.ts`, `src/game/split.ts`; tests also use flag `ch6_open`): chapter 5's Ysolde ending calls `ch6Begin`, which splits
   the party (`st.away` holds the other pair and its spot; `allHeroes`, `shardsAtHand` in state.ts). Kael + Tobin: Frostmarch >
@@ -104,6 +104,16 @@
 - Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
   (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). Its lines are `long`
   messages; the element `adapt` has learned shows as a `learn` event (a glow and shield icon in `ELEMENT_TINT`).
+- Chapter 9, Duskhold (open in play: `scripts9.ts`, `maps9.ts`, `enemies9.ts`, `items9.ts`, `bounties9.ts`, `bonds9.ts`, `skills9.ts`, `songs9.ts`,
+  `src/art/monsters9.ts`): needs `chapter8_done`; the black coach or the castle on the world map (40,27) leads to Lastlight, the camp. `ch9_start` >
+  `gatehouse_key` (Sable) > causeway `gatehouse_open` > iron floor `iron_a/b` > `beat_chainwarden` > lamps `lamp_a..d` > `beat_lampeater` > mirrors
+  `silver_a/b/c` (one of each three is true, `MIRRORS`) > `beat_silver` > `watch_open` > the looping corridor (dk4n: go on when nothing is odd, turn
+  back when something is; `odd_1..8`, `night_1..3`, `nextOdd`) > `beat_stoppedhour` > `beat_morvane` > the player's choice `morvane_home` or
+  `morvane_kept` > `chapter9_done`, then `SCRIPTS.ch10Begin` if there is one. Optional: `scouts_quest` (`scout_1..4`), `rider_quest` > `beat_rider`,
+  `well_quest` > `beat_answerer` (superboss), Lastlight board, Ansa's `lastDawn` shop (28-30,000 gold each). Themes `camp`, `dusk`.
+- Boss mechanics of chapter 9 (`bossmech.ts`): `bind` (chains a hero, status `bound`), `veil` (damage taken goes by the Tide), `rewind` (takes wounds
+  back unless enough lands at once), `mark` (names its target a round ahead, status `marked`), `echo` (an extra turn with the party's last skill),
+  `struggle` (loses a turn to itself). Sims: `tests/chapter9.test.ts` with `CH9_GEAR`/`CH9_LOW`/`CH9_HIGH` (sim7.ts).
 - Chapter 10, Daybreak, the last one (a first version, closed in play: `CH10_OPEN` in `scripts10.ts` is false, tests use flag `ch10_open`;
   `maps10.ts`, `enemies10.ts`, `items10.ts`, `skills10.ts`, `bounties10.ts`, `people10.ts` (the guests' lines, evening and morning), `songs10.ts`,
   `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
