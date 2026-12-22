@@ -110,6 +110,9 @@
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
   one phone line (`tests/bossphases.test.ts`, `e2e/bossphase.ts`). Bosses should use these instead of big HP pools.
+- Boss messages: a `msg` event that explains a mechanic carries `tip` ('state' or 'once'); it stays up longer (`src/game/readtime.ts`, a tap moves on)
+  and is repeated at the top while the party chooses (`standingTips` in battle.ts, this round's 'once' lines). A new mechanic's line needs a `tip`
+  and, if it lasts, an entry in `standingTips` (`tests/bosstext.test.ts`, `e2e/bossphase.ts`).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
