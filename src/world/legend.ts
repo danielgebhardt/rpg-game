@@ -126,6 +126,8 @@ function common(kind: MapKind, theme?: Theme): Legend {
     '?': o('portrait'),
     '}': o('cat'),
     '/': o('whitetree'),
+    7: o('villagebell'),
+    8: o('bellframe'),
   };
 }
 

@@ -12,7 +12,8 @@
  * plot_open > aldric_grave > sanct_a, sanct_b, sanct_c > beat_shadow > chapter8_done.
  * Optional: glass_quest (glasskey) > glass_open > beat_briarheart > rose_found > glass_reward (Hesper);
  * keepers_quest > keepers_open > keepers_a > beat_firstkeeper > firstbell_found (Ansel);
- * cat_quest > cat_found > cat_reward (the cook); three Candlemere bounties.
+ * cat_quest > cat_found > cat_reward (the cook); the village restoration, paid in gold to Mason Orla:
+ * mason_quest > cm_lamps > cm_forge > cm_bell (`RESTORE`); three Candlemere bounties.
  */
 import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
@@ -40,6 +41,13 @@ async function give(c: Ctx, item: string, n = 1) {
 const take = (c: Ctx, item: string) => {
   if ((c.st.inv[item] ?? 0) > 0) addItem(c.st, item, -1);
 };
+
+/** What the party's gold can bring back in Candlemere, in order. Each stage changes the village and gives something back. */
+export const RESTORE = [
+  { flag: 'cm_lamps', cost: 15000, name: 'the street lamps' },
+  { flag: 'cm_forge', cost: 35000, name: 'the forge' },
+  { flag: 'cm_bell', cost: 50000, name: 'the village bell' },
+] as const;
 
 /** A boss standing in the way: talk, fight, and what is left behind. Returns true on a win. */
 async function boss(c: Ctx, troop: string, f: string, opts: { noRun?: boolean } = {}) {
@@ -230,14 +238,84 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
   async cmPedlar(c) {
     await c.say('All the clocks up at the manor stopped at the same minute, they say. Bad for the clock trade, that.', 'Pedlar');
   },
+  async mason(c) {
+    const say = (t: string) => c.say(t, 'Mason Orla');
+    if (!has(c, 'met_ansel')) {
+      await say('I build things. Used to. Nobody\'s asked for anything new since the house went dark. See Ansel first, he\'ll want a word with you.');
+      return;
+    }
+    if (!has(c, 'mason_quest')) {
+      flag(c, 'mason_quest');
+      await say('Look at it. Lamps out, forge cold, and a bell frame with no bell in it. This was the prettiest village in Aldmere.');
+      await say('I\'ve hands and stone. What I haven\'t got is money. If you ever find yourselves with more gold than sense, I could make this place live again.');
+      await c.say('We do have rather a lot of gold.', 'Tobin');
+      await c.say('We were going to do something sensible with it.', 'Vex');
+      await c.say('Were we?', 'Lyra');
+    }
+    const next = RESTORE.find((r) => !has(c, r.flag));
+    if (!next) {
+      await say('Lamps, forge, bell. I walk round it of an evening, just to look. You did that.');
+      return;
+    }
+    const line = { cm_lamps: 'First, the street lamps. Glass, oil, new posts.', cm_forge: 'Next, Garrow\'s forge. Give him heat and he\'ll make you armour he has only ever drawn.', cm_bell: 'Last, the bell. It has to be cast in one pour, and it has to be heard all the way up at the house.' }[next.flag];
+    await say(`${line} ${next.cost} gold.`);
+    if (c.st.gold < next.cost) {
+      await say('It\'ll keep. It has kept fifteen years.');
+      return;
+    }
+    if (!(await c.ask(`Pay ${next.cost} gold to restore ${next.name}?`, 'Mason Orla'))) return;
+    c.st.gold -= next.cost;
+    flag(c, next.flag);
+    c.sfx('chest');
+    await say('Right. Sleeves up, everyone!');
+    await c.fadeOut(700);
+    // back into the village as it is now, lamps and all
+    await c.warp('candlemere', 17, 7, 'up', 'masonDone');
+  },
+  async masonDone(c) {
+    const say = (t: string) => c.say(t, 'Mason Orla');
+    if (has(c, 'cm_bell')) {
+      c.sfx('holy');
+      await c.say('The new bell swings. It is a big, plain, friendly sound, and it goes out over the fields and up the hill to the dark house.', '');
+      await c.say('Nobody in Candlemere says anything. Then somebody starts to clap.', '');
+      await say('I cast a little one from what was left in the ladle. It\'s yours.');
+      await give(c, 'candlemerechime');
+    } else if (has(c, 'cm_forge')) {
+      await c.say('Smoke goes up from the armoury chimney, and a hammer starts to ring.', '');
+      await say('Hear that? Go and see Garrow. He has started on his drawings, and he is grinning. It\'s unsettling.');
+    } else {
+      await c.say('All along the road the lamps come on, one after another. Doors open. People stand on their steps and look.', '');
+      await c.say('It looks like a place where people live.', 'Lyra');
+      await say('The inn won\'t take your money any more, and Moll sent these over. Said it was that or cry in the shop.');
+      await give(c, 'elixir', 2);
+    }
+  },
+  async villageBell(c) {
+    if (has(c, 'cm_bell')) {
+      c.sfx('holy');
+      await c.say('You give the rope a pull. Candlemere\'s bell rings out over the vale.', '');
+    } else await c.say('A bell frame, with a frayed rope and no bell.', '');
+  },
   async candleInn(c) {
-    await c.inn(80, 'Innkeeper');
+    if (!has(c, 'cm_lamps')) return c.inn(80, 'Innkeeper');
+    if (!(await c.ask('Your money\'s no good here. Not after those lamps. Will you stay the night?', 'Innkeeper'))) return;
+    await c.fadeOut(500);
+    c.sfx('inn');
+    await c.wait(1200);
+    healAll(c.st);
+    await c.fadeIn(500);
+    await c.say('Good morning! Look at that, somebody\'s left a lamp on for you.', 'Innkeeper');
   },
   async candleGrocer(c) {
     await c.say('Candles, twine, and things for when candles and twine won\'t do.', 'Chandler Moll');
     await c.shop('candleItems', 'Chandler Moll');
   },
   async candleSmith(c) {
+    if (has(c, 'cm_forge')) {
+      await c.say('Fifteen years I\'ve been drawing these. Now I\'ve a fire to make them in. They aren\'t cheap. They\'re the best I\'ll ever do.', 'Smith Garrow');
+      await c.shop('candleForge', 'Smith Garrow');
+      return;
+    }
     await c.say('This was the manor\'s armoury. His lordship never sent for any of it. It\'s good steel, and it\'s sick of waiting.', 'Smith Garrow');
     await c.shop('candleSmith', 'Smith Garrow');
   },

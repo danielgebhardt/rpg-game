@@ -252,6 +252,7 @@ export const LOOKS: Record<string, Look> = {
   // chapter 8: the last people of Vesperholt
   ansel: { hair: 0xa8a8b8, clothes: 0x4a2a3a, pants: 0x2a2430, accent: 0xd8b050, boots: 0x18141c },
   hesper: { hair: 0xe0dce8, clothes: 0x4a6a8a, pants: 0x3a4a6a, accent: 0xf4f0f8, hat: 'hood', hatColor: 0x8a9ab8 },
+  orla: { hair: 0x9a4a2a, clothes: 0x7a7468, pants: 0x3a3a48, skin: 0xc89068, accent: 0xe0a040, hat: 'bandana', hatColor: 0xc8b48a },
   coachman: { hair: 0x4a3020, clothes: 0x5a4020, pants: 0x2a2018, accent: 0xc83a2a, hat: 'wizard', hatColor: 0x2a2430 },
   elianne: { hair: 0xe8c8f0, clothes: 0xd0b8e8, pants: 0xa898d0, skin: 0xeee4fa, accent: 0xffffff },
   ghost: { hair: 0xb8d8f0, clothes: 0x98c0e0, pants: 0x7898c0, skin: 0xd0e8f8 },

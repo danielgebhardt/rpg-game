@@ -102,7 +102,8 @@ export type Ev =
   | { t: 'spend'; side: Unit['side']; idx: number; mp: number }
   | { t: 'ko'; side: Unit['side']; idx: number }
   | { t: 'revive'; side: Unit['side']; idx: number; hp: number }
-  | { t: 'status'; side: Unit['side']; idx: number; status: keyof Status | 'cure'; on: boolean }
+  /** `left`: rounds a doom still has to run (with `on: false` it ticked down, and 0 is the end) */
+  | { t: 'status'; side: Unit['side']; idx: number; status: keyof Status | 'cure'; on: boolean; left?: number }
   /** `tip`: tells the player how to fight this foe. 'state' holds while the foe stays that way (see `standingTips`), 'once' was news this round */
   | { t: 'msg'; text: string; tip?: 'state' | 'once' }
   /** `foe`: the enemy ran, not the party */
@@ -709,7 +710,7 @@ function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, cha
   }
   if (status === 'poison') t.status.poison = true;
   if (status === 'sleep') t.status.sleep = 2 + Math.floor(b.rand() * 2);
-  evs.push({ t: 'status', side: t.side, idx: t.idx, status, on: true });
+  evs.push({ t: 'status', side: t.side, idx: t.idx, status, on: true, left: status === 'doom' ? t.status.doom : undefined });
 }
 
 function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: number, evs: Ev[]) {
@@ -947,12 +948,12 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       }
       if (u.status.doom && alive(u)) {
         u.status.doom--;
+        evs.push({ t: 'status', side: u.side, idx: u.idx, status: 'doom', on: false, left: u.status.doom });
         if (u.status.doom > 0) evs.push({ t: 'msg', text: `${u.name}'s doom: ${u.status.doom}. Cure it!`, tip: 'state' });
         else {
           evs.push({ t: 'msg', text: `Doom takes ${u.name}.` });
           hurt(b, u, u.hp, evs);
         }
-        evs.push({ t: 'status', side: u.side, idx: u.idx, status: 'doom', on: false });
       }
       if (hasPerk(u, 'moonMind')) gainMp(u, 2, evs);
       // Wellspring (Tide Shard on Tobin): 3 MP a round; Undercurrent (Tide Shard on Kael): 5% of max HP a round

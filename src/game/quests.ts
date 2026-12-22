@@ -196,6 +196,21 @@ const QUESTS: QuestDef[] = [
     doneText: 'The last white rose is in water by Hesper\'s bed.',
   },
   {
+    id: 'candlemere',
+    title: 'Light Candlemere',
+    from: 'Mason Orla, Candlemere',
+    started: (st) => f(st, 'mason_quest'),
+    done: (st) => f(st, 'cm_bell'),
+    next: (st) => ({
+      step: f(st, 'cm_forge')
+        ? 'Pay Mason Orla 50000 gold to cast the village a new bell.'
+        : f(st, 'cm_lamps')
+          ? 'Pay Mason Orla 35000 gold to light the forge again. Smith Garrow will make masterwork armour.'
+          : 'Pay Mason Orla 15000 gold to light the street lamps of Candlemere.',
+    }),
+    doneText: 'Lamps, forge and bell: Candlemere is alive again.',
+  },
+  {
     id: 'duchess',
     title: 'Duchess',
     from: 'the cook, Candlemere inn',

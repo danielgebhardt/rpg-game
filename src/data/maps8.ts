@@ -41,9 +41,9 @@ const CANDLEMERE = [
   'T.rrrrr..P..RRRRRRR..P.rrrrr..T',
   'T.hwDwh.....hwwDwwh....hwDwh..T',
   'T...=..........=.........=....T',
-  'Tb..=..........=.........=....T',
+  'Tb..=..........=...8.....=....T',
   'T...=..,.......=.........=.,..T',
-  'T..l=.....l....=.l..S.l..=....T',
+  'T..{=.....{....=.{..S.{..=....T',
   '============================..T',
   'T...........@..=..............T',
   'T..............=..O...........T',
@@ -52,7 +52,7 @@ const CANDLEMERE = [
   'T.hwDwh.b..fff.=.****..hwDwh..T',
   'T...=..........=.........=....T',
   'T...======================....T',
-  'T.............l.....,.........T',
+  'T.............{.....,.........T',
   'TP....,......................PT',
   'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
 ];
@@ -400,6 +400,7 @@ export const MAPS8: Record<string, MapDef> = {
       { id: 'cmGirl', x: 18, y: 14, look: 'girl', wander: true, talk: 'cmGirl' },
       { id: 'cmWidow', x: 21, y: 6, look: 'oldwoman', wander: true, talk: 'cmWidow' },
       { id: 'cmGuard', x: 2, y: 8, look: 'guard', dir: 'down', talk: 'cmGuard' },
+      { id: 'mason', x: 17, y: 6, look: 'orla', dir: 'down', talk: 'mason' },
       { id: 'cmPedlar', x: 26, y: 10, look: 'merchant', dir: 'left', talk: 'cmPedlar' },
     ],
     chests: [
@@ -411,6 +412,14 @@ export const MAPS8: Record<string, MapDef> = {
     objects: [
       { x: 12, y: 10, script: 'campfire' },
       { x: 20, y: 8, script: 'candleBoard' },
+      { x: 19, y: 6, script: 'villageBell' },
+    ],
+    // what the party's gold brings back, stage by stage (scripts8.ts `mason`)
+    gates: [
+      ...[[3, 8], [10, 8], [17, 8], [22, 8], [14, 17]].map(([x, y]) => ({ x, y, flag: 'cm_lamps', to: 'l' })),
+      { x: 22, y: 13, flag: 'cm_forge', to: '2' },
+      { x: 22, y: 14, flag: 'cm_forge', to: '1' },
+      { x: 19, y: 6, flag: 'cm_bell', to: '7' },
     ],
   },
   cm_inn: room('cm_inn', 'The Snuffed Wick', INN, 'candlemere', [4, 4], 'vesper', 'vale', [

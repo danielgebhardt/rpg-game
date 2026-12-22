@@ -913,6 +913,27 @@ def('candleLit', (p, f) => {
   p.px(8, 1, 0xfff0b0);
   p.outline(0x140e10);
 }, 2);
+const bellPosts = (p: PixelCanvas) => {
+  p.rect(1, 1, 14, 2, 0x7a5030);
+  p.rect(2, 3, 2, 13, 0x6a4428);
+  p.rect(12, 3, 2, 13, 0x5a3820);
+};
+def('bellframe', (p) => {
+  bellPosts(p);
+  // a frayed rope where the bell was
+  p.rect(8, 3, 1, 4, 0xb09a70);
+  p.outline(0x1e120c);
+});
+def('villagebell', (p) => {
+  bellPosts(p);
+  p.rect(7, 3, 2, 1, 0x3a3030);
+  p.ellipse(8, 6.5, 2.5, 2.5, 0xe8b84a);
+  p.rect(5, 7, 6, 4, 0xd8a038);
+  p.rect(4, 11, 8, 1, 0xf0d070);
+  p.rect(6, 6, 1, 4, 0xfff0b0);
+  p.rect(7, 12, 2, 1, 0x6a4a20);
+  p.outline(0x1e120c);
+});
 def('clock', (p) => {
   p.rect(4, 0, 8, 16, 0x5a3420);
   p.rect(5, 6, 6, 9, 0x2a1810);

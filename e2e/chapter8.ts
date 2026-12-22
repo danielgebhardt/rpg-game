@@ -85,6 +85,18 @@ try {
   await shot('c8-02-candlemere');
   await warp('cm_hall', 5, 5, 'up');
   await run('ansel');
+  // the village restoration: pay for all three stages, and see each one stand
+  const purse = await ev(() => { const s = (window as any).__rpg.world.ctx().st; const g = s.gold; s.gold = 100000; return g as number; });
+  await warp('candlemere', 17, 7, 'up');
+  const tile = (x: number, y: number) => page.evaluate(([x, y]) => (window as any).__rpg.world.cells[y][x].obj as string, [x, y] as const);
+  for (const [f, x, y, obj] of [['cm_lamps', 10, 8, 'lamp'], ['cm_forge', 22, 13, 'furnace'], ['cm_bell', 19, 6, 'villagebell']] as const) {
+    await run('mason');
+    await sleep(1200);
+    await settle();
+    ok((await st()).flags.includes(f) && (await tile(x, y)) === obj, `${f}: the village shows it`, `${f} missing, tile ${await tile(x, y)}`);
+  }
+  await shot('c8-04b-candlemere-restored');
+  await page.evaluate((g) => { const s = (window as any).__rpg.world.ctx().st; if (s.gold !== 0) console.error('gold left', s.gold); s.gold = g; }, purse);
   await warp('vesper_vale', 18, 3, 'up');
   await run('manorGate');
   ok((await st()).flags.includes('manor_open'), 'the manor gate opens', 'manor gate shut');

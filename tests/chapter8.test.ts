@@ -631,6 +631,47 @@ describe('chapter 8 story', () => {
     for (const b of BOUNTIES8) expect(hasFlag(st, `bounty_slain:${b.id}`), b.id).toBe(true);
   });
 
+  it('gold brings Candlemere back, one stage at a time, and only when the party can pay', async () => {
+    const st = endOfCh7();
+    const { c, log } = ctx(st);
+    const shops: string[] = [];
+    c.shop = async (id) => void shops.push(id);
+    const tile = (x: number, y: number) => cellAt(MAPS.candlemere, x, y, new Set(st.flags)).obj;
+    st.gold = 99999;
+    await SCRIPTS.mason(c);
+    expect(hasFlag(st, 'mason_quest'), 'Ansel comes first').toBe(false);
+    st.flags.push('met_ansel');
+    expect(tile(10, 8)).toBe('candleOut');
+    await SCRIPTS.mason(c);
+    expect(st.gold).toBe(84999);
+    expect(tile(10, 8)).toBe('lamp');
+    expect(st.inv.elixir).toBeGreaterThanOrEqual(2);
+    await SCRIPTS.candleSmith(c);
+    await SCRIPTS.mason(c);
+    expect(st.gold).toBe(49999);
+    await SCRIPTS.candleSmith(c);
+    expect(shops).toEqual(['candleSmith', 'candleForge']);
+    // one gold short of the bell
+    await SCRIPTS.mason(c);
+    expect(st.gold).toBe(49999);
+    expect(questLog(st).find((q) => q.id === 'candlemere')?.state).toBe('open');
+    st.gold = 50000;
+    await SCRIPTS.mason(c);
+    expect(st.gold).toBe(0);
+    expect(st.inv.candlemerechime).toBe(1);
+    expect(tile(19, 6)).toBe('villagebell');
+    expect(questLog(st).find((q) => q.id === 'candlemere')?.state).toBe('done');
+    // nothing more to pay for
+    st.gold = 99999;
+    await SCRIPTS.mason(c);
+    expect(st.gold).toBe(99999);
+    // the free bed
+    st.party[0].hp = 1;
+    await SCRIPTS.candleInn(c);
+    expect(st.party[0].hp).toBeGreaterThan(1);
+    expect(log.filter((l) => l === 'warp:candlemere').length).toBe(3);
+  });
+
   it('two campfire talks open as the manor gives up its secrets', () => {
     const st = endOfCh7();
     st.flags.push('bond:kael-lyra:1', 'bond:kael-vex:1', 'bond:kael-lyra:2', 'bond:kael-vex:2');
