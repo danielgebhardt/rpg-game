@@ -12,6 +12,7 @@ import { monsterArt } from '../../art/monsters';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
 import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../battle';
+import { allOutActs } from '../allout';
 import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
@@ -77,8 +78,8 @@ export class BattleScene extends Phaser.Scene {
   private panelY = 0;
   private prevMusic: string | null = null;
   private activeHero = -1;
-  /** Auto battle: everyone attacks each round until a tap stops it */
-  private auto = false;
+  /** Auto battle until a tap stops it: 'attack' = plain attacks, 'allout' = the most damage, whatever the MP */
+  private auto: false | 'attack' | 'allout' = false;
   /** a boss's move name stays up until this time */
   private labelUntil = 0;
   /** last round's actions, for Repeat */
@@ -86,6 +87,8 @@ export class BattleScene extends Phaser.Scene {
   private autoBtn!: Phaser.GameObjects.Container;
   private autoLabel!: Phaser.GameObjects.BitmapText;
   private autoRect = { x: 0, y: 0, w: 0, h: 0 };
+  private allOutBtn!: Phaser.GameObjects.Container;
+  private allOutRect = { x: 0, y: 0, w: 0, h: 0 };
   private repeatBtn!: Phaser.GameObjects.Container;
   private repeatRect = { x: 0, y: 0, w: 0, h: 0 };
   private heroCursor!: Phaser.GameObjects.Image;
@@ -385,7 +388,7 @@ export class BattleScene extends Phaser.Scene {
       .container(this.backRect.x, this.backRect.y, [bg, this.add.bitmapText(8, 5, FONT, '< Back')])
       .setDepth(DEPTH_UI + 5)
       .setVisible(false);
-    // Auto (everyone attacks, round after round) and Repeat (last round's actions), above the command window
+    // Auto (everyone attacks, round after round), All out (the same with their strongest skills) and Repeat (last round's actions), above the command window
     const button = (label: string, bx: number, bwid: number) => {
       const g = this.add.graphics();
       drawWindow(g, 0, 0, bwid, bh);
@@ -398,9 +401,13 @@ export class BattleScene extends Phaser.Scene {
     this.autoLabel = a.t;
     this.autoRect = { x, y: this.panelY - bh - 3, w: aw, h: bh };
     const rw = textWidth('Repeat') + 16;
-    this.repeatBtn = button('Repeat', x + aw + 4, rw).c;
-    this.repeatRect = { x: x + aw + 4, y: this.panelY - bh - 3, w: rw, h: bh };
-    // any tap or key while Auto runs stops it after the round
+    const ow = textWidth('All out') + 16;
+    this.allOutBtn = button('All out', x + aw + 4, ow).c;
+    this.allOutRect = { x: x + aw + 4, y: this.panelY - bh - 3, w: ow, h: bh };
+    const rx = x + aw + 4 + ow + 4;
+    this.repeatBtn = button('Repeat', rx, rw).c;
+    this.repeatRect = { x: rx, y: this.panelY - bh - 3, w: rw, h: bh };
+    // any tap or key while Auto or All out runs stops it after the round
     const stopAuto = () => {
       if (!this.auto) return;
       this.auto = false;
@@ -588,7 +595,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private async chooseActions(): Promise<(Action | undefined)[]> {
-    if (this.auto) return this.autoActs();
+    if (this.auto) return this.auto === 'allout' ? allOutActs(this.b, game()) : this.autoActs();
     const acts = await this.chooseEach();
     this.lastActs = acts;
     return acts;
@@ -631,6 +638,7 @@ export class BattleScene extends Phaser.Scene {
   private showRoundButtons(on: boolean) {
     this.autoLabel.setText('Auto');
     this.autoBtn.setVisible(on);
+    this.allOutBtn.setVisible(on);
     this.repeatBtn.setVisible(on && !!this.lastActs);
   }
 
@@ -654,14 +662,14 @@ export class BattleScene extends Phaser.Scene {
         continue;
       }
       const a = await this.chooseFor(i, this.prevActor(i) < 0);
-      if (a === 'auto') {
-        this.auto = true;
+      if (a === 'auto' || a === 'allout') {
+        this.auto = a === 'auto' ? 'attack' : 'allout';
         this.showRoundButtons(false);
         this.autoLabel.setText('Stop auto');
         this.autoBtn.setVisible(true);
         this.setActive(-1);
         this.showBack(false);
-        return this.autoActs();
+        return a === 'allout' ? allOutActs(this.b, game()) : this.autoActs();
       }
       if (a === 'repeat') {
         this.showRoundButtons(false);
@@ -739,7 +747,7 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: this.heroCursor, y: '+=2', yoyo: true, repeat: -1, duration: 260 });
   }
 
-  private async chooseFor(i: number, first = false): Promise<Action | 'back' | 'auto' | 'repeat'> {
+  private async chooseFor(i: number, first = false): Promise<Action | 'back' | 'auto' | 'allout' | 'repeat'> {
     const u = this.b.heroes[i];
     this.setActive(i);
     const st = game();
@@ -747,7 +755,7 @@ export class BattleScene extends Phaser.Scene {
       const cmds = ['Attack', 'Skill', 'Item', 'Defend', this.b.canRun ? 'Run' : 'Run'];
       const rows = cmds.map((c, k) => ({ label: c, disabled: (k === 4 && !this.b.canRun) || (k === 2 && !this.battleItems().length) }));
       this.showBack(this.prevActor(i) >= 0);
-      // Auto and Repeat are offered at the start of a round, before anyone has chosen
+      // Auto, All out and Repeat are offered at the start of a round, before anyone has chosen
       this.showRoundButtons(first);
       const pick = await this.ui.choose(rows, {
         x: this.ui.panelX,
@@ -755,11 +763,18 @@ export class BattleScene extends Phaser.Scene {
         w: 82,
         maxRows: 5,
         row: CMD_ROW,
-        outside: (x, y) => (first && this.autoBtn.visible && this.inRect(this.autoRect, x, y) ? -2 : first && this.repeatBtn.visible && this.inRect(this.repeatRect, x, y) ? -3 : undefined),
+        outside: (x, y) => {
+          if (!first) return undefined;
+          if (this.autoBtn.visible && this.inRect(this.autoRect, x, y)) return -2;
+          if (this.repeatBtn.visible && this.inRect(this.repeatRect, x, y)) return -3;
+          if (this.allOutBtn.visible && this.inRect(this.allOutRect, x, y)) return -4;
+          return undefined;
+        },
       });
       this.showRoundButtons(false);
       if (pick === -2) return 'auto';
       if (pick === -3) return 'repeat';
+      if (pick === -4) return 'allout';
       this.showBack(true); // every submenu (target, skill, item) can go back
       if (pick < 0) {
         if (i > 0) return 'back';
