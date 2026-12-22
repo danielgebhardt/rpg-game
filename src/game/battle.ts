@@ -51,6 +51,8 @@ export interface Unit {
   /** boss phases passed so far (EnemyDef.phases) */
   phase?: number;
   moves?: [string, number][];
+  /** its last two picks from `moves`, newest first */
+  recent?: string[];
   charge?: EnemyDef['charge'];
   /** gathering a wind-up attack: it lands on this unit's next turn */
   charging?: boolean;
@@ -254,7 +256,6 @@ export function enemyUnits(troop: string): Unit[] {
       spd: d.spd,
       weak: d.weak ?? [],
       resist: d.resist ?? [],
-      moves: d.moves,
       charge: d.charge,
       m: mechState(d.mech),
       phase: 0,
@@ -772,6 +773,18 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
   if (fx.cure) tryStatus(b, t, 'cure', 1, evs);
 }
 
+/**
+ * What a foe picks its next move from: its phase's moves, else those of the page it is on (`shift`), else its own.
+ * A boss never picks the same move twice running, and one it hasn't used for two turns is twice as likely.
+ */
+function movesNow(u: Unit): [string, number][] {
+  const moves = u.moves ?? u.shift?.cycle[u.shiftAt ?? 0].moves ?? u.enemy?.moves ?? [['attack', 1]];
+  if (!u.enemy?.boss) return moves;
+  const fresh = moves.filter(([m]) => m !== u.recent?.[0]);
+  if (!fresh.length) return moves;
+  return fresh.map(([m, w]) => [m, m === u.recent?.[1] ? w : w * 2]);
+}
+
 function enemyAction(b: Battle, u: Unit): Action {
   const anyHero = () => {
     const targets = living(b.heroes);
@@ -783,7 +796,7 @@ function enemyAction(b: Battle, u: Unit): Action {
     if (u.charging) return { kind: 'skill', skill: u.charge.skill, target: anyHero() };
     if (b.round % u.charge.every === 0) return { kind: 'charge' };
   }
-  const moves = u.moves ?? u.enemy?.moves ?? [['attack', 1]];
+  const moves = movesNow(u);
   const total = moves.reduce((s, [, w]) => s + w, 0);
   let r = b.rand() * total;
   let pick = moves[0][0];
@@ -794,6 +807,7 @@ function enemyAction(b: Battle, u: Unit): Action {
       break;
     }
   }
+  u.recent = [pick, ...(u.recent ?? [])].slice(0, 2);
   const target = anyHero();
   if (pick === 'attack') return { kind: 'attack', target };
   return { kind: 'skill', skill: pick, target };

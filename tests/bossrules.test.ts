@@ -256,3 +256,56 @@ describe('the heroes\' own gifts', () => {
 it('every troop names real monsters', () => {
   for (const [t, ids] of Object.entries(TROOPS)) for (const id of ids) expect(ENEMIES[id], `${t}: ${id}`).toBeDefined();
 });
+
+describe('boss moves vary', () => {
+  const lists = Object.values(ENEMIES).filter((d) => d.boss).flatMap((d) => [
+    { id: d.id, moves: d.moves },
+    ...(d.phases ?? []).flatMap((p) => (p.moves ? [{ id: `${d.id} below ${p.below}`, moves: p.moves }] : [])),
+    ...[d.shift, ...(d.phases ?? []).map((p) => p.shift)].flatMap((s) => s?.cycle ?? []).flatMap((s) => (s.moves ? [{ id: `${d.id}: ${s.text}`, moves: s.moves }] : [])),
+  ]);
+  it('every boss has at least three moves to pick from, in every phase and on every page', () => {
+    for (const l of lists) {
+      expect(new Set(l.moves.map(([m]) => m)).size, l.id).toBeGreaterThanOrEqual(3);
+      for (const [m] of l.moves) if (m !== 'attack') expect(SKILLS[m], `${l.id} ${m}`).toBeDefined();
+    }
+  });
+
+  it('no boss picks the same move twice running, from the first round to the last phase', () => {
+    for (const troop of Object.keys(TROOPS).filter((t) => /^(boss|bounty)/.test(t))) {
+      const st = party();
+      const b = sturdy(startBattle(st, troop, rng(5)));
+      const last: Record<number, string> = {};
+      for (let i = 0; i < 40 && !b.over; i++) {
+        for (const u of b.enemies) if (u.enemy?.boss && u.hp > 0) u.hp = Math.max(1, Math.round(u.mhp * (1 - i / 45)));
+        // the pick itself, not what the mechanics force on it or a wind-up landing
+        const before = b.enemies.map((u) => u.recent);
+        runRound(b, st, DEF);
+        b.enemies.forEach((u, n) => {
+          if (!u.enemy?.boss || !u.recent || u.recent === before[n]) return;
+          expect(u.recent[0], `${troop} round ${i + 1}`).not.toBe(last[n]);
+          last[n] = u.recent[0];
+        });
+      }
+    }
+  });
+
+  it('the Codex fights with what is on its page, until every page tears loose', () => {
+    const st = party();
+    const b = sturdy(startBattle(st, 'boss_codex', rng(2)));
+    const u = b.enemies[0];
+    const { shift, phases } = ENEMIES.inkboundcodex;
+    const seen = new Set<string>();
+    for (let i = 0; i < 24; i++) {
+      const page = shift!.cycle[u.shiftAt!].moves!.map(([m]) => m);
+      runRound(b, st, DEF);
+      expect(page).toContain(u.recent![0]);
+      seen.add(u.recent![0]);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(8);
+    u.hp = Math.round(u.mhp * 0.3);
+    runRound(b, st, HIT);
+    const old = u.recent;
+    until(b, st, () => u.recent !== old);
+    expect(phases![0].moves!.map(([m]) => m)).toContain(u.recent![0]);
+  });
+});

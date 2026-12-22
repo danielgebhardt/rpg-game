@@ -22,7 +22,7 @@ export interface EnemyDef {
   gold: number;
   weak?: Element[];
   resist?: Element[];
-  /** skill ids with weights; 'attack' is a plain hit */
+  /** skill ids with weights; 'attack' is a plain hit. A boss never picks the same one twice running, so give it three or more */
   moves: [string, number][];
   drop?: [string, number];
   steal?: string;
@@ -80,8 +80,9 @@ export interface Stance {
 
 export interface Shift {
   every: number;
-  /** the foe takes the colour of the first weak element (`WEAK_TINT` in skills.ts) so the change can be seen; `tint` overrides it */
-  cycle: { weak: Element[]; resist: Element[]; text: string; tint?: number }[];
+  /** the foe takes the colour of the first weak element (`WEAK_TINT` in skills.ts) so the change can be seen; `tint` overrides it.
+   * `moves` are its attacks for that step, until a phase brings its own */
+  cycle: { weak: Element[]; resist: Element[]; text: string; tint?: number; moves?: [string, number][] }[];
 }
 
 export interface Charge {
@@ -143,7 +144,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     e({ id: 'wisp', name: 'Will-o-Wisp', art: 'wisp', tint: 0x8ad8ff, hp: 60, atk: 12, def: 20, mag: 18, spd: 16, xp: 42, gold: 24, weak: ['holy'], resist: ['bolt'], moves: [['chill', 2], ['spark', 1]], steal: 'ether' }),
     e({ id: 'harpy', name: 'Harpy', art: 'harpy', tint: 0xc87a4a, hp: 82, atk: 22, def: 10, mag: 14, spd: 17, xp: 50, gold: 32, weak: ['bolt'], moves: [['attack', 2], ['gust', 1]], steal: 'plume' }),
     e({ id: 'rustknight', name: 'Rust Knight', art: 'knight', tint: 0xa06a4a, hp: 140, atk: 28, def: 22, mag: 2, spd: 6, xp: 67, gold: 50, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['chain', 0.08], steal: 'tonic' }),
-    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1850, atk: 30, def: 15, mag: 24, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
+    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1850, atk: 30, def: 15, mag: 22, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
     // Windspire Tower (more variety)
     e({ id: 'stormsprite', name: 'Storm Sprite', art: 'pixie', tint: 0x7ab0ff, hp: 70, atk: 12, def: 10, mag: 20, spd: 19, xp: 50, gold: 30, weak: ['ice'], resist: ['bolt'], moves: [['attack', 1], ['spark', 1], ['gust', 1]], steal: 'ether' }),
     e({ id: 'hollowarmor', name: 'Hollow Armor', art: 'knight', tint: 0x8a8aa0, hp: 150, atk: 27, def: 24, mag: 2, spd: 5, xp: 70, gold: 46, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['tonic', 0.15], steal: 'tonic' }),

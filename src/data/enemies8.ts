@@ -37,27 +37,27 @@ export const ENEMIES8: EnemyDef[] = [
       { below: 0.4, text: '"Must I do everything myself?"', power: 1.12, summon: null, moves: [['silverware', 3], ['snuff', 1], ['attack', 1]], charge: { skill: 'lastbell', every: 3, text: 'She lifts the last bell in the house...' } },
     ], steal: 'elixir' }),
   // the Painted Duet: one frame can't hang without the other
-  e({ id: 'paintedlord', name: 'The Painted Lord', art: 'paintedlord', tint: 0x2e4a6a, hp: 4850, atk: 160, def: 44, mag: 28, spd: 22, xp: 1870, gold: 1500, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['brushstroke', 2]], boss: true, twin: { after: 3, text: 'The Lady paints her husband back in.' }, steal: 'megatonic' }),
-  e({ id: 'paintedlady', name: 'The Painted Lady', art: 'paintedlady', tint: 0x7a3050, hp: 4400, atk: 85, def: 34, mag: 100, spd: 28, xp: 1870, gold: 1500, weak: ['fire'], resist: ['bolt'], moves: [['turpentine', 2], ['coldvarnish', 2]], boss: true, twin: { after: 3, text: 'The Lord hangs his wife back up.' }, steal: 'hiether' }),
+  e({ id: 'paintedlord', name: 'The Painted Lord', art: 'paintedlord', tint: 0x2e4a6a, hp: 4850, atk: 160, def: 44, mag: 28, spd: 22, xp: 1870, gold: 1500, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['brushstroke', 2], ['giltframe', 1]], boss: true, twin: { after: 3, text: 'The Lady paints her husband back in.' }, steal: 'megatonic' }),
+  e({ id: 'paintedlady', name: 'The Painted Lady', art: 'paintedlady', tint: 0x7a3050, hp: 4400, atk: 85, def: 34, mag: 100, spd: 28, xp: 1870, gold: 1500, weak: ['fire'], resist: ['bolt'], moves: [['turpentine', 2], ['coldvarnish', 2], ['blackwash', 1]], boss: true, twin: { after: 3, text: 'The Lord hangs his wife back up.' }, steal: 'hiether' }),
   // the Inkbound Codex: it turns a page, and with it what hurts it
-  e({ id: 'inkboundcodex', name: 'The Inkbound Codex', art: 'codex', tint: 0x6a2a34, hp: 10100, atk: 191, def: 36, mag: 139, spd: 20, xp: 3740, gold: 3000, tide: -8, moves: [['pageblades', 2], ['inkcloud', 1], ['coldvarnish', 1], ['attack', 1]], boss: true,
+  e({ id: 'inkboundcodex', name: 'The Inkbound Codex', art: 'codex', tint: 0x6a2a34, hp: 10100, atk: 199, def: 36, mag: 147, spd: 20, xp: 3740, gold: 3000, tide: -8, moves: [['pageblades', 2], ['inkcloud', 1], ['coldvarnish', 1], ['attack', 1]], boss: true,
     shift: { every: 2, cycle: [
-      { weak: ['fire'], resist: ['ice', 'bolt', 'dark'], text: 'It turns to a dry, dusty page.' },
-      { weak: ['bolt'], resist: ['fire', 'ice', 'dark'], text: 'It turns to a page wet with ink.' },
-      { weak: ['holy'], resist: ['fire', 'bolt', 'dark'], text: 'It turns to a page of black prayers.' },
+      { weak: ['fire'], resist: ['ice', 'bolt', 'dark'], moves: [['pageblades', 2], ['papercuts', 2], ['attack', 1]], text: 'It turns to a dry, dusty page.' },
+      { weak: ['bolt'], resist: ['fire', 'ice', 'dark'], moves: [['inkcloud', 1], ['inklash', 2], ['coldvarnish', 2]], text: 'It turns to a page wet with ink.' },
+      { weak: ['holy'], resist: ['fire', 'bolt', 'dark'], moves: [['blackpsalm', 2], ['lastrites', 2], ['drain', 1]], text: 'It turns to a page of black prayers.' },
     ] },
     phases: [
-      { below: 0.35, text: 'Every page tears loose at once!', power: 1.1, moves: [['pageblades', 3], ['inkcloud', 1]], charge: { skill: 'inkflood', every: 4, text: 'The ink climbs up out of the book...' } },
+      { below: 0.35, text: 'Every page tears loose at once!', power: 1.1, moves: [['pageblades', 2], ['inklash', 1], ['blackpsalm', 1], ['papercuts', 1]], charge: { skill: 'inkflood', every: 4, text: 'The ink climbs up out of the book...' } },
     ], steal: 'elixir' }),
   // Morvane's Shadow: learns what you lean on, then waits for your blade, then drags the night down
-  e({ id: 'morvaneshadow', name: 'Morvane\'s Shadow', art: 'morvaneshadow', tint: 0x5a2a80, hp: 10450, atk: 232, def: 40, mag: 155, spd: 26, xp: 6600, gold: 5000, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['hollowblade', 2], ['attack', 2], ['wyrmbreath', 1]], boss: true,
+  e({ id: 'morvaneshadow', name: 'Morvane\'s Shadow', art: 'morvaneshadow', tint: 0x5a2a80, hp: 10450, atk: 243, def: 40, mag: 160, spd: 26, xp: 6600, gold: 5000, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['hollowblade', 2], ['attack', 2], ['wyrmbreath', 1], ['hollowsweep', 1]], boss: true,
     mech: { adapt: { text: 'The Shadow learns to stand %.' } },
     phases: [
-      { below: 0.65, text: '"You fight like Aldric."', moves: [['hollowblade', 3], ['wyrmbreath', 1]], stance: { kind: 'blades', every: 3, blades: 'It lowers its blade and waits.' } },
-      { below: 0.3, text: 'Behind him, something huge wakes.', push: -40, power: 1.12, stance: null, moves: [['wyrmbreath', 2], ['hollowblade', 2]], charge: { skill: 'daylast', every: 4, text: 'It breathes in the last of the light...' } },
+      { below: 0.65, text: '"You fight like Aldric."', moves: [['hollowblade', 3], ['hollowsweep', 2], ['wyrmbreath', 1]], stance: { kind: 'blades', every: 3, blades: 'It lowers its blade and waits.' } },
+      { below: 0.3, text: 'Behind him, something huge wakes.', push: -40, power: 1.12, stance: null, moves: [['wyrmbreath', 2], ['hollowblade', 2], ['hollowsweep', 1], ['drain', 1]], charge: { skill: 'daylast', every: 4, text: 'It breathes in the last of the light...' } },
     ], steal: 'elixir' }),
   // Briarheart (optional): grows back every round it isn't burned
-  e({ id: 'briarheart', name: 'Briarheart', art: 'briarheart', tint: 0x3a5a34, hp: 9000, atk: 241, def: 38, mag: 110, spd: 14, xp: 3300, gold: 2400, weak: ['fire'], resist: ['ice', 'bolt'], moves: [['thornlash', 3], ['attack', 2], ['pollen', 1]], boss: true,
+  e({ id: 'briarheart', name: 'Briarheart', art: 'briarheart', tint: 0x3a5a34, hp: 9000, atk: 262, def: 38, mag: 110, spd: 14, xp: 3300, gold: 2400, weak: ['fire'], resist: ['ice', 'bolt'], moves: [['thornlash', 3], ['attack', 2], ['pollen', 1]], boss: true,
     mech: { regrow: { share: 0.09, stop: 'fire', text: 'The briars grow back.', stopText: 'The burnt briars can\'t grow back.' } },
     phases: [
       { below: 0.45, text: 'The heart beats faster and faster!', power: 1.1, charge: { skill: 'briarwall', every: 4, text: 'Every root in the house pulls tight...' } },
@@ -70,12 +70,12 @@ export const ENEMIES8: EnemyDef[] = [
     ], steal: 'elixir' }),
 
   // ---------------------------------------------------------------- bounties from Candlemere's board
-  e({ id: 'gallowscrow', name: 'The Gallows Crow', art: 'gallowscrow', tint: 0x2e2a3a, hp: 8800, atk: 334, def: 34, mag: 173, spd: 38, xp: 1760, gold: 0, weak: ['bolt'], resist: ['dark'], moves: [['attack', 2], ['gust', 3], ['shriek', 1]], boss: true,
+  e({ id: 'gallowscrow', name: 'The Gallows Crow', art: 'gallowscrow', tint: 0x2e2a3a, hp: 8800, atk: 350, def: 34, mag: 182, spd: 38, xp: 1760, gold: 0, weak: ['bolt'], resist: ['dark'], moves: [['attack', 2], ['gust', 3], ['shriek', 1]], boss: true,
     charge: { skill: 'gallowsdrop', every: 5, text: 'The Crow climbs above the gallows.', cancel: { element: 'bolt', text: 'Struck out of the air! It crashes down.' } },
     phases: [
-      { below: 0.5, text: 'The gallows creak. More wings come!', power: 1.15, moves: [['gust', 3], ['attack', 2]], charge: { skill: 'gallowsdrop', every: 4, text: 'The Crow climbs above the gallows.', cancel: { element: 'bolt', text: 'Struck out of the air! It crashes down.' } } },
+      { below: 0.5, text: 'The gallows creak. More wings come!', power: 1.15, moves: [['gust', 3], ['attack', 2], ['eyepeck', 2]], charge: { skill: 'gallowsdrop', every: 4, text: 'The Crow climbs above the gallows.', cancel: { element: 'bolt', text: 'Struck out of the air! It crashes down.' } } },
     ], steal: 'elixir' }),
-  e({ id: 'weepingsuit', name: 'The Weeping Suit', art: 'weepingsuit', tint: 0x8a98b0, hp: 8400, atk: 231, def: 48, mag: 106, spd: 16, xp: 1760, gold: 0, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['tearblade', 1]], boss: true,
+  e({ id: 'weepingsuit', name: 'The Weeping Suit', art: 'weepingsuit', tint: 0x8a98b0, hp: 8400, atk: 231, def: 48, mag: 106, spd: 16, xp: 1760, gold: 0, weak: ['bolt'], resist: ['ice'], moves: [['attack', 3], ['tearblade', 2], ['rustedgrip', 2]], boss: true,
     mech: { regrow: { share: 0.1, stop: 'bolt', text: 'Its tears fill the dents.', stopText: 'The plates spark. The dents stay.' } }, steal: 'salve' }),
   e({ id: 'lanternthief', name: 'The Lantern Thief', art: 'lanternthief', tint: 0x9a7ab0, hp: 5400, atk: 156, def: 32, mag: 108, spd: 32, xp: 1760, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['lampflare', 2], ['attack', 2], ['spores', 1]], boss: true,
     mech: { ward: { cut: 0.8, text: 'The lanterns dazzle! Blows go wide.' } }, steal: 'hiether' }),
