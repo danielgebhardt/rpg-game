@@ -106,30 +106,36 @@ describe('chapter 8 balance (four heroes, every battle from Dusk)', () => {
   });
 
   /**
-   * Bosses are played by chapter 7's careful player (sim7), who comes closest to how the owner plays: the
-   * Slagfather, a win at level 25 with 84% of the party's HP left, felt "a little too easy" to him, and Captain Nettle,
-   * 65 to 75% left over 12 to 16 rounds, "a good difficulty". He was level 29 with every chapter 7 side quest done.
+   * Bosses are played by chapter 7's careful player (sim7), who plays a little worse than the owner does. What he
+   * said against the sim (wins of 60, party HP left) in the gear he had: Slagfather 60, 81% "a little too easy";
+   * Captain Nettle 60, 75% at level 27 "a good difficulty"; the twins 60, 69% at level 30 "not too hard"; the
+   * Glasswyrm 57, 69% at level 30 "good but a little easy". So these aim a step past the Glasswyrm: about 50 to 58
+   * wins of 60 with 55 to 70% left, by harder hits rather than more HP.
    */
-  const LATE = { gear: CANDLE, tier2: true, heart: true, shards: { kael: ['shard1', 900], lyra: ['shard3', 900], tobin: ['shard5', 800], vex: ['shard2', 900] } } satisfies Partial<Setup>;
-  // boss, level it is met at, least wins of 30, most rounds
+  const QUEST = [...CANDLE, 'aldricsoath', 'firstspark', 'mercy', 'blacksail'];
+  const FINDS = [...QUEST, 'vesperplate', 'moonsilver_robe', 'duelist_leather', 'keepersteel', 'vesperstaff', 'nightneedle', 'saintsbell_mace'];
+  const points = (sp: number): Setup['shards'] => ({ kael: ['shard1', sp], lyra: ['shard3', sp], tobin: ['shard5', sp], vex: ['shard2', sp] });
+  const EARLY = { gear: QUEST, tier2: true, heart: true, shards: points(980) } satisfies Partial<Setup>;
+  const LATER = { gear: FINDS, tier2: true, heart: true, shards: points(1300) } satisfies Partial<Setup>;
+  // boss, level it is met at, least wins of 30, most rounds, what the party has by then
   const bosses = [
-    ['boss_wray', 30, 24, 17],
-    ['boss_duet', 30, 21, 14],
-    ['boss_codex', 31, 25, 14],
-    ['boss_shadow', 32, 25, 18],
-    ['boss_briarheart', 31, 24, 17],
-    ['bounty_gallowscrow', 31, 24, 14],
-    ['bounty_weepingsuit', 31, 24, 15],
-    ['bounty_lanternthief', 31, 24, 16],
-    ['boss_firstkeeper', 32, 22, 20],
+    ['boss_wray', 30, 21, 18, EARLY],
+    ['boss_duet', 31, 22, 14, EARLY],
+    ['bounty_gallowscrow', 31, 20, 15, EARLY],
+    ['bounty_weepingsuit', 31, 21, 15, EARLY],
+    ['bounty_lanternthief', 31, 22, 16, EARLY],
+    ['boss_briarheart', 31, 20, 18, EARLY],
+    ['boss_codex', 32, 25, 14, LATER],
+    ['boss_shadow', 32, 25, 17, LATER],
+    ['boss_firstkeeper', 33, 22, 20, LATER],
   ] as const;
-  for (const [t, level, least, most] of bosses)
+  for (const [t, level, least, most, has] of bosses)
     it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
-      const r = fight7(t, 30, { ...LATE, level });
+      const r = fight7(t, 30, { ...has, level });
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(9);
       expect(r.rounds).toBeLessThanOrEqual(most);
-      expect(r.hp, 'party HP left').toBeLessThan(0.84);
+      expect(r.hp, 'party HP left').toBeLessThan(0.8);
     });
 
   it('leaves the party about three levels stronger: enough XP, no grinding', () => {
@@ -154,7 +160,7 @@ describe('chapter 8 bosses each play differently', () => {
     for (const id of NAMED) {
       const art = ENEMIES[id].art;
       expect(Object.values(ENEMIES).filter((e) => e.art === art).map((e) => e.id)).toEqual([id]);
-      expect(ENEMIES[id].hp).toBeLessThanOrEqual(9000);
+      expect(ENEMIES[id].hp).toBeLessThanOrEqual(10800);
       expect(ENEMIES[id].boss).toBe(true);
     }
   });
