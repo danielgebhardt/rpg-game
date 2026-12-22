@@ -31,7 +31,7 @@ export const ENEMIES8: EnemyDef[] = [
   // ---------------------------------------------------------------- bosses
   // Madam Wray: ring, and the servants come. While one stands, hardly anything touches her.
   e({ id: 'wray', name: 'Madam Wray', art: 'wray', tint: 0x3a3450, hp: 8000, atk: 158, def: 38, mag: 115, spd: 22, xp: 3200, gold: 2800, weak: ['fire', 'holy'], resist: ['dark'], tide: -8, moves: [['silverware', 2], ['snuff', 2], ['attack', 1]], boss: true,
-    mech: { ward: { cut: 0.7, text: 'Her maids step in! Deal with them first.' } },
+    mech: { ward: { cut: 0.7, text: 'Her maids step in to shield her!' } },
     summon: { id: 'dustmaid', n: 2, every: 3, text: 'Madam Wray rings for the maids.' },
     phases: [
       { below: 0.4, text: '"Must I do everything myself?"', power: 1.12, summon: null, moves: [['silverware', 3], ['snuff', 1], ['attack', 1]], charge: { skill: 'lastbell', every: 3, text: 'She lifts the last bell in the house...' } },
@@ -53,32 +53,32 @@ export const ENEMIES8: EnemyDef[] = [
   e({ id: 'morvaneshadow', name: 'Morvane\'s Shadow', art: 'morvaneshadow', tint: 0x5a2a80, hp: 8300, atk: 146, def: 40, mag: 97, spd: 26, xp: 6000, gold: 5000, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['hollowblade', 2], ['attack', 2], ['wyrmbreath', 1]], boss: true,
     mech: { adapt: { text: 'The Shadow learns to stand %.' } },
     phases: [
-      { below: 0.65, text: '"You fight like Aldric."', moves: [['hollowblade', 3], ['wyrmbreath', 1]], stance: { kind: 'blades', every: 3, blades: 'It waits for your blades. Don\'t strike!' } },
+      { below: 0.65, text: '"You fight like Aldric."', moves: [['hollowblade', 3], ['wyrmbreath', 1]], stance: { kind: 'blades', every: 3, blades: 'It lowers its blade and waits.' } },
       { below: 0.3, text: 'Behind him, something huge wakes.', push: -40, power: 1.12, stance: null, moves: [['wyrmbreath', 2], ['hollowblade', 2]], charge: { skill: 'daylast', every: 4, text: 'It breathes in the last of the light...' } },
     ], steal: 'elixir' }),
   // Briarheart (optional): grows back every round it isn't burned
   e({ id: 'briarheart', name: 'Briarheart', art: 'briarheart', tint: 0x3a5a34, hp: 8200, atk: 165, def: 38, mag: 75, spd: 14, xp: 3000, gold: 2400, weak: ['fire'], resist: ['ice', 'bolt'], moves: [['thornlash', 3], ['attack', 2], ['pollen', 1]], boss: true,
-    mech: { regrow: { share: 0.08, stop: 'fire', text: 'The briars grow back. Fire would stop it.', stopText: 'The burnt briars can\'t grow back.' } },
+    mech: { regrow: { share: 0.08, stop: 'fire', text: 'The briars grow back.', stopText: 'The burnt briars can\'t grow back.' } },
     phases: [
       { below: 0.45, text: 'The heart beats faster and faster!', power: 1.1, charge: { skill: 'briarwall', every: 4, text: 'Every root in the house pulls tight...' } },
     ], steal: 'elixir' }),
   // the First Keeper (optional superboss): break the light before the bell tolls
   e({ id: 'firstkeeper', name: 'The First Keeper', art: 'firstkeeper', tint: 0x4a3a78, hp: 9000, atk: 142, def: 46, mag: 94, spd: 24, xp: 8000, gold: 6000, weak: ['dark', 'ice'], resist: ['holy'], moves: [['keeperstaff', 2], ['sunwheel', 1], ['attack', 2]], boss: true,
-    mech: { barrier: { first: 2, every: 5, hp: 0.13, fuse: 2, skill: 'firsttoll', text: 'A bell of light closes round him. Break it!', breakText: 'The bell of light breaks! He staggers!', lastText: 'The bell is about to toll!' } },
+    mech: { barrier: { first: 2, every: 5, hp: 0.13, fuse: 2, skill: 'firsttoll', text: 'A bell of light closes round him.', breakText: 'The bell of light breaks! He staggers!', lastText: 'The bell is about to toll!' } },
     phases: [
-      { below: 0.45, text: '"Three hundred years. Show me why."', power: 1.1, moves: [['keeperstaff', 2], ['sunwheel', 2], ['attack', 1]], mech: { barrier: { first: 1, every: 4, hp: 0.13, fuse: 2, skill: 'firsttoll', text: 'A bell of light closes round him. Break it!', breakText: 'The bell of light breaks! He staggers!', lastText: 'The bell is about to toll!' } } },
+      { below: 0.45, text: '"Three hundred years. Show me why."', power: 1.1, moves: [['keeperstaff', 2], ['sunwheel', 2], ['attack', 1]], mech: { barrier: { first: 1, every: 4, hp: 0.13, fuse: 2, skill: 'firsttoll', text: 'A bell of light closes round him.', breakText: 'The bell of light breaks! He staggers!', lastText: 'The bell is about to toll!' } } },
     ], steal: 'elixir' }),
 
   // ---------------------------------------------------------------- bounties from Candlemere's board
   e({ id: 'gallowscrow', name: 'The Gallows Crow', art: 'gallowscrow', tint: 0x2e2a3a, hp: 8000, atk: 218, def: 34, mag: 113, spd: 38, xp: 1600, gold: 0, weak: ['bolt'], resist: ['dark'], moves: [['attack', 2], ['gust', 3], ['shriek', 1]], boss: true,
-    charge: { skill: 'gallowsdrop', every: 5, text: 'The Crow climbs. Lightning would drop it.', cancel: { element: 'bolt', text: 'Struck out of the air! It crashes down.' } },
+    charge: { skill: 'gallowsdrop', every: 5, text: 'The Crow climbs above the gallows.', cancel: { element: 'bolt', text: 'Struck out of the air! It crashes down.' } },
     phases: [
-      { below: 0.5, text: 'The gallows creak. More wings come!', power: 1.15, moves: [['gust', 3], ['attack', 2]], charge: { skill: 'gallowsdrop', every: 4, text: 'The Crow climbs. Lightning would drop it.', cancel: { element: 'bolt', text: 'Struck out of the air! It crashes down.' } } },
+      { below: 0.5, text: 'The gallows creak. More wings come!', power: 1.15, moves: [['gust', 3], ['attack', 2]], charge: { skill: 'gallowsdrop', every: 4, text: 'The Crow climbs above the gallows.', cancel: { element: 'bolt', text: 'Struck out of the air! It crashes down.' } } },
     ], steal: 'elixir' }),
   e({ id: 'weepingsuit', name: 'The Weeping Suit', art: 'weepingsuit', tint: 0x8a98b0, hp: 7400, atk: 172, def: 48, mag: 78, spd: 16, xp: 1600, gold: 0, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['tearblade', 1]], boss: true,
-    mech: { regrow: { share: 0.07, stop: 'bolt', text: 'Its tears fill the dents. Try lightning.', stopText: 'The plates spark. The dents stay.' } }, steal: 'salve' }),
+    mech: { regrow: { share: 0.07, stop: 'bolt', text: 'Its tears fill the dents.', stopText: 'The plates spark. The dents stay.' } }, steal: 'salve' }),
   e({ id: 'lanternthief', name: 'The Lantern Thief', art: 'lanternthief', tint: 0x9a7ab0, hp: 5400, atk: 132, def: 32, mag: 92, spd: 32, xp: 1600, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['lampflare', 2], ['attack', 2], ['spores', 1]], boss: true,
-    mech: { ward: { cut: 0.8, text: 'The lanterns dazzle. Put them out!' } }, steal: 'hiether' }),
+    mech: { ward: { cut: 0.8, text: 'The lanterns dazzle! Blows go wide.' } }, steal: 'hiether' }),
   e({ id: 'stolenlamp', name: 'Stolen Lantern', art: 'wisp', tint: 0xffb040, hp: 1700, atk: 36, def: 36, mag: 60, spd: 18, xp: 200, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['ember', 2], ['lampflare', 1]], steal: 'fireflask' }),
 ];
 

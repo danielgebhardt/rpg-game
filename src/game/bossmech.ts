@@ -2,7 +2,8 @@
  * Boss mechanics of chapter 8 (EnemyDef.mech): small rules that make one boss play differently from the next.
  * Pure, like battle.ts, which calls in at four points: when a foe is hurt (`mechSoak`), when it picks its move
  * (`mechAction`), after each unit's turn (`mechAfterTurn`) and at the end of a round (`mechRoundEnd`).
- * Every mechanic is told to the player in a message a round ahead or as it happens.
+ * Messages say what the foe does, never what to do about it: the advice belongs in the scene before the fight
+ * (or on the bounty board). Daniel, 2026-12-21: hints during a fight take the skill out of it.
  */
 import { ITEMS } from '../data/items';
 import { SKILLS, type Element } from '../data/skills';

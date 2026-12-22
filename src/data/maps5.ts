@@ -69,8 +69,8 @@ const THORNVEIL = [
   'T........,..TTTT..g..TT...,......T',
   'T..b..TT..........,......TTT..b..T',
   'TP....TT.....b........,..TTT.....T',
-  'TPP.......,.....TT.............PPT',
-  'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+  'TPP.......,.....TT=............PPT',
+  'TTTTTTTTTTTTTTTTTT=TTTTTTTTTTTTTTT',
 ];
 
 // ------------------------------------------------------------------ Lanternrest, the lamplighters' refuge
@@ -363,6 +363,8 @@ export const MAPS5: Record<string, MapDef> = {
       { x: 0, y: 10, to: 'brindle_siege', tx: 26, ty: 14, dir: 'left' },
       { x: 33, y: 10, to: 'lanternrest', tx: 1, ty: 9, dir: 'right' },
       { x: 17, y: 0, to: 'siege1', tx: 12, ty: 11, dir: 'up' },
+      // the south path comes out on the world map, between Brindle and Lanternrest
+      { x: 18, y: 18, to: 'world', tx: 15, ty: 14, dir: 'down' },
     ],
     npcs: [
       { id: 'wick', x: 19, y: 14, look: 'boy', dir: 'left', talk: 'wick', showIf: 'wick_quest', hideIf: 'wick_found' },

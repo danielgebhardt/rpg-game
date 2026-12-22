@@ -2,7 +2,7 @@
  * What each map character means, per map kind: the ground tile, an optional object tile drawn
  * on top, whether it blocks walking, and how likely monsters are there.
  */
-import type { MapDef, MapKind, Theme } from '../data/maps';
+import type { MapDef, MapKind, Theme, Warp } from '../data/maps';
 
 export interface Cell {
   base: string;
@@ -143,6 +143,8 @@ const WORLD: Legend = {
   E: { base: 'ash', obj: 'caveIcon', solid: false, enc: 0 },
   // the Drowned Lighthouse on its rock in the bay (chapter 5)
   '+': { base: 'sand', obj: 'lighthouseIcon', solid: false, enc: 0 },
+  // Thornveil Wood, between Brindle and Lanternrest (chapter 5)
+  '$': { base: 'grass', obj: 'woodIcon', solid: false, enc: 0 },
   // the Duskmoor
   ';': { base: 'moor', solid: false, enc: 1.1 },
   '%': { base: 'bog', solid: false, enc: 1.4 },
@@ -215,7 +217,8 @@ export interface ExitGroup {
 /**
  * The ways out of a dungeon or room (maps with an `exit`), so they can be marked: 'X' tiles (a gap in the
  * outer wall) and open cells on the map's edge (walking off the edge leaves). Neighbouring cells that lead
- * the same way form one group. Towns and the world map have none (their roads run off the edge).
+ * the same way form one group. Towns and the world map have none (their roads run off the edge); a town's
+ * ways into a neighbouring area are `areaExits`.
  */
 export function exitGroups(map: MapDef, flags: Set<string>): ExitGroup[] {
   if (!map.exit || map.kind === 'world' || map.kind === 'town') return [];
@@ -250,3 +253,64 @@ export function exitGroups(map: MapDef, flags: Set<string>): ExitGroup[] {
   }
   return groups;
 }
+
+/** A way from a town or outdoor map straight into the next area, and the signpost that names it. */
+export interface AreaExit extends ExitGroup {
+  /** the map beyond */
+  to: string;
+  /** where the signpost stands: in place of a tree beside the way out, so it never narrows the path */
+  sign?: { x: number; y: number };
+}
+
+/** scenery at a map's edge that a signpost can replace */
+const SIGN_SPOTS = 'TPGdbf[';
+
+/**
+ * The edges of a town or outdoor map that lead into another area (warps on edge tiles), so they can be marked
+ * and signposted. House doors aren't on the edge, and the plain road out to the world map is `exit`, not a warp.
+ */
+export function areaExits(map: MapDef, flags: Set<string>): AreaExit[] {
+  if (map.kind !== 'town') return [];
+  const H = map.rows.length;
+  const W = map.rows[0].length;
+  const out: AreaExit[] = [];
+  const shown = (w: Warp) => !w.showIf || flags.has(w.showIf);
+  for (const w of map.warps) {
+    if (!shown(w) || cellAt(map, w.x, w.y, flags).solid) continue;
+    const dir: ExitDir | null = w.y === H - 1 ? 'down' : w.y === 0 ? 'up' : w.x === 0 ? 'left' : w.x === W - 1 ? 'right' : null;
+    if (!dir) continue;
+    const g = out.find((g) => g.dir === dir && g.to === w.to && g.cells.some((c) => Math.abs(c.x - w.x) + Math.abs(c.y - w.y) === 1));
+    if (g) g.cells.push({ x: w.x, y: w.y });
+    else out.push({ cells: [{ x: w.x, y: w.y }], dir, to: w.to });
+  }
+  const taken = (x: number, y: number) => [...map.warps, ...map.chests, ...map.npcs, ...map.triggers, ...(map.objects ?? []), ...(map.gates ?? [])].some((o) => o.x === x && o.y === y);
+  // somewhere to stand and read it, other than the way out itself
+  const readable = (x: number, y: number) =>
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !cellAt(map, x + dx, y + dy, flags).solid && !taken(x + dx, y + dy));
+  for (const g of out) {
+    const side = g.dir === 'left' || g.dir === 'right';
+    const at = g.cells.map((c) => (side ? c.y : c.x));
+    const { x: ex, y: ey } = g.cells[0];
+    const beside = [Math.min(...at) - 1, Math.max(...at) + 1];
+    // up and down roads: the side with more room before the next way out or the corner, as the name goes beside the post
+    if (!side) {
+      const others = out.filter((o) => o !== g && o.dir === g.dir).flatMap((o) => o.cells.map((c) => c.x));
+      const left = beside[0] - Math.max(0, ...others.filter((x) => x < beside[0]));
+      const right = Math.min(W - 1, ...others.filter((x) => x > beside[1])) - beside[1];
+      if (left < right) beside.reverse();
+    }
+    // beside the opening first, then a step or two further in
+    for (let depth = 0; depth < 3 && !g.sign; depth++)
+      for (const across of beside) {
+        const x = side ? (g.dir === 'left' ? ex + depth : ex - depth) : across;
+        const y = side ? across : g.dir === 'up' ? ey + depth : ey - depth;
+        if (!SIGN_SPOTS.includes(map.rows[y]?.[x] ?? ' ') || taken(x, y) || !readable(x, y)) continue;
+        g.sign = { x, y };
+        break;
+      }
+  }
+  return out;
+}
+
+/** What a signpost calls a map: its name without the floor or time of day ("Siegeworks: Outer Yard"). */
+export const areaName = (map: MapDef) => (map.kind === 'world' ? 'World map' : map.name.split(/[:,]/)[0]);

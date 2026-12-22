@@ -624,7 +624,7 @@ export const MAPS8: Record<string, MapDef> = {
     battleBg: 'vale',
     warps: [
       { x: 10, y: 15, to: 'manor_grounds', tx: 26, ty: 7, dir: 'left' },
-      { x: 10, y: 0, to: 'sanctum1', tx: 4, ty: 12, dir: 'up' },
+      { x: 10, y: 0, to: 'sanctum1', tx: 4, ty: 12, dir: 'up', showIf: 'aldric_grave' },
     ],
     npcs: [],
     chests: [{ id: 'plot_a', x: 19, y: 13, item: 'megatonic', count: 3 }],

@@ -550,6 +550,8 @@ export const MAPS: Record<string, MapDef> = {
       // chapter 5: Moonwell Hollow opens in the western mountains when the night falls; Lanternrest, once found
       { x: 3, y: 11, to: 'moon1', tx: 11, ty: 15, dir: 'up', showIf: 'long_night' },
       { x: 17, y: 9, to: 'lanternrest', tx: 12, ty: 15, dir: 'up', showIf: 'lantern_met' },
+      // Thornveil Wood, once the party has been in it
+      { x: 15, y: 13, to: 'thornveil', tx: 18, ty: 17, dir: 'up', showIf: 'thornveil_seen' },
       { x: 19, y: 33, to: 'barrow1', tx: 11, ty: 17, dir: 'up' },
       { x: 44, y: 31, to: 'mine1', tx: 10, ty: 17, dir: 'up', showIf: 'mine_key' },
       { x: 50, y: 35, to: 'mine4', tx: 10, ty: 1, dir: 'down' },
@@ -576,6 +578,8 @@ export const MAPS: Record<string, MapDef> = {
       // chapter 5
       { x: 3, y: 11, flag: 'long_night', to: 'C' },
       { x: 17, y: 9, flag: 'lantern_met', to: 'B' },
+      { x: 15, y: 13, flag: 'thornveil_seen', to: '$' },
+      ...[[14, 12], [15, 12], [16, 12], [14, 13], [16, 13]].map(([x, y]) => ({ x, y, flag: 'thornveil_seen', to: 'F' })),
       ...ISLE_GATES,
     ],
     zones: [

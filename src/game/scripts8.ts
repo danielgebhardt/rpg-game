@@ -495,6 +495,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Yet. His lordship said that no one was to come in. No one was to go up. No one was to hear the baby.', 'Madam Wray');
     await c.say('What baby?', 'Lyra');
     await c.say('There is no baby. There was never any baby. I shall ring for someone to see you OUT.', 'Madam Wray');
+    await c.say('Watch the bell. If the help comes running, they\'ll be hiding her. Send the help home first.', 'Vex');
     if (!(await boss(c, 'boss_wray', 'beat_wray', { noRun: true }))) return;
     await c.say('Gone... home... at a quarter past the hour... I only wanted it to be nice, for when they came back.', 'Madam Wray');
     await c.say('Rest now. It\'s lovely. It\'s all lovely. You can stop.', 'Tobin');
@@ -685,6 +686,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('She\'s not yours. She never was. He stood here and told you that once already.', 'Kael');
     await c.say('So he did. I learned a great deal from him. I learn a great deal from everyone.', 'Morvane\'s Shadow');
     await c.say('It learns. Don\'t let it get used to anything!', 'Vex');
+    await c.say('And that\'s Aldric\'s guard it\'s standing in. If it lowers its blade and waits, nobody swings at it.', 'Kael');
     if (!(await boss(c, 'boss_shadow', 'beat_shadow', { noRun: true }))) return;
     c.flash(0xfff0c0);
     await c.say('The Shadow tears down the middle like cloth. For a moment there is a tired man standing in the gap, with ink on his cuffs.', '');
@@ -717,6 +719,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     c.face('player', 'up');
     c.shake();
     await c.say('The whole rose bed stands up. Between its ribs of thorn hangs a huge red heart, and every rose in the glasshouse turns to look at you.', '');
+    await c.say('It\'ll grow back as fast as we cut it. Keep fire on it, every chance we get!', 'Lyra');
     if (!(await boss(c, 'boss_briarheart', 'beat_briarheart'))) return;
     await c.say('The heart gutters and goes out like a stove. The briars fall away from the far wall. There is a little white tree there, and one white rose.', '');
   },
@@ -761,6 +764,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('I shut the door. I had not the strength to do more. In three hundred years nobody has come to tell me they had.', 'The First Keeper');
     await c.say('We have. Or we will.', 'Kael');
     await c.say('Then stop my bell. It has only ever been stopped once, and I was the one who stopped it.', 'The First Keeper');
+    await c.say('If he shuts himself up in that light, we break it open before the bell tolls. Everything we\'ve got.', 'Vex');
     if (!(await boss(c, 'boss_firstkeeper', 'beat_firstkeeper'))) return;
     await c.say('Good. GOOD. Oh, that is good. Do you know how long I have wanted to put this down?', 'The First Keeper');
     await c.say('The light goes out of the great gold disc, gently, like a lamp at bedtime. Something is left ringing on the altar behind him.', '');
