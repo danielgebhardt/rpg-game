@@ -13,6 +13,7 @@ import { CH5 } from './scripts5';
 import { CH6 } from './scripts6';
 import { CH7 } from './scripts7';
 import { CH8 } from './scripts8';
+import { CH9 } from './scripts9';
 
 export interface Ctx {
   st: GameState;
@@ -449,4 +450,5 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
   ...CH6,
   ...CH7,
   ...CH8,
+  ...CH9,
 };

@@ -17,6 +17,7 @@
 import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
 import { VALE_START } from '../data/maps8';
+import { LASTLIGHT_AT } from '../data/maps9';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
 import type { Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
@@ -124,10 +125,12 @@ async function light(c: Ctx, which: string, painting: string, x: number) {
   await c.say('All four candles burn. In the middle of the corridor, the bars across the nursery door slide away.', '');
 }
 
-/** Where the black coach goes besides the vale. */
-const STOPS: { name: string; map: string; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right' }[] = [
+/** Where the black coach goes (it offers every stop but the one it stands at). */
+const STOPS: { name: string; map: string; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right'; if?: string; from?: string }[] = [
   { name: 'Greyfen', map: 'greyfen', x: 12, y: 15, dir: 'up' },
   { name: 'Lanternrest', map: 'lanternrest', x: 13, y: 9, dir: 'down' },
+  { name: 'Lastlight, below Duskhold', ...LASTLIGHT_AT, if: 'chapter8_done' },
+  { name: 'The Vesper Vale', ...VALE_START, from: 'lastlight' },
 ];
 
 /** The coach leaves the party inland, so the ship is brought home: it can never be stranded where chapter 7 left it. */
@@ -170,8 +173,10 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the coach
   async valeCoach(c) {
     await c.say('Horses are rested. Horses are always rested. Where to?', 'Coachman');
-    const pick = await c.choose([...STOPS.map((s) => s.name), 'Stay here'], 'Black coach');
-    const to = STOPS[pick];
+    const here = c.st.map;
+    const stops = STOPS.filter((s) => (!s.if || has(c, s.if)) && (!s.from || s.from === here) && !(here === LASTLIGHT_AT.map && s.map === here));
+    const pick = await c.choose([...stops.map((s) => s.name), 'Stay here'], 'Black coach');
+    const to = stops[pick];
     if (!to) return;
     shipHome(c.st);
     await c.warp(to.map, to.x, to.y, to.dir);
@@ -707,10 +712,11 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('I would like to help you kill the mouth. I would like you to try to leave me the man. I know what I am asking.', 'Sable');
     await c.say('...I\'ll think about it. That\'s the best I\'ve got.', 'Kael');
     await c.say('It is better than I expected. The road to Duskhold is watched. Give me a little time, and it will be watched by people who like me.', 'Sable');
+    await c.say('There is a camp below the keep. We are calling it Lastlight. When you are ready, name it to my coachman, or walk up the ash road north of Cinder.', 'Sable');
     healAll(c.st);
     flag(c, 'chapter8_done');
     c.refresh();
-    await c.say('That is the end of Chapter 8. Chapter 9, Duskhold, is on the way!', '');
+    await c.say('That is the end of Chapter 8. Chapter 9 begins at Lastlight, the camp below Duskhold: take the black coach from the Vesper Vale.', '');
   },
 
   // ------------------------------------------------------------ the glasshouse (optional)
