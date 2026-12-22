@@ -114,7 +114,7 @@ try {
   await key('ArrowDown', 120);
   await key('ArrowDown', 120); // Ward: battle only
   const help1 = await ev(() => (window as any).__rpg.world.children.list.filter((o: any) => o.type === 'BitmapText' && o.visible).map((o: any) => o.text as string).join(' | ').replace(/\n/g, ' '));
-  ok(help1.includes('DEF by 60%') && help1.includes('Only in battle'), 'a battle-only skill can still be read in the field', `field help: ${help1}`);
+  ok(help1.includes('25% less damage') && help1.includes('Only in battle'), 'a battle-only skill can still be read in the field', `field help: ${help1}`);
   await shot('skill-02-field-help');
   await key('ArrowUp', 120);
   await key('ArrowUp', 120); // back to Heal

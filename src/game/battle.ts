@@ -15,6 +15,7 @@ export interface Status {
   poison?: boolean;
   sleep?: number;
   atkUp?: number;
+  /** rounds of Ward left: takes WARD_CUT less from every hit */
   defUp?: number;
   /** falls when this runs out, unless cured first */
   doom?: number;
@@ -286,11 +287,21 @@ const foesOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.enemies : b.heroes
 const friendsOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.heroes : b.enemies);
 const hasPerk = (u: Unit, p: Perk) => !!u.perks?.includes(p);
 
+/** Ward (status `defUp`, from Ward and every skill like it): the share of each hit it takes off, blow or spell. */
+export const WARD_CUT = 0.25;
+
+/**
+ * Standing cuts to damage taken: Ward, and Stillness (Frost Shard on Tobin, 20%). Every cut multiplies with the
+ * others and with Defend, a resisted element and the Tide, so each takes its share of what is left and no pile
+ * of them reaches zero.
+ */
+const guardMul = (t: Unit) => (t.status.defUp ? 1 - WARD_CUT : 1) * (hasPerk(t, 'stillness') ? 0.8 : 1);
+
 function eff(u: Unit, stat: 'atk' | 'def') {
   // Last Light (Dusk Shard on Kael): below half HP, ATK and DEF +30%
   const last = hasPerk(u, 'lastLight') && u.hp > 0 && u.hp < u.mhp / 2 ? 1.3 : 1;
   if (stat === 'atk') return u.atk * (u.status.atkUp ? 1.4 : 1) * last;
-  return u.def * (u.status.defUp ? 1.6 : 1) * last;
+  return u.def * last;
 }
 
 function elementMul(t: Unit, el?: Element, a?: Unit) {
@@ -311,8 +322,7 @@ export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Elem
   let d = (eff(a, 'atk') * power - def / 3) * (0.88 + b.rand() * 0.12);
   // Shatter (Frost Shard on Vex): critical hits deal double instead of 1.6x
   if (crit) d *= hasPerk(a, 'shatter') ? 2 : 1.6;
-  // Stillness (Frost Shard on Tobin): 20% less damage taken
-  if (hasPerk(t, 'stillness')) d *= 0.8;
+  d *= guardMul(t);
   const e = elementMul(t, el, a);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.5;
@@ -324,7 +334,7 @@ export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Ele
   const e = elementMul(t, el, a);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.7;
-  if (hasPerk(t, 'stillness')) d *= 0.8;
+  d *= guardMul(t);
   return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist };
 }
 
@@ -536,8 +546,8 @@ const COVER = 0.7;
 /** Skills that heal the user a third of what they deal, and skills that heal the weakest ally by all of it. */
 const SIPHONS = new Set(['siphon', 'nightreaver']);
 const LIFETAPS = new Set(['lifetap', 'souldraw']);
-/** Skills that raise DEF along with what they do. */
-const ALSO_DEF = new Set(['tailwind', 'jetstream']);
+/** Skills that ward (`defUp`) along with what they do. */
+const ALSO_WARD = new Set(['tailwind', 'jetstream']);
 
 /** Pick targets for a skill/item: single targets retarget if the chosen one fell. */
 function resolveTargets(b: Battle, u: Unit, target: Skill['target'], chosen: number): Unit[] {
@@ -641,10 +651,10 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       if (sk.status) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
       // Courage (Tobin's own gift): his heals wash away poison, sleep and doom too
       if (hasPerk(u, 'courage') && sk.status !== 'cure' && (t.status.poison || t.status.sleep || t.status.doom)) tryStatus(b, t, 'cure', 1, evs);
-      if (ALSO_DEF.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
+      if (ALSO_WARD.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
     } else if (sk.kind === 'status' && sk.status) {
       tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
-      if (ALSO_DEF.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
+      if (ALSO_WARD.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
     } else if (sk.id === 'steal') {
       const item = t.enemy?.steal;
       if (!item || t.stolen) evs.push({ t: 'fail', text: 'Nothing to steal.' });

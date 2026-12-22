@@ -89,7 +89,7 @@ export const SHARDS: Record<string, ShardDef> = {
       { sp: 60, name: 'Storm Affinity', desc: 'Resist lightning; lightning damage +25%', affinity: 'bolt' },
       { sp: 130, name: 'Gale Slash', desc: 'Skill: a cutting wind across every foe', skill: 'galeslash' },
       { sp: 230, name: 'Windrunner', desc: 'ATK +4, SPD +4', stats: { atk: 4, spd: 4 } },
-      { sp: 360, name: 'Tailwind', desc: 'Shard Art (Dawn): raise the party\'s ATK and DEF', skill: 'tailwind' },
+      { sp: 360, name: 'Tailwind', desc: 'Shard Art (Dawn): ATK up, less damage taken', skill: 'tailwind' },
       { sp: 520, name: 'Second Wind', desc: 'Once a battle, get back up from a knockout', perk: 'secondWind' },
     ],
   },
@@ -122,7 +122,7 @@ export const SHARDS: Record<string, ShardDef> = {
     resonance: {
       kael: { skill: { sp: 0, name: 'Rime Cut', desc: 'Skill: a freezing blow at one foe', skill: 'rimecut' }, cap: { sp: 0, name: 'Permafrost', desc: 'ATK +5, DEF +5', stats: { atk: 5, def: 5 } } },
       lyra: { skill: { sp: 0, name: 'Hailstorm', desc: 'Skill: hail batters every foe', skill: 'hailstorm' }, cap: { sp: 0, name: 'Rime Mind', desc: 'Ice skills cost 2 less MP', perk: 'rimeMind' } },
-      tobin: { skill: { sp: 0, name: 'Frost Ward', desc: 'Skill: raise every ally\'s DEF', skill: 'frostward' }, cap: { sp: 0, name: 'Stillness', desc: 'Takes 20% less damage', perk: 'stillness' } },
+      tobin: { skill: { sp: 0, name: 'Frost Ward', desc: 'Skill: every ally takes 25% less damage', skill: 'frostward' }, cap: { sp: 0, name: 'Stillness', desc: 'Takes 20% less damage', perk: 'stillness' } },
       vex: { skill: { sp: 0, name: 'Icicle Knives', desc: 'Skill: three thrown ice knives', skill: 'icicles' }, cap: { sp: 0, name: 'Shatter', desc: 'Critical hits deal double damage', perk: 'shatter' } },
     },
     nodes: [
@@ -184,7 +184,7 @@ export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { 
     deep: {
       kael: { name: 'Thunderfall', desc: 'Skill: a leaping lightning blow', skill: 'thunderfall' },
       lyra: { name: 'Storm Crown', desc: 'Skill: heavy lightning on every foe', skill: 'stormcrown' },
-      tobin: { name: 'Gale Hymn', desc: 'Skill: heal the party and raise DEF', skill: 'galehymn' },
+      tobin: { name: 'Gale Hymn', desc: 'Skill: heal the party and ward it', skill: 'galehymn' },
       vex: { name: 'Thousand Cuts', desc: 'Skill: four lightning cuts at one foe', skill: 'thousandcuts' },
     },
   },
@@ -214,7 +214,7 @@ export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { 
     deep: {
       kael: { name: 'Glacier Break', desc: 'Skill: a crushing ice blow at one foe', skill: 'glacierbreak' },
       lyra: { name: 'Absolute Zero', desc: 'Skill: killing cold on one foe', skill: 'absolutezero' },
-      tobin: { name: 'Winter Mercy', desc: 'Skill: a huge heal and DEF for one ally', skill: 'wintermercy' },
+      tobin: { name: 'Winter Mercy', desc: 'Skill: a huge heal and a ward for one ally', skill: 'wintermercy' },
       vex: { name: 'Shard Rain', desc: 'Skill: ice knives on every foe', skill: 'shardrain' },
     },
   },
