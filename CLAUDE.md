@@ -113,6 +113,9 @@
 - Boss messages: a `msg` event that explains a mechanic carries `tip` ('state' or 'once'); it stays up longer (`src/game/readtime.ts`, a tap moves on)
   and is repeated at the top while the party chooses (`standingTips` in battle.ts, this round's 'once' lines). A new mechanic's line needs a `tip`
   and, if it lasts, an entry in `standingTips` (`tests/bosstext.test.ts`, `e2e/bossphase.ts`).
+- Status icons (`BattleScene.statusIcons`, textures `st_<status>` in BootScene): beside each hero, over each foe, and under the name in the
+  party window; doom shows the rounds left. They follow `shown.status`, which the played-back `status` events update, not the already
+  resolved battle. A new status needs a texture and a place in that key list. Checked by `e2e/statusicons.ts`.
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
