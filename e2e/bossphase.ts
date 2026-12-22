@@ -64,8 +64,18 @@ try {
   await ev(() => {
     const sc = (window as any).__rpg.game.scene.getScene('battle');
     (window as any).__msgs = [];
+    // how long each line stays up, in game time
+    (window as any).__up = {};
+    let cur = '';
+    let at = 0;
     const orig = sc.message.bind(sc);
-    sc.message = (t: string) => { if (t) (window as any).__msgs.push(t); return orig(t); };
+    sc.message = (t: string) => {
+      if (cur) (window as any).__up[cur] = sc.time.now - at;
+      cur = t;
+      at = sc.time.now;
+      if (t) (window as any).__msgs.push(t);
+      return orig(t);
+    };
   });
   for (let r = 0; r < 3; r++) await everyoneDefends();
   ok(await waitCommand(), 'round 4 asks for a command', 'no command in round 4');
@@ -76,6 +86,14 @@ try {
   ok(wound.charging && wound.icons.includes('st_charge'), 'the Sentinel winds up with a "!" over it', JSON.stringify(wound));
   ok(wound.msgs.includes('The Sentinel glows white...'), 'the wind-up is announced', `messages: ${wound.msgs.join(' | ')}`);
   if (shots) await page.screenshot({ path: 'e2e/shots/boss-01-windup.png' });
+  const tip = () => ev(() => { const sc = (window as any).__rpg.game.scene.getScene('battle'); return sc.infoT.visible ? (sc.infoT.text as string) : ''; });
+  const up = (await ev(() => (window as any).__up)) as Record<string, number>;
+  ok(up['The Sentinel glows white...'] >= 2300, `the warning stayed up ${Math.round(up['The Sentinel glows white...'])} ms`, `the warning was up ${up['The Sentinel glows white...']} ms`);
+  ok((await tip()) === 'The Sentinel glows white...', 'and it is repeated while the party chooses', `shown: ${await tip()}`);
+  await key('z', 300); // Attack: the target's name takes the warning's place, and backing out brings it back
+  ok((await tip()) === '', 'choosing a target hides it', `shown: ${await tip()}`);
+  await key('x', 300);
+  ok((await tip()) === 'The Sentinel glows white...', 'backing out shows it again', `shown: ${await tip()}`);
   // start the blow at full HP, so the check is about the blow alone
   const before = await ev(() => {
     const sc = (window as any).__rpg.game.scene.getScene('battle');
@@ -89,6 +107,9 @@ try {
     return { hp: sc.b.heroes.map((u: any) => u.hp), mhp: sc.b.heroes.map((u: any) => u.mhp), charging: sc.b.enemies[0].charging, msgs: (window as any).__msgs };
   });
   ok(!after.charging && after.msgs.includes('Glass Storm'), 'Glass Storm lands on the next round', JSON.stringify(after.msgs));
+  const up2 = (await ev(() => (window as any).__up)) as Record<string, number>;
+  ok(up2['Glass Storm'] >= 1050, `the move's name stayed up ${Math.round(up2['Glass Storm'])} ms`, `Glass Storm was up ${up2['Glass Storm']} ms`);
+  ok(!(await tip()).includes('glows white'), 'the old warning is gone', `shown: ${await tip()}`);
   ok(after.hp.every((h: number) => h > 0), `everyone braced and lived (HP ${before.join('/')} -> ${after.hp.join('/')})`, `someone fell: ${after.hp.join('/')}`);
   // knock it to just over half, then hit it
   await ev(() => { const e = (window as any).__rpg.game.scene.getScene('battle').b.enemies[0]; e.hp = Math.round(e.mhp * 0.505); });

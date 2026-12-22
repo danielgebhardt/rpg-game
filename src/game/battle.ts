@@ -100,7 +100,8 @@ export type Ev =
   | { t: 'ko'; side: Unit['side']; idx: number }
   | { t: 'revive'; side: Unit['side']; idx: number; hp: number }
   | { t: 'status'; side: Unit['side']; idx: number; status: keyof Status | 'cure'; on: boolean }
-  | { t: 'msg'; text: string }
+  /** `tip`: tells the player how to fight this foe. 'state' holds while the foe stays that way (see `standingTips`), 'once' was news this round */
+  | { t: 'msg'; text: string; tip?: 'state' | 'once' }
   /** `foe`: the enemy ran, not the party */
   | { t: 'escape'; foe?: string }
   /** a called helper steps in */
@@ -124,6 +125,21 @@ export interface Battle {
   guardian?: boolean;
   /** lines said as the battle opens (a boss's shell, or where its weak spot starts) */
   opening?: string[];
+}
+
+/** What the player should know right now to fight these foes: wind-ups, stances, weak spots, shells, a foe about to flee, doom. */
+export function standingTips(b: Battle): string[] {
+  const out: string[] = [];
+  for (const u of b.enemies) {
+    if (!alive(u)) continue;
+    if (u.charging && u.charge) out.push(u.charge.text);
+    if (u.stance && u.stanceDef?.[u.stance]) out.push(u.stanceDef[u.stance]!);
+    if (u.shift) out.push(u.shift.cycle[u.shiftAt ?? 0].text);
+    if (u.shell && u.shellDef) out.push(u.shellDef.text);
+    if (u.enemy?.flee && b.round === u.enemy.flee.after - 1) out.push(u.enemy.flee.warn);
+  }
+  for (const u of b.heroes) if (alive(u) && u.status.doom) out.push(`${u.name}'s doom: ${u.status.doom}. Cure it!`);
+  return out;
 }
 
 // ------------------------------------------------------------------ the Dawn Tide
@@ -352,7 +368,7 @@ function nextPhase(b: Battle, t: Unit, evs: Ev[]) {
   while ((t.phase ?? 0) < phases.length && t.hp <= t.mhp * phases[t.phase ?? 0].below) {
     const p = phases[t.phase ?? 0];
     t.phase = (t.phase ?? 0) + 1;
-    evs.push({ t: 'msg', text: p.text });
+    evs.push({ t: 'msg', text: p.text, tip: 'once' });
     if (p.moves) t.moves = p.moves;
     if (p.weak) t.weak = p.weak;
     if (p.resist) t.resist = p.resist;
@@ -404,14 +420,14 @@ function throughGuard(b: Battle, t: Unit, amount: number, el: Element | undefine
           t.reeling = true;
           t.charging = false;
           t.shellAt = b.round + t.shellDef.every;
-          evs.push({ t: 'msg', text: t.shellDef.broken });
+          evs.push({ t: 'msg', text: t.shellDef.broken, tip: 'once' });
         }
         evs.push({ t: 'guard', idx: t.idx });
       }
       const c = t.charge?.cancel;
       if (t.charging && c && el === c.element) {
         t.charging = false;
-        evs.push({ t: 'msg', text: c.text });
+        evs.push({ t: 'msg', text: c.text, tip: 'once' });
         evs.push({ t: 'guard', idx: t.idx });
       }
     },
@@ -426,7 +442,7 @@ function bossUpkeep(b: Battle, evs: Ev[]) {
       if (!other) u.downFor = 0;
       else if (--u.downFor <= 0) {
         u.hp = Math.round(u.mhp * 0.4);
-        evs.push({ t: 'msg', text: u.enemy!.twin!.text });
+        evs.push({ t: 'msg', text: u.enemy!.twin!.text, tip: 'once' });
         evs.push({ t: 'join', idx: u.idx, hp: u.hp });
       }
       continue;
@@ -435,7 +451,7 @@ function bossUpkeep(b: Battle, evs: Ev[]) {
     let changed = false;
     if (u.shellDef && !u.shell && b.round >= (u.shellAt ?? 0)) {
       u.shell = u.shellDef.hits;
-      evs.push({ t: 'msg', text: u.shellDef.text });
+      evs.push({ t: 'msg', text: u.shellDef.text, tip: 'state' });
       changed = true;
     }
     if (u.shift && (u.shiftAt === undefined || b.round % u.shift.every === 0)) {
@@ -443,7 +459,7 @@ function bossUpkeep(b: Battle, evs: Ev[]) {
       const s = u.shift.cycle[u.shiftAt];
       u.weak = s.weak;
       u.resist = s.resist;
-      evs.push({ t: 'msg', text: s.text });
+      evs.push({ t: 'msg', text: s.text, tip: 'state' });
       changed = true;
     }
     if (u.stance) {
@@ -452,14 +468,14 @@ function bossUpkeep(b: Battle, evs: Ev[]) {
     } else if (u.stanceDef && !u.charging && (b.round + 1) % u.stanceDef.every === 0) {
       const n = (u.stances = (u.stances ?? 0) + 1);
       u.stance = u.stanceDef.kind === 'both' ? (n % 2 ? 'blades' : 'mirror') : u.stanceDef.kind;
-      evs.push({ t: 'msg', text: u.stanceDef[u.stance]! });
+      evs.push({ t: 'msg', text: u.stanceDef[u.stance]!, tip: 'state' });
       changed = true;
     }
     if (changed) evs.push({ t: 'guard', idx: u.idx });
     if (u.summon && b.round % u.summon.every === 0) {
       const spare = b.enemies.filter((e) => e.id === u.summon!.id && !alive(e));
       if (spare.length) {
-        evs.push({ t: 'msg', text: u.summon.text });
+        evs.push({ t: 'msg', text: u.summon.text, tip: 'once' });
         for (const e of spare) {
           e.reserve = false;
           e.hp = e.mhp;
@@ -469,7 +485,7 @@ function bossUpkeep(b: Battle, evs: Ev[]) {
       }
     }
     const f = u.enemy?.flee;
-    if (f && b.round === f.after - 1) evs.push({ t: 'msg', text: f.warn });
+    if (f && b.round === f.after - 1) evs.push({ t: 'msg', text: f.warn, tip: 'state' });
     if (f && b.round >= f.after) {
       b.over = 'escape';
       evs.push({ t: 'escape', foe: f.text });
@@ -825,7 +841,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       if (!u.charge) continue;
       u.charging = true;
       evs.push({ t: 'act', side: u.side, idx: u.idx, label: '', fx: 'defend', targets: [] });
-      evs.push({ t: 'msg', text: u.charge.text });
+      evs.push({ t: 'msg', text: u.charge.text, tip: 'state' });
       continue;
     }
     if (a.kind === 'defend') {
@@ -913,7 +929,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       }
       if (u.status.doom && alive(u)) {
         u.status.doom--;
-        if (u.status.doom > 0) evs.push({ t: 'msg', text: `${u.name}'s doom: ${u.status.doom}. Cure it!` });
+        if (u.status.doom > 0) evs.push({ t: 'msg', text: `${u.name}'s doom: ${u.status.doom}. Cure it!`, tip: 'state' });
         else {
           evs.push({ t: 'msg', text: `Doom takes ${u.name}.` });
           hurt(b, u, u.hp, evs);
