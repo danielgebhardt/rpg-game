@@ -22,7 +22,7 @@ export interface Skill {
   power: number;
   element?: Element;
   fx: Fx;
-  status?: 'poison' | 'sleep' | 'atkUp' | 'defUp' | 'cure' | 'revive' | 'doom';
+  status?: 'poison' | 'sleep' | 'atkUp' | 'defUp' | 'frostUp' | 'cure' | 'revive' | 'doom';
   /** chance 0..1 that a status lands */
   chance?: number;
   hits?: number;
@@ -101,7 +101,7 @@ export const SKILLS: Record<string, Skill> = {
   springtide: { id: 'springtide', name: 'Springtide', mp: 0, target: 'allies', kind: 'heal', power: 170, fx: 'heal', tide: 'dawn', desc: 'Shard Art: a great wave restores 170 HP plus MAG to every ally.' },
   // resonance: the Frost and Tide Shards on the other heroes
   hailstorm: { id: 'hailstorm', name: 'Hailstorm', mp: 9, target: 'enemies', kind: 'magic', power: 38, element: 'ice', fx: 'ice', desc: 'Hail batters every foe, a little harder than Glacier.' },
-  frostward: { id: 'frostward', name: 'Frost Ward', mp: 7, target: 'allies', kind: 'status', power: 0, status: 'defUp', fx: 'buff', desc: 'A shell of ice: every ally takes 25% less damage for 4 rounds.' },
+  frostward: { id: 'frostward', name: 'Frost Ward', mp: 7, target: 'allies', kind: 'status', power: 0, status: 'frostUp', fx: 'buff', desc: 'A shell of ice: every ally takes 40% less damage for 4 rounds. Doesn\'t add to Ward.' },
   icicles: { id: 'icicles', name: 'Icicle Knives', mp: 6, target: 'enemy', kind: 'phys', power: 0.6, hits: 3, element: 'ice', fx: 'ice', desc: 'Three thrown ice knives at one foe, 0.6x a normal attack each.' },
   breakwater: { id: 'breakwater', name: 'Breakwater', mp: 5, target: 'enemy', kind: 'phys', power: 1.6, element: 'holy', fx: 'holy', desc: 'A crashing holy blow at one foe for 1.6x a normal attack.' },
   rainfall: { id: 'rainfall', name: 'Rainfall', mp: 8, target: 'ally', kind: 'heal', power: 110, status: 'cure', fx: 'heal', desc: 'Restores 110 HP plus MAG to one ally and cures poison.', field: true },

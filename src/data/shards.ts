@@ -122,7 +122,7 @@ export const SHARDS: Record<string, ShardDef> = {
     resonance: {
       kael: { skill: { sp: 0, name: 'Rime Cut', desc: 'Skill: a freezing blow at one foe', skill: 'rimecut' }, cap: { sp: 0, name: 'Permafrost', desc: 'ATK +5, DEF +5', stats: { atk: 5, def: 5 } } },
       lyra: { skill: { sp: 0, name: 'Hailstorm', desc: 'Skill: hail batters every foe', skill: 'hailstorm' }, cap: { sp: 0, name: 'Rime Mind', desc: 'Ice skills cost 2 less MP', perk: 'rimeMind' } },
-      tobin: { skill: { sp: 0, name: 'Frost Ward', desc: 'Skill: every ally takes 25% less damage', skill: 'frostward' }, cap: { sp: 0, name: 'Stillness', desc: 'Takes 20% less damage', perk: 'stillness' } },
+      tobin: { skill: { sp: 0, name: 'Frost Ward', desc: 'Skill: every ally takes 40% less damage', skill: 'frostward' }, cap: { sp: 0, name: 'Stillness', desc: 'Takes 20% less damage', perk: 'stillness' } },
       vex: { skill: { sp: 0, name: 'Icicle Knives', desc: 'Skill: three thrown ice knives', skill: 'icicles' }, cap: { sp: 0, name: 'Shatter', desc: 'Critical hits deal double damage', perk: 'shatter' } },
     },
     nodes: [
