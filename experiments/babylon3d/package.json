@@ -1,0 +1,34 @@
+{
+  "name": "dawnshard-babylon3d",
+  "version": "0.1.0",
+  "description": "Experiment: Dawnshard in full 3D with Babylon.js",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "assets": "tsx tools/assets.ts"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.40.0",
+    "@babylonjs/loaders": "9.40.0",
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/cinzel": "5.3.1"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@types/node": "26.6.12",
+    "draco3dgltf": "1.5.9",
+    "meshoptimizer": "1.3.0",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
