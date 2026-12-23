@@ -997,6 +997,119 @@ def('vesperWindow', (p) => {
   p.rect(7, 3, 1, 9, 0x2a2430);
   p.rect(5, 8, 6, 1, 0x2a2430);
 });
+// chapter 10: the Wyrm's hollow, the Dreaming, and the open well above them
+def('hollow', (p) => {
+  speckle(p, 0x3e2e4e, 101, [
+    [0x34263f, 26],
+    [0x4a385c, 16],
+  ]);
+  p.line(3, 12, 8, 10, 0x2c2038);
+  p.line(8, 10, 12, 12, 0x2c2038);
+});
+def('hollowTop', (p) => {
+  p.fill(0x140c1e);
+  p.rect(0, 0, 16, 1, 0x32204a);
+});
+def('hollowFace', (p) => {
+  // bone showing through black rock
+  p.fill(0x2a1c3a);
+  for (const [x, w] of [[1, 4], [7, 3], [12, 3]]) {
+    p.rect(x, 1, w, 13, 0x9a8e9a);
+    p.rect(x, 1, 1, 13, 0xc8bcc0);
+    p.rect(x + w - 1, 1, 1, 13, 0x6a5e72);
+  }
+  p.rect(0, 5, 16, 1, 0x2a1c3a);
+  p.rect(0, 14, 16, 2, 0x140c1e);
+});
+def('rib', (p) => {
+  p.poly([[4, 16], [3, 9], [6, 3], [12, 0], [10, 5], [9, 10], [11, 16]], (x) => (x < 7 ? 0xe8dcd4 : 0xb0a2a8));
+  p.outline(0x1a1024);
+});
+def('wyrmscales', (p) => {
+  p.fill(0x1c0e30);
+  for (let y = 0; y < 4; y++)
+    for (let x = -1; x < 3; x++) {
+      const cx = x * 8 + (y % 2 ? 4 : 0) + 4;
+      p.ellipse(cx, y * 4 + 1, 4, 3.5, 0x3a2260);
+      p.ellipse(cx, y * 4, 3.2, 2.6, 0x28164a);
+      p.px(cx - 1, y * 4 + 3, 0x6a48a8);
+    }
+});
+def(
+  'heartstone',
+  (p, f) => {
+    const r = f % 2 ? 5.5 : 6.5;
+    p.ellipse(8, 9, r, r - 0.5, 0x6a28a8);
+    p.ellipse(8, 9, r * 0.65, r * 0.6, 0xb060f0);
+    p.ellipse(7, 8, r * 0.3, r * 0.25, 0xf0d0ff);
+    p.line(8, 3, 6, 0, 0x4a1c78, 2);
+    p.line(11, 14, 14, 15, 0x4a1c78);
+    p.outline(0x1a0a2c);
+  },
+  2,
+);
+def('dreamFloor', (p) => {
+  speckle(p, 0x9c90c8, 102, [
+    [0xa89cd4, 22],
+    [0x9084bc, 16],
+  ]);
+  p.px(4, 5, 0xe8e0ff);
+  p.px(12, 11, 0xe8e0ff);
+});
+def('starfloor', (p) => {
+  speckle(p, 0x2c2c64, 103, [
+    [0x34347a, 18],
+    [0x24244e, 14],
+  ]);
+  for (const [x, y] of [[3, 4], [11, 2], [8, 10], [14, 13]]) p.px(x, y, 0xfff0c0);
+  p.px(7, 10, 0xa0a0e0);
+  p.px(9, 10, 0xa0a0e0);
+});
+def('dreamTop', (p) => {
+  p.fill(0x4a4080);
+  p.rect(0, 0, 16, 1, 0x8478c0);
+});
+def('dreamFace', (p) => {
+  for (let y = 0; y < 16; y++) p.rect(0, y, 16, 1, mix(0x7a6cb8, 0xe0a8c0, y / 15));
+  p.ellipse(4, 11, 4, 2, 0xf0d0dc);
+  p.ellipse(12, 7, 3.5, 1.5, 0xc8b0e0);
+});
+def('dreamdoor', (p) => {
+  p.rect(2, 2, 12, 14, 0xf4e8d0);
+  p.ellipse(8, 3, 6, 3, 0xf4e8d0);
+  p.rect(4, 4, 8, 12, 0xd88aa8);
+  p.ellipse(8, 5, 4, 2.5, 0xd88aa8);
+  p.rect(4, 4, 1, 12, 0xf0b0c4);
+  p.px(10, 10, 0xfff0a0);
+  p.outline(0x4a3a6a);
+});
+// skin across a gap in the Wyrm's lungs: violet ones part when it breathes out, green ones when it breathes in
+for (const [name, c] of [['membraneOut', 0xa050c8], ['membraneIn', 0x30a898]] as const)
+  def(name, (p) => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.px(x, y, mix(c, 0x140c1e, 0.25 + 0.35 * Math.abs(Math.sin((x + Math.sin(y / 2.5) * 2) / 2.4))));
+    p.line(8, 0, 7, 15, lighten(c, 0.45));
+    p.line(8, 5, 14, 2, lighten(c, 0.25));
+    p.line(7, 9, 1, 12, lighten(c, 0.25));
+  });
+def('gill', (p) => {
+  p.ellipse(8, 9, 6.5, 6.5, shade3(0x9a5a78, 0.25, 0.35));
+  for (const y of [5, 8, 11]) {
+    p.line(4, y, 8, y + 1, 0x4a1c34);
+    p.line(8, y + 1, 12, y, 0x4a1c34);
+    p.line(4, y - 1, 12, y - 1, 0xe0a0b8);
+  }
+  p.outline(0x1a0a2c);
+});
+def('wellOpen', (p) => {
+  // no roof or bucket any more: a ladder going down into a violet light
+  p.ellipse(8, 9, 7.5, 6.5, shade3(0x9a9aa8, 0.2, 0.35));
+  p.ellipse(8, 8.5, 5.5, 4.5, 0x1a0c2c);
+  p.ellipse(8, 10, 3.5, 2.5, 0x7a38c0);
+  p.rect(5, 1, 1, 11, 0xc89858);
+  p.rect(10, 1, 1, 11, 0xc89858);
+  for (const y of [2, 5, 8]) p.rect(5, y, 6, 1, 0xe0b878);
+  p.outline(0x1a1a24);
+});
 // Hollow Mine props
 def('rails', (p) => {
   p.rect(4, 0, 1, 16, 0x8a8a98);

@@ -10,6 +10,8 @@ import { MAPS6 } from './maps6';
 import { ISLE_GATES, ISLE_NPCS, ISLE_TRIGGERS, ISLE_WARPS, ISLE_ZONE, MAPS7 } from './maps7';
 import { MAPS8 } from './maps8';
 import { LASTLIGHT_AT, MAPS9 } from './maps9';
+import { MAPS10 } from './maps10';
+import { MORNING } from './people10';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -69,7 +71,7 @@ export interface Zone {
 /** Ground themes: ash country, the Duskmoor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country,
  * slag, forge and mirrors, and chapter 8's autumn vale (its walls are a glasshouse's), manor and crypt,
  * and chapter 9's camp (tents for houses) and Duskhold's black glass. */
-export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken' | 'kiln' | 'slag' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'camp' | 'dusk';
+export type Theme = 'ash' | 'moor' | 'snow' | 'ice' | 'coast' | 'sunken' | 'kiln' | 'slag' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'camp' | 'dusk' | 'hollow' | 'dream';
 
 export interface MapDef {
   id: string;
@@ -92,12 +94,14 @@ export interface MapDef {
   exit?: { to: string; tx: number; ty: number };
   /** tiles hidden (made ordinary ground) once a flag is set, such as a boulder */
   gates?: { x: number; y: number; flag: string; /** the map character shown once open (default: ground) */ to?: string }[];
+  /** a way into the next area that is not on the map's edge (the well in Brindle): marked and named like one that is */
+  marks?: { x: number; y: number; dir: Dir; to: string; showIf?: string }[];
   dark?: boolean;
   /** an outdoor place without random battles that is still the wilds: its campfire lets the party rest */
   wild?: boolean;
   /** ash country: ash underfoot and dead trees instead of grass and green trees */
   theme?: Theme;
-  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'dusk';
+  battleBg: 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'dusk' | 'hollow' | 'dream';
 }
 
 const WORLD = [
@@ -1145,7 +1149,11 @@ export const MAPS: Record<string, MapDef> = {
   ...MAPS7,
   ...MAPS8,
   ...MAPS9,
+  ...MAPS10,
 };
+
+// the morning after chapter 10, a new voice in every town
+for (const m of MORNING) MAPS[m.map].npcs.push({ id: `morning_${m.map}`, x: m.x, y: m.y, look: m.look, dir: m.dir, talk: `morning:${m.map}`, showIf: 'long_night_over' });
 
 /** the arrival scene to play on entering a map, if any (see MapDef.arrive) */
 export function arrivalScript(map: MapDef, flags: readonly string[]): string | null {

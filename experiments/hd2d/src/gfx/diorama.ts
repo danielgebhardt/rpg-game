@@ -16,6 +16,7 @@ import { townHouse } from './towns';
 import { caveCaps, dressDungeon, roomMood } from './dungeon';
 import { furnish, roomLook } from './rooms';
 import './props2';
+import './props3';
 
 /** shard crystals, by the script that takes them */
 const SHARD: Record<string, number> = { crystal1: 0xffa648, crystal2: 0x70f0b8 };
@@ -48,6 +49,8 @@ export function moodFor(map: MapDef, night: boolean): Mood {
     if (t === 'slag' || t === 'forge') m = mood({ ...m, sun: 0xffa870, sky: 0xa06858, ground: 0x5a2010, ambient: m.ambient * 1.25, fog: 0x200c08, back: 0x0c0403 });
     if (t === 'ice') m = mood({ ...m, sun: 0xc0e0ff, sky: 0x6aa0d0, ambient: 1.0, sunPower: 1.4, fog: 0x1c3450, back: 0x0c1a2c });
     if (t === 'sunken') m = mood({ ...m, sun: 0x80f0d8, sky: 0x3a8a88, ground: 0x1a3a3a, fog: 0x0a2428, back: 0x041214 });
+    if (t === 'hollow') m = mood({ ...m, sun: 0xc8a0ff, sky: 0x6a4aa0, ground: 0x3a2444, fog: 0x120820, back: 0x07030e });
+    if (t === 'dream') m = mood({ ...m, sun: 0xffe0f0, sky: 0xa898e8, ground: 0x7a6090, fog: 0x4a3c80, back: 0x2c2458 });
     if (t === 'dusk' || map.kind === 'keep') m = mood({ ...m, sun: 0xb090ff, sky: 0x5a4888, fog: 0x140c24, back: 0x08050f });
   }
   // Thornveil Wood stays dark, and Blackwater Cove is a place to sneak through by night
@@ -62,6 +65,8 @@ function airFor(map: MapDef, night: boolean): [Weather, number][] {
   if (t === 'ash' || t === 'dusk' || map.kind === 'keep') return [['ash', 0.6], ['embers', 0.3]];
   if (t === 'slag' || t === 'forge' || t === 'kiln') return [['embers', 0.9]];
   if (t === 'vale') return [['leaves', 1]];
+  if (t === 'dream') return [['petals', 0.8], ['motes', 1.6]];
+  if (t === 'hollow') return [['spores', 0.9], ['ash', 0.25]];
   if (map.kind === 'interior') return [['motes', 0.7]];
   if (night || t === 'moor') return [['fireflies', 1]];
   if (map.kind === 'town') return [['petals', 0.7], ['motes', 0.7]];
@@ -109,6 +114,8 @@ export class Diorama {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (/^bridge/.test(this.cells[y][x].base) && near(x, y, 'lava') < near(x, y, 'water')) this.cells[y][x] = Object.assign({ ...this.cells[y][x] }, { fire: true });
     this.areas = skin.areas ?? areaExits(map, flags);
     this.exits = [...(skin.exits ?? exitGroups(map, flags)), ...this.areas];
+    // a way down that isn't at an edge: the arrow lies before it
+    for (const k of map.marks ?? []) if (!k.showIf || flags.has(k.showIf)) this.exits.push({ dir: 'up', cells: [{ x: k.x, y: k.y + 1 }] });
     for (const a of this.areas)
       if (a.sign) {
         this.cells[a.sign.y][a.sign.x] = { ...this.cells[a.sign.y][a.sign.x], obj: 'sign' };
@@ -178,7 +185,7 @@ export class Diorama {
       if (map.kind === 'interior' && !home) this.windows(c, W);
     } else if (hasWalls && map.kind === 'town') buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`) || !this.isBrick(x, y), faceName || 'brickFace', skin.walls?.[faceName || 'brickFace']);
 
-    if (map.kind === 'town') findHouses(this.cells).forEach((h, i) => (!skin.house && !skin.cells && townHouse(c, map.id, h, i, i + map.id.length)) || house(c, h, i + map.id.length, skin.house));
+    if (map.kind === 'town' || map.id === 'oldbrindle') findHouses(this.cells).forEach((h, i) => (!skin.house && !skin.cells && townHouse(c, map.id, h, i, i + map.id.length)) || house(c, h, i + map.id.length, map.id === 'oldbrindle' ? { dark: h.face.every((f) => f.kind !== 'door'), wall: 'cryptFace' } : skin.house));
 
     if (skin.sea) this.hull(c);
 

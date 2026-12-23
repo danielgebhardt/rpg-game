@@ -252,6 +252,10 @@ const HOMES: Record<string, Home> = {
   cullet: { walls: { side: 'brick', high: 2.9 }, wood: 'stone', win: { shape: 'round', w: 0.9, h: 1.15, bars: [2, 2], frameHex: 0xb08a78 }, light: 0xffc890, mood: { sun: 0xffd8b0, sky: 0xd8c0d0, ground: 0x7a5048, ambient: 1.25 }, out: [0x180c14, 0x6a3440], cloth: [0x4c2c50, 0xb86048, 0x60c8c8], own: [baubles, bottles(0xff9a50, 0x60d0d0, 0xe070a0), weave(0x4c2c50, 0x60a8a8, 0xe89050, 0xf0d8b0)] },
   candlemere: { walls: { side: 'manorFace', high: 3 }, wood: 'parquet', win: { shape: 'point', w: 0.78, h: 1.4, bars: [1, 3], frame: undefined }, light: 0xffc080, mood: { sunPower: 1.9, sun: 0xffc890, sky: 0xc8a8b0, ground: 0x6a4840, ambient: 1.15 }, out: [0x140c14, 0x54343c], cloth: [0x40243c, 0x8a3c50, 0xe8c070], own: [sconce(0xffb860), garland(0xc85060, 0xf0d8c0, 0x8a3850), picture] },
   lastlight: { walls: { high: 2.6 }, win: { w: 0.7, h: 0.6, bars: [1, 0], sill: false }, light: 0xc0a8e8, mood: { ambient: 1.25 }, out: [0x0a0616, 0x34204c], cloth: [0x3a2850, 0x64407c, 0xe8c070], own: [hanging(0xffb060), banner(0x4a2a88, 0xe8c060), shield(0x5a3a88)] },
+  dream_kael: { walls: { side: 'innerWall', top: 'timberH', rough: 0, high: 2.7 }, wood: 'wood', win: { w: 0.9, h: 0.9, bars: [1, 1], flowers: [0xe85a50, 0xf0d060, 0xe890b0] }, light: 0xffe4a0, mood: { sun: 0xffd890, sunPower: 3, sky: 0xffe0d0, ground: 0x9a7458, ambient: 1.4, back: 0x3a3070 }, out: [0x4a3c88, 0xf0b0c8], cloth: [0x7a2c2c, 0xb84a3c, 0xf0c860], own: [garland(0xe8c050, 0xe07050, 0xf0e8d0), herbs] },
+  dream_lyra: { walls: { side: 'manorFace', top: 'timberH', rough: 0, high: 3 }, wood: 'parquet', win: { shape: 'point', w: 0.86, h: 1.5, bars: [1, 3] }, light: 0xffeec0, mood: { sun: 0xffe8b0, sunPower: 3, sky: 0xe8d0f0, ground: 0x8a6070, ambient: 1.4, back: 0x3a3070 }, out: [0x4a3c88, 0xf0b0c8], cloth: [0x8a5080, 0xe0a0c0, 0xfff0d8], own: [garland(0xe0b0c0, 0xb0a0e0, 0xf0e0c0), picture] },
+  dream_tobin: { walls: { side: 'brick', top: 'stone', rough: 0, high: 3 }, wood: 'stone', win: { shape: 'point', w: 0.78, h: 1.5, bars: [1, 3], frame: undefined }, light: 0xfff0c8, mood: { sun: 0xfff0d0, sunPower: 2.8, sky: 0xd8dcff, ground: 0x7a6a70, ambient: 1.3, back: 0x3a3070 }, out: [0x4a3c88, 0xf0b0c8], cloth: [0x40508c, 0x90a0d8, 0xf8f0d8], own: [stained(0xffe0a0, 0xe05a50, 0x50a0e0, 0xf0c850, 0x60b070), sconce(0xffc070)] },
+  dream_vex: { walls: { side: 'lumberH', top: 'timberH', rough: 0, high: 2.6 }, wood: 'lumberFloor', win: { shape: 'circle', w: 0.8, bars: [1, 1], frameHex: 0xe0b060, sill: false }, light: 0xb0f0ff, mood: { sun: 0xfff0d0, sunPower: 2.8, sky: 0xc0f0f8, ground: 0x7a6454, ambient: 1.4, back: 0x3a3070 }, out: [0x4a3c88, 0xf0b0c8], cloth: [0x1c5c60, 0x58b0a8, 0xf8e8c8], own: [net, chart, oars] },
   ship: { walls: { side: 'lumberH', high: 2.6 }, wood: 'lumberFloor', win: { shape: 'circle', w: 0.66, bars: [0, 0], frameHex: 0xe0b060, sill: false }, light: 0xa8e0f0, mood: { sunPower: 1.5, sky: 0xa8c0b8, ground: 0x5a4a3c, ambient: 1.05 }, out: [0x04181c, 0x1c5058], cloth: [0x3a2430, 0x7a3038, 0xe0b860], own: [net, hanging(0xffb060), chains, chart] },
   manor: { win: { shape: 'point', w: 0.86, h: 1.5, bars: [1, 3] }, light: 0xa8b0f0, out: [0x140810, 0x583048], cloth: [0x4a2040, 0x8a5080, 0xf0d0c0], own: [picture, sconce(0xffb860), garland(0xe0b0c0, 0xb0a0e0, 0xf0e0c0)] },
 };
@@ -267,11 +271,11 @@ const USES: [RegExp, On[]][] = [
   [/house$/, [hearth, clock, plates, picture]],
   [/nursery$/, [clock]],
 ];
-const homeOf = (map: MapDef) => HOMES[/^(gullwreck|isle_hold)$/.test(map.id) ? 'ship' : map.id === 'siege_elder' ? 'brindle' : map.id.startsWith('manor') ? 'manor' : (map.exit?.to ?? '')] ?? HOMES.brindle;
+const homeOf = (map: MapDef) => HOMES[map.id.startsWith('vg_') ? 'brindle' : map.id.startsWith('dream_') ? map.id : /^(gullwreck|isle_hold)$/.test(map.id) ? 'ship' : map.id === 'siege_elder' ? 'brindle' : map.id.startsWith('manor') ? 'manor' : (map.exit?.to ?? '')] ?? HOMES.brindle;
 
 export function roomLook(map: MapDef) {
   const h = homeOf(map);
-  return { walls: { high: 2.8, ...h.walls } as Partial<WallStyle>, ground: h.wood ? { wood: h.wood } : undefined, mood: h.mood };
+  return { walls: { high: 2.8, ...h.walls } as Partial<WallStyle>, ground: h.wood ? { wood: h.wood, dreamFloor: h.wood } : undefined, mood: h.mood };
 }
 
 export function furnish(d: Diorama, height: (x: number, y: number) => number) {

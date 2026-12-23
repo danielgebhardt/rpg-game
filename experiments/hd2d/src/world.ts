@@ -64,6 +64,10 @@ export interface BattleReq {
   music?: string;
   tide?: number;
   loseOk?: boolean;
+  /** the last battle: towns that light their lamps for the party */
+  lights?: string[];
+  /** the story goes straight on after a win: no fanfare, no XP or gold */
+  onward?: boolean;
 }
 
 export class World {
@@ -830,7 +834,7 @@ export class World {
       if (this.enc <= 0) {
         this.enc = 14 + Math.floor(Math.random() * 18);
         this.stopWalk();
-        const r = await this.battle(nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]), undefined, nightTide(st));
+        const r = await this.battle(nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]), { tide: nightTide(st) });
         if (r === 'lose') this.onGameOver();
         else autosave(st);
       }
@@ -942,7 +946,7 @@ export class World {
           await ui.fade(false, 500);
         }),
       battle: async (troop, o) => {
-        const r = await this.battle(troop, o?.music, o?.tide, o?.loseOk);
+        const r = await this.battle(troop, o);
         if (r === 'lose' && !o?.loseOk) {
           this.onGameOver();
           return new Promise(() => {});
@@ -991,7 +995,8 @@ export class World {
 
   // ------------------------------------------------------------------ battles and the menu
 
-  async battle(troop: string, music?: string, tide?: number, loseOk?: boolean): Promise<Result> {
+  async battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<Result> {
+    const { loseOk } = o;
     this.busy = true;
     sfx('encounter');
     this.ui.flash(0xffffff, 130);
@@ -1014,7 +1019,7 @@ export class World {
     this.cam.zoom = 1;
     s.yaw = 0;
     s.soft = soft;
-    const r = await this.onBattle({ troop, bg: zone?.battleBg ?? this.map.battleBg, music, tide, loseOk });
+    const r = await this.onBattle({ troop, bg: zone?.battleBg ?? this.map.battleBg, ...o });
     if (r === 'lose' && !loseOk) return r;
     this.hide(false);
     this.active = true;

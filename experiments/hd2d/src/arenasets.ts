@@ -789,6 +789,117 @@ export const PLACES: Record<string, Place> = {
   },
 };
 
+/** A bone as thick as a tree, up from the ground and over the fight. */
+function greatRib(k: Kit, x: number, z: number, to: number, h: number, r: number, reach = 2.6) {
+  const m = k.m('bone');
+  let p: [number, number, number] = [x, -0.4, z];
+  const N = 11;
+  for (let i = 1; i <= N; i++) {
+    const t = i / N;
+    const q: [number, number, number] = [x + to * (-Math.sin(t * Math.PI) * reach * 0.42 + t ** 2.6 * reach), t * h, z - Math.sin(t * 2.4) * 0.35];
+    k.limb(m, p, q, r * (1.05 - ((i - 1) / N) * 0.62), r * (1.05 - (i / N) * 0.62), 9);
+    if (i % 3 === 0) k.g.rock(m, q[0], q[1], q[2], r * 0.98, r * 0.5, r * 0.98, i + x, 1);
+    p = q;
+  }
+  k.g.rock(k.m('hollow'), x, -0.2, z, r * 2.4, r * 1.3, r * 1.9, x * 3 + z, 1);
+}
+/** Light running down the rock in veins. */
+function veins(k: Kit, x: number, z: number, h: number, color: number, seed: number) {
+  const m = flat(0x1c0c30, color);
+  let p: [number, number, number] = [x, h, z];
+  for (let i = 1; i <= 9; i++) {
+    const q: [number, number, number] = [p[0] + (hash2(i, seed, 1) - 0.5) * 0.9, h * (1 - i / 9), z + 0.1 + hash2(i, seed, 2) * 0.3];
+    k.limb(m, p, q, 0.055, 0.05, 4);
+    if (hash2(i, seed, 3) < 0.6) k.limb(m, q, [q[0] + (hash2(i, seed, 4) - 0.5) * 1.6, q[1] - 0.6, q[2]], 0.04, 0.012, 4);
+    p = q;
+  }
+  k.glow(x, h * 0.4, z + 0.5, h * 0.8, color, 0.16);
+}
+/** A length of something very large lying asleep behind the fight. */
+function coil(k: Kit, pts: [number, number, number, number][]) {
+  const m = k.m('wyrmscales');
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a, b] = [pts[i], pts[i + 1]];
+    for (let j = 0; j < 5; j++) {
+      const at = (t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const t = j / 5;
+      k.limb(m, at(t), at(t + 0.2), a[3] + (b[3] - a[3]) * t, a[3] + (b[3] - a[3]) * (t + 0.2), 14);
+      const q = at(t + 0.1);
+      k.spike('bone', q[0], 0.001 + q[1] + (a[3] + (b[3] - a[3]) * t) * 0.86, q[2], 0.55, 0.17, i * 7 + j, 1);
+    }
+  }
+}
+
+Object.assign(PLACES, {
+  // ------------------------------------------------------------------ chapter 10
+  hollow: {
+    kind: 'cave', theme: 'hollow', air: [['spores', 1], ['motes', 0.6]],
+    mood: { ...DUNGEON, sun: 0xe0c8ff, sunPower: 1.7, sky: 0x8068b8, ground: 0x4a3040, ambient: 1.25, fog: 0x30184c, back: 0x0a0414 }, key: [0xffd8c0, 24],
+    build(k) {
+      k.sky({ top: 0x0a0418, mid: 0x28104c, low: 0x7a3cb8, sun: [0, 3, 0, 5], sunColor: 0xa060ff, clouds: { cover: 0.4, size: 0.35, speed: 0.03, light: 0x5a2c90, dark: 0x180830 } }, -4);
+      k.crag('hollow', 0.4, { rough: 1.1, seed: 6, hole: (x, y) => ((x - 10.5) / 3.4) ** 2 + ((y - 3.4) / 3.2) ** 2 < 1 });
+      for (const [x, z, to, h, r] of [[4.6, 2.6, 1, 9, 0.52], [16.4, 2.6, -1, 9, 0.52], [6.9, 0.2, 1, 7.6, 0.4], [14.1, 0.2, -1, 7.6, 0.4], [2.2, 5.6, 1, 10, 0.6], [18.8, 5.6, -1, 10, 0.6], [8.6, -1.8, 1, 6.4, 0.3], [12.4, -1.8, -1, 6.4, 0.3]]) greatRib(k, x, z, to, h, r);
+      for (const [x, s] of [[3.4, 1], [8, 2], [13.2, 3], [17.6, 4]]) veins(k, x, 1.3, 7.5, 0xa050f0, s);
+      for (const [x, z] of [[5.6, 4.6], [15.6, 4.8], [3.4, 8.2]]) for (let i = 0; i < 4; i++) crystal(k.c, x + (i - 1.5) * 0.3, 0, z + (i % 2) * 0.24, 1.3 - Math.abs(i - 1.5) * 0.3, 0xb070ff, (1.5 - i) * 0.3);
+      k.lamp(4.6, 1.8, 5.4, 0xa050ff, 13, 8, 0.2);
+      k.lamp(16.6, 1.8, 5.6, 0xa050ff, 13, 8, 0.2);
+      k.mist(0x8050c0, 0.24, [2.8, 5], 1.8);
+      frame(k, 'hollow');
+    },
+  },
+  dream: {
+    kind: 'cave', theme: 'dream', air: [['petals', 1], ['motes', 1.6]],
+    mood: { ...DUNGEON, sun: 0xffe0ec, sunPower: 2, sky: 0xb8a8f0, ground: 0x8a6a98, ambient: 1.15, fog: 0xa890d0, back: 0x5a4c98, exposure: 1.05 }, key: [0xffe4d0, 16],
+    build(k) {
+      k.sky({ top: 0x2a2868, mid: 0x7a68c0, low: 0xf0b0c4, sun: [2.8, 6.6, 0.8, 3.4], sunColor: 0xfff0d0, stars: 1, clouds: { cover: 0.42, size: 0.24, speed: 0.03, light: 0xffe0e8, dark: 0x8a78c4 }, ridges: [{ kind: 3, y: 2.2, amp: 2.4, freq: 0.5, color: 0x9a84cc, seed: 4 }, { kind: 0, y: 1.6, amp: 1.2, freq: 0.6, color: 0x8070b8 }] }, -4);
+      // doors and windows standing about with no walls to them, and stairs to nowhere
+      const F = k.m('base', { color: 0xfff0f6 });
+      const gate = (x: number, z: number, w: number, h: number, lit: number) => {
+        for (const s of [-1, 1]) k.box(F, x + (s * w) / 2, 0, z, 0.22, h, 0.24);
+        for (let i = 0; i <= 10; i++) k.box(F, x + (Math.cos((i / 10) * Math.PI) * w) / 2, h - 0.08 + (Math.sin((i / 10) * Math.PI) * w) / 2, z, 0.26, 0.22, 0.24);
+        k.box(flat(lit, lit), x, 0, z - 0.06, w - 0.1, h + w * 0.28, 0.03);
+        k.glow(x, h * 0.55, z + 0.3, h * 1.7, lit, 0.3);
+      };
+      gate(4.8, 2.2, 1.5, 3, 0xb08868);
+      gate(16.4, 2.6, 1.4, 2.8, 0x6c8cb8);
+      gate(10.6, -0.6, 2, 4.2, 0xa87898);
+      for (let i = 0; i < 8; i++) k.box(F, 12.7 + i * 0.42, i * 0.42 + 0.4, 0.4 - i * 0.1, 0.62, 0.18, 1.3);
+      for (let i = 0; i < 16; i++) {
+        const [x, y, z] = [3 + hash2(i, 1, 60) * 15, 3.6 + hash2(i, 2, 60) * 4.2, 0.6 + hash2(i, 3, 60) * 2.4];
+        const c = [0xffe8a0, 0xffb0d0, 0xb0c8ff][i % 3];
+        k.box(flat(0xe0d8f4), x, y, z, 0.02, 9 - y, 0.02);
+        k.g.push(x, y, z, 0, 1, 0, Math.PI / 4);
+        k.box(flat(0x605040, c), 0, -0.13, 0, 0.26, 0.26, 0.08);
+        k.g.pop();
+        k.glow(x, y, z + 0.1, 1.5, c, 0.3);
+      }
+      for (const [x, z, s] of [[3.2, 5.8, 1], [17.8, 6, 1.1], [6.6, 3.2, 0.7]]) for (let i = 0; i < 4; i++) k.g.rock(k.m('dreamFace'), x + (i - 1.5) * 0.7 * s, 0, z + (i % 2) * 0.3, 0.75 * s, (0.5 + (i % 2) * 0.24) * s, 0.5 * s, i + x, 2, 1.1);
+      weeds(k, 'tuftF', 60, 11, 0.5);
+      k.shaft(5.6, 8, 2.6, 1.6, 0.3, 0xffe8c0, 0.2, 0.5);
+      k.shaft(14, 8, 2, 1.2, 0.3, 0xffd0e8, 0.18, 0.5);
+      k.mist(0xf0d0e8, 0.26, [2, 4.4], 1.6);
+    },
+  },
+  /** under everything: the foot of the well, with the night far up at the top of it */
+  cradle: {
+    kind: 'cave', theme: 'hollow', air: [['spores', 0.8], ['ash', 0.6]],
+    mood: { ...DUNGEON, sun: 0xc8a8ff, sunPower: 1.5, sky: 0x6a50a8, ground: 0x40283c, ambient: 1.15, fog: 0x200c38, back: 0x06020e }, key: [0xffd0b0, 24],
+    build(k) {
+      k.sky({ top: 0x0c1034, mid: 0x1a1448, low: 0x401c70, stars: 1, clouds: { cover: 0.52, size: 0.3, speed: 0.02, light: 0x4a3a80, dark: 0x120c2c } }, -4);
+      // the shaft of the well, open above
+      k.crag('hollow', 0.6, { rough: 1.2, seed: 11, bow: 0.05, hole: (x, y) => y > 6.4 - ((x - 10.8) / 4.4) ** 2 * 2.2 + Math.sin(x * 2.3) * 0.35 && Math.abs(x - 10.8) < 7 });
+      for (const [x, z, to, h, r, q] of [[3.6, 2.4, 1, 10, 0.66, 3.2], [17.6, 2.4, -1, 10, 0.66, 3.2], [1.4, 6, 1, 11, 0.72, 3], [19.6, 6, -1, 11, 0.72, 3], [6.0, 1.0, 1, 5.6, 0.42, 1.4], [15.4, 1.0, -1, 5.6, 0.42, 1.4]]) greatRib(k, x, z, to, h, r, q);
+      coil(k, [[20, -0.2, 3.2, 1.2], [15.8, 0.5, 2.7, 1.5], [11.4, 0.3, 3.0, 1.6], [7.2, 0.6, 2.8, 1.5], [3.4, 0.1, 3.8, 1.2], [1.4, -0.4, 6.4, 0.9]]);
+      for (const [x, s] of [[4.4, 5], [8.8, 6], [12.6, 7], [16.8, 8]]) veins(k, x, 1.7, 5.4, 0x9040e8, s);
+      k.lamp(3.6, 2, 5.8, 0x9040ff, 15, 9, 0.2);
+      k.lamp(17.2, 2, 5.8, 0x9040ff, 15, 9, 0.2);
+      k.shaft(10.8, 8.6, 2.4, 2.6, 0, 0xb0a8ff, 0.12, 0.5);
+      k.mist(0x6a3cb0, 0.26, [4.4, 6], 1.8);
+      frame(k, 'hollow');
+    },
+  },
+} satisfies Record<string, Place>);
+
 /** The ground for a fight: a place on the map may have one of its own. */
 export function placeFor(bg: string, map?: MapDef): string {
   const id = map?.id ?? '';
@@ -800,6 +911,7 @@ export function placeFor(bg: string, map?: MapDef): string {
   if (bg === 'kiln' && t === 'coast') return 'coast';
   if (bg === 'forge' && t === 'slag') return 'slag';
   if (bg === 'mirror' && t === 'dusk') return 'silver';
+  if (bg === 'hollow' && id === 'hollow5') return 'cradle';
   if (bg === 'deep' && /^(gullwreck|isle_hold)/.test(id)) return 'wreck';
   if (bg === 'vale' && id === 'glasshouse') return 'glasshouse';
   return bg in PLACES ? bg : 'field';

@@ -15,6 +15,8 @@ globalThis.D = {
       if (h.world.active) h.world.update(0.05);
       if (h.battle.on) h.battle.update(0.05);
       if (h.title.on) h.title.update(0.05);
+      // the credits: hurried along, then tapped away
+      if (h.credits?.on) { h.credits.held = true; h.credits.update(0.05); if (document.querySelector('.credits .hint')) dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }
       await D.yield();
     }
   },
