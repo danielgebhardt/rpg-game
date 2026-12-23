@@ -22,14 +22,14 @@ import { MIRRORS, NIGHT_TURNS, ODDS, nextOdd, nightCount, nightOdd } from '../sr
 import { hasFlag, newGame, newHero, type GameState } from '../src/game/state';
 import { cellAt, exitGroups } from '../src/world/legend';
 import { findPath } from '../src/world/path';
-import { CH8_GEAR, CH9_GEAR, CH9_HIGH, CH9_LOW, fight7, type Setup } from './sim7';
+import { CH9_GEAR, CH9_HIGH, CH9_LOW, fight7, type Setup } from './sim7';
 
-/** The owner does all the side content, and should arrive at about level 33 with most of tier 2. */
-const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 1500], lyra: ['shard3', 1500], tobin: ['shard5', 1500], vex: ['shard2', 1500] } } satisfies Partial<Setup>;
+/** The owner does all the side content, and arrived at level 37, so the level cap (40) comes about halfway up. */
+const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 2200], lyra: ['shard3', 2200], tobin: ['shard5', 2200], vex: ['shard2', 2200] } } satisfies Partial<Setup>;
 
 describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)', () => {
   const at: [RegExp, number, string[]][] = [
-    [/^cw/, 33, CH8_GEAR], [/^dka/, 33, CH8_GEAR], [/^dkb/, 34, CH9_GEAR], [/^dkc/, 34, CH9_GEAR], [/^dkd/, 35, CH9_GEAR], [/^rb/, 34, CH9_GEAR], [/^ow/, 35, CH9_GEAR],
+    [/^cw/, 37, CH9_GEAR], [/^dka/, 37, CH9_GEAR], [/^dkb/, 39, CH9_LOW], [/^dkc/, 39, CH9_LOW], [/^dkd/, 40, CH9_HIGH], [/^rb/, 40, CH9_HIGH], [/^ow/, 40, CH9_HIGH],
   ];
   it('ordinary battles are fair and short on every floor', () => {
     for (const [re, level, gear] of at)
@@ -40,20 +40,21 @@ describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)
       }
   });
 
-  // Tougher than chapter 7's: the owner beat its last bosses first try and called them a little easy, though sims had
-  // them down as hard (this player never uses a Shard Art or a Dawn Art).
+  // The yardstick is chapter 8 as the owner played it (sim: wins of 100, party HP left): Wray at 31 (100, 73%), the
+  // Duet at 31 (100, 74%), the Codex at 32 (99, 67%) and the Shadow at 35 (100, 72%) felt right; the First Keeper at
+  // 37 (100, 79%, 10 rounds) was "pretty easy".
   // boss, level it is met at, least wins of 40, fewest and most rounds, gear
   const bosses = [
-    ['boss_chainwarden', 34, 32, 10, 17, CH9_GEAR],
-    ['boss_lampeater', 35, 33, 11, 19, CH9_LOW],
-    ['boss_silver', 35, 28, 7, 13, CH9_LOW],
-    ['boss_stoppedhour', 36, 32, 10, 18, CH9_HIGH],
-    ['boss_keepermorvane', 37, 27, 13, 21, CH9_HIGH],
-    ['boss_riderblack', 36, 31, 9, 17, CH9_HIGH],
-    ['boss_answerer', 37, 27, 11, 20, CH9_HIGH],
-    ['bounty_gatebreaker', 34, 31, 10, 19, CH9_GEAR],
-    ['bounty_sootmother', 35, 31, 9, 19, CH9_LOW],
-    ['bounty_nightshift', 36, 32, 8, 16, CH9_HIGH],
+    ['boss_chainwarden', 38, 35, 9, 15, CH9_GEAR],
+    ['boss_lampeater', 39, 36, 10, 17, CH9_LOW],
+    ['boss_silver', 40, 31, 7, 12, CH9_LOW],
+    ['boss_stoppedhour', 40, 34, 11, 19, CH9_HIGH],
+    ['boss_keepermorvane', 40, 32, 13, 21, CH9_HIGH],
+    ['boss_riderblack', 40, 33, 9, 16, CH9_HIGH],
+    ['boss_answerer', 40, 34, 10, 18, CH9_HIGH],
+    ['bounty_gatebreaker', 37, 34, 10, 18, CH9_GEAR],
+    ['bounty_sootmother', 39, 34, 8, 18, CH9_LOW],
+    ['bounty_nightshift', 40, 33, 8, 15, CH9_HIGH],
   ] as const;
   for (const [t, level, least, few, most, gear] of bosses)
     it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
@@ -61,10 +62,15 @@ describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(few);
       expect(r.rounds).toBeLessThanOrEqual(most);
-      expect(r.hp, 'party HP left').toBeLessThan(0.82);
+      expect(r.hp, 'party HP left').toBeLessThan(0.86);
     });
 
-  it('gives about three levels without grinding', () => {
+  it('a party two levels behind still has a fair chance against every story boss', () => {
+    for (const [t, level, , , , gear] of bosses.filter(([t]) => t.startsWith('boss')))
+      expect(fight7(t, 40, { ...LATE, level: level - 2, gear: [...gear] }).wins, t).toBeGreaterThanOrEqual(28);
+  });
+
+  it('gives enough XP to reach the cap without grinding', () => {
     const xpOf = (ids: string[]) => ids.reduce((s, id) => s + ENEMIES[id].xp, 0);
     const all = Object.entries(TROOPS9);
     const big = all.filter(([t]) => /^(boss|bounty)/.test(t)).reduce((s, [, ids]) => s + xpOf(ids), 0);
