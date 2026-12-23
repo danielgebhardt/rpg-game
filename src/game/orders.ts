@@ -6,7 +6,7 @@ import { heroArts } from '../data/bonds';
 import { ITEMS } from '../data/items';
 import type { Skill } from '../data/skills';
 import { allOutActs } from './allout';
-import { artPartner, battleSkill, canAct, canUseSkill, reach, skillCost, type Action, type Battle, type Unit } from './battle';
+import { artFree, artPartner, battleSkill, canAct, canUseSkill, reach, skillCost, type Action, type Battle, type Unit } from './battle';
 import { heroSkills, type GameState } from './state';
 
 export type Orders = (Action | undefined)[];
@@ -26,7 +26,7 @@ export const itemLeft = (st: GameState, id: string, orders: Orders, who: number)
 /** The bag as the battle's item list shows it. `why`: it can't be used now, and the reason. */
 export function battleBag(b: Battle, st: GameState, orders: Orders, who: number): { id: string; left: number; why?: string }[] {
   return Object.keys(st.inv)
-    .filter((id) => ITEMS[id]?.kind === 'use' && st.inv[id] > 0)
+    .filter((id) => ITEMS[id]?.kind === 'use' && !ITEMS[id].fieldOnly && st.inv[id] > 0)
     .map((id) => {
       const left = itemLeft(st, id, orders, who);
       const fx = ITEMS[id].effect;
@@ -35,11 +35,28 @@ export function battleBag(b: Battle, st: GameState, orders: Orders, who: number)
     });
 }
 
+/** What an order costs whoever gives it. */
+const costOf = (b: Battle, u: Unit, a: Action | undefined) => (a?.kind === 'skill' ? skillCost(b, battleSkill(b, a.skill), u) : 0);
+
+/** Does the partner of hero `by`'s Dawn Art keep a turn of their own: the pair's first this battle, and MP for both? */
+function lends(b: Battle, orders: Orders, by: number): boolean {
+  const a = orders[by];
+  if (!isArt(b, a)) return false;
+  const sk = battleSkill(b, a.skill);
+  const p = artPartner(b, b.heroes[by], sk);
+  if (!p || !artFree(b, sk)) return false;
+  const own = orders[p.idx];
+  // a second Art in the round would find the Tide spent
+  if (own?.kind === 'assist' || (own?.kind === 'skill' && battleSkill(b, own.skill).tide)) return false;
+  return p.mp >= costOf(b, b.heroes[by], a) + costOf(b, p, own);
+}
+
 /** The orders of one round as they are given, hero by hero. */
 export class Round {
   readonly orders: Orders;
   constructor(private b: Battle) {
     this.orders = b.heroes.map(() => undefined);
+    b.plan = this.orders;
   }
 
   /** The hero to ask next: the first who can act and has no order, or -1 when everyone has one. */
@@ -78,7 +95,7 @@ export class Round {
     if (i < 0) return;
     this.orders[i] = a;
     const partner = isArt(this.b, a) ? artPartner(this.b, this.b.heroes[i], battleSkill(this.b, a.skill)) : undefined;
-    if (!partner) return;
+    if (!partner || lends(this.b, this.orders, i)) return;
     // joining this one takes the place of whatever the partner was going to do, another Dawn Art and its partner's part included
     const had = this.orders[partner.idx];
     if (had?.kind === 'assist' && had.by !== i) this.orders[had.by] = undefined;
@@ -123,6 +140,12 @@ export function repeatOrders(b: Battle, st: GameState, last: Orders): Orders {
       return a;
     };
     out[i] = canAct(u) ? redo() : undefined;
+  });
+  // a Dawn Art takes the partner's turn again unless it is the pair's first
+  out.forEach((a, i) => {
+    if (!isArt(b, a) || lends(b, out, i)) return;
+    const p = artPartner(b, b.heroes[i], battleSkill(b, a.skill));
+    if (p) out[p.idx] = { kind: 'assist', by: i };
   });
   // a partner goes on joining in only while the Dawn Art they joined is still on
   return out.map((a, i) => (a?.kind === 'assist' && !isArt(b, out[a.by]) ? (canAct(b.heroes[i]) ? attack : undefined) : a));

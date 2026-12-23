@@ -45,7 +45,7 @@ async function talk(c: Ctx, t: BondTalk) {
     if (!has(c, 'tut_dawnart')) {
       flag(c, 'tut_dawnart');
       await c.say('A Dawn Art is a move two heroes make together. It shows in both heroes\' Skills, and can be used while the Dawn Tide is at Dawn.', '');
-      await c.say('Both heroes spend their turn and pay the MP, and the Art uses up the Tide, like a Shard Art.', '');
+      await c.say('Both heroes pay the MP, and the Art uses up the Tide, like a Shard Art. After the first time in a battle, it takes both their turns.', '');
     }
   } else if (art) {
     c.flash(0xffe0a0);

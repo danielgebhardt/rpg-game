@@ -1,5 +1,5 @@
 /** Using things from the field menu: who would gain, why not, and doing it. Shared by both looks. Pure. */
-import { CLASSES } from '../data/classes';
+import { CLASSES, type Stats } from '../data/classes';
 import type { Item } from '../data/items';
 import type { Skill } from '../data/skills';
 import { healAmount } from './quickheal';
@@ -53,7 +53,13 @@ export function useItem(st: GameState, it: Item, h: Hero): string {
   if (fx.hp) h.hp = Math.min(s.hp, h.hp + fx.hp);
   if (fx.mp) h.mp = Math.min(s.mp, h.mp + fx.mp);
   if (fx.cure) h.poison = false;
+  if (fx.grow) {
+    h.grown ??= {};
+    for (const [k, n] of Object.entries(fx.grow) as [keyof Stats, number][]) h.grown[k] = (h.grown[k] ?? 0) + n;
+    if (fx.grow.hp) h.hp += fx.grow.hp;
+  }
   addItem(st, it.id, -1);
+  if (fx.grow) return `${CLASSES[h.id].hero}: ${Object.entries(fx.grow).map(([k, n]) => `${k.toUpperCase()} +${n}`).join(', ')} for good`;
   return now(h);
 }
 

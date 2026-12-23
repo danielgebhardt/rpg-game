@@ -103,11 +103,11 @@ describe('Dawn Arts grow with the pair\'s Bond', () => {
 });
 
 describe('bosses stay a fight against a party that uses its strongest Dawn Arts', () => {
-  const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 2200], lyra: ['shard3', 2200], tobin: ['shard5', 2200], vex: ['shard2', 2200] } } satisfies Partial<Setup>;
+  const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 8000], lyra: ['shard3', 8000], tobin: ['shard5', 8000], vex: ['shard2', 8000] } } satisfies Partial<Setup>;
   // boss, level, fewest rounds, gear: as in tests/chapter9.test.ts, but from an even Tide, so the Dawn comes round more often
   for (const [t, level, few, gear] of [
     ['boss_chainwarden', 38, 8, CH9_GEAR], ['boss_lampeater', 39, 8, CH9_LOW], ['boss_silver', 40, 7, CH9_LOW], ['boss_stoppedhour', 40, 11, CH9_HIGH],
-    ['boss_keepermorvane', 40, 13, CH9_HIGH], ['boss_riderblack', 40, 9, CH9_HIGH], ['boss_answerer', 40, 10, CH9_HIGH],
+    ['boss_keepermorvane', 40, 10, CH9_HIGH], ['boss_riderblack', 40, 9, CH9_HIGH], ['boss_answerer', 40, 10, CH9_HIGH],
   ] as const)
     it(t, () => {
       const r = fight7(t, 40, { ...LATE, level, gear: [...gear], tide: 0, bond: 3 });

@@ -15,7 +15,10 @@ export type Perk =
   // chapter 6: the Frost and Tide Shards
   | 'rimeMind' | 'stillness' | 'shatter' | 'undercurrent' | 'wellspring'
   // chapter 7: tier 2's element mastery, and each hero's own last node (HEARTS)
-  | 'mastery' | 'oathkeeper' | 'firstSpark' | 'courage' | 'secondCut';
+  | 'mastery' | 'oathkeeper' | 'firstSpark' | 'courage' | 'secondCut'
+  // rules that come with a piece of gear (Item.perk; GIFTS in gifts.ts says what each does)
+  | 'lastStand' | 'braced' | 'pure' | 'wakeful' | 'keenEdge' | 'raiser' | 'breather' | 'apothecary' | 'spellEdge' | 'slowTide' | 'thrift' | 'warcry' | 'lightfinger'
+  | 'dawnEdge' | 'wardbell' | 'opener' | 'bulwark' | 'frugal' | 'retort';
 
 export interface ShardNode {
   /** SP needed to open this node */
@@ -160,11 +163,11 @@ export const SHARDS: Record<string, ShardDef> = {
 export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { name: string; desc: string; skill: string }> }> = {
   shard1: {
     nodes: [
-      { sp: 720, name: 'Banked Coals', desc: 'ATK +4, MAG +4', stats: { atk: 4, mag: 4 } },
-      { sp: 980, name: 'Fire Mastery', desc: 'Fire damage +50% instead of +25%', perk: 'mastery' },
-      { sp: 1300, name: 'Pyre Cleave', desc: 'Skill: a fiery sweep across every foe', skill: 'pyrecleave' },
-      { sp: 1700, name: 'Hearthwall', desc: 'HP +50, DEF +4', stats: { hp: 50, def: 4 } },
-      { sp: 2200, name: 'Daybreak', desc: 'Shard Art (Dawn): Sunburst, far stronger', skill: 'daybreak', replaces: 'sunburst' },
+      { sp: 1000, name: 'Banked Coals', desc: 'ATK +4, MAG +4', stats: { atk: 4, mag: 4 } },
+      { sp: 2000, name: 'Fire Mastery', desc: 'Fire damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 3500, name: 'Pyre Cleave', desc: 'Skill: a fiery sweep across every foe', skill: 'pyrecleave' },
+      { sp: 5500, name: 'Hearthwall', desc: 'HP +50, DEF +4', stats: { hp: 50, def: 4 } },
+      { sp: 8000, name: 'Daybreak', desc: 'Shard Art (Dawn): Sunburst, far stronger', skill: 'daybreak', replaces: 'sunburst' },
     ],
     deep: {
       kael: { name: 'Pyre Cleave', desc: 'Skill: a fiery sweep across every foe', skill: 'pyrecleave' },
@@ -175,11 +178,11 @@ export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { 
   },
   shard2: {
     nodes: [
-      { sp: 720, name: 'Fleet Foot', desc: 'SPD +6, HP +20', stats: { spd: 6, hp: 20 } },
-      { sp: 980, name: 'Storm Mastery', desc: 'Lightning damage +50% instead of +25%', perk: 'mastery' },
-      { sp: 1300, name: 'Thousand Cuts', desc: 'Skill: four lightning cuts at one foe', skill: 'thousandcuts' },
-      { sp: 1700, name: 'Stormrunner', desc: 'ATK +5, SPD +5', stats: { atk: 5, spd: 5 } },
-      { sp: 2200, name: 'Jetstream', desc: 'Shard Art (Dawn): Tailwind that heals too', skill: 'jetstream', replaces: 'tailwind' },
+      { sp: 1000, name: 'Fleet Foot', desc: 'SPD +6, HP +20', stats: { spd: 6, hp: 20 } },
+      { sp: 2000, name: 'Storm Mastery', desc: 'Lightning damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 3500, name: 'Thousand Cuts', desc: 'Skill: four lightning cuts at one foe', skill: 'thousandcuts' },
+      { sp: 5500, name: 'Stormrunner', desc: 'ATK +5, SPD +5', stats: { atk: 5, spd: 5 } },
+      { sp: 8000, name: 'Jetstream', desc: 'Shard Art (Dawn): Tailwind that heals too', skill: 'jetstream', replaces: 'tailwind' },
     ],
     deep: {
       kael: { name: 'Thunderfall', desc: 'Skill: a leaping lightning blow', skill: 'thunderfall' },
@@ -190,11 +193,11 @@ export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { 
   },
   shard3: {
     nodes: [
-      { sp: 720, name: 'Night Sight', desc: 'ATK +4, SPD +4', stats: { atk: 4, spd: 4 } },
-      { sp: 980, name: 'Shadow Mastery', desc: 'Dark damage +50% instead of +25%', perk: 'mastery' },
-      { sp: 1300, name: 'Shadow Dance', desc: 'Skill: three shadow strikes at one foe', skill: 'shadowdance' },
-      { sp: 1700, name: 'Umbral Mantle', desc: 'HP +45, DEF +5', stats: { hp: 45, def: 5 } },
-      { sp: 2200, name: 'Totality', desc: 'Shard Art (Dusk): Eclipse, far stronger', skill: 'totality', replaces: 'eclipse' },
+      { sp: 1000, name: 'Night Sight', desc: 'ATK +4, SPD +4', stats: { atk: 4, spd: 4 } },
+      { sp: 2000, name: 'Shadow Mastery', desc: 'Dark damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 3500, name: 'Shadow Dance', desc: 'Skill: three shadow strikes at one foe', skill: 'shadowdance' },
+      { sp: 5500, name: 'Umbral Mantle', desc: 'HP +45, DEF +5', stats: { hp: 45, def: 5 } },
+      { sp: 8000, name: 'Totality', desc: 'Shard Art (Dusk): Eclipse, far stronger', skill: 'totality', replaces: 'eclipse' },
     ],
     deep: {
       kael: { name: 'Night Reaver', desc: 'Skill: a shadow blow that drinks life', skill: 'nightreaver' },
@@ -205,11 +208,11 @@ export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { 
   },
   shard4: {
     nodes: [
-      { sp: 720, name: 'Winter Blood', desc: 'DEF +6', stats: { def: 6 } },
-      { sp: 980, name: 'Ice Mastery', desc: 'Ice damage +50% instead of +25%', perk: 'mastery' },
-      { sp: 1300, name: 'Glacier Break', desc: 'Skill: a crushing ice blow at one foe', skill: 'glacierbreak' },
-      { sp: 1700, name: 'Glacier\'s Weight', desc: 'HP +60, ATK +4', stats: { hp: 60, atk: 4 } },
-      { sp: 2200, name: 'White Silence', desc: 'Shard Art (Dawn): Whiteout, far stronger', skill: 'whitesilence', replaces: 'whiteout' },
+      { sp: 1000, name: 'Winter Blood', desc: 'DEF +6', stats: { def: 6 } },
+      { sp: 2000, name: 'Ice Mastery', desc: 'Ice damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 3500, name: 'Glacier Break', desc: 'Skill: a crushing ice blow at one foe', skill: 'glacierbreak' },
+      { sp: 5500, name: 'Glacier\'s Weight', desc: 'HP +60, ATK +4', stats: { hp: 60, atk: 4 } },
+      { sp: 8000, name: 'White Silence', desc: 'Shard Art (Dawn): Whiteout, far stronger', skill: 'whitesilence', replaces: 'whiteout' },
     ],
     deep: {
       kael: { name: 'Glacier Break', desc: 'Skill: a crushing ice blow at one foe', skill: 'glacierbreak' },
@@ -220,11 +223,11 @@ export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { 
   },
   shard5: {
     nodes: [
-      { sp: 720, name: 'Deeper Well', desc: 'MP +20, MAG +3', stats: { mp: 20, mag: 3 } },
-      { sp: 980, name: 'Holy Mastery', desc: 'Holy damage +50% instead of +25%', perk: 'mastery' },
-      { sp: 1300, name: 'Moon Flood', desc: 'Skill: bright water on every foe', skill: 'moonflood' },
-      { sp: 1700, name: 'Spring Flood', desc: 'HP +45, MAG +6', stats: { hp: 45, mag: 6 } },
-      { sp: 2200, name: 'Moontide', desc: 'Shard Art (Dawn): Springtide, far stronger', skill: 'moontide', replaces: 'springtide' },
+      { sp: 1000, name: 'Deeper Well', desc: 'MP +20, MAG +3', stats: { mp: 20, mag: 3 } },
+      { sp: 2000, name: 'Holy Mastery', desc: 'Holy damage +50% instead of +25%', perk: 'mastery' },
+      { sp: 3500, name: 'Moon Flood', desc: 'Skill: bright water on every foe', skill: 'moonflood' },
+      { sp: 5500, name: 'Spring Flood', desc: 'HP +45, MAG +6', stats: { hp: 45, mag: 6 } },
+      { sp: 8000, name: 'Moontide', desc: 'Shard Art (Dawn): Springtide, far stronger', skill: 'moontide', replaces: 'springtide' },
     ],
     deep: {
       kael: { name: 'Tidebreaker', desc: 'Skill: a wave of light in one blow', skill: 'tidebreaker' },
@@ -237,6 +240,17 @@ export const TIER2: Record<string, { nodes: ShardNode[]; deep: Record<string, { 
 
 /** SP at which a shard's first six nodes are all open. When the Dawnforge remakes a shard, tier 2 counts on from here. */
 export const TIER1_SP = 520;
+
+/** What tier 2 used to cost, up to the first game's balance review: its points ran out early in chapter 8. */
+const OLD_TIER2 = [TIER1_SP, 720, 980, 1300, 1700, 2200];
+/** The points an older save needs so that every node it had open stays open, and the way to the next is as far along. */
+export function newSp(sp: number): number {
+  const now = [TIER1_SP, ...TIER2.shard1.nodes.map((n) => n.sp)];
+  const i = OLD_TIER2.filter((x) => sp >= x).length - 1;
+  if (i < 0) return sp;
+  if (i === OLD_TIER2.length - 1) return now[i] + sp - OLD_TIER2[i];
+  return Math.round(now[i] + ((sp - OLD_TIER2[i]) / (OLD_TIER2[i + 1] - OLD_TIER2[i])) * (now[i + 1] - now[i]));
+}
 
 /** The last node of the board: a hero's own, won in their personal quest. It goes with the hero, whichever shard they hold. */
 export const HEARTS: Record<string, ShardNode> = {

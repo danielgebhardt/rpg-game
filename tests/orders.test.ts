@@ -42,7 +42,12 @@ describe('giving orders', () => {
     expect(art).toBeTruthy();
     const r = new Round(b);
     r.give(hit); // Kael
-    r.give({ kind: 'skill', skill: art, target: 0 }); // Lyra takes Kael along
+    // the pair's first Art of a battle leaves Kael's own turn alone
+    r.give({ kind: 'skill', skill: art, target: 0 });
+    expect(r.orders[0]).toEqual(hit);
+    r.back();
+    b.joined = [art];
+    r.give({ kind: 'skill', skill: art, target: 0 }); // after that, Lyra takes Kael along
     expect(r.orders[0]).toEqual({ kind: 'assist', by: 1 });
     expect(r.who).toBe(2);
     r.back();

@@ -381,7 +381,7 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'thorn_a', x: 4, y: 1, item: 'sunflask', count: 2 },
       { id: 'thorn_b', x: 32, y: 16, gold: 900 },
       { id: 'thorn_c', x: 9, y: 4, item: 'ether', count: 3 },
-      { id: 'thorn_d', x: 27, y: 12, item: 'shadeleather' },
+      { id: 'thorn_d', x: 27, y: 12, item: 'sunseed' },
       { id: 'thorn_e', x: 12, y: 7, item: 'megatonic', count: 2 },
       { id: 'thorn_f', x: 22, y: 16, item: 'hiether' },
     ],
@@ -417,6 +417,11 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'keeperFen', x: 23, y: 9, look: 'sailor', dir: 'left', talk: 'keeperFen' },
       // chapter 6: once the pairs are back, the lamplighters' sled and barge still run north and south
       { id: 'lampCarter', x: 12, y: 8, look: 'man', dir: 'down', talk: 'lampCarter', showIf: 'chapter6_done' },
+    ],
+    // built with the party's gold (projects.ts)
+    gates: [
+      ...[[13, 12], [14, 12], [15, 12]].map(([x, y]) => ({ x, y, flag: 'lr_kitchen', to: 't' })),
+      ...[[17, 12]].map(([x, y]) => ({ x, y, flag: 'lr_kitchen', to: 'p' })),
     ],
     chests: [{ id: 'lantern_crate', x: 24, y: 16, item: 'sunflask', count: 2 }],
     triggers: [],
@@ -548,7 +553,7 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'siege2_a', x: 3, y: 3, item: 'nightplate' },
       { id: 'siege2_b', x: 24, y: 3, item: 'ether', count: 3 },
       { id: 'siege2_c', x: 24, y: 10, item: 'salve', count: 2 },
-      { id: 'siege2_d', x: 22, y: 3, item: 'moonfang' },
+      { id: 'siege2_d', x: 22, y: 3, item: 'emberseed' },
     ],
     triggers: [],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['s2', 's3', 's4', 's5', 's6'] }],

@@ -22,7 +22,8 @@ import { game, settings, remember, tick } from '../session';
 import { addItem, autosave, autosaveNews, hasFlag, isVisiting, setFlag } from '../state';
 import { safeInsets } from '../platform';
 import { markVisited } from '../teleport';
-import { nightMusic, nightRedirect, nightTide, nightTroop, nightWash } from '../night';
+import { brushAside, outclassed } from '../outclass';
+import { nightMusic, nightRedirect, nightTroop, nightWash, restTide } from '../night';
 import { FONT } from '../../engine/textures';
 import { TILESET } from './BootScene';
 
@@ -1230,11 +1231,16 @@ export class WorldScene extends Phaser.Scene {
       this.encCounter -= cell.enc;
       if (this.encCounter <= 0) {
         this.encCounter = 14 + Math.floor(Math.random() * 18);
+        const troop = nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]);
+        if (outclassed(st, troop)) {
+          this.ui.toast(brushAside(st, troop), 2200);
+          sfx('hit');
+          return;
+        }
         this.path = [];
         this.marker.setVisible(false);
-        const troop = nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]);
         remember();
-        const r = await this.battle(troop, { tide: nightTide(st) });
+        const r = await this.battle(troop, { roam: m.id });
         if (r === 'lose') this.gameOver();
         else this.keep();
       }
@@ -1252,6 +1258,7 @@ export class WorldScene extends Phaser.Scene {
     await this.fade(true, 220);
     const st = game();
     st.map = nightRedirect(st, to);
+    restTide(st, st.map);
     st.x = x;
     st.y = y;
     st.dir = dir;
@@ -1419,7 +1426,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ battle + menu
 
   battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<'win' | 'lose' | 'escape'> {
-    const { music, tide, loseOk, lights, onward, noRun } = o;
+    const { music, tide, loseOk, lights, onward, noRun, roam } = o;
     return new Promise((resolve) => {
       this.busy = true;
       sfx('encounter');
@@ -1439,6 +1446,7 @@ export class WorldScene extends Phaser.Scene {
           lights,
           onward,
           noRun,
+          roam,
           onError: (e: unknown) => this.trouble(e),
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;

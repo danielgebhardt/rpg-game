@@ -333,6 +333,11 @@ export const MAPS6: Record<string, MapDef> = {
       { id: 'hwHunter', x: 18, y: 15, look: 'man', wander: true, talk: 'hwHunter' },
       { id: 'hwWoman', x: 8, y: 7, look: 'woman', wander: true, talk: 'hwWoman' },
     ],
+    // built with the party's gold (projects.ts)
+    gates: [
+      ...[[14, 11], [15, 11], [16, 11], [14, 12], [15, 12], [16, 12]].map(([x, y]) => ({ x, y, flag: 'hw_spring', to: '~' })),
+      ...[[13, 11], [17, 11]].map(([x, y]) => ({ x, y, flag: 'hw_spring', to: 'j' })),
+    ],
     chests: [{ id: 'hw_crate', x: 26, y: 15, item: 'tonic', count: 3 }],
     triggers: [],
     arrive: [{ script: 'hearthArrive', unless: 'hearth_met' }],
@@ -394,7 +399,7 @@ export const MAPS6: Record<string, MapDef> = {
     chests: [
       { id: 'rime2_a', x: 3, y: 2, item: 'rimeplate' },
       { id: 'rime2_b', x: 16, y: 2, item: 'elixir' },
-      { id: 'rime2_c', x: 25, y: 9, item: 'glaciermace' },
+      { id: 'rime2_c', x: 25, y: 9, item: 'stoneseed' },
       { id: 'rime2_d', x: 13, y: 9, gold: 2000 },
     ],
     triggers: [],
@@ -440,7 +445,7 @@ export const MAPS6: Record<string, MapDef> = {
     npcs: [{ id: 'hoarwraith', x: 9, y: 3, look: 'mon:hoarwraith', talk: 'hoarwraith', hideIf: 'beat_hoarwraith' }],
     chests: [
       { id: 'chapel_a', x: 2, y: 3, item: 'hiether', count: 2 },
-      { id: 'chapel_b', x: 17, y: 9, item: 'snowcloak' },
+      { id: 'chapel_b', x: 17, y: 9, item: 'sunseed' },
     ],
     triggers: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((x) => ({ x, y: 5, script: 'hoarwraith', unless: 'beat_hoarwraith' })),
     objects: [{ x: 9, y: 2, script: 'censerAltar' }],
@@ -562,7 +567,7 @@ export const MAPS6: Record<string, MapDef> = {
     chests: [
       { id: 'arch2_a', x: 3, y: 2, item: 'pearlrobe' },
       { id: 'arch2_b', x: 13, y: 2, item: 'elixir' },
-      { id: 'arch2_c', x: 25, y: 9, item: 'coralknife' },
+      { id: 'arch2_c', x: 25, y: 9, item: 'emberseed' },
       { id: 'arch2_d', x: 16, y: 9, gold: 2000 },
     ],
     triggers: [],
@@ -609,7 +614,7 @@ export const MAPS6: Record<string, MapDef> = {
     chests: [
       { id: 'wreck_a', x: 3, y: 3, item: 'megatonic', count: 2 },
       { id: 'wreck_b', x: 19, y: 3, gold: 2400 },
-      { id: 'wreck_c', x: 3, y: 9, item: 'sharkskin' },
+      { id: 'wreck_c', x: 3, y: 9, item: 'stoneseed' },
     ],
     triggers: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((x) => ({ x, y: 5, script: 'gristle', unless: 'beat_gristle' })),
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: ['gw1', 'gw2'] }],

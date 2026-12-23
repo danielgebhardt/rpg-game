@@ -115,8 +115,8 @@ describe('chapter 8 balance (four heroes, every battle from Dusk)', () => {
   const QUEST = [...CANDLE, 'aldricsoath', 'firstspark', 'mercy', 'blacksail'];
   const FINDS = [...QUEST, 'vesperplate', 'moonsilver_robe', 'duelist_leather', 'keepersteel', 'vesperstaff', 'nightneedle', 'saintsbell_mace'];
   const points = (sp: number): Setup['shards'] => ({ kael: ['shard1', sp], lyra: ['shard3', sp], tobin: ['shard5', sp], vex: ['shard2', sp] });
-  const EARLY = { gear: QUEST, tier2: true, heart: true, shards: points(980) } satisfies Partial<Setup>;
-  const LATER = { gear: FINDS, tier2: true, heart: true, shards: points(1300) } satisfies Partial<Setup>;
+  const EARLY = { gear: QUEST, tier2: true, heart: true, shards: points(2000) } satisfies Partial<Setup>;
+  const LATER = { gear: FINDS, tier2: true, heart: true, shards: points(3500) } satisfies Partial<Setup>;
   // boss, level it is met at, least wins of 30, most rounds, what the party has by then
   const bosses = [
     ['boss_wray', 30, 21, 18, EARLY],

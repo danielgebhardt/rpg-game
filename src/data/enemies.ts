@@ -76,6 +76,8 @@ export interface Stance {
   /** 'blades' answers weapon blows with a counter, 'mirror' throws spells back; 'both' swaps between the two */
   kind: 'blades' | 'mirror' | 'both';
   every: number;
+  /** already held as the fight begins (ordinary foes: one that All out can't simply flatten) */
+  first?: boolean;
   /** said a round ahead, for the blades stance and for the mirror stance */
   blades?: string;
   mirror?: string;
@@ -147,7 +149,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     e({ id: 'wisp', name: 'Will-o-Wisp', art: 'wisp', tint: 0x8ad8ff, hp: 60, atk: 12, def: 20, mag: 18, spd: 16, xp: 42, gold: 24, weak: ['holy'], resist: ['bolt'], moves: [['chill', 2], ['spark', 1]], steal: 'ether' }),
     e({ id: 'harpy', name: 'Harpy', art: 'harpy', tint: 0xc87a4a, hp: 82, atk: 22, def: 10, mag: 14, spd: 17, xp: 50, gold: 32, weak: ['bolt'], moves: [['attack', 2], ['gust', 1]], steal: 'plume' }),
     e({ id: 'rustknight', name: 'Rust Knight', art: 'knight', tint: 0xa06a4a, hp: 140, atk: 28, def: 22, mag: 2, spd: 6, xp: 67, gold: 50, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['chain', 0.08], steal: 'tonic' }),
-    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1850, atk: 30, def: 15, mag: 22, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
+    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1680, atk: 30, def: 15, mag: 22, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
     // Windspire Tower (more variety)
     e({ id: 'stormsprite', name: 'Storm Sprite', art: 'pixie', tint: 0x7ab0ff, hp: 70, atk: 12, def: 10, mag: 20, spd: 19, xp: 50, gold: 30, weak: ['ice'], resist: ['bolt'], moves: [['attack', 1], ['spark', 1], ['gust', 1]], steal: 'ether' }),
     e({ id: 'hollowarmor', name: 'Hollow Armor', art: 'knight', tint: 0x8a8aa0, hp: 150, atk: 27, def: 24, mag: 2, spd: 5, xp: 70, gold: 46, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['tonic', 0.15], steal: 'tonic' }),
@@ -179,9 +181,9 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     e({ id: 'scorchbat', name: 'Scorch Bat', art: 'bat', tint: 0xd86a30, hp: 210, atk: 35, def: 12, mag: 22, spd: 24, xp: 67, gold: 40, weak: ['ice', 'bolt'], moves: [['attack', 2], ['bite', 1], ['ember', 1]], steal: 'ether' }),
     e({ id: 'pyreclaw', name: 'Pyreclaw', art: 'pyreclaw', tint: 0xb83a1a, hp: 3500, atk: 42, def: 22, mag: 32, spd: 16, xp: 1400, gold: 1200, weak: ['ice'], resist: ['fire'], tide: -8, moves: [['attack', 3], ['magmaclaw', 2], ['firebreath', 2], ['ashfall', 1]], boss: true, steal: 'salve' }),
     // bounties: named monsters posted on town boards
-    e({ id: 'gravewing', name: 'Gravewing', art: 'bat', tint: 0x3a2a5a, hp: 1800, atk: 42, def: 16, mag: 24, spd: 26, xp: 500, gold: 0, weak: ['bolt', 'holy'], resist: ['dark'], moves: [['attack', 2], ['bite', 2], ['shriek', 1], ['drain', 1]], boss: true, steal: 'ether' }),
-    e({ id: 'saltjaw', name: 'Saltjaw', art: 'crab', tint: 0x3a7ab0, hp: 2300, atk: 44, def: 34, mag: 20, spd: 8, xp: 600, gold: 0, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 3], ['tackle', 1], ['brine', 1]], boss: true, steal: 'tonic' }),
-    e({ id: 'smolder', name: 'Old Smolder', art: 'slime', tint: 0xff4010, hp: 2500, atk: 40, def: 20, mag: 40, spd: 10, xp: 700, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['ember', 2], ['firebreath', 1]], boss: true, steal: 'fireflask' }),
+    e({ id: 'gravewing', name: 'Gravewing', art: 'bat', tint: 0x3a2a5a, hp: 1800, atk: 42, def: 16, mag: 24, spd: 26, xp: 500, gold: 0, weak: ['bolt', 'holy'], resist: ['dark'], moves: [['attack', 2], ['bite', 2], ['shriek', 1], ['drain', 1]], boss: true, summon: { id: 'seabat', n: 2, every: 3, text: 'Gravewing shrieks, and bats pour out of the dark.' }, steal: 'ether' }),
+    e({ id: 'saltjaw', name: 'Saltjaw', art: 'crab', tint: 0x3a7ab0, hp: 2300, atk: 44, def: 34, mag: 20, spd: 8, xp: 600, gold: 0, weak: ['bolt'], resist: ['ice', 'fire'], moves: [['attack', 3], ['tackle', 1], ['brine', 1]], boss: true, shell: { hits: 6, every: 4, text: 'Saltjaw tucks in behind its shell.', broken: 'The shell splits! Saltjaw staggers!' }, steal: 'tonic' }),
+    e({ id: 'smolder', name: 'Old Smolder', art: 'slime', tint: 0xff4010, hp: 2500, atk: 40, def: 20, mag: 40, spd: 10, xp: 700, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['ember', 2], ['firebreath', 1]], boss: true, mech: { regrow: { share: 0.06, stop: 'ice', text: 'The coals flare up, and its wounds close.', stopText: 'Steam rises. The wounds stay open.' } }, steal: 'fireflask' }),
     e({ id: 'duskguard', name: 'Duskguard', art: 'knight', tint: 0x4a3a6a, hp: 300, atk: 44, def: 30, mag: 10, spd: 10, xp: 130, gold: 110, weak: ['holy'], resist: ['dark'], moves: [['attack', 2], ['tackle', 1]], steal: 'salve' }),
     e({ id: 'gargoyle', name: 'Gargoyle', art: 'imp', tint: 0x6a6a7a, hp: 260, atk: 40, def: 28, mag: 20, spd: 15, xp: 120, gold: 100, weak: ['bolt'], resist: ['fire', 'ice'], moves: [['attack', 2], ['quake', 1]], steal: 'plume' }),
     e({ id: 'bonemage', name: 'Bone Mage', art: 'skeleton', tint: 0xa898c8, hp: 220, atk: 20, def: 18, mag: 36, spd: 13, xp: 125, gold: 120, weak: ['holy'], resist: ['dark'], moves: [['darkwave', 1], ['glacier', 1], ['drain', 1]], steal: 'elixir' }),
@@ -219,7 +221,7 @@ export const TROOPS: Record<string, string[]> = {
   w5: ['hobgoblin', 'pixie'],
   t1: ['skeleton', 'skeleton'],
   t2: ['wisp', 'harpy'],
-  t3: ['rustknight'],
+  t3: ['rustknight', 'rustknight'],
   t4: ['harpy', 'harpy', 'wisp'],
   t5: ['skeleton', 'rustknight'],
   t6: ['stormsprite', 'harpy'],

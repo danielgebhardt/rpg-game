@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -62,8 +62,8 @@ try {
 
   // field menu > Shards > Ember Shard > Attune to... > Lyra
   await key('x', 500);
-  for (let i = 0; i < 3; i++) await key('ArrowDown', 150);
-  await key('z', 400); // Shards
+  await tapRow(page, 'Shards');
+  await sleep(400);
   await key('z', 400); // Ember Shard
   await shot('tide-01-shard-card');
   await key('z', 400); // Attune to...
@@ -72,11 +72,12 @@ try {
   const moved = await attuned();
   if (!moved.includes('lyra:shard1:474') || !moved.includes('kael:-')) fail(`re-attune to Lyra: ${moved}`);
   else console.log('ok: the Ember Shard moved to Lyra with its Shard Points');
-  await key('z', 400); // Attune to...
+  await key('z', 400); // Attune to... (opens on its holder)
+  await key('ArrowUp', 200);
   await key('z', 600); // Kael
   const back = await attuned();
   if (!back.includes('kael:shard1:474')) fail(`re-attune to Kael: ${back}`);
-  for (let i = 0; i < 4; i++) await key('x', 300);
+  for (let i = 0; i < 10 && (await ev(() => !!(window as any).__rpg.world.ui.busy)); i++) await key('x', 300);
   await settle();
 
   // a battle that opens at Dawn: Sunburst is usable and spends the Tide
@@ -103,7 +104,7 @@ try {
   const tide = await ev(() => (window as any).__rpg.battle.b.tide as number);
   if (tide >= 50) fail(`Sunburst did not spend the Tide (tide ${tide})`);
   else console.log(`ok: Sunburst fired at Dawn and spent the Tide (now ${tide})`);
-  await settle(300);
+  if (!(await settle(100))) fail('the fight never ended');
   if (await ev(() => (window as any).__rpg.game.scene.isActive('gameover'))) fail('the party lost');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } catch (e) {

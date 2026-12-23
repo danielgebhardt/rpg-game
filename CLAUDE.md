@@ -215,6 +215,15 @@
 - Ward (status `defUp`: Ward, Aegis Oath, Gale Hymn, Winter Mercy, Tailwind, Jetstream) takes `WARD_CUT` (25%) off every hit, blow or
   spell; it does not touch DEF. Frost Ward (status `frostUp`) takes `FROST_WARD_CUT` (40%); under both only the stronger counts. It multiplies with Defend, a resisted element (affinities), Stillness and the Tide (`guardMul` in battle.ts), so cuts
   never add up to zero. `Setup.ward` in `tests/sim7.ts` plays bosses with either always up, or neither. Checked by `tests/ward.test.ts`.
+- Poison wears off a boss after `BOSS_POISON` (3) rounds (`Status.poisonLeft`) and can be put on again; on others it stays. `cut` on late armor (`CUTS` in gifts.ts) is a flat amount off every hit, after everything else.
+- The Tide carries over between random fights on one map (`st.tide`; `openingTide`, `keepTide`, `restTide` in night.ts; `c.battle`/`Battle.roam` = the map's id), at most `CARRY_MOST` either way; a new map or a rest settles it. Story and boss fights set their own.
+- The first Dawn Art of a pair in a fight leaves the partner their turn (`artFree` in battle.ts, `lends` in orders.ts); later ones take it, as before. `Battle.plan` holds what others have promised this round.
+- Shard Points: costs were spread out and `st.spScale` 2 marks a save on the new numbers (`newSp` maps old ones in shards.ts; never compare raw SP of an old save).
+- Items with a rule (`src/data/gifts.ts`): `GIFTS` gives ~19 accessories and the seven dawn pieces a `Perk` each (same `Perk` type as the shards, read through `heroPerks`/`hasPerk`). Prefer a new rule to a small stat boost. Seeds (`sunseed`, `emberseed`, `stoneseed`:
+  `effect.grow`, `Hero.grown`) raise a hero for good and stand in chests where gear used to repeat the shops.
+- Weak foes (`src/game/outclass.ts`): a random group met `OUTCLASS` (12) levels or more below the party's weakest hero falls at once for its XP and gold, with a toast. `MET_AT` = the level a troop is met at, by the letters its id starts with; a new area's troops need a line there.
+- Gold projects of chapters 4 to 7 (`src/game/projects.ts` `PROJECTS`): paid for in one go from a townsperson, change the town by map `gates`, give a set of seeds or the Glassheart. `RESTORE` (chapter 8), `vg_supper` and `vg_oil` are older and stand apart.
+- From chapter 5 on every area has a group with a trick (a `shell`, or a `stance` with `first: true`, up from the first round), so that All out is not always the answer. Balance rules are checked by `tests/balance.test.ts`, `e2e/balance.ts` (both looks; `[2d|hd] [foes|<town>]`).
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
   can start leaning with `c.battle(troop, { tide })`.

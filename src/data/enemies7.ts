@@ -9,14 +9,14 @@ const e = (d: EnemyDef) => d;
 
 export const ENEMIES7: EnemyDef[] = [
   // ---------------------------------------------------------------- the Kiln Isle
-  e({ id: 'glassstag', name: 'Glass Stag', art: 'glassstag', tint: 0x7ac8b8, hp: 860, atk: 103, def: 34, mag: 27, spd: 28, xp: 260, gold: 130, weak: ['bolt'], resist: ['fire'], moves: [['attack', 2], ['glasscut', 1]], drop: ['megatonic', 0.1], steal: 'megatonic' }),
+  e({ id: 'glassstag', name: 'Glass Stag', art: 'glassstag', tint: 0x7ac8b8, hp: 860, atk: 103, def: 34, mag: 27, spd: 28, xp: 260, gold: 130, weak: ['bolt'], resist: ['fire'], moves: [['attack', 2], ['glasscut', 1]], drop: ['megatonic', 0.1], stance: { kind: 'mirror', every: 3, first: true, mirror: "The stag's flanks shine like a mirror." }, steal: 'megatonic' }),
   e({ id: 'kilnling', name: 'Kilnling', art: 'kilnling', tint: 0xc86a3a, hp: 700, atk: 84, def: 32, mag: 62, spd: 20, xp: 230, gold: 120, weak: ['ice'], resist: ['fire'], moves: [['attack', 1], ['slagspit', 2]], steal: 'frostflask' }),
   e({ id: 'embermoth', name: 'Ember Moth', art: 'pixie', tint: 0xf0803a, hp: 600, atk: 68, def: 26, mag: 65, spd: 32, xp: 220, gold: 110, weak: ['ice'], resist: ['fire'], moves: [['attack', 1], ['slagspit', 1], ['spores', 1]], steal: 'hiether' }),
   e({ id: 'cindertoad', name: 'Cinder Toad', art: 'toad', tint: 0xa04a30, hp: 900, atk: 100, def: 34, mag: 40, spd: 14, xp: 250, gold: 130, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['venombite', 1], ['slagspit', 1]], drop: ['antidote', 0.3], steal: 'antidote' }),
   // ---------------------------------------------------------------- Slagdeep
   e({ id: 'slagslime', name: 'Slag Slime', art: 'slime', tint: 0xe0602a, hp: 780, atk: 86, def: 30, mag: 62, spd: 12, xp: 240, gold: 110, weak: ['ice'], resist: ['fire'], moves: [['attack', 1], ['slagspit', 2]], steal: 'frostflask' }),
   e({ id: 'slagbat', name: 'Cinder Bat', art: 'bat', tint: 0xb04030, hp: 620, atk: 94, def: 26, mag: 32, spd: 34, xp: 225, gold: 100, weak: ['ice', 'bolt'], resist: ['fire'], moves: [['attack', 2], ['shriek', 1]], steal: 'tonic' }),
-  e({ id: 'slaggolem', name: 'Slag Golem', art: 'golem', tint: 0xa0502a, hp: 1300, atk: 113, def: 46, mag: 14, spd: 8, xp: 330, gold: 180, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['quake', 1]], drop: ['megatonic', 0.15], steal: 'megatonic' }),
+  e({ id: 'slaggolem', name: 'Slag Golem', art: 'golem', tint: 0xa0502a, hp: 1300, atk: 113, def: 46, mag: 14, spd: 8, xp: 330, gold: 180, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['quake', 1]], drop: ['megatonic', 0.15], shell: { hits: 5, every: 4, text: 'Slag hardens over the golem.', broken: 'The crust breaks! It staggers!' }, steal: 'megatonic' }),
   e({ id: 'slagworm', name: 'Slag Worm', art: 'worm', tint: 0xc05030, hp: 960, atk: 108, def: 36, mag: 27, spd: 16, xp: 270, gold: 130, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], steal: 'salve' }),
   e({ id: 'slagfather', name: 'The Slagfather', art: 'slagfather', tint: 0xb84a22, hp: 8000, atk: 150, def: 36, mag: 98, spd: 16, xp: 3000, gold: 2600, weak: ['ice'], resist: ['fire'], tide: -8, moves: [['attack', 3], ['kilnblast', 2], ['slagspit', 1]], boss: true,
     // the lesson: a wind-up can be broken
@@ -28,7 +28,7 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'mirrorling', name: 'Mirrorling', art: 'mirrorling', tint: 0xb8d8f0, hp: 760, atk: 100, def: 34, mag: 49, spd: 26, xp: 260, gold: 140, weak: ['dark'], resist: ['holy'], moves: [['attack', 2], ['glasscut', 1], ['dazzle', 1]], steal: 'hiether' }),
   e({ id: 'shardspider', name: 'Shard Spider', art: 'spider', tint: 0x9ac0e8, hp: 720, atk: 105, def: 32, mag: 27, spd: 28, xp: 250, gold: 130, weak: ['bolt'], moves: [['attack', 2], ['venombite', 1]], drop: ['antidote', 0.25], steal: 'antidote' }),
   e({ id: 'prismeye', name: 'Prism Eye', art: 'eye', tint: 0xb07ad8, hp: 700, atk: 59, def: 34, mag: 68, spd: 22, xp: 260, gold: 140, weak: ['dark', 'bolt'], resist: ['holy'], moves: [['prismray', 2], ['stare', 1]], steal: 'hiether' }),
-  e({ id: 'glassknight', name: 'Glass Knight', art: 'knight', tint: 0x9ac8c8, hp: 1050, atk: 111, def: 44, mag: 14, spd: 16, xp: 300, gold: 170, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['glasscut', 1]], drop: ['megatonic', 0.12], steal: 'salve' }),
+  e({ id: 'glassknight', name: 'Glass Knight', art: 'knight', tint: 0x9ac8c8, hp: 1050, atk: 111, def: 44, mag: 14, spd: 16, xp: 300, gold: 170, weak: ['bolt'], resist: ['ice'], moves: [['attack', 2], ['glasscut', 1]], drop: ['megatonic', 0.12], stance: { kind: 'blades', every: 3, first: true, blades: 'The knight holds its blade quite still.' }, steal: 'salve' }),
   e({ id: 'mirrorqueen', name: 'The Mirror Queen', art: 'mirrorqueen', tint: 0xc8b8f0, hp: 6900, atk: 220, def: 34, mag: 155, spd: 26, xp: 3000, gold: 3000, weak: ['dark'], resist: ['holy', 'ice'], tide: -8, moves: [['attack', 2], ['prismray', 2], ['glassdarts', 3], ['dazzle', 1]], boss: true,
     stance: { kind: 'both', every: 3, blades: 'She lifts a hundred knives.', mirror: 'She turns to mirror.' },
     phases: [
@@ -37,7 +37,7 @@ export const ENEMIES7: EnemyDef[] = [
   // ---------------------------------------------------------------- the Dawnforge, inside Mount Kiln
   e({ id: 'forgeguard', name: 'Forge Guardian', art: 'knight', tint: 0xd08a3a, hp: 1150, atk: 116, def: 46, mag: 16, spd: 16, xp: 330, gold: 190, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], drop: ['megatonic', 0.12], steal: 'megatonic' }),
   e({ id: 'bellowsimp', name: 'Bellows Imp', art: 'imp', tint: 0xe0903a, hp: 740, atk: 76, def: 32, mag: 70, spd: 28, xp: 270, gold: 140, weak: ['ice'], resist: ['fire'], moves: [['attack', 1], ['kilnblast', 1], ['slagspit', 1]], steal: 'hiether' }),
-  e({ id: 'anvilgolem', name: 'Anvil Golem', art: 'golem', tint: 0x7a7a8a, hp: 1450, atk: 122, def: 52, mag: 11, spd: 6, xp: 370, gold: 210, weak: ['bolt'], resist: ['fire', 'ice'], moves: [['attack', 2], ['quake', 1]], drop: ['megatonic', 0.2], steal: 'salve' }),
+  e({ id: 'anvilgolem', name: 'Anvil Golem', art: 'golem', tint: 0x7a7a8a, hp: 1450, atk: 122, def: 52, mag: 11, spd: 6, xp: 370, gold: 210, weak: ['bolt'], resist: ['fire', 'ice'], moves: [['attack', 2], ['quake', 1]], drop: ['megatonic', 0.2], shell: { hits: 5, every: 4, text: 'The anvil slides shut over it.', broken: 'The anvil rings and splits! It staggers!' }, steal: 'salve' }),
   e({ id: 'sparkwisp', name: 'Spark Wisp', art: 'wisp', tint: 0xffd060, hp: 680, atk: 40, def: 38, mag: 70, spd: 30, xp: 270, gold: 130, weak: ['ice'], resist: ['bolt'], moves: [['sparkstorm', 1], ['spark', 2]], steal: 'hiether' }),
   e({ id: 'glassshard', name: 'Living Shard', art: 'mirrorling', tint: 0x9af0e0, hp: 520, atk: 62, def: 24, mag: 30, spd: 30, xp: 60, gold: 0, weak: ['bolt'], moves: [['attack', 2], ['glasscut', 1]], steal: 'tonic' }),
   // two brothers of iron: felling one is not enough
@@ -80,7 +80,7 @@ export const ENEMIES7: EnemyDef[] = [
   e({ id: 'palenurse', name: 'Pale Sister', art: 'wraith', tint: 0xc0c0d8, hp: 760, atk: 68, def: 32, mag: 65, spd: 20, xp: 250, gold: 120, weak: ['holy', 'fire'], resist: ['dark'], tide: -4, moves: [['coldhands', 1], ['drain', 2], ['dirge', 1]], steal: 'antidote' }),
   // ---------------------------------------------------------------- bounties from Cullet's board
   e({ id: 'magpie', name: 'The Glass Magpie', art: 'magpie', tint: 0x3a4a9a, hp: 5000, atk: 175, def: 26, mag: 30, spd: 40, xp: 1200, gold: 0, weak: ['bolt'], moves: [['attack', 2], ['glassdarts', 2], ['gust', 1]], boss: true,
-    flee: { after: 8, warn: 'The Magpie eyes the sky...', text: 'The Magpie flies off with a rude noise!' }, steal: 'elixir' }),
+    flee: { after: 8, warn: 'The Magpie eyes the sky...', text: 'The Magpie flies off with a rude noise!' }, stance: { kind: 'mirror', every: 3, first: true, mirror: 'Its feathers turn to looking glass.' }, steal: 'elixir' }),
   e({ id: 'gaffersfolly', name: 'Gaffer\'s Folly', art: 'gaffersfolly', tint: 0x6ad0c0, hp: 6000, atk: 174, def: 34, mag: 99, spd: 10, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire', 'bolt'], moves: [['attack', 2], ['kilnblast', 2], ['slagspit', 1]], boss: true,
     shell: { hits: 7, every: 3, text: 'Thick glass closes over the Folly.', broken: 'The glass cracks wide open!' }, steal: 'hiether' }),
   e({ id: 'oldbellows', name: 'Old Bellows', art: 'oldbellows', tint: 0x8a4a3a, hp: 6900, atk: 220, def: 36, mag: 104, spd: 18, xp: 1200, gold: 0, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 2], ['kilnblast', 1]], boss: true,

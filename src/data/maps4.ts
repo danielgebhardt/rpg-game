@@ -260,7 +260,7 @@ export const MAPS4: Record<string, MapDef> = {
       { id: 'm2_a', x: 6, y: 2, item: 'tonic', count: 3 },
       { id: 'm2_b', x: 24, y: 2, gold: 900 },
       { id: 'm2_c', x: 3, y: 17, item: 'sunflask', count: 2 },
-      { id: 'm2_d', x: 24, y: 17, item: 'nightgarb' },
+      { id: 'm2_d', x: 24, y: 17, item: 'emberseed' },
     ],
     triggers: [15, 16, 17].map((y) => ({ x: 6, y, script: 'rockworm', unless: 'beat_rockworm' })),
     objects: [
@@ -292,7 +292,7 @@ export const MAPS4: Record<string, MapDef> = {
     chests: [
       { id: 'm3_a', x: 8, y: 6, item: 'hiether' },
       { id: 'm3_b', x: 17, y: 2, gold: 1200 },
-      { id: 'm3_c', x: 3, y: 19, item: 'runemace' },
+      { id: 'm3_c', x: 3, y: 19, item: 'sunseed' },
       { id: 'm3_d', x: 24, y: 6, item: 'megatonic', count: 2 },
       { id: 'm3_e', x: 13, y: 15, item: 'moonstone' },
     ],
@@ -389,6 +389,10 @@ export const MAPS4: Record<string, MapDef> = {
       { id: 'herbwife', x: 3, y: 7, look: 'oldwoman', dir: 'right', talk: 'herbwife', hideIf: 'ch9_start' },
       { id: 'fenchild', x: 18, y: 14, look: 'boy', wander: true, talk: 'fenchild' },
       { id: 'gullagent', x: 20, y: 7, look: 'sailor', dir: 'left', talk: 'gullagent', hideIf: 'beat_merrow' },
+    ],
+    // built with the party's gold (projects.ts)
+    gates: [
+      ...[[10, 14], [14, 13], [10, 16], [4, 6], [18, 6], [10, 9]].map(([x, y]) => ({ x, y, flag: 'gf_lamps', to: 'l' })),
     ],
     chests: [
       { id: 'g_a', x: 24, y: 1, item: 'hiether' },

@@ -66,19 +66,19 @@ const EVERY: Start[] = [
     name: 'Vesperholt', party: ALL, level: 30, gold: 24000,
     flags: 'ch7_start isle_shown cullet_met met_ansa slag_seen slag_a slag_b slag_c beat_slagfather flame_taken reforged forge_seen bellows_a bellows_b bellows_open beat_twins mirror_a mirror_b mirror_c lens_open beat_glasswyrm shards_tier2 chapter7_done visited:cullet',
     gear: { kael: ['cullsword', 'annealplate'], lyra: ['blowpipe', 'spunrobe'], tobin: ['kilnmace', 'spunrobe'], vex: ['glassfang', 'ashleather'] },
-    shards: { shard1: 700, shard2: 680, shard3: 600, shard4: 560, shard5: 620 }, bag: { megatonic: 12, hiether: 10, elixir: 2, plume: 8, salve: 5 }, at: ['cu_forge', 5, 5, 'up'], then: 'ch8Begin',
+    shards: { shard1: 950, shard2: 900, shard3: 710, shard4: 620, shard5: 760 }, bag: { megatonic: 12, hiether: 10, elixir: 2, plume: 8, salve: 5 }, at: ['cu_forge', 5, 5, 'up'], then: 'ch8Begin',
   },
   {
     name: 'Duskhold', party: ALL, level: 35, gold: 36000,
     flags: 'ch8_start vale_seen candle_met met_ansel manor_open grounds_seen garden_a garden_b beat_wray hall_seen beat_duet candle_sun candle_moon candle_bell candle_rose nursery_open upper_seen nursery_seen lyra_truth library_seen beat_codex read_journal clock_set plot_open plot_seen aldric_grave sanctum_seen sanct_a sanct_b sanct_c beat_shadow chapter8_done',
     gear: { kael: ['keepersteel', 'wardenplate'], lyra: ['vesperstaff', 'duskweave'], tobin: ['saintsbell_mace', 'duskweave'], vex: ['nightneedle', 'valewalker'] },
-    shards: { shard1: 1150, shard2: 1100, shard3: 1050, shard4: 1000, shard5: 1050 }, bag: { megatonic: 15, hiether: 12, elixir: 4, plume: 9, salve: 6 }, at: ['lastlight', 14, 19, 'up'],
+    shards: { shard1: 2800, shard2: 2560, shard3: 2330, shard4: 2090, shard5: 2330 }, bag: { megatonic: 15, hiether: 12, elixir: 4, plume: 9, salve: 6 }, at: ['lastlight', 14, 19, 'up'],
   },
   {
     name: 'Daybreak', party: ALL, level: 39, gold: 60000,
     flags: 'ch9_start gatehouse_key causeway_seen gatehouse_open iron_seen iron_a iron_b beat_chainwarden lamp_a lamp_b lamp_c lamp_d beat_lampeater silver_a silver_b silver_c beat_silver watch_open watch_seen beat_stoppedhour beat_morvane morvane_home chapter9_done',
     gear: { kael: ['allyblade', 'allyplate'], lyra: ['watchstaff', 'watchrobe'], tobin: ['campmace', 'watchrobe'], vex: ['scoutknife', 'scoutcoat'] },
-    shards: { shard1: 1400, shard2: 1400, shard3: 1350, shard4: 1300, shard5: 1350 }, bag: { megatonic: 18, hiether: 14, elixir: 6, plume: 10, salve: 6 }, at: ['lastlight', 14, 19, 'up'], then: 'ch10Begin',
+    shards: { shard1: 4000, shard2: 4000, shard3: 3750, shard4: 3500, shard5: 3750 }, bag: { megatonic: 18, hiether: 14, elixir: 6, plume: 10, salve: 6 }, at: ['lastlight', 14, 19, 'up'], then: 'ch10Begin',
   },
 ];
 /** The last one is listed once the main game has opened it. */

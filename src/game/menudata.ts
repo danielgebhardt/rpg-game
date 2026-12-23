@@ -61,8 +61,9 @@ export function wear(st: GameState, h: Hero, slot: Slot, o: GearOption) {
   if (other && swap) equip(st, other, slot, swap);
 }
 
-/** The piece in the bag that would help a hero most in a slot, if any would. */
+/** The piece in the bag that would help a hero most in a slot, if any would. An accessory with a rule of its own was picked for it, so nothing is put in its place. */
 export function bestInBag(st: GameState, h: Hero, slot: Slot): string | undefined {
+  if (slot === 'accessory' && ITEMS[h.equip.accessory ?? '']?.perk) return undefined;
   let best: string | undefined;
   let most = ENOUGH;
   for (const id of Object.keys(st.inv)) {

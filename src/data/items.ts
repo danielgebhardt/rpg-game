@@ -1,6 +1,8 @@
 /** Items: consumables, equipment and key items. */
 import type { ArmorKind, Stats, WeaponKind } from './classes';
 import type { Element } from './skills';
+import type { Perk } from './shards';
+import { CUTS, GIFTS } from './gifts';
 import { ITEMS5, SHOPS5 } from './items5';
 import { ITEMS6, SHOPS6 } from './items6';
 import { ITEMS7, SHOPS7 } from './items7';
@@ -17,12 +19,18 @@ export interface Item {
   price: number;
   desc: string;
   /** consumables */
-  effect?: { hp?: number; mp?: number; cure?: boolean; revive?: number; damage?: number; element?: Element; escape?: boolean; all?: boolean };
+  effect?: { hp?: number; mp?: number; cure?: boolean; revive?: number; damage?: number; element?: Element; escape?: boolean; all?: boolean; /** a seed: stats the eater keeps for good */ grow?: Partial<Stats> };
+  /** used from the menu, not in a battle */
+  fieldOnly?: boolean;
   battleOnly?: boolean;
   /** equipment */
   weapon?: WeaponKind;
   armor?: ArmorKind;
   bonus?: Partial<Stats>;
+  /** a rule of its own the wearer gets (gifts.ts) */
+  perk?: Perk;
+  /** late armour: the share of damage it takes off every hit */
+  cut?: number;
 }
 
 const use = (id: string, name: string, price: number, desc: string, effect: Item['effect'], battleOnly = false): Item => ({ id, name, kind: 'use', price, desc, effect, battleOnly });
@@ -61,6 +69,11 @@ const list: Item[] = [
   use('megatonic', 'Hi-Tonic', 110, 'Restores 400 HP.', { hp: 400 }),
   use('hiether', 'Hi-Ether', 180, 'Restores 60 MP.', { mp: 60 }),
   use('sunflask', 'Sun Flask', 80, 'Holy light on all foes.', { damage: 90, element: 'holy', all: true }, true),
+
+  // found in chests, never sold: what they add stays (Hero.grown)
+  { id: 'sunseed', name: 'Sun Seed', kind: 'use', price: 0, desc: 'Whoever eats it has 15 more HP for good.', effect: { grow: { hp: 15 } }, fieldOnly: true },
+  { id: 'emberseed', name: 'Ember Seed', kind: 'use', price: 0, desc: 'Whoever eats it has 2 more ATK and MAG for good.', effect: { grow: { atk: 2, mag: 2 } }, fieldOnly: true },
+  { id: 'stoneseed', name: 'Stone Seed', kind: 'use', price: 0, desc: 'Whoever eats it has 2 more DEF for good.', effect: { grow: { def: 2 } }, fieldOnly: true },
 
   weapon('shortsword', 'Short Sword', 'sword', 60, 5),
   weapon('bronzesword', 'Bronze Sword', 'sword', 180, 10),
@@ -131,7 +144,15 @@ const list: Item[] = [
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
-export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5, ...ITEMS6, ...ITEMS7, ...ITEMS8, ...ITEMS9, ...ITEMS10].map((i) => [i.id, i]));
+/** Late armour's cut and a piece's own rule (gifts.ts), told after its numbers. */
+function withRules(i: Item): Item {
+  const cut = CUTS[i.id];
+  const gift = GIFTS[i.id];
+  if (!cut && !gift) return i;
+  return { ...i, cut, perk: gift?.perk, desc: `${i.desc}${cut ? `, all damage -${Math.round(cut * 100)}%` : ''}${gift ? `. ${gift.text}` : ''}` };
+}
+
+export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5, ...ITEMS6, ...ITEMS7, ...ITEMS8, ...ITEMS9, ...ITEMS10].map((i) => [i.id, withRules(i)]));
 
 export const SHOPS: Record<string, string[]> = {
   brindleItems: ['herb', 'antidote', 'ether', 'smokeball'],

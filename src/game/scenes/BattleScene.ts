@@ -40,6 +40,8 @@ interface BattleData {
   loseOk?: boolean;
   /** a story fight with no way out */
   noRun?: boolean;
+  /** a random fight on this map: it opens on the Tide the last one here ended on */
+  roam?: string;
   /** the last battle: towns that light their lamps for the party */
   lights?: string[];
   /** the story goes straight on after a win: no fanfare, no XP or gold */
@@ -199,7 +201,7 @@ export class BattleScene extends Phaser.Scene {
     this.data0 = data;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
-    this.b = carry?.b ?? startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights, noRun: data.noRun });
+    this.b = carry?.b ?? startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights, noRun: data.noRun, roam: data.roam });
     this.townLights = 0;
     this.prevMusic = carry ? carry.prevMusic : currentMusic();
     if (!carry) playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
