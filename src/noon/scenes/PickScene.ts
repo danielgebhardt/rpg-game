@@ -11,6 +11,11 @@ import { COLORS, drawWindow, UI } from '../../ui/ui';
 import { FOE_ART } from '../art/foes';
 import { CALLINGS } from '../data/callings';
 import { HEROES, HERO_IDS } from '../data/heroes';
+import { newGame } from '../rules/state';
+import { latest } from '../save';
+import { setNoon } from '../session';
+import { peopleSheets } from '../art/people';
+import { NOON_MAPS } from '../data/maps';
 import { dunes, sun } from './desert';
 
 const FIRST = ['kael', 'lyra', 'tobin', 'vex'];
@@ -21,11 +26,10 @@ export class PickScene extends Phaser.Scene {
     super('title');
   }
 
-  create() {
+  create(data: { lost?: boolean }) {
     this.art();
     applySettings();
-    // the UI object stops keys and taps from falling through to nothing; this screen has only two buttons
-    new UI(this);
+    const ui = new UI(this);
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
     const mid = Math.round(H / 2);
@@ -67,9 +71,10 @@ export class PickScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 1).fillRect(0, mid - 1, W, 1);
 
     const save = latestSave();
+    const mine = latest();
     const cards = [
       this.card(cx, at(0, 0.62), W, save ? save.party.map((p) => p.id) : FIRST, save ? 'Continue' : 'New Game', save ? (MAPS[save.map]?.name ?? '').split(/[:,]/)[0] : 'The first game', save ? `Lv${save.level}` : ''),
-      this.card(cx, at(1, 0.62), W, HERO_IDS, 'Test battles', 'Coming next', ''),
+      this.card(cx, at(1, 0.62), W, mine ? mine.party.map((h) => h.id) : HERO_IDS, mine ? 'Continue' : 'New Game', mine ? NOON_MAPS[mine.map].name.split(':')[0] : 'Chapter 1', mine ? `Lv${mine.party[0].level}` : ''),
     ];
     let sel = 1;
     const cur = this.add.image(0, 0, 'cursor');
@@ -79,29 +84,57 @@ export class PickScene extends Phaser.Scene {
       cur.setY(cards[i].y).setX(cards[i].x);
     };
     aim(1);
-    const go = (i: number) => {
-      unlockAudio();
+    const leave = (f: () => void) => {
       sfx('confirm');
-      this.input.enabled = false;
       this.cameras.main.fadeOut(250, 0, 0, 0);
-      this.time.delayedCall(270, () => {
-        this.input.enabled = true;
-        // the first game is its own page, two folders up; its saves are its own business
-        if (i === 0) window.location.assign('../../');
-        else this.scene.start('trial');
+      this.time.delayedCall(270, f);
+    };
+    const go = async (i: number) => {
+      unlockAudio();
+      // the first game is its own page, two folders up; its saves are its own business
+      if (i === 0) return leave(() => window.location.assign('../../'));
+      sfx('confirm');
+      for (;;) {
+        const opts = [...(mine ? ['Continue'] : []), 'New Game', 'Test battles', 'Back'];
+        const r = opts[await ui.choose(opts, { row: 24, w: 130, y: mid + 20 })] ?? 'Back';
+        if (r === 'Back') return listen();
+        if (r === 'Test battles') return leave(() => this.scene.start('trial'));
+        if (r === 'Continue') {
+          setNoon(latest()!);
+          return leave(() => this.scene.start('roam', {}));
+        }
+        if (mine && !(await ui.ask('Start again from the beginning? Your autosave will be replaced. A game you saved yourself stays until you save over it.'))) continue;
+        setNoon(newGame());
+        return leave(() => this.scene.start('roam', {}));
+      }
+    };
+    const listen = () => {
+      // on the next frame, so the tap that closed a menu doesn't open another
+      this.time.delayedCall(60, () => {
+        this.input.once('pointerup', tap);
+        this.input.keyboard?.on('keydown', key);
       });
     };
-    this.input.once('pointerup', (p: Phaser.Input.Pointer) => {
-      const i = p.y < mid ? 0 : 1;
-      aim(i);
-      go(i);
-    });
-    this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
+    const hush = () => {
+      this.input.off('pointerup', tap);
+      this.input.keyboard?.off('keydown', key);
+    };
+    const tap = (p: Phaser.Input.Pointer) => {
+      hush();
+      aim(p.y < mid ? 0 : 1);
+      void go(sel);
+    };
+    const key = (e: KeyboardEvent) => {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         aim(1 - sel);
         sfx('cursor');
-      } else if (['Enter', ' ', 'z', 'Z'].includes(e.key)) go(sel);
-    });
+      } else if (['Enter', ' ', 'z', 'Z'].includes(e.key)) {
+        hush();
+        void go(sel);
+      }
+    };
+    if (data.lost) void ui.say('You wake up a little earlier than you meant to. Everything since your last save has yet to happen.').then(listen);
+    else listen();
     playMusic('noonTitle');
     this.cameras.main.fadeIn(250, 0, 0, 0);
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.title = this;
@@ -115,6 +148,7 @@ export class PickScene extends Phaser.Scene {
       addSheet(this, `bt_${h.id}`, battleFrames(h.look, CALLINGS[h.main].weapon));
     }
     for (const [id, draw] of Object.entries(FOE_ART)) addTexture(this, `foe_${id}`, draw());
+    for (const [k, f] of Object.entries(peopleSheets())) addSheet(this, `ch_${k}`, f);
     addTexture(this, 'st_slow', slowIcon());
   }
 

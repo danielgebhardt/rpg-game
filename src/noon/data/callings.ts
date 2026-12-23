@@ -12,7 +12,7 @@ export interface Calling {
   weapon: 'sword' | 'mace' | 'staff' | 'dagger';
 }
 
-const steps = (...ids: string[]) => ids.map((skill, i) => ({ skill, cp: [0, 0, 40, 100, 190, 310][i] }));
+const steps = (...ids: string[]) => ids.map((skill, i) => ({ skill, cp: [0, 20, 60, 150, 300, 500][i] }));
 
 export const CALLINGS: Record<CallingId, Calling> = {
   warrior: { id: 'warrior', name: 'Warrior', desc: 'Tough, and hits hard. Best with the sun behind them.', weapon: 'sword', mul: { hp: 1.2, mp: 0.8, atk: 1.2, mag: 0.7, def: 1.2, mdef: 0.9, spd: 0.95 }, learns: steps('power', 'shove', 'cleave', 'warcry', 'noonblade') },
