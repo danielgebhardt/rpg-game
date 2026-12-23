@@ -4,6 +4,7 @@ import { areaExits, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, typ
 import { assets } from '../engine/assets';
 import { MASK, type GroundLook, type GroundMap } from '../engine/ground';
 import { isGround, material } from './materials';
+import { builtAs, outdoorsOf, setAtlases, wallSet } from './regions';
 
 /** screen height of a tile, in tile widths */
 export const TY = 0.75;
@@ -28,6 +29,10 @@ export interface Item {
   /** radius of the dark patch it stands on */
   foot: number;
   flat?: boolean;
+  /** out of focus, and only its lowest part (see DrawOpts); how much it takes the light */
+  blur?: number;
+  cut?: number;
+  lit?: number;
   /** tile it belongs to, so gates and chests can be redrawn */
   tx: number;
   ty: number;
@@ -50,6 +55,10 @@ export interface Terrain {
   exits: ExitGroup[];
   areas: AreaExit[];
   signs: Map<string, AreaExit>;
+  /** windows that let light into a room: the middle of the pane, units */
+  windows: { x: number; y: number }[];
+  /** a room seen cut open, with the country round it */
+  cutaway: boolean;
 }
 
 export const hash = (x: number, y: number, s = 0) => {
@@ -81,7 +90,7 @@ const OBJ: Record<string, ObjDef> = {
   sign: { cast: 0.6, foot: 0.25 },
   lamp: { cast: 0.6, foot: 0.2, light: [0xffb860, 3.4, 1.1, 1.25, 0.06] },
   torch: { foot: 0.2, light: [0xff9a48, 3.6, 1.2, 1.1, 0.16] },
-  campfire: { foot: 0.45, light: [0xff8a3c, 4.6, 1.5, 0.35, 0.2] },
+  campfire: { foot: 0.45, light: [0xff8a3c, 4.6, 1.05, 0.35, 0.2] },
   crystal: { foot: 0.45, light: [0xffa040, 3.8, 1.2, 0.6, 0.05] },
   candleLit: { light: [0xffc878, 2.6, 0.9, 0.9, 0.12] },
   biglampLit: { light: [0xffd080, 6, 1.5, 1.6, 0.05] },
@@ -111,16 +120,20 @@ const HOUSE_THEMES = new Set(['ash', 'moor', 'snow', 'coast', 'kiln', 'vale', 'c
 export function atlasesFor(m: MapDef): string[] {
   const t = m.theme ? [m.theme] : [];
   const kind = m.kind === 'world' ? ['worldmap', 'outdoor'] : m.kind === 'town' ? ['outdoor', HOUSE_THEMES.has(m.theme ?? '') ? `houses-${m.theme}` : 'houses'] : m.kind === 'interior' ? ['interior'] : m.kind === 'cave' ? ['cave'] : ['tower', 'interior'];
-  return [...t, ...kind];
+  const out = m.kind === 'interior' || outdoorsOf(m) ? ['outdoor'] : [];
+  return [...new Set([...setAtlases(m), ...t, ...kind, ...(outdoorsOf(m) ? out : [])])];
 }
 
-/** a sprite for a name: theme atlas, then any loaded atlas, picking among variants; null when only a stand-in exists */
-function pick(names: [string, number?][], theme: string | undefined, r: number): { name: string; tint?: number } | null {
-  for (const [n, tint] of names)
-    for (const at of theme ? [`${theme}:${n}`, n] : [n]) {
-      const v = assets.variants(at);
+/** a sprite for a name: the map's own atlases first, then any loaded one, picking among variants; null when only a stand-in exists */
+function pick(names: [string, number?][], prefer: string[], r: number): { name: string; tint?: number } | null {
+  for (const [n, tint] of names) {
+    for (const at of prefer) {
+      const v = assets.variants(`${at}:${n}`);
       if (v.length) return { name: v[Math.floor(r * v.length) % v.length], tint };
     }
+    const v = assets.variants(n);
+    if (v.length) return { name: v[Math.floor(r * v.length) % v.length], tint };
+  }
   return null;
 }
 
@@ -215,6 +228,11 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
   const W = m.rows[0].length;
   const theme = m.theme;
   const world = m.kind === 'world';
+  const set = wallSet(m);
+  const prefer = [...setAtlases(m), ...(theme ? [theme] : [])];
+  const own = (n: string) => prefer.some((a) => n.startsWith(a + ':'));
+  const outdoors = outdoorsOf(m);
+  const windows: Terrain['windows'] = [];
   const cells: Cell[][] = m.rows.map((r, y) => [...r].map((_, x) => cellAt(m, x, y, flags)));
   const areas = areaExits(m, flags);
   const exits = [...exitGroups(m, flags), ...areas];
@@ -231,10 +249,11 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
     for (const c of g.cells) {
       if (m.rows[c.y][c.x] !== 'X') continue;
       const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[g.dir];
-      const reach = m.kind === 'interior' ? 2 : 12;
+      const reach = outdoors ? 1 + (m.rows.length - 1 - c.y) * (dy > 0 ? 1 : 0) : m.kind === 'interior' ? 2 : 12;
       for (let i = 0, x = c.x, y = c.y; i < reach; i++, x += dx, y += dy) open.add(`${x},${y}`);
     }
 
+  const room = m.kind === 'interior' || m.kind === 'tower' || m.kind === 'keep';
   // ---------------------------------------------------------------- the ground
   const P = 12;
   const gw = W + P * 2;
@@ -252,6 +271,11 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
     }
     if (open.has(`${x},${y}`)) return { base: floorBase, wall: false, inside };
     if (world) return { base: 'water', wall: false, inside };
+    if (outdoors) {
+      // the path from the door, running off into the country
+      const door = exits.some((g) => g.dir === 'down' && g.cells.some((c) => c.x === x) && y >= H && y < H + 9);
+      return { base: door ? 'path' : outdoors.base, wall: true, inside };
+    }
     if (!filler) return { base: 'void', wall: true, inside };
     if (m.kind === 'town') {
       const ex = Math.max(0, Math.min(W - 1, x));
@@ -273,15 +297,36 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
   const under: (string | null)[] = grid.flat().map((c) => (isGround(c.base) && !liquid(c) ? c.base : null));
   const bed = m.kind === 'cave' || m.kind === 'tower' || m.kind === 'keep' || m.kind === 'interior' ? floorBase : theme === 'snow' || theme === 'ice' ? 'snow' : theme === 'kiln' ? 'kiln' : 'sand';
   grid.flat().forEach((c, i) => liquid(c) && (under[i] = bed));
-  spread(under, gw);
+  if (!outdoors) spread(under, gw);
+  else {
+    // indoors the floor runs under the walls; outdoors the country does
+    const inner = grid.flat().map((c, i) => (c.inside ? under[i] : null));
+    spread(inner, gw);
+    grid.flat().forEach((c, i) => (under[i] = c.inside ? inner[i] : c.base));
+  }
   // and which liquid is nearest, for the shader
   const flow: (string | null)[] = grid.flat().map((c) => (c.base === 'lava' ? 'lava' : liquid(c) ? 'water' : null));
   spread(flow, gw);
   const tiles = new Uint8Array(gw * gh * 4);
   under.forEach((b, i) => {
-    const mt = material(b ?? floorBase, slots);
+    const mt = material(b ?? floorBase, slots, room);
     tiles.set([mt.slot, (mt.tint >> 16) & 255, (mt.tint >> 8) & 255, mt.tint & 255], i * 4);
   });
+  const isWall = (x: number, y: number) => {
+    const r = m.rows[y];
+    return r === undefined || r[x] === undefined ? m.kind !== 'town' && !world : r[x] === '#';
+  };
+  const wallNames: [string, number?][] = m.kind === 'interior' ? [[`wall_${set}`], ['wall']] : [[`wallstone_${set}`], ['wallstone'], ['wall', 0xa8a8b8]];
+  const wallPic = room ? pick(wallNames, prefer, 0) : null;
+  /** height of the painted walls, units */
+  const wallH = wallPic ? assets.frame(wallPic.name).ay / assets.frame(wallPic.name).s : 1.56;
+  /** how much of a built wall's face shows at a tile (units; 0 = none): never higher than the wall is deep, so its top stays in sight */
+  const faceOf = (x: number, y: number) => {
+    if (!isWall(x, y) || isWall(x, y + 1) || open.has(`${x},${y}`) || y + 1 >= H || x < 0 || x >= W) return 0;
+    let n = 0;
+    while (n < 4 && isWall(x, y - n) && !open.has(`${x},${y - n}`)) n++;
+    return Math.min(wallH, n > 3 ? 9 : n * TY - 0.24);
+  };
   const mw = gw * MASK;
   const mh = gh * MASK;
   const wet = new Uint8Array(mw * mh);
@@ -299,6 +344,16 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
       if (hs) built.fill(1, a, a + MASK);
     }
   }));
+  // the faces of built walls hide the ground behind them: their tops begin above
+  const foot = wall.slice();
+  if (room)
+    for (let y = 0; y < H - 1; y++)
+      for (let x = 0; x < W; x++) {
+        const f = faceOf(x, y);
+        if (!f) continue;
+        const y1 = (y + 1 + P) * MASK;
+        for (let j = Math.max(0, Math.round(y1 - (f / TY) * MASK)); j < y1; j++) wall.fill(0, j * mw + (x + P) * MASK, j * mw + (x + P + 1) * MASK);
+      }
   // where the sea meets lava, a bank of rock between them
   grid.forEach((row, j) => row.forEach((c, i) => {
     if (c.base !== 'lava') return;
@@ -319,17 +374,32 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
     if (r) blur(d, mw, mh, r);
     return d;
   };
-  const room = m.kind === 'interior' || m.kind === 'tower' || m.kind === 'keep';
-  const dw = field(wet, m.kind === 'interior' ? 0 : 3);
+  // pools are round: a wide blur takes their corners off
+  const dw = field(wet, m.kind === 'interior' ? 0 : world ? 3 : 5);
+  if (!world && m.kind !== 'interior' && wet.includes(1)) blur(dw, mw, mh, 3);
   const dg = field(wall, room ? 0 : 3);
+  const df = room ? field(foot, 0) : dg;
+  // outside: what is further from the rooms than a wall is thick, thin gaps between rooms closed up
+  let out: Float32Array | null = null;
+  if (outdoors) {
+    const o = new Uint8Array(mw * mh);
+    const THICK = 0.36;
+    for (let i = 0; i < o.length; i++) if (dg[i] > THICK) o[i] = 1;
+    const core = distance(o, mw, mh);
+    for (let i = 0; i < o.length; i++) o[i] = core[i] > 0.4 ? 1 : 0;
+    const back = distance(o, mw, mh);
+    for (let i = 0; i < o.length; i++) o[i] = back[i] > -0.4 && dg[i] > THICK ? 1 : 0;
+    for (const g of exits) for (const c of g.cells) if (g.dir === 'down') for (let y = (H + P) * MASK; y < mh; y++) o.fill(1, y * mw + (c.x + P) * MASK, y * mw + (c.x + P + 1) * MASK);
+    out = distance(o, mw, mh);
+  }
   const dh = field(built, 1);
   const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
   for (let i = 0; i < mw * mh; i++) {
-    const sh = Math.max(dg[i] < 0 ? Math.max(0, 1 + dg[i] / 0.75) : 0.4, dh[i] < 0 ? Math.max(0, 1 + dh[i] / 0.6) * 0.8 : 0.9);
+    const sh = Math.max(df[i] < 0 ? Math.max(0, 1 + df[i] / 0.75) : 0.4, dh[i] < 0 ? Math.max(0, 1 + dh[i] / 0.6) * 0.8 : 0.9);
     mask[i * 4] = byte(127.5 + dw[i] * 63.75);
     mask[i * 4 + 1] = byte(127.5 + dg[i] * 42.5);
     mask[i * 4 + 2] = byte(sh * sh * 255);
-    mask[i * 4 + 3] = flow[Math.floor(i / mw / MASK) * gw + Math.floor((i % mw) / MASK)] === 'lava' ? 255 : 0;
+    mask[i * 4 + 3] = out ? byte(127.5 + Math.sign(out[i]) * Math.sqrt(Math.min(1, Math.abs(out[i]) / 8)) * 127.5) : flow[Math.floor(i / mw / MASK) * gw + Math.floor((i % mw) / MASK)] === 'lava' ? 255 : 0;
   }
 
   // ---------------------------------------------------------------- things standing on it
@@ -351,13 +421,14 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
     const d = OBJ[obj] ?? { foot: 0.35 };
     const r = hash(x, y, 3);
     let names = d.as ?? [[obj]];
+    if (obj === 'rubble' && (set === 'ice' || set === 'mirror')) names = [[`deco_${set}`], ...names];
     if (obj === 'fence') {
       const f = (a: number, b: number) => cells[b]?.[a]?.obj === 'fence';
       const h = f(x - 1, y) || f(x + 1, y);
       const v = f(x, y - 1) || f(x, y + 1);
       names = [[h && v ? 'fence_post' : v ? 'fence_v' : 'fence_h'], ['fence']];
     }
-    const s = pick(names, theme, r) ?? { name: names[0][0] + (/^(tree|pine|bush|rock|boulder)$/.test(names[names.length - 1][0]) ? `_${Math.floor(r * 3)}` : ''), tint: names[0][1] };
+    const s = pick(names, prefer, r) ?? { name: names[0][0] + (/^(tree|pine|bush|rock|boulder)$/.test(names[names.length - 1][0]) ? `_${Math.floor(r * 3)}` : ''), tint: names[0][1] };
     const natural = !!d.sway || /rock|boulder|drift|rubble|ore/.test(obj);
     const jx = natural ? (hash(x, y, 5) - 0.5) * 0.36 : 0;
     const jy = natural ? (hash(x, y, 6) - 0.5) * 0.3 : 0;
@@ -367,8 +438,11 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
     if (obj === 'door' && m.kind === 'town') return;
     // a tree right below open ground stays small, so it doesn't hide who stands there
     const up = cells[y - 1]?.[x];
+    // deep in the woods a tree's shadow falls on other trees: no need to draw it
+    const treeAt = (a: number, b: number) => /tree|pine|palm|gnarl/.test(grid[b + P]?.[a + P]?.obj ?? '');
+    const deep = natural && treeAt(x + 1, y) && treeAt(x, y - 1) && treeAt(x + 1, y - 1);
     const shy = natural && !world && !!up && !up.solid && !up.obj;
-    add({ name: s.name, tint: natural ? leafy(s.name, s.tint, hash(x, y, 36)) : s.tint, x: x + 0.5 + jx, y: fy, k: (d.k ?? 1) * big * (world && natural ? 0.7 : 1) * (shy ? 0.74 : 1), sway: d.sway, cast: d.cast ?? 0, foot: d.foot ?? 0.3, flat: d.flat, flip: natural && hash(x, y, 8) > 0.5, tx: outside ? -99 : x, ty: outside ? -99 : y });
+    add({ name: s.name, tint: natural ? leafy(s.name, s.tint, hash(x, y, 36)) : s.tint, x: x + 0.5 + jx, y: fy, k: (d.k ?? 1) * big * (world && natural ? 0.7 : 1) * (shy ? 0.74 : 1), sway: d.sway, cast: deep ? 0 : (d.cast ?? 0), foot: d.foot ?? 0.3, flat: d.flat, flip: natural && hash(x, y, 8) > 0.5, tx: outside ? -99 : x, ty: outside ? -99 : y });
     if (d.light && !outside) {
       const [color, rad, k, up, fl] = d.light;
       lamps.push({ x: x + 0.5 + jx, y: fy - up * 0.9, r: rad, color, k, flicker: fl ?? 0, glow: 1, ph: r * 9, tx: x, ty: y });
@@ -398,34 +472,40 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
       }
 
   const cave = m.kind === 'cave' || (m.kind === 'town' && !room);
-  const isWall = (x: number, y: number) => {
-    const r = m.rows[y];
-    return r === undefined || r[x] === undefined ? m.kind !== 'town' : r[x] === '#';
+  const cliffNames: [string][] = [[`cliff_${set}`], ['cliff']];
+  const stalagNames: [string][] = [[`stalag_${set}`], ['stalag']];
+  // masonry: pictures 0 and 1 are plain, 2 and 3 special and rarer; rooms: never the same twice in a row
+  const wallAt = (x: number, y: number): number => {
+    if (m.kind !== 'interior') return hash(x, y, 1) < 0.7 ? hash(x, y, 2) * 0.49 : 0.51 + ((x & 1) + 0.5) * 0.24;
+    const a = Math.floor(hash(0, y, 1) * 6);
+    return (((a + x * 5 + Math.floor(x / 6) * 2) % 6) + 0.5) / 6;
   };
-  const wallNames: [string, number?][] = room && m.kind !== 'interior' ? [['wallstone'], ['wall', 0xa8a8b8]] : [['wall']];
   for (let y = -1; y < H + 1; y++)
     for (let x = -1; x < W + 1; x++) {
       const inside = x >= 0 && y >= 0 && x < W && y < H;
-      if (!isWall(x, y) || (!inside && m.kind === 'town')) continue;
+      if (world || !isWall(x, y) || (!inside && m.kind === 'town')) continue;
       const face = y + 1 < H && !isWall(x, y + 1) && !open.has(`${x},${y}`);
       if (face && y + 1 >= 0 && x >= 0 && x < W) {
         let n = 0;
         while (n < 4 && isWall(x, y - n)) n++;
         if (room) {
-          const s = pick(wallNames, theme, hash(x, y, 1)) ?? { name: 'wall_0', tint: wallNames[0][1] };
-          add({ name: s.name, tint: s.tint ?? (theme && !s.name.startsWith(theme) ? tint : undefined), x: x + 0.5, y: (y + 1) * TY, z: (y + 0.9) * TY, ky: n < 2 ? 0.5 : 1, tx: -99 });
+          const s = pick(wallNames, prefer, wallAt(x, y)) ?? { name: 'wall_0', tint: undefined };
+          const f = assets.frame(s.name);
+          const cut = Math.min(1, (faceOf(x, y) * f.s + f.h - f.ay) / f.h);
+          add({ name: s.name, tint: own(s.name) ? undefined : (s.tint ?? tint), x: x + 0.5, y: (y + 1) * TY, z: (y + 0.9) * TY, cut, tx: -99 });
+          if (m.kind === 'interior' && cut > 0.9 && isWindow(s.name)) windows.push({ x: x + 0.5, y: (y + 1) * TY - wallH * 0.66 });
         } else {
           // a rock face for each tile and another between, overlapping
           for (const [ox, sd] of [[0.5, 1], [1, 2]] as const) {
             if (ox === 1 && (!isWall(x + 1, y) || isWall(x + 1, y + 1))) continue;
-            const s = pick([['cliff']], theme, hash(x, y, sd * 11)) ?? { name: `cliff_${Math.floor(hash(x, y, sd) * 3)}` };
+            const s = pick(cliffNames, prefer, hash(x, y, sd * 11)) ?? { name: `cliff_${Math.floor(hash(x, y, sd) * 3)}` };
             let deep = n;
             if (ox === 1) {
               deep = 0;
               while (deep < n && isWall(x + 1, y - deep)) deep++;
             }
             const tall = 0.82 + hash(x, y, sd + 20) * 0.3;
-            const it = add({ name: s.name, tint: s.name.startsWith(`${theme}:`) ? undefined : tint, x: x + ox + (hash(x, y, sd + 30) - 0.5) * 0.24, y: (y + 1.02 + (hash(x, y, sd + 40) - 0.5) * 0.16) * TY, z: (y + 0.92 + ox * 0.03) * TY, k: 0.92 + hash(x, y, sd + 50) * 0.2, ky: tall, flip: hash(x, y, sd + 60) > 0.5 });
+            const it = add({ name: s.name, tint: own(s.name) ? undefined : tint, x: x + ox + (hash(x, y, sd + 30) - 0.5) * 0.24, y: (y + 1.02 + (hash(x, y, sd + 40) - 0.5) * 0.16) * TY, z: (y + 0.92 + ox * 0.03) * TY, k: 0.92 + hash(x, y, sd + 50) * 0.2, ky: tall, flip: hash(x, y, sd + 60) > 0.5 });
             // never higher than the rock is deep, or it would hide whoever stands behind it
             const cap = deep * TY + 0.22;
             if (deep < 4 && it.h > cap) {
@@ -438,8 +518,8 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
         // boulders along the other edges break the line
         const side = [[-1, 0], [1, 0], [0, -1]].find(([dx, dy]) => cells[y + dy]?.[x + dx] && !isWall(x + dx, y + dy));
         if (side) {
-          const s = pick(hash(x, y, 74) < 0.5 ? [['stalag'], ['rock']] : [['rock'], ['stalag']], theme, hash(x, y, 71));
-          if (s) add({ name: s.name, tint: tint ?? 0xb8bcc8, x: x + 0.5 + side[0] * 0.38, y: (y + 0.75 + side[1] * 0.4) * TY, k: 0.6 + hash(x, y, 72) * 0.45, foot: 0.4, flip: hash(x, y, 73) > 0.5 });
+          const s = pick(hash(x, y, 74) < 0.5 || set ? [...stalagNames, ['rock']] : [['rock'], ['stalag']], prefer, hash(x, y, 71));
+          if (s) add({ name: s.name, tint: own(s.name) ? undefined : (tint ?? 0xb8bcc8), x: x + 0.5 + side[0] * 0.38, y: (y + 0.75 + side[1] * 0.4) * TY, k: 0.6 + hash(x, y, 72) * 0.45, foot: 0.4, flip: hash(x, y, 73) > 0.5 });
         }
       }
     }
@@ -465,24 +545,45 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
         place(flags.has('chest:' + ch.id) ? 'chestOpen' : 'chest', x, y);
       } else if (c.obj) place(c.obj, x, y);
       if (c.base === 'bridgeH' || c.base === 'bridgeV' || c.base === 'dock') {
-        const s = pick([[c.base], ...(c.base === 'dock' ? [] : [['dock'] as [string]])], theme, hash(x, y, 9));
+        const s = pick([[c.base], ...(c.base === 'dock' ? [] : [['dock'] as [string]])], prefer, hash(x, y, 9));
         add({ name: s?.name ?? (c.base === 'bridgeV' ? '#plankV' : '#plank'), x: x + 0.5, y: (y + 0.5) * TY, flat: true, k: s ? 1 : 1 / 128, tx: x, ty: y });
       }
       const pk = PEAKS[c.base];
       if (pk) {
         const n = hash(x, y, 12) > 0.6 ? 1 : 2;
         for (let i = 0; i < n; i++) {
-          const s = pick(pk, theme, hash(x, y, 13 + i)) ?? { name: `mountain_${i}`, tint: pk[1]?.[1] };
+          const s = pick(pk, prefer, hash(x, y, 13 + i)) ?? { name: `mountain_${i}`, tint: pk[1]?.[1] };
           add({ name: s.name, tint: s.tint, x: x + 0.5 + (hash(x, y, 14 + i) - 0.5) * 0.7, y: (y + 0.55 + i * 0.4 + (hash(x, y, 16 + i) - 0.5) * 0.25) * TY, k: 0.62 + hash(x, y, 18 + i) * 0.3, cast: 0.6, foot: 0.7, flip: hash(x, y, 20 + i) > 0.5 });
         }
       }
       const wd = WOODS[c.base];
       if (wd)
         for (let i = 0; i < 3; i++) {
-          const s = pick([wd[Math.floor(hash(x, y, 21 + i) * wd.length)], ...wd], theme, hash(x, y, 23 + i)) ?? { name: `${i % 2 ? 'pine' : 'tree'}_${i}`, tint: wd[1]?.[1] };
+          const s = pick([wd[Math.floor(hash(x, y, 21 + i) * wd.length)], ...wd], prefer, hash(x, y, 23 + i)) ?? { name: `${i % 2 ? 'pine' : 'tree'}_${i}`, tint: wd[1]?.[1] };
           add({ name: s.name, tint: leafy(s.name, s.tint, hash(x, y, 35 + i)), x: x + 0.18 + i * 0.32 + (hash(x, y, 25 + i) - 0.5) * 0.55, y: (y + 0.18 + [0.05, 0.3, 0.12][i] + (hash(x, y, 27 + i) - 0.5) * 0.5) * TY, k: 0.32 + hash(x, y, 29 + i) * 0.22, sway: 0.7, cast: 0.8, foot: 0.7, flip: hash(x, y, 31 + i) > 0.5 });
         }
     }
+  // the country round a room: soft dark trees and bushes, out of focus, clear of the walls and the way out
+  if (outdoors) {
+    const door = exits.find((g) => g.dir === 'down')?.cells[0].x ?? W / 2;
+    const isTree = outdoors.obj;
+    const v = pick(OBJ[isTree]?.as ?? [[isTree]], [], 0) && assets.variants((OBJ[isTree]?.as ?? [[isTree]])[0][0]);
+    const low = assets.variants('bush').concat(assets.variants('rock'));
+    for (let y = -16; y < H + 18; y++)
+      for (let x = -8; x < W + 8; x++) {
+        const side = x < -1 || x > W;
+        const south = y - H;
+        const r = hash(x, y, 101);
+        if (y > -2 && !side && south < 1) continue;
+        if (Math.abs(x - door) < 2.2 && south > 0) continue;
+        // trees hide what is behind them, so near the south wall only low things grow
+        const tall = side ? x < -2 || x > W + 1 : y <= -2 || south >= 4;
+        const list = tall && r < 0.5 ? v : r > 0.5 && r < 0.62 && y > -2 ? low : null;
+        if (!list?.length) continue;
+        const name = list[Math.floor(hash(x, y, 102) * list.length)];
+        add({ name, x: x + 0.5 + (hash(x, y, 103) - 0.5) * 0.7, y: (y + 0.5 + (hash(x, y, 104) - 0.5) * 0.7) * TY, k: 0.85 + hash(x, y, 105) * 0.35, sway: 0.8, tint: outdoors.tree, lit: 0.3, blur: 4, flip: hash(x, y, 106) > 0.5, foot: 0.5 });
+      }
+  }
   // woods beyond the edge of a town
   if (filler?.obj)
     for (let y = -P + 1; y < H + P - 1; y++)
@@ -498,11 +599,31 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
     if (!real) return null;
     return add({ name: real, x: x + 0.1 + hash(x, y, s + 1) * 0.8, y: (y + 0.12 + hash(x, y, s + 2) * 0.8) * TY, k: k * (0.8 + hash(x, y, s + 3) * 0.4) * S, flip: hash(x, y, s + 4) > 0.5, ...extra });
   };
+  // rubble, bones, cobwebs, puddles... by the walls of halls and caves, never in the way of a door or a chest
+  const inDoors = room && m.kind !== 'interior' ? true : m.kind === 'cave';
+  const doors = [...m.warps, ...exits.flatMap((g) => g.cells), ...m.chests, ...(m.objects ?? []), ...m.npcs, ...m.triggers];
+  const kept = (x: number, y: number) => doors.some((o) => Math.abs(o.x - x) + Math.abs(o.y - y) < 2);
+  const scrap = [...assets.variants(`deco_${set}`).map((n) => [n]), ...(assets.variants(`deco_${set}`).length ? [] : [assets.variants('deco')])].flat();
+  const HARD = /^(ice|mirror|sunken|manor|dusk|glasshouse)$/;
+  if (!scrap.length) scrap.push(...['rubble', ...(HARD.test(set) ? [] : ['pebble', 'pebble'])].flatMap((n) => assets.variants(n)));
+  const damp = assets.variants('puddle').concat(assets.variants('moss'));
+  const clutter = (x: number, y: number) => {
+    const r = hash(x, y, 110);
+    const byWall = isWall(x - 1, y) || isWall(x + 1, y) || isWall(x, y - 1);
+    const corner = (isWall(x - 1, y) || isWall(x + 1, y)) && isWall(x, y - 1);
+    if (scrap.length && r < (corner ? 0.6 : byWall ? 0.17 : 0.03)) {
+      const name = scrap[Math.floor(hash(x, y, 111) * scrap.length)];
+      const lean = isWall(x - 1, y) ? -0.22 : isWall(x + 1, y) ? 0.22 : (hash(x, y, 112) - 0.5) * 0.4;
+      const fresh = /deco_/.test(name);
+      add({ name, x: x + 0.5 + lean, y: (y + (isWall(x, y - 1) ? 0.3 : 0.5)) * TY, k: (fresh ? 0.95 : 0.6) + hash(x, y, 113) * 0.25, foot: /cobweb|crack|puddle/.test(name) ? 0 : 0.26, tint: fresh ? undefined : tint, flip: hash(x, y, 114) > 0.5 });
+    } else if (damp.length && !/^(slag|forge|ash|manor|mirror|ice)$/.test(set) && r > 0.965) add({ name: damp[Math.floor(hash(x, y, 115) * damp.length)], x: x + 0.5, y: (y + 0.5) * TY, flat: true, k: 0.9, tint: tint ?? 0x8890a0 });
+  };
   const GREEN = /^(grass|grass2|flowers|forest)$/;
   const near = (x: number, y: number, f: (c: Cell, x: number, y: number) => boolean) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => cells[y + dy]?.[x + dx] && f(cells[y + dy][x + dx], x + dx, y + dy));
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const c = cells[y][x];
+      if (inDoors && !c.solid && !c.obj && isGround(c.base) && !kept(x, y)) clutter(x, y);
       if (!isGround(c.base) || busy.has(`${x},${y}`) || (c.solid && c.obj !== 'tree' && c.obj !== 'pine')) continue;
       const r = hash(x, y, 40);
       if (GREEN.test(c.base) || theme === 'vale' || theme === 'moor') {
@@ -513,6 +634,11 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
         else if (!world && r > 0.93) deco('flower', x, y, 61, 0.8, { sway: 1.2 });
         if (!world && near(x, y, (q) => q.base === 'water') && r > 0.35) for (let i = 0; i < 2; i++) deco('reed', x, y, 81 + i * 5, 0.9, { sway: 2.4 });
         if (!world && near(x, y, (q) => q.obj === 'tree' || q.obj === 'pine') && r > 0.6) deco('fern', x, y, 91, 0.9, { sway: 1 });
+        // fallen logs, stumps and toadstools at the edge of the woods
+        if (!world && !c.solid && !kept(x, y) && near(x, y, (q) => q.obj === 'tree' || q.obj === 'pine')) {
+          if (r < 0.035) deco(hash(x, y, 95) < 0.5 ? 'log' : 'stump', x, y, 96, 0.8, { foot: 0.35 });
+          else if (r < 0.12) deco('mushroom', x, y, 96, 0.8);
+        }
       } else if (c.base === 'path' && r < 0.14 && !world) deco('pebble', x, y, 41, 0.7);
       else if (m.kind === 'cave') {
         if (r < 0.2) deco('pebble', x, y, 41, 0.9);
@@ -524,26 +650,45 @@ export function buildTerrain(m: MapDef, flagList: readonly string[], slots: Reco
         }
       }
     }
+  // lilies on still water in the green country
+  if (!world && !theme && m.kind === 'town')
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++)
+        if (cells[y][x].base === 'water' && !cells[y][x].obj && hash(x, y, 120) < 0.16 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => cells[y + b]?.[x + a]?.base === 'water')) deco('lilypad', x, y, 121, 0.9, { flat: true });
   // pale masonry throws a lot of light back
-  if (room && m.kind !== 'interior') for (const l of lamps) l.k *= 0.55;
+  if (room && m.kind !== 'interior') for (const l of lamps) l.k *= 0.6;
+  if (theme === 'ice' || theme === 'mirror' || theme === 'snow') for (const l of lamps) (l.k *= 0.6), (l.glow *= 0.5);
+  else if (!world && m.kind !== 'town') for (const l of lamps) l.glow *= 0.7;
   items.sort((a, b) => a.z - b.z);
-  return { map: m, W, H, cells, ground: { w: gw, h: gh, ox: -P, oy: -P, tiles, mask }, look: lookFor(m, room), items, flats, lamps, exits, areas, signs };
+  return { map: m, W, H, cells, ground: { w: gw, h: gh, ox: -P, oy: -P, tiles, mask }, look: lookFor(m, room, set, slots, floorBase, outdoors?.tint ?? 0), items, flats, lamps, exits, areas, signs, windows, cutaway: !!outdoors };
 }
 
-function lookFor(m: MapDef, room: boolean): GroundLook {
+/** wall pictures with a window that lets light in: number 3 of the general set, 1 of the regions' own (and 4 at home) */
+const isWindow = (n: string) => /(^|:)wall_(3|[a-z]+_1|home_4)$/.test(n);
+
+/** what the tops of built walls are made of: ground texture and colour */
+const TOPS: Record<string, [string, number]> = {
+  home: ['wood', 0x9c8070], ash: ['stoneDark', 0x9c8078], moor: ['wood', 0x8078a0], forest: ['wood', 0x889078], snow: ['wood', 0x9098b0], coast: ['wood', 0xb0a898], kiln: ['kiln', 0xa08078], vale: ['wood', 0x887088], camp: ['moor', 0x9c8c80], ship: ['dock', 0x9c8878],
+  tower: ['stone', 0x8c8ca4], keep: ['stoneDark', 0xacaac8], sunken: ['sunken', 0x80989c], forge: ['forgeFloor', 0xa09090], mirror: ['glassFloor', 0x74809c], ice: ['ice', 0x7484a0], manor: ['parquet', 0x9c8088], crypt: ['crypt', 0x9098b0], dusk: ['dusk', 0xb4a4d0], glasshouse: ['stone', 0xa09880],
+};
+
+function lookFor(m: MapDef, room: boolean, set: string, slots: Record<string, number>, floor: string, outdoors: number): GroundLook {
   const t = m.theme;
   const deep = t === 'snow' || t === 'ice' ? 0x1c4668 : t === 'sunken' ? 0x0c4a4c : m.kind === 'cave' ? 0x0e3a52 : m.kind === 'world' ? 0x1a5684 : 0x1c5a7a;
   const shallow = t === 'coast' || m.kind === 'world' ? 0x4cb0b4 : t === 'sunken' ? 0x2c8478 : 0x3a8c98;
-  const rim: Partial<Record<Theme, number>> = { manor: 0x6a3a34, crypt: 0x5a6478, dusk: 0x54466c, forge: 0x6a463a, mirror: 0x8ab0d0, sunken: 0x3a6a62, ice: 0x9cd0f0 };
+  const top = room ? TOPS[set] : undefined;
   return {
     rough: m.kind === 'interior' ? 0 : room ? 0.12 : 0.62,
-    trim: room ? 0.13 : 0,
-    wallTop: room ? 0x0c0a10 : t === 'ash' || t === 'slag' ? 0x120a0a : 0x0a0a12,
-    rim: (t && rim[t]) ?? (m.kind === 'interior' ? 0x7a5636 : room ? 0x747484 : 0x8c8894),
+    shore: m.kind === 'interior' ? 0 : room ? 0.6 : 1,
+    trim: room ? 0.15 : 0,
+    topSlot: slots[top?.[0] ?? ''] ?? material(floor, slots).slot,
+    rim: top?.[1] ?? (t === 'ice' || t === 'mirror' ? 0x687894 : 0x8c8894),
+    far: room ? 0.14 : 0.1,
+    outdoors,
     deep,
     shallow,
     foam: 0xeaf6f4,
-    clouds: m.kind === 'world' ? 0.34 : m.kind === 'town' && !m.dark ? 0.24 : 0,
+    clouds: m.kind === 'world' ? 0.27 : m.kind === 'town' && !m.dark ? 0.24 : 0,
   };
 }
 

@@ -9,8 +9,8 @@ const TABLE: Record<string, [string, number?][]> = {
   path: [['path']],
   sand: [['sand']],
   wood: [['wood']],
-  cave: [['cave', 0xcaccd4]],
-  stone: [['stone', 0xc4c2cc]],
+  cave: [['cave']],
+  stone: [['stone', 0xe0e0ec]],
   stoneDark: [['stoneDark'], ['stone', 0x9a94ac]],
   ash: [['ash'], ['cave', 0xc8b0a4]],
   moor: [['moor'], ['grass', 0xc0b090]],
@@ -31,15 +31,24 @@ const TABLE: Record<string, [string, number?][]> = {
   valeflowers: [['valeflowers'], ['flowers', 0xffc890], ['grass', 0xffd090]],
   parquet: [['parquet'], ['wood', 0xd8a0a0]],
   crypt: [['crypt'], ['stone', 0x90a0b8]],
-  dusk: [['dusk'], ['stoneDark', 0xc0a8e0], ['stone', 0x8878a8]],
+  duskFloor: [['dusk'], ['stoneDark', 0xc0a8e0], ['stone', 0x8878a8]],
   carpet: [['carpet'], ['wood', 0xd05060]],
   dock: [['dock'], ['wood', 0xc8b8a0]],
   lamplit: [['lamplit'], ['stone', 0xffe8a8]],
 };
 /** bases that are the same ground as another */
-const SAME: Record<string, string> = { forest: 'grass', mountain: 'grass', moorwood: 'moor', moorpeak: 'moor', ashpeak: 'ash', glasswood: 'kiln', glasspeak: 'kiln' };
+const SAME: Record<string, string> = { forest: 'grass', mountain: 'grass', moorwood: 'moor', moorpeak: 'moor', ashpeak: 'ash', dusk: 'duskFloor', glasswood: 'kiln', glasspeak: 'kiln' };
 
-export function material(base: string, slots: Record<string, number>): { slot: number; tint: number } {
+/** pale floors by lamplight would only be white: deep places have older, darker snow, ice and glass */
+const DEEP: Record<string, number> = { snow: 0xa0acc4, snow2: 0xa0acc4, ice: 0xa8b0c0, glassFloor: 0xa8acbc, sand: 0xc8c0b0, sand2: 0xc8c0b0, stone: 0xd8d8e0, kiln: 0xd8d0d0, lamplit: 0xd8d0c0 };
+
+export function material(base: string, slots: Record<string, number>, deep = false): { slot: number; tint: number } {
+  const m = find(base, slots);
+  const d = deep && DEEP[base];
+  return d ? { slot: m.slot, tint: times(m.tint, d) } : m;
+}
+const times = (a: number, b: number) => [16, 8, 0].reduce((o, s) => o | (Math.round((((a >> s) & 255) * ((b >> s) & 255)) / 255) << s), 0);
+function find(base: string, slots: Record<string, number>): { slot: number; tint: number } {
   for (const [s, t] of TABLE[SAME[base] ?? base] ?? [[base], ['stone']] as [string, number?][]) if (slots[s] !== undefined) return { slot: slots[s], tint: t ?? 0xffffff };
   return { slot: slots.grass ?? 0, tint: 0xffffff };
 }

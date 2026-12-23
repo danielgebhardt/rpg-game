@@ -42,9 +42,10 @@ function partyCards(parent: Element) {
       el('em', '', m, `Lv ${h.level}`);
       el('b', '', m, CLASSES[h.id].hero);
       const low = h.hp <= s.hp / 4;
-      const hp = el('div', '', m, `${h.hp}/${s.hp}${h.poison ? '  poisoned' : ''}`);
+      const hp = el('div', '', m, `${h.hp}/${s.hp}`);
       if (low) hp.style.color = 'var(--low)';
       else if (h.poison) hp.style.color = '#d9a0ff';
+      if (h.poison) hp.insertAdjacentHTML('beforeend', ' <svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px" aria-label="Poisoned"><path d="M12 2c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z" fill="#c87aff"/></svg>');
       bar(m, h.hp, s.hp, low ? 'lowhp' : '');
       el('div', '', m, `${h.mp}/${s.mp} MP`);
       bar(m, h.mp, s.mp, 'mp');
@@ -181,6 +182,8 @@ async function items(sh: Sheet, cards: Cards) {
     start = i;
     const it = ITEMS[ids[i]];
     const fx = it.effect ?? {};
+    sh.stage.textContent = '';
+    infoPane(sh.stage).show(`${it.name}  \u00d7${st.inv[it.id]}`, it.desc);
     const who = await cards.pick((h) => (fx.revive ? h.hp <= 0 : h.hp > 0));
     if (who < 0) continue;
     const h = st.party[who];

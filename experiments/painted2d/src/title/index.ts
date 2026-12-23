@@ -154,7 +154,9 @@ class TitleScene implements Scene {
     this.burst = Math.max(0, this.burst - dt * 0.9);
     this.fx.k = Math.min(1.5, Math.max(0.8, W / 390));
     this.fx.cam = (x, y) => [x, y];
-    const cx = W / 2;
+    // on an upright phone the tree leans out of the way and the crystal hangs clear of it
+    const tall = W < H;
+    const cx = W * (tall ? 0.565 : 0.5);
     const cy = H * 0.42 + Math.sin(T * 0.8) * 6;
     const u = Math.min(W, H * 0.6);
     const beat = 0.85 + 0.15 * Math.sin(T * 1.5);
@@ -169,7 +171,8 @@ class TitleScene implements Scene {
     const draw = (l: NonNullable<typeof layers>[number]) => {
       const k = Math.max((W * 1.16) / bd!.w, H / bd!.h);
       const w = bd!.w * k;
-      p.image(l.key, W / 2 - w / 2 + sway * l.depth * W * 0.045, (H - bd!.h * k) / 2 + l.y * k, w, l.h * k, { lit: 0.15, add: l.add });
+      const room = Math.max(0, (w - W) / 2 - W * 0.05);
+      p.image(l.key, W / 2 - w / 2 - (tall && l.depth >= 0.7 ? Math.min(room, W * 0.07) : 0) + sway * l.depth * W * 0.045, (H - bd!.h * k) / 2 + l.y * k, w, l.h * k, { lit: 0.15, add: l.add });
     };
     if (layers) layers.filter((l) => l.depth < 0.5).forEach(draw);
     else this.sky(p, W, H, T);

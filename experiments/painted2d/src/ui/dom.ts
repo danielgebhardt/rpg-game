@@ -191,7 +191,18 @@ export function infoPane(parent: Element) {
     show(text: string, sub = '', action?: { label: string; off?: boolean; go(): void }) {
       p.textContent = '';
       el('div', '', p, text);
-      if (sub) el('small', '', p, sub);
+      if (sub) {
+        const s = el('small', '', p);
+        // "ATK 40 → 52": the new number shows whether it is better
+        for (const t of sub.split(/(\d+ \u2192 \d+)/)) {
+          const m = /^(\d+) \u2192 (\d+)$/.exec(t);
+          if (!m) s.append(t);
+          else {
+            s.append(`${m[1]} \u2192 `);
+            el('b', +m[2] > +m[1] ? 'up' : +m[2] < +m[1] ? 'dn' : '', s, m[2]);
+          }
+        }
+      }
       if (action) {
         const b = button(action.label, p, action.go, 'act main');
         b.disabled = !!action.off;

@@ -148,9 +148,6 @@ def shardy(name, c, size, n=7, K=1., s=220, core='#ffffff', eyes='#2a4a8a'):
 
 @art(0xb8d8f0)
 def mirrorling(): return shardy('mirrorling', '#a8d0f4', 1.4)
-@art(0x6ad0c0)
-def gaffersfolly():
-    R = shardy('gaffersfolly', '#5cd0bc', 2.6, 11, K=1.75, s=170, core='#ffe0a0', eyes='#7a2a3a'); return R
 
 
 @art(0x6a2a34)
@@ -226,8 +223,6 @@ def gallowscrow():
 
 @art(0x2c1c44)
 def livingdark(): return dark('livingdark', '#40285e', 1.6, 1.)
-@art(0x241430)
-def lampeater(): return dark('lampeater', '#3a2050', 3.0, 1.85, lamps=True)
 
 
 def dark(name, c, size, K, lamps=False):
@@ -275,21 +270,6 @@ def clock(name, c, size, K, s, boss=False):
 
 @art(0xc09848)
 def clockling(): return clock('clockling', '#cca04c', 1.25, .9, 240)
-@art(0xa88840)
-def stoppedhour(): return clock('stoppedhour', '#b89448', 3.0, 1.9, 150, True)
-@art(0x2a6a70)
-def answerer(): return ghost('answerer', '#2c747c', 2.8, '#a0ffe8', K=1.6, hands='#90e0d0')
-@art(0x7a5a48)
-def gatebreaker(): return golem_('gatebreaker', '#86604a', K=1.35, size=2.7, glow='#ff7030')
-@art(0x4a4450)
-def sootmother(): return dark('sootmother', '#524a5c', 2.7, 1.65, lamps=True)
-@art(0xb84a22)
-def slagfather(): return golem_('slagfather', '#7a3a2a', K=1.5, size=3.0, glow='#ffb030', gl=1., r=.12)
-@art(0x8a4a3a)
-def oldbellows(): return golem_('oldbellows', '#96503c', K=1.3, size=2.6, glow='#ff9030', mat=METAL, rough=.4, metal=.6, r=.14)
-@art(0xc86a3a)
-def kilnling():
-    R = golem_('kilnling', '#d0744a', K=.62, size=1.25, glow='#ffe070', r=.14, rough=.6); R.s = 256; return R
 
 
 @art(0x7ac8b8)
@@ -308,8 +288,6 @@ def glassstag():
     leg('legF', -1, .42, c); leg('armF', -1, -.32, c)
     R.move('head', 'rot', .05, .3).move('tail', 'rot', .3, .9).move('body', 'y', .012, .5).move('armF', 'rot', .04, .3)
     return R
-
-
 
 
 if __name__ == '__main__':

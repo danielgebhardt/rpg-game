@@ -44,7 +44,7 @@ void main() {
   vec3 c = texture(uTex, vUV).rgb;
   vec3 b = texture(uB1, vUV).rgb * 0.5 + texture(uB2, vUV).rgb * 0.75;
   b *= uK.x;
-  c = c + b * (1.0 - c * 0.6);
+  c = c + b * (1.0 - clamp(c, 0.0, 1.0) * 0.8);
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(l), c, uK.w);
   vec3 g = mix(uShadow, uHigh, smoothstep(0.0, 0.85, l));
@@ -121,7 +121,7 @@ export class Post {
     const { a1, b1, a2, b2 } = this;
     const src = this.p.scene;
     if (env.bloom > 0.01) {
-      this.pass(this.down, src.source, a1, 1 / src.width, 1 / src.height, 0.5);
+      this.pass(this.down, src.source, a1, 1 / src.width, 1 / src.height, env.bloomAt ?? 0.5);
       this.pass(this.blur, a1.source, b1, 1.2 / a1.width, 0, 0);
       this.pass(this.blur, b1.source, a1, 0, 1.2 / a1.height, 0);
       this.pass(this.down, a1.source, b2, 1 / a1.width, 1 / a1.height, 0);

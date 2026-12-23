@@ -129,10 +129,28 @@ export class AssetStore implements Assets {
     return true;
   }
 
-  /** a repeating pair of textures (ground), or null */
-  async pair(c: string, n: string): Promise<Page | null> {
-    const [a, b] = await Promise.all([bitmap(BASE + c, true), bitmap(BASE + n, false)]);
-    return a && { c: source(a, false), n: b && source(b, false), w: a.width, h: a.height };
+  /** a picture as it came, still packed (the ground unpacks only what a map needs) */
+  async blob(url: string): Promise<Blob | null> {
+    traffic.asked++;
+    try {
+      const r = await fetch(BASE + url);
+      return r.ok && (r.headers.get('content-type') ?? 'image').includes('image') ? await r.blob() : null;
+    } catch {
+      return null;
+    } finally {
+      traffic.done++;
+    }
+  }
+
+  /** bytes of texture held by atlases and pictures (with their smaller copies) */
+  get memory() {
+    let n = 0;
+    for (const a of this.atlases.values()) for (const p of a.pages) n += p.w * p.h * 4 * (p.n ? 2 : 1) * 1.33;
+    for (const f of this.images.values()) n += f.page.w * f.page.h * 4;
+    return n;
+  }
+  get loaded() {
+    return [...this.atlases.keys()];
   }
 
   /**
