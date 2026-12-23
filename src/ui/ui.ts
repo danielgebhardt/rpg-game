@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../game/audio';
 import { FONT, textWidth } from '../engine/textures';
+import type { Paced } from '../engine/framepace';
 import { LINE_HEIGHT } from '../engine/fontdata';
 import { beside, menuKey, pageKey, type Box, type MenuKey, type PageKey } from '../game/keys';
 import { settings } from '../game/session';
@@ -128,10 +129,13 @@ interface Modal {
 export class UI {
   scene: Phaser.Scene;
   private modals: Modal[] = [];
+  /** letters are appearing in a dialogue window */
+  typing = false;
   private objs: Phaser.GameObjects.GameObject[][] = [];
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    (scene as Paced).stirring = () => this.typing;
     const kb = scene.input.keyboard;
     kb?.on('keydown', (e: KeyboardEvent) => {
       const m = this.modals[this.modals.length - 1];
@@ -296,21 +300,28 @@ export class UI {
         shown = 0;
         arrow.setVisible(false);
         timer?.remove();
+        this.typing = speed > 0;
         if (speed === 0) {
           shown = full.length;
           body.setText(full);
           arrow.setVisible(true);
           return;
         }
+        let last = performance.now();
+        let blip = 0;
         timer = this.scene.time.addEvent({
           delay: speed,
           loop: true,
           callback: () => {
-            shown++;
+            // by the clock: more than one letter when they come faster than the pictures do
+            const n = Math.max(1, Math.floor((performance.now() - last) / speed));
+            last += n * speed;
+            shown = Math.min(full.length, shown + n);
             body.setText(full.slice(0, shown));
-            if (shown % 3 === 0 && full[shown - 1] !== ' ') sfx('cursor');
+            if (++blip % 3 === 0 && full[shown - 1] !== ' ') sfx('cursor');
             if (shown >= full.length) {
               timer?.remove();
+              this.typing = false;
               arrow.setVisible(true);
             }
           },
@@ -320,6 +331,7 @@ export class UI {
         if (shown < full.length) {
           shown = full.length;
           timer?.remove();
+          this.typing = false;
           body.setText(full);
           arrow.setVisible(true);
           return;

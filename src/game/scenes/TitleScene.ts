@@ -24,6 +24,8 @@ const PROLOGUE = [
 ];
 
 export class TitleScene extends Phaser.Scene {
+  /** the sparks off the shard are only decoration */
+  quiet = true;
   private ui!: UI;
   /** the screen this was laid out for, whether it can be laid out again right now, and whether the menu is open */
   private drawn = { w: 0, h: 0 };

@@ -2,6 +2,7 @@ import { healAll, newHero } from './game/state';
 import Phaser from 'phaser';
 import { handleBack } from './back';
 import { SCRIPTS } from './game/scripts';
+import { paceGame } from './engine/framepace';
 import { pauseAudioWhenHidden } from './game/audio';
 import { BattleScene } from './game/scenes/BattleScene';
 import { BootScene } from './game/scenes/BootScene';
@@ -52,7 +53,10 @@ function boot() {
     banner: false,
     scene: [BootScene, PickScene, TitleScene, WorldScene, BattleScene, GameOverScene, CreditsScene],
     callbacks: {
-      preBoot: (g) => g.registry.set('pxPerCss', m.dpr / m.S),
+      preBoot: (g) => {
+        g.registry.set('pxPerCss', m.dpr / m.S);
+        (window as unknown as { __rpg: Record<string, unknown> }).__rpg.pace = paceGame(g);
+      },
     },
   });
   // the phone's Back button stays in a game that is being played

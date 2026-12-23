@@ -83,6 +83,9 @@
 - A foe's health is only shown by its look (`wounds` in battle.ts: under a half, under a quarter; droops, darkens, breathes faster, "(hurt)" beside its name when aimed at). No health bars.
 - The 2D battle and title are drawn again when the screen changes shape (`redraw` in BattleScene with a `Carry`; only while orders are given). New state of the field that the battle doesn't hold belongs in `Carry`.
 - What is stolen is kept in `Battle.stolen` (`takeStolen(b)`). A wind-up that has begun lands even if a phase changes in between (`Unit.winding`). Nobody dodges more than half the time (`MOST_DODGE`). Gear and shard swaps never heal.
+- How often to draw (`src/pace.ts`, both looks of both games): 60 a second (never 120) while something moves or a finger is down, 30 once nothing has for 0.6 s. "Moves" is a tween that ends or a camera
+  effect in 2D (`stirs` in `src/engine/framepace.ts`; loops don't count; a scene can say more with `stirring`, less with `quiet`), a running `Anim` in HD-2D (`Stage.due`). So nothing may count frames: go by time.
+  Music that is off isn't worked out, and with sound off too the AudioContext is suspended (`rouse` in audio.ts). Checked by `tests/pace.test.ts`, `e2e/battery.ts [2d|2d-ii|hd|hd-ii]`.
 - Sound stops while the app is hidden (`pauseAudioWhenHidden` in audio.ts suspends the AudioContext on `visibilitychange`;
   `sfx` does nothing meanwhile). Checked by `e2e/background.ts`.
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.

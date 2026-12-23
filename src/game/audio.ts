@@ -357,7 +357,15 @@ function ensure(): AudioContext | null {
 /** Call from a user gesture (browsers start audio suspended). */
 export function unlockAudio() {
   const c = ensure();
-  if (c && c.state === 'suspended' && !document.hidden) void c.resume();
+  if (c && c.state === 'suspended') rouse();
+}
+
+/** The audio clock runs only while the app is in front and there is something to hear. */
+function rouse() {
+  if (!ctx) return;
+  // no check of ctx.state: a suspend from a moment ago may not have finished yet
+  if (document.hidden || !(musicOn || soundOn)) void ctx.suspend().catch(() => {});
+  else void ctx.resume().catch(() => {});
 }
 
 /**
@@ -366,12 +374,7 @@ export function unlockAudio() {
  * carries on from the same note afterwards.
  */
 export function pauseAudioWhenHidden() {
-  document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
-    // no check of ctx.state: a suspend from a moment ago may not have finished yet
-    if (document.hidden) void ctx.suspend().catch(() => {});
-    else void ctx.resume().catch(() => {});
-  });
+  document.addEventListener('visibilitychange', rouse);
   // if the browser wants a touch before it resumes, any touch on any screen will do
   document.addEventListener('pointerup', () => ctx && unlockAudio(), true);
   document.addEventListener('keydown', () => ctx && unlockAudio(), true);
@@ -436,10 +439,14 @@ export function playMusic(name: string | null) {
   if (name === current) return;
   current = name;
   stopSequencer();
-  const c = ensure();
-  if (!c || !name) return;
-  const song = SONGS[name];
-  if (!song) return;
+  if (musicOn) startSequencer();
+}
+
+/** Plays the song that belongs here from its start. */
+function startSequencer() {
+  const song = current ? SONGS[current] : undefined;
+  const c = song && ensure();
+  if (!c) return;
   const g = c.createGain();
   g.gain.value = 1;
   g.connect(musicBus);
@@ -514,11 +521,20 @@ export function setVolumes(music: number, sound: number) {
   soundVol = sound;
 }
 export function setMusicOn(on: boolean) {
-  musicOn = on;
+  // music that is off isn't worked out either
+  if (on !== musicOn) {
+    musicOn = on;
+    if (on) startSequencer();
+    else stopSequencer();
+    rouse();
+  }
   if (ctx) musicBus.gain.value = on ? 0.5 * musicVol : 0;
 }
 export function setSoundOn(on: boolean) {
-  soundOn = on;
+  if (on !== soundOn) {
+    soundOn = on;
+    rouse();
+  }
   if (ctx) sfxBus.gain.value = on ? 0.7 * soundVol : 0;
 }
 
@@ -527,9 +543,10 @@ export function setSoundOn(on: boolean) {
 type Sfx = 'cursor' | 'confirm' | 'cancel' | 'hit' | 'crit' | 'miss' | 'fire' | 'ice' | 'bolt' | 'heal' | 'buff' | 'enemyHit' | 'ko' | 'chest' | 'door' | 'encounter' | 'levelup' | 'run' | 'buy' | 'dark' | 'holy' | 'step' | 'bump' | 'inn';
 
 export function sfx(name: Sfx) {
-  const c = ensure();
   // hidden: the audio clock stands still, so effects would pile up and all sound at once on return
-  if (!c || !soundOn || document.hidden) return;
+  if (!soundOn || document.hidden) return;
+  const c = ensure();
+  if (!c) return;
   const t = c.currentTime + 0.005;
   const b = sfxBus;
   switch (name) {

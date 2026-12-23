@@ -118,7 +118,7 @@ function frame(dt: number) {
 function loop(t: number) {
   if (stopped) return;
   requestAnimationFrame(loop);
-  if (!stage.due(t)) return;
+  if (!stage.due(t, credits.on || (world.active && world.anim.busy) || (battle.on && battle.anim.busy))) return;
   if (world.active || battle.on) tick(t - last);
   const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
   last = t;

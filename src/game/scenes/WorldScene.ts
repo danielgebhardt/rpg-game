@@ -1022,10 +1022,8 @@ export class WorldScene extends Phaser.Scene {
       const y = Math.floor(a.slot / TILE_COLS) * T;
       ctx.putImageData(new ImageData(new Uint8ClampedArray(f.data), T, T), x, y);
     }
-    (tex as Phaser.Textures.CanvasTexture).refresh?.();
-    // Phaser's addCanvas texture: push the update to the GPU
-    const source = tex.source[0];
-    if (source) source.update();
+    // push the update to the GPU
+    tex.source[0]?.update();
   }
 
   private wanderNpcs(time: number) {
