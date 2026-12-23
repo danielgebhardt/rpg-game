@@ -17,6 +17,7 @@ export type Key = 'up' | 'down' | 'left' | 'right' | 'ok' | 'cancel';
 export interface Row {
   label: string;
   right?: string;
+  rightColor?: number;
   disabled?: boolean;
   color?: number;
   /** an inline SVG (see icons.ts) */
@@ -310,7 +311,10 @@ export class UI {
           const lab = b.appendChild(h('span', 'row-label', it.label));
           if (it.color !== undefined && !it.disabled) lab.style.color = css(it.color);
           if (it.sub) lab.appendChild(h('small', '', it.sub));
-          if (it.right) b.appendChild(h('span', 'row-right', it.right));
+          if (it.right) {
+            const r = b.appendChild(h('span', 'row-right', it.right));
+            if (it.rightColor !== undefined && !it.disabled) r.style.color = css(it.rightColor);
+          }
         }
         b.addEventListener('click', () => {
           if (over) return;

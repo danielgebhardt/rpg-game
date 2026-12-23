@@ -4,6 +4,7 @@
  * Flags, in story order: ship_ready > cinder_met > met_marra > sluice_a, sluice_b > beat_pyreclaw >
  * keeperseal > chapter3_done. Bounties use bounty:<id>, bounty_slain:<id>, bounty_paid:<id>.
  */
+import { notice } from '../data/notice';
 import { BOUNTIES, bountiesOn, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
 import { addItem, hasFlag, setFlag } from './state';
@@ -300,8 +301,8 @@ export async function bountyBoard(c: Ctx, board: string) {
   }
   for (;;) {
     const list = bountiesOn(board);
-    const label = (id: string) => ({ open: 'New', hunting: 'Hunting', slain: 'Claim!', paid: 'Done' })[bountyStatus(c.st, id)];
-    const pick = await c.choose([...list.map((b) => `${b.name}  ${label(b.id)}`), 'Leave'], 'Bounties');
+    const tag = (id: string) => (({ open: 'New', hunting: 'Hunting', slain: 'Claim!', paid: 'Done' }) as const)[bountyStatus(c.st, id)];
+    const pick = await c.choose([...list.map((b) => notice(b.name, tag(b.id))), 'Leave'], 'Bounties');
     if (pick < 0 || pick >= list.length) return;
     const b = list[pick];
     const s = bountyStatus(c.st, b.id);

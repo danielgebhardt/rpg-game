@@ -64,6 +64,10 @@ try {
   await tapGame(page, at.x, at.y);
   for (let i = 0; i < 30 && (await top()) !== 'choose'; i++) await sleep(150);
   ok((await top()) === 'choose', 'a tap on the board\'s roof walks up and opens it');
+  const tint = (word: string) => page.evaluate((w) => (window as any).__rpg.world.children.list.find((o: any) => o.type === 'BitmapText' && o.text === w)?.tintTopLeft as number | undefined, word);
+  const [hunting, claim] = [await tint('Hunting'), await tint('Claim!')];
+  ok(!!hunting && !!claim && hunting !== claim && hunting !== 0xffffff, 'each status has a colour of its own');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'board-list.png') });
   await page.keyboard.press('z');
   await sleep(600);
   ok((await calls()).join() === 'false', 'the "!" goes as soon as the reward is claimed');

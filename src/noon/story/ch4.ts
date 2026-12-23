@@ -1,4 +1,5 @@
 /** Chapter 4. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { lookUp } from './ch10';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got } from './ch1';
@@ -164,7 +165,7 @@ export const CH4: Record<string, Script> = {
     }
     const open = BOUNTIES.filter((b) => !has(st, b.beat));
     if (!open.length) return c.say('The board says: "WANTED: MORE WALL. WE HAVE RUN OUT OF PLACES TO PUT WINDOWS."');
-    const r = await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), 'Leave it'], 'SILL');
+    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'SILL');
     const b = open[r];
     if (!b) return;
     await c.say(b.notice);

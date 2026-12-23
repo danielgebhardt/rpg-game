@@ -1,4 +1,5 @@
 /** Chapter 2. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { by, charm, got, sleep, teach } from './ch1';
 import type { Ctx, Script } from './ctx';
@@ -225,7 +226,7 @@ export const CH2: Record<string, Script> = {
     }
     const open = BOUNTIES.filter((b) => !has(st, b.beat));
     if (!open.length) return c.say('The board is empty. Someone has pinned up a drawing of a cat.');
-    const r = await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), 'Leave it'], 'WANTED');
+    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'WANTED');
     const b = open[r];
     if (!b) return;
     await c.say(b.notice);
