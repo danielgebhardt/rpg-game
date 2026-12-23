@@ -16,7 +16,7 @@ import { findWalk } from '@game/world/path';
 import { actors } from './actors';
 import { runBattle } from './battle';
 import { clamp, clock, lerp, onTick, wait } from './clock';
-import { B, camera, focus, hex, isTall, lamps, scene, setMood, shake, toGround, toScreen, V, warmUp, type Lamp } from './engine';
+import { B, camera, focus, hex, isTall, lamps, pullBack, scene, setMood, shake, toGround, toScreen, V, warmUp, type Lamp } from './engine';
 import { clearFx, puff } from './fx';
 import { clone, ownMaterials } from './models';
 import { YAW, type Actor } from './types';
@@ -62,6 +62,7 @@ export interface StartAt {
   intro?: boolean;
   then?: string;
 }
+const ZOOM_KEY = 'dawnshard-babylon3d.zoom';
 const noEnc = () => !!(window as unknown as { __noEnc?: boolean }).__noEnc;
 
 export class World {
@@ -100,7 +101,11 @@ export class World {
   private camSnap = true;
   private arrowMat: B.StandardMaterial;
   private live = false;
+  /** 1 = as designed, more = further away; pinch or the mouse wheel, kept between visits */
   private zoom = 1;
+  private wantZoom = 1;
+  private pinch: { d: number; z: number } | null = null;
+  private fingers = new Map<number, { x: number; y: number }>();
   /** counts scripts begun: one that has handed over to another must not let go of the controls */
   private scriptNo = 0;
 
@@ -348,8 +353,49 @@ export class World {
     });
     window.addEventListener('keyup', (e) => this.keys.delete(KEY[e.key]));
     window.addEventListener('blur', () => this.keys.clear());
+    const setZoom = (z: number) => {
+      this.wantZoom = clamp(z, 0.7, 2);
+      try {
+        localStorage.setItem(ZOOM_KEY, this.wantZoom.toFixed(2));
+      } catch {
+        /* storage blocked */
+      }
+    };
+    try {
+      this.zoom = this.wantZoom = clamp(Number(localStorage.getItem(ZOOM_KEY)) || 1, 0.7, 2);
+    } catch {
+      /* storage blocked */
+    }
+    const spread = () => {
+      const [a, b] = [...this.fingers.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    const lift = (e: PointerEvent) => {
+      this.fingers.delete(e.pointerId);
+      if (this.fingers.size < 2) this.pinch = null;
+    };
+    view.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.live && !ui.busy) setZoom(this.wantZoom * Math.exp(e.deltaY * 0.0012));
+    }, { passive: false });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.fingers.has(e.pointerId)) return;
+      this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinch) setZoom((this.pinch.z * this.pinch.d) / Math.max(20, spread()));
+    });
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
     view.addEventListener('pointerdown', (e) => {
       unlockAudio();
+      this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.fingers.size === 2 && this.live && !ui.busy) {
+        // a second finger: no more walking, the two of them set the distance
+        this.pinch = { d: spread(), z: this.wantZoom };
+        this.joy = null;
+        this.hud.joy(false);
+        return;
+      }
+      if (this.fingers.size > 1) return;
       if (!this.live || ui.busy || this.busy) return;
       this.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, on: false, dir: null };
     });
@@ -671,6 +717,9 @@ export class World {
     const indoor = this.map.kind === 'interior';
     const wide = (world ? 11 : indoor ? 8.6 : this.map.id === 'dk4n' ? 10.8 : 8.8) * this.zoom;
     const high = (world ? 13 : indoor ? 9.4 : 10) * this.zoom;
+    // no further out than there is land around a town to look at
+    const z = Math.min(this.wantZoom, this.map.kind === 'town' ? 1.5 : 2);
+    this.zoom = Math.abs(z - this.zoom) < 0.002 ? z : lerp(this.zoom, z, 1 - Math.exp(-dt / 70));
     const D = tall ? wide / (2 * Math.tan(fov / 2) * aspect) : high / (2 * Math.tan(fov / 2));
     const pitch = world ? 0.9 : indoor ? 0.86 : 0.78;
     // stay over the map: the view may run a little past its edges
@@ -681,6 +730,7 @@ export class World {
     const tx = fit(p.x, halfW - 0.5 - over, W - 0.5 - halfW + over);
     const halfH = (Math.tan(fov / 2) * D) / Math.sin(pitch);
     const tz = -fit(-p.z, halfH * (tall ? 0.52 : 0.7) - 0.5 - over, H - 0.5 - halfH * (tall ? 0.55 : 0.7) + over);
+    pullBack(this.zoom, D * (1 - 1 / this.zoom));
     if (this.camSnap) this.cam.set(tx, 0, tz);
     this.camSnap = false;
     const k = 1 - Math.exp(-dt / 140);
