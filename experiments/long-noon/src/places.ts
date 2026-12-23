@@ -41,9 +41,9 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
   under: {
     obj: { tree: 'n:cap', bush: 'n:shroom', pine: 'n:cap' },
     filler: { base: 'grass', obj: 'n:cap' },
-    ground: { grass: 'n:moss', grass2: 'n:moss', flowers: 'n:moss', path: 'n:duskpath', cave: 'n:moss' },
+    ground: { grass: 'n:moss', grass2: 'n:moss', flowers: 'n:moss', path: 'n:duskpath', cave: 'n:moss', stone: 'n:nadirtile', wood: 'n:duskwood' },
     grows: { grass: ['n:tuftGlow', 0.6], grass2: ['n:tuftGlow', 3], flowers: ['n:tuftGlow', 6], cave: ['n:tuftGlow', 0.7] },
-    walls: { brickFace: { side: 'n:shaderock', top: 'n:shaderock', rough: 0.2 }, caveFace: { side: 'n:shaderock', top: 'n:shaderock' }, houseFace: { side: 'n:duskwash' } },
+    walls: { brickFace: { side: 'n:shaderock', top: 'n:shaderock', rough: 0.2 }, caveFace: { side: 'n:shaderock', top: 'n:shaderock' }, houseFace: { side: 'n:duskwash' }, towerFace: { side: 'n:nadirbrick', top: 'n:nadirtop', high: 2.6 } },
     house: { wall: 'n:duskwash', roof: 'n:roofPlum', roofB: 'n:roofPlum' },
   },
   palace: {
@@ -104,7 +104,7 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
   const d = new Diorama(map as unknown as MapDef, new Set(flags), false, skinFor(m, flags, mood));
   d.mood = mood;
   const extra = new Geo();
-  const face = mat(m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
+  const face = mat(m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.skin === 'under' ? 'n:shaderock' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
   d.cells.forEach((r, y) =>
     r.forEach((c, x) => {
       if (m.skin === 'orchard') sprout(extra, d, x, y, c, m.kind === 'town');

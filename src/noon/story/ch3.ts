@@ -2,6 +2,7 @@
 import { HEROES, type HeroId } from '../data/heroes';
 import { has, newHero, rest, set, type Hero } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
+import { hallaChair, seatStatue } from './chair';
 import type { Ctx, Script } from './ctx';
 
 const pay = async (c: Ctx, gold: number) => {
@@ -146,6 +147,7 @@ export const CH3: Record<string, Script> = {
     await c.say('...Yes. That\'s exactly where I want to be.', 'Juno');
   },
   crier: (c) => by(c, 'Crier', [
+    ['ch6_done', 'Hear ye. It is a quarter past seven. ...I said that quite quietly, didn\'t I? I don\'t know where I get it from.'],
     ['ch3_done', 'HEAR YE! It is... I\'m told I may now say it is "about four". ABOUT FOUR!'],
     ['beat_aurel', 'Hear ye! It is noon, and nothing happened on the steps of Meridian House, and everybody saw it!'],
   ], 'Hear ye! It is noon! ...It\'s not a difficult job. I used to have hours to learn.'),
@@ -157,7 +159,7 @@ export const CH3: Record<string, Script> = {
   noble: (c) => by(c, 'Lady', [
     ['ch3_done', 'I heard a clock strike. I had forgotten that it makes one sit up straight.'],
   ], 'Her Radiance did it for us, you know. No more dark. No more nights. My mother lost two brothers in the Long Night. One doesn\'t say one is tired.'),
-  sweeper: (c) => c.say('No leaves. Haven\'t had a leaf since it stopped. I sweep because I like the noise.', 'Sweeper'),
+  sweeper: (c) => c.say(has(c.st, 'ch6_done') ? 'Look at that! One leaf. ONE. It blew in from the orchard. I\'m not going to sweep it up until tomorrow.' : 'No leaves. Haven\'t had a leaf since it stopped. I sweep because I like the noise.', 'Sweeper'),
   sleepless: (c) => by(c, 'Old Man', [
     ['ch3_done', 'I slept! Four hours! I dreamed about soup! It was wonderful soup!'],
   ], 'Curtains are to be declared. I put a bucket on my head, to sleep. My wife says good night to the bucket.'),
@@ -168,7 +170,11 @@ export const CH3: Record<string, Script> = {
     ['ch3_done', 'There are fourteen helmets on that step now. Nobody\'s said a word. It\'s getting hard to find the door.'],
     ['beat_aurel', 'Is it true she just put it down? You can just DO that?'],
   ], 'Double shifts. They\'re all double shifts. There isn\'t a night one, so they had to put it somewhere.'),
-  statue: (c) => c.say('HALCYON, WHO KEPT THE NIGHT OUT. She is young, and holds up both hands, as if she were stopping a door from closing.'),
+  statue: async (c) => {
+    if (has(c.st, 'chair_made') && !has(c.st, 'chair_done')) return seatStatue(c);
+    if (has(c.st, 'chair_done')) return c.say('HALCYON, WHO KEPT THE NIGHT OUT. There is a chair behind her, now. From some sides it looks as if she has only just stood up. From others it looks as if she is about to sit down.');
+    await c.say('HALCYON, WHO KEPT THE NIGHT OUT. She is young, and holds up both hands, as if she were stopping a door from closing.');
+  },
   goldWell: (c) => c.say('Very low, and as warm as tea.'),
   store3: async (c) => {
     if (!has(c.st, 'saw_store3')) {
@@ -233,6 +239,7 @@ export const CH3: Record<string, Script> = {
     await c.say('Listen to that. That\'s a proper noise. Come and see what I\'ve got.', 'Halla');
   },
   forge: async (c) => {
+    if (await hallaChair(c)) return;
     await c.shop('forge');
   },
   kitchen: async (c) => {
