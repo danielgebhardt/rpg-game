@@ -715,7 +715,7 @@ export class World {
     const aspect = camera.getEngine().getAspectRatio(camera);
     const fov = tall ? 0.72 : 0.5;
     const indoor = this.map.kind === 'interior';
-    const wide = (world ? 11 : indoor ? 8.6 : this.map.id === 'dk4n' ? 10.8 : 8.8) * this.zoom;
+    const wide = (world ? 11 : indoor ? 7.2 : this.map.id === 'dk4n' ? 10.8 : 8.8) * this.zoom;
     const high = (world ? 13 : indoor ? 9.4 : 10) * this.zoom;
     // no further out than there is land around a town to look at
     const z = Math.min(this.wantZoom, this.map.kind === 'town' ? 1.5 : 2);

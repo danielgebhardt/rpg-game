@@ -3,7 +3,7 @@
  * and simple shapes of our own (walls, houses, furniture) merged by material. Collect with prop()/box()/..., then build().
  */
 import { onTick, rng } from '../clock';
-import { B, hex, lamps, scene, shadows, V, type Lamp } from '../engine';
+import { B, camera, hex, lamps, scene, shadows, sun, V, type Lamp } from '../engine';
 import { puff, type Puff } from '../fx';
 import { prop, type Prop } from '../models';
 import { placeMat } from './placemat';
@@ -80,6 +80,66 @@ interface Slot {
   c: number[];
 }
 const CHUNK = 10;
+
+/** One model placed many times: only the copies in view (or throwing a shadow into it) are handed to the graphics chip. */
+class Placed {
+  private all: Float32Array;
+  private tints: Float32Array;
+  private now: Float32Array;
+  private hue: Float32Array;
+  /** per copy: middle and reach */
+  private ball: Float32Array;
+  private shown = -1;
+  constructor(private mesh: B.Mesh, m: number[], c: number[], pos: ArrayLike<number>) {
+    this.all = new Float32Array(m);
+    this.tints = new Float32Array(c);
+    this.now = new Float32Array(m);
+    this.hue = new Float32Array(c);
+    const n = m.length / 16;
+    this.ball = new Float32Array(n * 4);
+    const lo = V(1e9, 1e9, 1e9), hi = V(-1e9, -1e9, -1e9);
+    for (let i = 0; i < pos.length; i += 3) lo.minimizeInPlaceFromFloats(pos[i], pos[i + 1], pos[i + 2]), hi.maximizeInPlaceFromFloats(pos[i], pos[i + 1], pos[i + 2]);
+    const mid = lo.add(hi).scale(0.5), r = hi.subtract(lo).length() / 2, at = V(0, 0, 0);
+    for (let i = 0; i < n; i++) {
+      const M = B.Matrix.FromArray(m, i * 16), k = M.m;
+      B.Vector3.TransformCoordinatesToRef(mid, M, at);
+      this.ball.set([at.x, at.y, at.z, r * Math.max(Math.hypot(k[0], k[1], k[2]), Math.hypot(k[4], k[5], k[6]), Math.hypot(k[8], k[9], k[10]))], i * 4);
+    }
+    mesh.thinInstanceSetBuffer('matrix', this.now, 16, false);
+    mesh.thinInstanceSetBuffer('color', this.hue, 4, false);
+    mesh.thinInstanceRefreshBoundingInfo(false);
+    mesh.alwaysSelectAsActiveMesh = true;
+  }
+  sift(planes: B.Plane[], sun: B.Vector3) {
+    const b = this.ball, n = b.length / 4, down = Math.max(0.25, -sun.y);
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      const x = b[i * 4], y = b[i * 4 + 1], z = b[i * 4 + 2], r = b[i * 4 + 3] + 0.6;
+      // its shadow reaches from here to there
+      const s = Math.min(8, (y + r) / down), sx = x + sun.x * s, sy = y + sun.y * s, sz = z + sun.z * s;
+      let ok = true;
+      for (const p of planes) {
+        const a = p.normal.x * x + p.normal.y * y + p.normal.z * z + p.d;
+        const e = p.normal.x * sx + p.normal.y * sy + p.normal.z * sz + p.d;
+        if (a < -r && e < -r) {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok) continue;
+      this.now.set(this.all.subarray(i * 16, i * 16 + 16), k * 16);
+      this.hue.set(this.tints.subarray(i * 4, i * 4 + 4), k * 4);
+      k++;
+    }
+    if (!k && !this.shown) return;
+    this.shown = k;
+    this.mesh.setEnabled(k > 0);
+    if (!k) return;
+    this.mesh.thinInstanceCount = k;
+    this.mesh.thinInstanceBufferUpdated('matrix');
+    this.mesh.thinInstanceBufferUpdated('color');
+  }
+}
 /** Off while a battle is on screen: fires and smoke of the place hold still. */
 export const stage = { on: true };
 
@@ -99,9 +159,12 @@ export class Kit {
   private props = new Map<string, Prop>();
   private jobs: (() => void)[] = [];
   private casters: B.Mesh[] = [];
+  private placed: Placed[] = [];
   dead = false;
   /** by moonlight leaves and grass lose their sunny yellow */
   night = false;
+  /** how strong lamps are here */
+  dim = 1;
 
   constructor(name: string, parent: B.TransformNode | null) {
     this.root = new B.TransformNode(name, scene);
@@ -130,7 +193,7 @@ export class Kit {
       const M = B.Matrix.Translation(o.centre ? -(p.min.x + p.max.x) / 2 : 0, p.min.y < -0.3 || o.centre ? -p.min.y : 0, o.centre ? -(p.min.z + p.max.z) / 2 : 0)
         .multiply(B.Matrix.Compose(V(s * a, s * b, s * c), B.Quaternion.RotationYawPitchRoll(yaw, o.tilt ?? 0, o.roll ?? 0), V(x, y, z)));
       const shadow = o.shadow !== false;
-      const key = `${name}|${o.glow ?? ''}|${o.wind ?? 0}|${shadow}|${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
+      const key = `${name}|${o.glow ?? ''}|${o.wind ?? 0}|${shadow}`;
       let q = this.slots.get(key);
       if (!q) this.slots.set(key, (q = { name, o: { glow: o.glow, wind: o.wind }, shadow, m: [], c: [] }));
       q.m.push(...M.asArray());
@@ -229,7 +292,7 @@ export class Kit {
   // ---------------------------------------------------------------- light and life
 
   lamp(x: number, y: number, z: number, color: number, power: number, range = 6, flicker = 0) {
-    const l: Lamp = { pos: V(x, y, z), color: hex(color), power, range, flicker };
+    const l: Lamp = { pos: V(x, y, z), color: hex(color), power: power * this.dim, range, flicker };
     this.myLamps.push(l);
     return l;
   }
@@ -292,10 +355,8 @@ export class Kit {
         m.parent = this.root;
         m.isPickable = false;
         m.receiveShadows = true;
-        m.thinInstanceSetBuffer('matrix', new Float32Array(s.m), 16, true);
-        m.thinInstanceSetBuffer('color', new Float32Array(s.c), 4, true);
-        m.thinInstanceRefreshBoundingInfo(false);
         m.freezeWorldMatrix();
+        this.placed.push(new Placed(m, s.m, s.c, part.geo.positions!));
         if (s.shadow) this.casters.push(m);
       });
     }
@@ -328,7 +389,24 @@ export class Kit {
     }
     for (const m of this.casters) shadows.addShadowCaster(m, false);
     for (const l of this.myLamps) lamps.add(l);
+    this.sift(true);
+    const look = scene.onBeforeRenderObservable.add(() => this.sift());
+    this.off.push(() => scene.onBeforeRenderObservable.remove(look));
     return this;
+  }
+
+  private seen = { p: new B.Vector3(1e9, 0, 0), f: V(0, 0, 0), fov: 0, sun: V(0, 0, 0) };
+  /** Leaves out what the camera can't see, whenever it has moved a little. */
+  private sift(now = false) {
+    if (!this.placed.length || (!now && !this.root.isEnabled())) return;
+    const c = camera.globalPosition, f = camera.getForwardRay(1).direction, o = this.seen;
+    if (!now && B.Vector3.DistanceSquared(c, o.p) < 0.16 && B.Vector3.DistanceSquared(f, o.f) < 0.0004 && Math.abs(camera.fov - o.fov) < 0.01 && B.Vector3.DistanceSquared(sun.direction, o.sun) < 0.001) return;
+    o.p.copyFrom(c);
+    o.f.copyFrom(f);
+    o.sun.copyFrom(sun.direction);
+    o.fov = camera.fov;
+    const planes = B.Frustum.GetPlanes(camera.getViewMatrix(true).multiply(camera.getProjectionMatrix(true)));
+    for (const q of this.placed) q.sift(planes, sun.direction);
   }
 
   /** Lamps and shadows off while a battle is on screen, and back again. */

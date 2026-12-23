@@ -3,7 +3,7 @@
  * and a tap on somebody who wanders off still ends in a talk. Needs `npm run build` and `npx tsx scripts/experiments.ts`.
  */
 import { newGame } from '../src/noon/rules/state';
-import { continueFrom, fail, finish, page, settle, until } from './noonplay';
+import { continueFrom, fail, finish, page, settle, top, until } from './noonplay';
 
 const st = newGame();
 Object.assign(st, { map: 'portwyn', x: 20, y: 20 });
@@ -20,10 +20,8 @@ await finish(async () => {
     for (const n of w.people) n.next = Infinity;
     const p = w.people.find((n: any) => n.def.wander);
     for (const [q, at] of [[w.me, me], [p, who]] as const) {
-      Object.assign(q, { x: at[0], y: at[1], moving: false });
-      w.sync(q);
+      Object.assign(q, { x: at[0], y: at[1], px: at[0], py: at[1], moving: false });
     }
-    w.moving = false;
     return p.def.id as string;
   }, [me, who] as [Spot, Spot]);
   const tap = (x: number, y: number) => page.evaluate(([x, y]) => (window as any).__rpg.world.tap(x, y), [x, y]);
@@ -32,7 +30,7 @@ await finish(async () => {
     return `${w.me.x},${w.me.y}`;
   });
   const arrive = async (x: number, y: number, what: string) => {
-    await until(`(() => { const w = window.__rpg.world; return !w.moving && !w.path.length; })()`, what);
+    await until(`(() => { const w = window.__rpg.world; return !w.me.moving && !w.path.length; })()`, what);
     if ((await me()) !== `${x},${y}`) fail(`${what}: stopped at ${await me()}, not ${x},${y}`);
     console.log(`ok: ${what}`);
   };
@@ -46,8 +44,7 @@ await finish(async () => {
   await page.evaluate(() => {
     const w = (window as any).__rpg.world;
     const p = w.people.find((n: any) => n.def.wander);
-    Object.assign(p, { x: 22, y: 15 });
-    w.sync(p);
+    Object.assign(p, { x: 22, y: 15, px: 22, py: 15 });
   });
   await arrive(22, 12, 'round somebody who stepped into the way');
 
@@ -55,7 +52,7 @@ await finish(async () => {
   await set([22, 18], [22, 17]);
   await page.evaluate(() => {
     const w = (window as any).__rpg.world;
-    for (const [x, y] of [[21, 18], [23, 18], [22, 19]]) w.cells[y][x] = { ...w.cells[y][x], solid: true };
+    for (const [x, y] of [[21, 18], [23, 18], [22, 19]]) w.dio.cells[y][x] = { ...w.dio.cells[y][x], solid: true };
   });
   await tap(22, 12);
   await arrive(22, 12, 'past somebody in the only way through');
@@ -65,9 +62,8 @@ await finish(async () => {
   await page.evaluate(() => {
     const w = (window as any).__rpg.world;
     const p = w.people.find((n: any) => n.def.wander);
-    Object.assign(p, { x: 22, y: 4 });
-    w.sync(p);
+    Object.assign(p, { x: 22, y: 4, px: 22, py: 4 });
   });
-  await until(`window.__rpg.world.ui.top === 'say'`, 'talking to somebody who walked off');
+  await top('say', 'talking to somebody who walked off');
   console.log('ok: talks to somebody who walked off');
 });

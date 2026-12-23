@@ -169,18 +169,23 @@
 
 ## The second game: Dawnshard II, The Long Noon (`src/noon/`)
 - The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
-- Its own page, `/rpg-game/experiments/long-noon/` (`experiments/long-noon/` is only the page and its build; the code is in `src/noon/`), until the
-  owner has finished the first game. Then `src/main.ts` can open `PickScene`. Until then change nothing the first game uses: `dist/` without
-  `experiments/` must build the same with and without `src/noon/` changes. It borrows engine, `ui/ui.ts`, audio and BootScene.
-- `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure; `art/` and `scenes/` draw. Keep them apart: the look may change engine.
+- It is drawn in HD-2D (the owner's pick). Story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
+  from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts) and must not edit it.
+- Its own page, `/rpg-game/experiments/long-noon/`, until the owner has finished the first game. Until then change nothing the first game uses: `dist/` without
+  `experiments/` must build the same with and without `src/noon/` changes.
+- `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure. Keep drawing out of them.
+- In `experiments/long-noon/src/`: `title.ts`, `roam.ts` (walking about), `dial.ts` (a battle), `places.ts` (a skin per region: ground, walls, trees; battlegrounds in `FIELDS`), `textures.ts`
+  (`n:*` textures, trees, props), `moods.ts` (light by story progress), `cast.ts` (people's builds), `art/boss*.ts` (sculpted bosses, joined in `foes.ts`; other foes are the small
+  sprites of `src/noon/art/foes*.ts`, lifted), `ui/` (menus, turn strip, HUD, `noon.css`). A new person needs a look in `src/noon/art/people.ts` and a build in `cast.ts`; a new boss a sculpture.
+- Its tools (after `npx vite build` there): `tools/shot.ts` (pictures of maps, fights, menus), `tools/foes.ts` (sculptures, no browser), `tools/cost.ts` (draw calls and triangles; keep maps under about 350k).
 - The Dial (`rules/battle.ts`): `current` = whose turn, `act` plays it and returns events, `forecast(b, n, plan)` = the strip, also as a preview of a
   move. Shade belongs to turn numbers (`shadeAt`: 3 of every 8, `cover` overrides); acting there sets the unit's `lit` until it acts again.
-- Maps: one file per chapter (`data/maps.ts`, `maps2.ts`, ...), joined in `data/world.ts` (`NOON_MAPS`); scripts in `story/chN.ts`, joined in `story/scripts.ts`; foe art in `art/foes.ts`, `foes2.ts` to `foes5.ts`. A map's `skin` (`SKINS` in `art/tiles.ts`: gold, flats, orchard, under, palace) gives it ground and walls of its own. `sea` maps are decks on open water, `night` marks columns
-  where it is always night, `bg` picks the battle backdrop, a foe's `flag`/`then` set a flag and run a script once it falls. `story/light.ts`: the day's colour by story progress.
-- `scenes/RoamScene.ts` walks the maps (same characters as the first game's plus `foes`, `levers`, `shadows`): foes roam, chase on sight, are caught unawares from
+- Maps: one file per chapter (`data/maps.ts`, `maps2.ts`, ...), joined in `data/world.ts` (`NOON_MAPS`); scripts in `story/chN.ts`, joined in `story/scripts.ts`; foe art in `art/foes.ts`, `foes2.ts` to `foes5.ts`. A map's `skin` (`LOOKS` in `places.ts`: gold, flats, orchard, under, palace) gives it ground and walls of its own. `sea` maps are decks on open water, `night` marks columns
+  where it is always night, `bg` picks the battle backdrop, a foe's `flag`/`then` set a flag and run a script once it falls.
+- `roam.ts` walks the maps (same characters as the first game's plus `foes`, `levers`, `shadows`): foes roam, chase on sight, are caught unawares from
   behind (`edge`), and fall without a battle once outclassed (`OUTCLASS`). Levers toggle a flag; `gates` + `shadows` are the shadow bridges (`span: 'light'` or `'leaf'` draws them as beams or leaves). Interactions must hold `busy` while text is up.
   A tapped walk goes round people, plans again when one steps in the way, follows one who was tapped and wandered off, and squeezes past only when there is no way round (`plan`, `again`, `swap`; `e2e/noonpeople.ts`).
-- Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Menus, shop, campfire, callings and charms in `ui/menus.ts`. Saves: `save.ts`, keys `dawnshard2.*`.
+- Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Saves: `save.ts`, keys `dawnshard2.*`.
 - Charms (`data/charms.ts`, the owner's pick): about 20 in the whole game, one per hero, each a rule and never a stat boost, from side quests and bosses, never shops; ranks cost sea glass
   from side content at campfires. Coded by id in battle.ts (`charm(u, id)`). No other accessories.
 - A foe's own Dial rules are fields on `Foe` (`data/foes.ts`: `guarded`, `tolls`, `interest`, `flips`, `glare`, `startles`, `basks`, `thieves`, `lofty`), coded in battle.ts; give each boss a different one.
@@ -189,7 +194,8 @@
 - The cart between regions: `STOPS` in `story/ch4.ts`.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays
-  a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts` (after `npm run build` and `npx tsx scripts/experiments.ts`).
+  a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts`
+  (opening screen, menus, test battles; all e2e after `npm run build` and `npx tsx scripts/experiments.ts`). `noonplay.ts` runs the page's clock twelve times as fast without drawing.
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

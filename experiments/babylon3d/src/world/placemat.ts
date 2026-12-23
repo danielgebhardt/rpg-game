@@ -77,6 +77,7 @@ if(dsh<.975){float dsd=length((dsa-dsb*dsh)*vec3(1.,.8,1.));float dsn=fract(52.9
             CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `{float dsl=dot(baseColor.rgb,vec3(.33));vec3 dsnn=normalize(vNormalW);float dss=smoothstep(.86,.62,dsnn.y);vec3 dsp=vPositionW*.42;
 if(dss>0.){vec3 dsc=mix(texture2D(dsRock,dsp.xy).rgb,texture2D(dsRock,dsp.zy+.37).rgb,smoothstep(.35,.65,abs(dsnn.x)/(abs(dsnn.x)+abs(dsnn.z)+.001)));
 float dsg=mix(.62,1.12,smoothstep(0.,dsRockC.w,vPositionW.y));vec3 dsk=mix(baseColor.rgb*2.3,dsRockC.rgb,dsRockT.a);baseColor.rgb=mix(baseColor.rgb,dsc*dsk*dsg,dss);}
+if(dsRockT.a>.5){float dsm=smoothstep(.03,.2,vPositionW.y/dsRockC.w)*(1.-dss);baseColor.rgb=mix(baseColor.rgb,texture2D(dsRock,dsp.xz).rgb*dsRockC.rgb*.62,dsm);}
 float dst=smoothstep(dsRockC.w*.55,dsRockC.w*.85,vPositionW.y)*(1.-dss);if(dsRockT.a<.5)dst*=smoothstep(.12,.26,dsl);baseColor.rgb=mix(baseColor.rgb,mix(vec3(1.),texture2D(dsRock,dsp.xz).rgb,dsRockT.a)*dsRockT.rgb,dst);}`,
           }
         : {}),
