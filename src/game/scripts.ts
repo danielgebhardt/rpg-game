@@ -15,12 +15,13 @@ import { CH7 } from './scripts7';
 import { CH8 } from './scripts8';
 import { CH9 } from './scripts9';
 import { CH10, ch10Open } from './scripts10';
+import type { Choice } from '../data/notice';
 
 export interface Ctx {
   st: GameState;
   say(text: string, who?: string): Promise<void>;
   ask(text: string, who?: string): Promise<boolean>;
-  choose(options: string[], title?: string): Promise<number>;
+  choose(options: (string | Choice)[], title?: string): Promise<number>;
   shop(id: string, who: string): Promise<void>;
   inn(price: number, who: string): Promise<void>;
   /** loseOk: a story fight the party is meant to lose; losing doesn't end the game */

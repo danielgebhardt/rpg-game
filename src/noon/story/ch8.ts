@@ -1,4 +1,5 @@
 /** Chapter 8. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
 import { riseUp } from './ch9';
@@ -236,7 +237,7 @@ export const CH8: Record<string, Script> = {
     }
     const open = BOUNTIES.filter((b) => !has(st, b.beat) && (!b.after || has(st, b.after)));
     if (!open.length) return c.say(has(st, 'saw_moon') ? 'The board says: "CHOIR PRACTICE: DAY." Somebody has put a tick.' : 'The board says: "CHOIR PRACTICE: DAY." There is nothing else on it, for now.');
-    const r = await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), 'Leave it'], 'OWLIGHT');
+    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'OWLIGHT');
     const b = open[r];
     if (!b) return;
     await c.say(b.notice);

@@ -1,4 +1,5 @@
 /** Chapter 3. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { lookUp } from './ch10';
 import { HEROES, type HeroId } from '../data/heroes';
 import { has, newHero, rest, set, type Hero } from '../rules/state';
@@ -270,7 +271,7 @@ export const CH3: Record<string, Script> = {
       ...(has(st, 'hb_clock') ? [] : [{ flag: 'hb_clock' as const, name: 'Repairs: the clock tower' }]),
     ];
     if (!open.length && !works.length) return c.say('The board says: "GONE FISHING. BACK AT SIX." Somebody has underlined "six" three times.');
-    const r = await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), ...works.map((w) => w.name), 'Leave it'], 'THE OLD HARBOUR');
+    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), ...works.map((w) => w.name), 'Leave it'], 'THE OLD HARBOUR');
     if (r < 0) return;
     const b = open[r];
     if (b) {

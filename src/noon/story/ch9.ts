@@ -1,4 +1,5 @@
 /** Chapter 9. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { sunDown } from './ch10';
 import { by, charm, got } from './ch1';
@@ -153,7 +154,7 @@ export const CH9: Record<string, Script> = {
     }
     const open = BOUNTIES.filter((b) => !has(st, b.beat));
     if (!open.length) return c.say('The board says: "FOUND: ONE SHEET, VERY GOOD. ASK FETTLE." It has been up there for some time. Nobody has liked to tell him.');
-    const r = await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), 'Leave it'], 'LOFT');
+    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'LOFT');
     const b = open[r];
     if (!b) return;
     await c.say(b.notice);

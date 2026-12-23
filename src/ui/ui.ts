@@ -66,6 +66,7 @@ export function wrap(text: string, width: number): string[] {
 export interface Row {
   label: string;
   right?: string;
+  rightColor?: number;
   disabled?: boolean;
   color?: number;
   icon?: string;
@@ -334,7 +335,7 @@ export class UI {
         for (let i = 0; i < maxRows; i++) {
           const it = items[scroll + i];
           labels[i].setText(it ? it.label : '').setTint(it?.disabled ? COLORS.dim : (it?.color ?? COLORS.text));
-          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.dim : COLORS.text);
+          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.dim : (it?.rightColor ?? COLORS.text));
         }
         cursor.setY(top + (sel - scroll) * R + pad + 4);
         cursor.setVisible(items.length > 0);

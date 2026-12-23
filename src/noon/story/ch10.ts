@@ -1,4 +1,5 @@
 /** Chapter 10, the last. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { by, got } from './ch1';
 import type { Ctx, Script } from './ctx';
@@ -234,7 +235,7 @@ export const CH10: Record<string, Script> = {
     }
     const open = BOUNTIES.filter((b) => !has(st, b.beat));
     if (!open.length) return c.say(has(st, 'ch10_done') ? 'The board says: "TONIGHT: EVENING. DOORS OPEN AT SUNSET. NO CHARGE."' : 'The board says: "TONIGHT:", and then there is a space, and in the space somebody has written "please".');
-    const b = open[await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), 'Leave it'], 'DIMPSEY')];
+    const b = open[await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'DIMPSEY')];
     if (!b) return;
     await c.say(b.notice);
     if (has(st, b.take) || !(await c.ask(`${b.gold} gold and sea glass. Take it on?`))) return;
