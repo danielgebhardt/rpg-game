@@ -124,8 +124,8 @@ try {
   await key('x', 500);
   await tapRow(page, 'Settings');
   await sleep(400);
-  for (let i = 0; i < 5; i++) await key('ArrowDown', 120); // Music..Party bar
-  await key('z', 300);
+  await tapRow(page, 'Party bar');
+  await sleep(300);
   const offNow = await ev(() => JSON.parse(localStorage.getItem('dawnshard.settings.v1') ?? '{}').partyBar);
   await shot('pb-05-settings');
   await key('Escape', 300);
@@ -136,8 +136,8 @@ try {
   await key('x', 500);
   await tapRow(page, 'Settings');
   await sleep(400);
-  for (let i = 0; i < 5; i++) await key('ArrowDown', 120);
-  await key('z', 300);
+  await tapRow(page, 'Party bar');
+  await sleep(300);
   await key('Escape', 300);
   await key('Escape', 500);
   await settle();
