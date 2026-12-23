@@ -468,3 +468,12 @@
   #ui .screen-in:has(> .heropick):has(> .info) > .info { align-self: start; }
 }
 #ui .next small { display: block; font-size: 15px; color: var(--dim); }
+/* small phones: the first page in one piece */
+@media (max-width: 400px) { #ui .menu-grid .row { padding: 7px 9px; gap: 7px; } #ui .menu-grid .row-label { font-size: 15px; } }
+@media (max-height: 700px) {
+  #ui .next b { display: inline; margin-right: 8px; }
+  #ui .next small { display: none; }
+  #ui .home .menu-grid .row, #ui.home .menu-grid .row { min-height: 40px; }
+  #ui.home .party .face { width: 40px; height: 40px; }
+  #ui.home .party .chip { padding: 1px 8px; margin-top: 1px; }
+}

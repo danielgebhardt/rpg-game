@@ -88,7 +88,7 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
       }
       const pick = opts[r - n].label;
       left.row = pick;
-      if (['Heal all', 'Save'].includes(pick)) ui.root.classList.add('home');
+      if (pick === 'Heal all') ui.root.classList.add('home');
       switch (pick) {
         case 'Heal all': {
           const res = quickHeal(st);
@@ -111,6 +111,7 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
           await questsMenu(s);
           break;
         case 'Save':
+          s.page('Save');
           if (await savesMenu(ui)) return { title: true };
           break;
         case 'Settings':
