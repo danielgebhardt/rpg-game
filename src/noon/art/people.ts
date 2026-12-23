@@ -66,6 +66,23 @@ export const PEOPLE: Record<string, Look> = {
   nw_girl: { hair: 0xe8c860, clothes: 0xd86a8a, pants: 0x7a4a6a },
   nw_sailor2: { hair: 0x8a5a30, clothes: 0x6a8ab0, pants: 0x3a3a4a, skin: 0xd8a078 },
   nw_captain: { hair: 0xb0b0b0, clothes: 0x2a3a6a, pants: 0xe0e0e0, accent: 0xe8c048, hat: 'bandana', hatColor: 0x1a2448 },
+  // Ennelos: everybody's shadow, each with a little of the color of whoever they belong to
+  nw_tarry: { hair: 0x4a3a78, clothes: 0x4a4088, pants: 0x2a2250, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xe8c860 },
+  nw_second: { hair: 0x2e2650, clothes: 0x5a5478, pants: 0x34305a, boots: 0x1a1430, skin: 0x7a6cac, accent: 0xc8b070, hat: 'helm', hatColor: 0x6a6490 },
+  nw_umber: { hair: 0x4a3050, clothes: 0x6a4060, pants: 0x34204a, boots: 0x1a1430, skin: 0x8472b0, accent: 0xd8b0c0 },
+  nw_dwindle: { hair: 0x9a94c8, clothes: 0x5a5a90, pants: 0x3c3a6a, boots: 0x2a2650, skin: 0xa49cd0 },
+  nw_doorshade: { hair: 0x3a2e60, clothes: 0x4e4a80, pants: 0x2c2852, boots: 0x1a1430, skin: 0x7466a8, hat: 'helm', hatColor: 0x5e5a94 },
+  nw_crier6: { hair: 0x503c5c, clothes: 0x7a74a8, pants: 0x4c4074, boots: 0x1a1430, skin: 0x8272b4, accent: 0x9a4a78 },
+  nw_fruit6: { hair: 0x34264a, clothes: 0x7a4a6a, pants: 0x3e2a4e, boots: 0x1a1430, skin: 0x6c5c9c, accent: 0xd88a8a },
+  nw_sweep6: { hair: 0x6a6690, clothes: 0x5c5a80, pants: 0x38365c, boots: 0x1a1430, skin: 0x7a6cac },
+  nw_kid6: { hair: 0x3a2a5a, clothes: 0x3e5a88, pants: 0x2a2850, boots: 0x1a1430, skin: 0x8272b4 },
+  nw_hider1: { hair: 0x4e3460, clothes: 0x4a6a90, pants: 0x2a2850, boots: 0x1a1430, skin: 0x8272b4, accent: 0xa8e0f0 },
+  nw_hider2: { hair: 0x2c2448, clothes: 0x7a4a80, pants: 0x34285a, boots: 0x1a1430, skin: 0x7466a8, accent: 0xf0b0d8 },
+  nw_hider3: { hair: 0x5a4a7a, clothes: 0x4a7a78, pants: 0x2a3a50, boots: 0x1a1430, skin: 0x9082c0, accent: 0xb0f0d0 },
+  nw_fisher6: { hair: 0x4a4670, clothes: 0x3a5a7a, pants: 0x2a3050, boots: 0x1a1430, skin: 0x7a6cac, hat: 'bandana', hatColor: 0x5a6a9a },
+  nw_lady6: { hair: 0x46304e, clothes: 0x8a7ab0, pants: 0x4a3c74, boots: 0x1a1430, skin: 0x8272b4, accent: 0xc8b070 },
+  nw_player6: { hair: 0x54305c, clothes: 0x8a3a6a, pants: 0x3a2450, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xe8c860 },
+  nw_keeper7: { hair: 0x2e2650, clothes: 0x6a5a9a, pants: 0x342c5a, boots: 0x1a1430, skin: 0x7466a8, accent: 0xa8e0d8 },
   nw_penumbra: { hair: 0x5a4a78, clothes: 0x3a3058, pants: 0x241c3c, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xb0a0e0 },
 };
 

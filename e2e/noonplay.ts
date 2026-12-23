@@ -282,6 +282,26 @@ export const wear = (buy: Record<string, number> = {}) => page.evaluate(([score,
   }
 }, [score, buy] as [Record<string, (string | number)[]>, Record<string, number>]);
 /** From the opening screen into the second game: `row` is Continue or New Game. */
+/** From here on somebody looks after the wounded in a fight, as a player would: All out alone never heals, and late bosses punish that. */
+export const nurse = () => page.evaluate(() => {
+  const d = (window as any).__rpg.battle;
+  const pick = d.pick.bind(d);
+  d.pick = async (u: any) => {
+    const b = d.b;
+    const down = b.heroes.find((h: any) => h.hp <= 0);
+    if (down && b.inv.smelling > 0) return { kind: 'item', item: 'smelling', target: down.idx };
+    const up = b.heroes.filter((h: any) => h.hp > 0);
+    if (up.filter((h: any) => h.hp < h.mhp * 0.6).length > 1 && u.skills.includes('mendall') && u.mp >= 20) return { kind: 'skill', skill: 'mendall', target: 0 };
+    const low = up.reduce((a: any, h: any) => (h.hp / h.mhp < a.hp / a.mhp ? h : a));
+    if (low.hp < low.mhp * 0.4) {
+      if (u.skills.includes('heal') && u.mp >= 10) return { kind: 'skill', skill: 'heal', target: low.idx };
+      const item = ['strongtonic', 'tonic'].find((i) => b.inv[i] > 0);
+      if (item) return { kind: 'item', item, target: low.idx };
+    }
+    return pick(u);
+  };
+});
+
 export async function enter(row: 'Continue' | 'New Game') {
   await until('window.__rpg?.title.on', 'opening screen');
   await sleep(100);

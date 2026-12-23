@@ -3,6 +3,7 @@ import type { Drawn } from '../../hd2d/src/art/mon1';
 import * as boss1 from './art/boss1';
 import * as boss2 from './art/boss2';
 import * as boss3 from './art/boss3';
+import * as boss4 from './art/boss4';
 
 const { oldpinch, wickmoth, gnomon, bosun, mooneel, longsleep, doldrum } = boss1;
-export const SCULPTED: Record<string, () => Drawn> = { oldpinch, wickmoth, gnomon, bosun, mooneel, longsleep, doldrum, ...boss2, ...boss3 };
+export const SCULPTED: Record<string, () => Drawn> = { oldpinch, wickmoth, gnomon, bosun, mooneel, longsleep, doldrum, ...boss2, ...boss3, ...boss4 };

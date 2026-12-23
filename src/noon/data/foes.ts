@@ -46,6 +46,14 @@ export interface Foe {
   thieves?: boolean;
   /** out of reach until it stands in the shade: takes only this share of a hit */
   lofty?: number;
+  /** a blow struck from a turn in the shade does only this share */
+  murky?: number;
+  /** takes this much MP from everyone who stands in the shade when its turn comes, and heals a little on it */
+  sips?: number;
+  /** does what the party did last, with this share of its power */
+  copies?: number;
+  /** after each of its turns the line of everyone else's turns runs the other way */
+  backward?: boolean;
   /** each time it is hurt its next turn comes this much sooner */
   startles?: number;
   /** grows stronger by this much each of its turns */
@@ -193,6 +201,34 @@ export const FOES: Record<string, Foe> = {
     charge: { skill: 'f_fullbloom', every: 5, text: 'Every petal on the Everbloom leans back.' },
     phases: [{ below: 0.5, text: 'The Everbloom opens wider. It didn\'t know it could.', moves: ['f_thorns', 'f_root', 'f_unfurl', 'f_pollen'], power: 1.1 }],
   },
+  // chapter 6
+  blot: { id: 'blot', level: 20, name: 'Blot', hp: 420, atk: 150, mag: 158, def: 40, mdef: 44, spd: 14, weak: ['light', 'fire'], resist: ['dark'], moves: ['f_drip', 'attack', 'f_drip'], xp: 206, gold: 104 },
+  boot: { id: 'boot', level: 20, name: 'Odd Boot', hp: 380, atk: 176, mag: 60, def: 50, mdef: 36, spd: 21, weak: ['bolt', 'light'], moves: ['f_kick', 'attack', 'f_nip'], xp: 196, gold: 110 },
+  stiltcap: { id: 'stiltcap', level: 20, name: 'Stilt Cap', hp: 560, atk: 172, mag: 130, def: 44, mdef: 46, spd: 13, weak: ['fire'], moves: ['attack', 'f_spores', 'f_clamp'], xp: 218, gold: 112 },
+  emptycoat: { id: 'emptycoat', level: 21, name: 'Empty Coat', hp: 520, atk: 192, mag: 90, def: 46, mdef: 48, spd: 16, weak: ['fire', 'light'], resist: ['dark'], moves: ['f_sleeve', 'attack', 'f_coil'], xp: 232, gold: 126 },
+  coldcandle: { id: 'coldcandle', level: 21, name: 'Cold Candle', hp: 400, atk: 90, mag: 186, def: 38, mdef: 56, spd: 17, weak: ['fire', 'light'], resist: ['ice', 'dark'], moves: ['f_coldflame', 'f_flicker', 'f_coldflame'], xp: 236, gold: 128 },
+  newt: { id: 'newt', level: 20, name: 'Lantern Newt', hp: 470, atk: 168, mag: 150, def: 42, mdef: 40, spd: 18, weak: ['ice', 'bolt'], resist: ['fire', 'light'], moves: ['attack', 'f_glint', 'f_nip'], xp: 210, gold: 108 },
+  snuffer: {
+    id: 'snuffer', level: 21, name: 'The Snuffer', hp: 2900, atk: 210, mag: 170, def: 50, mdef: 46, spd: 15, weak: ['light', 'fire'], resist: ['dark'], boss: true, murky: 0.4, xp: 1700, gold: 900,
+    moves: ['f_snuff', 'f_wick', 'f_smother', 'attack'],
+    phases: [{ below: 0.45, text: 'The Snuffer leans over, and the last of the light bends.', moves: ['f_snuff', 'f_wick', 'f_smother', 'f_flicker'], power: 1.12 }],
+  },
+  inkwell: {
+    id: 'inkwell', level: 22, name: 'The Inkwell', hp: 3500, atk: 238, mag: 218, def: 48, mdef: 48, spd: 15, weak: ['fire', 'light'], resist: ['dark', 'ice'], boss: true, sips: 6, xp: 1900, gold: 0,
+    moves: ['f_blotch', 'f_quill', 'f_drip', 'attack'],
+    phases: [{ below: 0.4, text: 'The Inkwell tips over, and keeps on coming.', moves: ['f_blotch', 'f_quill', 'f_suck', 'f_drip'], power: 1.12 }],
+  },
+  understudy: {
+    id: 'understudy', level: 22, name: 'The Understudy', hp: 3400, atk: 246, mag: 204, def: 50, mdef: 50, spd: 18, weak: ['light', 'bolt'], boss: true, copies: 1, xp: 1950, gold: 0,
+    moves: ['f_upstage', 'f_flourish', 'attack', 'f_bow'],
+    phases: [{ below: 0.45, text: 'The Understudy puts on all of its hats at once.', moves: ['f_upstage', 'f_flourish', 'f_quill', 'attack'], power: 1.12 }],
+  },
+  sunshade: {
+    id: 'sunshade', level: 23, name: 'The Sun\'s Shadow', hp: 4600, atk: 270, mag: 250, def: 54, mdef: 54, spd: 15, weak: ['light', 'bolt'], resist: ['dark', 'fire'], boss: true, backward: true, xp: 2600, gold: 1800,
+    moves: ['f_corona', 'f_blindspot', 'f_backhand', 'attack'],
+    charge: { skill: 'f_totality', every: 6, text: 'The ring round the Sun\'s Shadow closes.' },
+    phases: [{ below: 0.5, text: 'The Sun\'s Shadow looks up, for the first time.', moves: ['f_corona', 'f_blindspot', 'f_backhand', 'f_flicker'], power: 1.1, shadeLen: 5 }],
+  },
   gnomon: {
     id: 'gnomon', level: 12, name: 'The Gnomon', hp: 1700, atk: 62, mag: 58, def: 40, mdef: 34, spd: 17, weak: ['dark'], resist: ['light', 'fire'], boss: true, xp: 260, gold: 300,
     moves: ['f_slam', 'f_sweep', 'attack', 'f_wind'],
@@ -220,6 +256,8 @@ export const TROOPS: Record<string, string[]> = {
   aphid4: ['aphid', 'aphid', 'aphid', 'aphid'], snout2: ['snout', 'snout'], aphidsnout: ['aphid', 'snout', 'aphid'], looper2: ['looper', 'looper'], looperpod: ['looper', 'pod', 'looper'], snoutpod: ['pod', 'snout', 'pod'],
   drone3: ['drone', 'drone', 'drone'], dronepod: ['drone', 'pod', 'drone'], dronesnout: ['drone', 'snout', 'drone'], burr3: ['burr', 'burr', 'burr'], burrlooper: ['burr', 'looper', 'burr'], podburr: ['pod', 'burr', 'pod'],
   queenbee: ['drone', 'queenbee', 'drone'], magpie: ['magpie'], lanternfly: ['lanternfly'], everbloom: ['everbloom'],
+  blot3: ['blot', 'blot', 'blot'], boot3: ['boot', 'boot', 'boot'], stilt2: ['stiltcap', 'newt', 'stiltcap'], newt3: ['newt', 'newt', 'newt'], bootblot: ['boot', 'blot', 'boot'], stiltnewt: ['newt', 'stiltcap', 'newt'], coat2: ['emptycoat', 'boot', 'emptycoat'], candle3: ['coldcandle', 'coldcandle', 'coldcandle'], coatcandle: ['emptycoat', 'coldcandle', 'emptycoat'], candleblot: ['coldcandle', 'blot', 'coldcandle'],
+  snuffer: ['snuffer'], inkwell: ['inkwell'], understudy: ['understudy'], sunshade: ['sunshade'],
   oldpinch: ['oldpinch'], wickmoth: ['wickmoth'],
 };
 
