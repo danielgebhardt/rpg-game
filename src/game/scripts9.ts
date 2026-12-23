@@ -16,8 +16,11 @@ import { ITEMS } from '../data/items';
 import { CLOCK_HALL_AT, CORRIDOR_AT, LASTLIGHT_AT } from '../data/maps9';
 import { scoutsBack } from './quests';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
+import { chapterDone } from './chapterend';
 import { SCRIPTS, type Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
+import { gullLedger } from './scripts4';
+import { keeperBusiness } from './scripts8';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -238,6 +241,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     else await c.say('North, up the causeway, to the gatehouse. Knock if it makes you feel better.', 'Sable');
   },
   async llReeve(c) {
+    await gullLedger(c);
     if (has(c, 'scouts_done')) {
       await c.say('All four of them, back at my fire and arguing about whose turn it is to cook. I never heard a better noise.', 'Reeve Alder');
       return;
@@ -289,6 +293,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The boy from the Gulls has already cut the lock on the stable road for you. Mind the lance. It goes where he looks.', 'Headwoman Marra');
   },
   async llAnsel(c) {
+    if (await keeperBusiness(c)) return;
     if (has(c, 'well_done')) {
       await c.say('I asked it about the cat, you know. When I was small. It said, "Yes." I never did work out what I had asked.', 'Steward Ansel');
       return;
@@ -709,8 +714,8 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     healAll(c.st);
     flag(c, 'chapter9_done');
     c.refresh();
+    await chapterDone(c, 9);
     if (SCRIPTS.ch10Begin) await SCRIPTS.ch10Begin(c);
-    if (!has(c, 'ch10_start')) await c.say('That is the end of Chapter 9. Chapter 10, the last one, is on the way! There may still be bounties and lost scouts to find.', '');
   },
 
   // ------------------------------------------------------------ optional: the Rider in Black

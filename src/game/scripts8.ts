@@ -19,7 +19,8 @@ import { ITEMS } from '../data/items';
 import { VALE_START } from '../data/maps8';
 import { LASTLIGHT_AT } from '../data/maps9';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
-import type { Ctx } from './scripts';
+import { chapterDone } from './chapterend';
+import { SCRIPTS, type Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
@@ -137,6 +138,24 @@ const STOPS: { name: string; map: string; x: number; y: number; dir: 'up' | 'dow
 function shipHome(st: GameState) {
   st.sailing = false;
   if (st.ship) st.ship = { ...SHIP_HOME };
+}
+
+/** The First Keeper: Ansel asks and pays, at home in Candlemere or in the camp at Lastlight. True if he had something to say about it. */
+export async function keeperBusiness(c: Ctx): Promise<boolean> {
+  if (has(c, 'beat_firstkeeper') && !has(c, 'keepers_done')) {
+    flag(c, 'keepers_done');
+    await c.say('You heard it ring? The First Bell? Then the old man is satisfied, and so am I. Thank you. Please, take what I put by for the next Keeper. I think that\'s you.', 'Steward Ansel');
+    await give(c, 'elixir', 3);
+    return true;
+  }
+  if (has(c, 'read_journal') && !has(c, 'keepers_quest')) {
+    flag(c, 'keepers_quest');
+    await c.say('"Only a waking thing can die." He wrote that? Then he was never a traitor. Only wrong. I don\'t know if that is better.', 'Steward Ansel');
+    await c.say('There is one who would know. The first Keeper of all lies under the vale, at the Keepers\' Rest, south of the road. They say he tests anyone who means to finish what he only locked up.', 'Steward Ansel');
+    await c.say('He is not gentle. But if you can break his bell, you can break anything. Say this at the grille: "I keep, that others may sleep."', 'Steward Ansel');
+    return true;
+  }
+  return false;
 }
 
 export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
@@ -267,7 +286,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
       await say('Lamps, forge, bell. I walk round it of an evening, just to look. You did that.');
       return;
     }
-    const line = { cm_lamps: 'First, the street lamps. Glass, oil, new posts.', cm_forge: 'Next, Garrow\'s forge. Give him heat and he\'ll make you armour he has only ever drawn.', cm_bell: 'Last, the bell. It has to be cast in one pour, and it has to be heard all the way up at the house.' }[next.flag];
+    const line = { cm_lamps: 'First, the street lamps. Glass, oil, new posts.', cm_forge: 'Next, Penrose\'s forge. Give him heat and he\'ll make you armour he has only ever drawn.', cm_bell: 'Last, the bell. It has to be cast in one pour, and it has to be heard all the way up at the house.' }[next.flag];
     await say(`${line} ${next.cost} gold.`);
     if (c.st.gold < next.cost) {
       await say('It\'ll keep. It has kept fifteen years.');
@@ -292,7 +311,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
       await give(c, 'candlemerechime');
     } else if (has(c, 'cm_forge')) {
       await c.say('Smoke goes up from the armoury chimney, and a hammer starts to ring.', '');
-      await say('Hear that? Go and see Garrow. He has started on his drawings, and he is grinning. It\'s unsettling.');
+      await say('Hear that? Go and see Penrose. He has started on his drawings, and he is grinning. It\'s unsettling.');
     } else {
       await c.say('All along the road the lamps come on, one after another. Doors open. People stand on their steps and look.', '');
       await c.say('It looks like a place where people live.', 'Lyra');
@@ -322,12 +341,12 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
   },
   async candleSmith(c) {
     if (has(c, 'cm_forge')) {
-      await c.say('Fifteen years I\'ve been drawing these. Now I\'ve a fire to make them in. They aren\'t cheap. They\'re the best I\'ll ever do.', 'Smith Garrow');
-      await c.shop('candleForge', 'Smith Garrow');
+      await c.say('Fifteen years I\'ve been drawing these. Now I\'ve a fire to make them in. They aren\'t cheap. They\'re the best I\'ll ever do.', 'Smith Penrose');
+      await c.shop('candleForge', 'Smith Penrose');
       return;
     }
-    await c.say('This was the manor\'s armoury. His lordship never sent for any of it. It\'s good steel, and it\'s sick of waiting.', 'Smith Garrow');
-    await c.shop('candleSmith', 'Smith Garrow');
+    await c.say('This was the manor\'s armoury. His lordship never sent for any of it. It\'s good steel, and it\'s sick of waiting.', 'Smith Penrose');
+    await c.shop('candleSmith', 'Smith Penrose');
   },
   async candleBoard(c) {
     await bountyBoard(c, 'candlemere');
@@ -377,19 +396,9 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('The gate sticks. Lift, then turn. In the garden, two winches work the inner gates. And in the house, mind Madam Wray. She never left. I don\'t believe she noticed she had died.', 'Steward Ansel');
       return;
     }
-    if (has(c, 'beat_firstkeeper') && !has(c, 'keepers_done')) {
-      flag(c, 'keepers_done');
-      await c.say('You heard it ring? The First Bell? Then the old man is satisfied, and so am I. Thank you. Please, take what I put by for the next Keeper. I think that\'s you.', 'Steward Ansel');
-      await give(c, 'elixir', 3);
-      return;
-    }
-    if (has(c, 'read_journal') && !has(c, 'keepers_quest')) {
-      flag(c, 'keepers_quest');
-      await c.say('"Only a waking thing can die." He wrote that? Then he was never a traitor. Only wrong. I don\'t know if that is better.', 'Steward Ansel');
-      await c.say('There is one who would know. The first Keeper of all lies under the vale, at the Keepers\' Rest, south of the road. They say he tests anyone who means to finish what he only locked up.', 'Steward Ansel');
-      await c.say('He is not gentle. But if you can break his bell, you can break anything. Say this at the grille: "I keep, that others may sleep."', 'Steward Ansel');
-      return;
-    }
+    if (await keeperBusiness(c)) return;
+    // after the camp at Lastlight is gone he is back here, and the well still wants an answer
+    if (has(c, 'ch10_start') && !has(c, 'well_done')) return SCRIPTS.llAnsel(c);
     if (has(c, 'chapter8_done')) await c.say('He asked you to finish it? In his own voice? ...Then he is still in there. Please hurry.', 'Steward Ansel');
     else if (has(c, 'read_journal')) await c.say('The Keepers\' Rest is south of the road, under the hill. Go strong, or not at all.', 'Steward Ansel');
     else await c.say('Lift, then turn. Two winches in the garden. And do wipe your feet, she notices.', 'Steward Ansel');
@@ -438,7 +447,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('LORD MORVANE VESPER, KEEPER OF DUSKHOLD. The statue is smiling. It is strange to see that face smile.', '');
   },
   async statueLady(c) {
-    await c.say('LADY ELIANNE VESPER. Someone has left a white rose in her stone hand. It is fifteen years old, and it has not withered.', '');
+    await c.say('LADY ELIANNE VESPER. The mason has put a rose in her hand, every petal of it, and the stone has not worn at all.', '');
   },
   async glassGate(c) {
     await unlock(c, 'glass_open', 'glasskey', 'A little gate with a green ribbon on it leads to the glasshouse. It is locked.', 'The brass key turns. Beyond, behind clouded glass, something goes thump. Thump. Thump.');
@@ -616,7 +625,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('"It has a name in the oldest book. The Umbral Wyrm. It is the night the night is afraid of. The first Keepers could not kill it, for a sleeping thing cannot die. So they made the Dawnshard, and locked it in its sleep."', 'The journal');
     await c.say('"Only a waking thing can die. Then someone must wake it, while there are still people strong enough to do the rest. I thought that thought by myself. I am almost sure I thought it by myself."', 'The journal');
     await c.say('The handwriting changes here. It leans the other way.', '');
-    await c.say('"Aldric came back at ten past four. He asked me who I was talking to. I said nobody. He drew his sword and stood in front of the door, and said: Then nobody can go through me."', 'The journal');
+    await c.say('"Aldric had gone up to Duskhold to make me listen, and found me gone. So he rode on here, all night. He came back at ten past four. He asked me who I was talking to. I said nobody. He drew his sword and stood in front of the door, and said: Then nobody can go through me."', 'The journal');
     await c.say('"I do not remember the next part. When I could see again he was on the floor and every clock had stopped. I carried him up myself. He is under the white tree. I have hidden the key where the hour stopped for us. If anyone comes who loved him, let them find him."', 'The journal');
     await c.say('...', 'Kael');
     await c.say('Kael.', 'Tobin');
@@ -716,7 +725,8 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     healAll(c.st);
     flag(c, 'chapter8_done');
     c.refresh();
-    await c.say('That is the end of Chapter 8. Chapter 9 begins at Lastlight, the camp below Duskhold: take the black coach from the Vesper Vale.', '');
+    await chapterDone(c, 8);
+    await c.say('Lastlight is the camp below Duskhold. Take the black coach there from the Vesper Vale when you are ready.', '');
   },
 
   // ------------------------------------------------------------ the glasshouse (optional)

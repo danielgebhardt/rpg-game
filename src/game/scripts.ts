@@ -16,6 +16,10 @@ import { CH8 } from './scripts8';
 import { CH9 } from './scripts9';
 import { CH10, ch10Open } from './scripts10';
 import type { Choice } from '../data/notice';
+import { chapterDone } from './chapterend';
+import { chapelRest } from './rest';
+import { withEras } from './eras';
+import { LATER } from './later';
 
 export interface Ctx {
   st: GameState;
@@ -80,7 +84,7 @@ async function join(c: Ctx, id: string, level: number) {
   c.refresh();
 }
 
-export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
+const CH12: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ opening
   async intro(c) {
     c.music(null);
@@ -128,7 +132,6 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     if (!has(c, 'met_elder')) return SCRIPTS.elderIntro(c);
     // chapter 10: the way in for saves already past chapter 9, and the morning after
     if (has(c, 'chapter9_done') && !has(c, 'ch10_start') && ch10Open(c.st)) return CH10.ch10Begin(c);
-    if (has(c, 'long_night_over')) return c.say('What are you doing indoors? Go and look at it!', 'Elder Maren');
     if (!has(c, 'beat_mossback')) {
       await c.say('Mosslight Cave is north, along the road. Be careful in the dark down there.', 'Elder Maren');
       return;
@@ -139,6 +142,7 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('When you lifted it, the whole valley shook. A scout says the rockslide blocking the eastern pass has tumbled away.', 'Elder Maren');
       await c.say('The next fragment fell near Port Wyn, beyond the pass. Sister Odile keeps the chapel there. She has studied the Dawnshard longer than I have.', 'Elder Maren');
       await c.say('This is only the beginning, both of you. I am proud of you.', 'Elder Maren');
+      await chapterDone(c, 1);
       return;
     }
     if (has(c, 'shard2')) {
@@ -165,6 +169,7 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     await c.shop('brindleSmith', 'Smith Garrick');
   },
   async grocer(c) {
+    if (has(c, 'long_night_over')) return CH10.vgGrocer(c);
     await c.say('Welcome! Herbs and remedies, everything a traveller needs.', 'Grocer');
     await c.shop('brindleItems', 'Grocer');
   },
@@ -237,8 +242,8 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     await c.shop('wynSmith', 'Smith Ilse');
   },
   async wynGrocer(c) {
-    await c.say('Tonics, feathers, flasks of fire. Sailors swear by all three.', 'Marta');
-    await c.shop('wynItems', 'Marta');
+    await c.say('Tonics, feathers, flasks of fire. Sailors swear by all three.', 'Jessamy');
+    await c.shop('wynItems', 'Jessamy');
   },
   async wynInn(c) {
     await c.inn(20, 'Innkeeper');
@@ -258,17 +263,18 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('Received 300 G!');
       return;
     }
-    if (!has(c, 'corin_home') && !has(c, 'beat_stormwing')) {
+    if (!has(c, 'corin_home')) {
+      const calm = has(c, 'beat_stormwing');
       if (!has(c, 'grotto_quest')) {
         flag(c, 'grotto_quest');
-        await c.say('Three weeks without a catch. The wind off that tower blows every boat straight back to the dock.', 'Fisher Nell');
+        await c.say(calm ? 'The fish are back, thousands of them, and I can\'t bring myself to cast a net. Three weeks we went without a catch.' : 'Three weeks without a catch. The wind off that tower blows every boat straight back to the dock.', 'Fisher Nell');
         await c.say('So my boy Corin took it into his head to dive for pearls in Gullcliff Grotto. The cave in the hills south of the road, just west of here.', 'Fisher Nell');
         await c.say('That was yesterday morning. He isn\'t back. Folk say something big moved into the tide pool down there... Please, if you\'re heading that way.', 'Fisher Nell');
-      } else await c.say('Gullcliff Grotto is in the hills south of the road, west of town. Please find my Corin.', 'Fisher Nell');
+      } else await c.say(calm ? 'The storm\'s gone and he still isn\'t home. Gullcliff Grotto, in the hills south of the road, west of town. Please find my Corin.' : 'Gullcliff Grotto is in the hills south of the road, west of town. Please find my Corin.', 'Fisher Nell');
       return;
     }
     if (has(c, 'beat_stormwing')) await c.say('The fish are back! Thousands of them. Whatever you did up there, thank you.', 'Fisher Nell');
-    else await c.say('Three weeks without a catch. The wind off that tower blows every boat straight back to the dock.', 'Fisher Nell');
+    else await c.say('Still no fish, with that wind. But I\'ve got my boy back, so let it blow.', 'Fisher Nell');
   },
   async tidemaw(c) {
     if (has(c, 'beat_tidemaw')) return;
@@ -345,23 +351,14 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('Look how the two shards hum when they\'re close. They want to be whole again.', 'Tobin');
       await c.say('The third fragment fell far to the south, in the Ashlands, near the old fortress of Duskhold. Ships can sail again, but no captain will go there lightly.', 'Sister Odile');
       await c.say('Rest now. When you are ready, go and see Bram at the harbour house. If anyone can find you a ship, he can.', 'Sister Odile');
+      await chapterDone(c, 2);
       return;
     }
     if (has(c, 'chapter2_done')) {
       await c.say(has(c, 'ship_ready') ? 'The sea route south is open again. May the tide carry you.' : 'Bram at the harbour house may know of a ship. Go and ask him.', 'Sister Odile');
-      return;
-    }
-    if (!has(c, 'bridge_fixed')) {
-      await c.say('Bram is at the harbour house, south of the square. Ask him about the north bridge.', 'Sister Odile');
-      return;
-    }
-    await c.say('Windspire is north, over the new bridge. Rest whenever you need to, the chapel is always open to you.', 'Sister Odile');
-    await c.fadeOut(400);
-    healAll(c.st);
-    c.sfx('inn');
-    await c.wait(700);
-    await c.fadeIn(400);
-    await c.say('There. The tide\'s blessing on you.', 'Sister Odile');
+    } else if (!has(c, 'bridge_fixed')) await c.say('Bram is at the harbour house, south of the square. Ask him about the north bridge.', 'Sister Odile');
+    else await c.say('Windspire is north, over the new bridge. Rest whenever you need to, the chapel is always open to you.', 'Sister Odile');
+    await chapelRest(c);
   },
   async bram(c) {
     if (!has(c, 'met_odile')) {
@@ -450,12 +447,8 @@ export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Back to Port Wyn, then. Odile will want to see this.', 'Kael');
     await c.say('And the harbour will want to buy us drinks. I\'m very good at accepting drinks.', 'Vex');
   },
-  ...CH3,
-  ...CH4,
-  ...CH5,
-  ...CH6,
-  ...CH7,
-  ...CH8,
-  ...CH9,
-  ...CH10,
 };
+
+/** Every script in the game. A name may only be used once: a second one would quietly replace the first (tests/scriptnames.test.ts). */
+export const SCRIPT_SETS = { CH12, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, LATER };
+export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = withEras(Object.assign({}, ...Object.values(SCRIPT_SETS)));

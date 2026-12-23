@@ -384,7 +384,7 @@ export const MAPS4: Record<string, MapDef> = {
       { id: 'coachReturn', x: 13, y: 15, look: 'coachman', dir: 'left', talk: 'coachReturn', showIf: 'ch8_start' },
       { id: 'fenwatch', x: 13, y: 16, look: 'guard', dir: 'left', talk: 'fenwatch' },
       { id: 'peatcutter', x: 7, y: 13, look: 'man', wander: true, talk: 'peatcutter' },
-      { id: 'herbwife', x: 3, y: 7, look: 'oldwoman', dir: 'right', talk: 'herbwife' },
+      { id: 'herbwife', x: 3, y: 7, look: 'oldwoman', dir: 'right', talk: 'herbwife', hideIf: 'ch9_start' },
       { id: 'fenchild', x: 18, y: 14, look: 'boy', wander: true, talk: 'fenchild' },
       { id: 'gullagent', x: 20, y: 7, look: 'sailor', dir: 'left', talk: 'gullagent', hideIf: 'beat_merrow' },
     ],
@@ -421,7 +421,7 @@ export const MAPS4: Record<string, MapDef> = {
     music: 'greyfen',
     battleBg: 'moor',
     exit: { to: 'greyfen', tx: 17, ty: 5 },
-    npcs: [{ id: 'reeve', x: 5, y: 3, look: 'elder', dir: 'down', talk: 'reeve' }],
+    npcs: [{ id: 'reeve', x: 5, y: 3, look: 'elder', dir: 'down', talk: 'reeve', hideIf: 'ch9_start' }],
     chests: [{ id: 'g_hall', x: 10, y: 3, item: 'megatonic', count: 2 }],
   }),
   greyfen_shop: room({

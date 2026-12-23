@@ -329,8 +329,8 @@ export const MAPS9: Record<string, MapDef> = {
     ],
     npcs: [
       { id: 'llCoach', x: 16, y: 18, look: 'coachman', dir: 'left', talk: 'valeCoach' },
-      { id: 'llMarra', x: 11, y: 11, look: 'marra9', dir: 'down', talk: 'llMarra' },
-      { id: 'llAnsel', x: 19, y: 10, look: 'ansel', dir: 'left', talk: 'llAnsel' },
+      { id: 'llMarra', x: 11, y: 11, look: 'marra9', dir: 'down', talk: 'llMarra', hideIf: 'ch10_start' },
+      { id: 'llAnsel', x: 19, y: 10, look: 'ansel', dir: 'left', talk: 'llAnsel', hideIf: 'ch10_start' },
       { id: 'llGuard', x: 12, y: 3, look: 'guard', dir: 'down', talk: 'llGuard' },
       { id: 'llSailor', x: 7, y: 18, look: 'sailor', wander: true, talk: 'llSailor' },
       { id: 'llLamplighter', x: 9, y: 7, look: 'priest', wander: true, talk: 'llLamplighter' },
@@ -353,11 +353,11 @@ export const MAPS9: Record<string, MapDef> = {
     ],
   },
   ll_command: tent('ll_command', 'The Command Tent', HALL, [5, 5], [
-    { id: 'llSable', x: 5, y: 3, look: 'sable9', dir: 'down', talk: 'llSable' },
-    { id: 'llReeve', x: 2, y: 4, look: 'oldman', dir: 'right', talk: 'llReeve' },
-    { id: 'llYsolde', x: 9, y: 4, look: 'priest', dir: 'left', talk: 'llYsolde' },
+    { id: 'llSable', x: 5, y: 3, look: 'sable9', dir: 'down', talk: 'llSable', hideIf: 'ch10_start' },
+    { id: 'llReeve', x: 2, y: 4, look: 'oldman', dir: 'right', talk: 'llReeve', hideIf: 'ch10_start' },
+    { id: 'llYsolde', x: 9, y: 4, look: 'priest', dir: 'left', talk: 'llYsolde', hideIf: 'ch10_start' },
   ]),
-  ll_forge: tent('ll_forge', 'Ansa\'s Field Forge', SHOP, [22, 5], [{ id: 'llAnsa', x: 2, y: 3, look: 'ansa', dir: 'down', talk: 'llAnsa' }]),
+  ll_forge: tent('ll_forge', 'Ansa\'s Field Forge', SHOP, [22, 5], [{ id: 'llAnsa', x: 2, y: 3, look: 'ansa', dir: 'down', talk: 'llAnsa', hideIf: 'ch10_start' }]),
   ll_inn: tent('ll_inn', 'Granny Wren\'s Tent', INN, [4, 15], [
     { id: 'llWren', x: 2, y: 3, look: 'oldwoman', dir: 'down', talk: 'llWren' },
     { id: 'llMorvane', x: 9, y: 6, look: 'morvane9', dir: 'left', talk: 'llMorvane', showIf: 'morvane_home', hideIf: 'ch10_start' },

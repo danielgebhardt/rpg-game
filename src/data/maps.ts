@@ -12,6 +12,7 @@ import { MAPS8 } from './maps8';
 import { LASTLIGHT_AT, MAPS9 } from './maps9';
 import { MAPS10 } from './maps10';
 import { MORNING } from './people10';
+import { STAND_INS } from './standins';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -629,6 +630,7 @@ export const MAPS: Record<string, MapDef> = {
     ],
     chests: [{ id: 'brindle_pond', x: 1, y: 18, gold: 30 }],
     triggers: [],
+    arrive: [{ script: 'brindleHome', if: 'beat_sable', unless: 'brindle_home' }],
   },
   kael_house: {
     id: 'kael_house',
@@ -653,7 +655,9 @@ export const MAPS: Record<string, MapDef> = {
     exit: { to: 'brindle', tx: 20, ty: 5 },
     warps: [],
     npcs: [
-      { id: 'elder', x: 5, y: 3, look: 'elder', dir: 'down', talk: 'elder' },
+      { id: 'elder', x: 5, y: 3, look: 'elder', dir: 'down', talk: 'elder', hideIf: 'long_night_over' },
+      // on the last morning she is out by the well (`crowd` in maps10.ts), and the lamplighter from the evening before is in here
+      { id: 'dawnSage', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'dawnSage', showIf: 'long_night_over' },
       { id: 'lyra', x: 8, y: 4, look: 'lyra', dir: 'left', talk: 'elder', hideIf: 'met_elder' },
     ],
     chests: [{ id: 'elder_chest', x: 10, y: 3, item: 'ether' }],
@@ -671,7 +675,9 @@ export const MAPS: Record<string, MapDef> = {
     warps: [],
     npcs: [
       { id: 'innkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'inn' },
-      { id: 'traveler', x: 8, y: 6, look: 'sailor', dir: 'left', talk: 'traveler' },
+      { id: 'traveler', x: 8, y: 6, look: 'sailor', dir: 'left', talk: 'traveler', hideIf: 'met_odile' },
+      // the cook of the last evening's supper: in the morning it is breakfast
+      { id: 'dawnCook', x: 8, y: 6, look: 'woman', dir: 'left', talk: 'vgSupper', showIf: 'long_night_over' },
     ],
     chests: [],
     triggers: [],
@@ -855,14 +861,14 @@ export const MAPS: Record<string, MapDef> = {
     npcs: [
       { id: 'wynGuard', x: 1, y: 10, look: 'guard', dir: 'right', talk: 'wynGuard' },
       { id: 'ilse', x: 17, y: 9, look: 'merchant', dir: 'down', talk: 'wynSmith' },
-      { id: 'fisher', x: 26, y: 8, look: 'woman', dir: 'right', talk: 'fisher' },
+      { id: 'fisher', x: 26, y: 8, look: 'woman', dir: 'right', talk: 'fisher', hideIf: 'ch10_start+grotto_reward' },
       { id: 'oldsalt', x: 27, y: 11, look: 'sailor', dir: 'down', talk: 'oldsalt' },
       { id: 'tess', x: 9, y: 8, look: 'girl', wander: true, talk: 'tess' },
       { id: 'rowan', x: 19, y: 13, look: 'boy', wander: true, talk: 'rowan' },
       { id: 'netter', x: 22, y: 6, look: 'man', wander: true, talk: 'netter' },
       { id: 'gran', x: 9, y: 17, look: 'oldwoman', dir: 'down', talk: 'gran' },
-      { id: 'homeSailor', x: 13, y: 12, look: 'sailor', wander: true, talk: 'homeSailor' },
-      { id: 'corinHome', x: 24, y: 9, look: 'boy', dir: 'left', talk: 'corinHome', showIf: 'corin_home' },
+      { id: 'homeSailor', x: 13, y: 12, look: 'sailor', wander: true, talk: 'homeSailor', showIf: 'met_odile' },
+      { id: 'corinHome', x: 24, y: 9, look: 'boy', dir: 'left', talk: 'corinHome', showIf: 'corin_home', hideIf: 'ch10_start+grotto_reward' },
     ],
     chests: [{ id: 'wyn_dock', x: 27, y: 5, item: 'tonic', count: 2 }],
     triggers: [],
@@ -906,7 +912,7 @@ export const MAPS: Record<string, MapDef> = {
     exit: { to: 'wyn', tx: 5, ty: 17 },
     warps: [],
     npcs: [
-      { id: 'odile', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'odile' },
+      { id: 'odile', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'odile', hideIf: 'ch10_start' },
       { id: 'tobin', x: 7, y: 4, look: 'tobin', dir: 'left', talk: 'odile', hideIf: 'met_odile' },
     ],
     chests: [{ id: 'chapel_chest', x: 10, y: 3, item: 'ether', count: 2 }],
@@ -922,7 +928,7 @@ export const MAPS: Record<string, MapDef> = {
     battleBg: 'field',
     exit: { to: 'wyn', tx: 15, ty: 17 },
     warps: [],
-    npcs: [{ id: 'bram', x: 4, y: 3, look: 'sailor', dir: 'down', talk: 'bram' }],
+    npcs: [{ id: 'bram', x: 4, y: 3, look: 'sailor', dir: 'down', talk: 'bram', hideIf: 'ch10_start' }],
     chests: [{ id: 'harbour_chest', x: 8, y: 3, gold: 150 }],
     triggers: [],
   },
@@ -1010,7 +1016,7 @@ export const MAPS: Record<string, MapDef> = {
       { id: 'corran', x: 15, y: 16, look: 'guard', dir: 'left', talk: 'corran' },
       { id: 'ashwife', x: 7, y: 8, look: 'woman', wander: true, talk: 'ashwife' },
       { id: 'miner', x: 21, y: 8, look: 'man', wander: true, talk: 'miner' },
-      { id: 'pip', x: 17, y: 15, look: 'girl', wander: true, talk: 'pip' },
+      { id: 'cinderGirl', x: 17, y: 15, look: 'girl', wander: true, talk: 'cinderGirl' },
       { id: 'oldhal', x: 4, y: 15, look: 'oldman', dir: 'right', talk: 'oldhal' },
       { id: 'pilgrim', x: 18, y: 8, look: 'priest', dir: 'left', talk: 'pilgrim' },
     ],
@@ -1033,7 +1039,7 @@ export const MAPS: Record<string, MapDef> = {
     warps: [],
     npcs: [
       { id: 'cinderInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'cinderInn' },
-      { id: 'gull', x: 8, y: 6, look: 'sailor', dir: 'left', talk: 'gull' },
+      { id: 'gull', x: 8, y: 6, look: 'sailor', dir: 'left', talk: 'gull', hideIf: 'met_greyfen' },
     ],
     chests: [],
     triggers: [],
@@ -1047,7 +1053,7 @@ export const MAPS: Record<string, MapDef> = {
     battleBg: 'ash',
     exit: { to: 'cinder', tx: 19, ty: 5 },
     warps: [],
-    npcs: [{ id: 'marra', x: 5, y: 3, look: 'oldwoman', dir: 'down', talk: 'marra' }],
+    npcs: [{ id: 'marra', x: 5, y: 3, look: 'oldwoman', dir: 'down', talk: 'marra', hideIf: 'ch9_start' }],
     chests: [{ id: 'hall_chest', x: 10, y: 6, item: 'ether', count: 2 }],
     triggers: [],
   },
@@ -1154,6 +1160,7 @@ export const MAPS: Record<string, MapDef> = {
 
 // the morning after chapter 10, a new voice in every town
 for (const m of MORNING) MAPS[m.map].npcs.push({ id: `morning_${m.map}`, x: m.x, y: m.y, look: m.look, dir: m.dir, talk: `morning:${m.map}`, showIf: 'long_night_over' });
+for (const s of STAND_INS) MAPS[s.map].npcs.push({ id: `stand_${s.id}`, x: s.x, y: s.y, look: s.look, dir: s.dir, talk: `stand:${s.id}`, showIf: s.showIf });
 
 /** the arrival scene to play on entering a map, if any (see MapDef.arrive) */
 export function arrivalScript(map: MapDef, flags: readonly string[]): string | null {

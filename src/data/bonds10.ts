@@ -90,5 +90,19 @@ export const TALKS10: BondTalk[] = [
       ['Kael', 'We\'ve got Vex.'],
       ['Lyra', '...Hold your blade up. No, like this. My fire, your edge. One more time.'],
     ],
+    or: [
+      {
+        when: 'long_night_over',
+        lines: [
+          ['Lyra', 'It did ask for me, you know. At the end. I could hear exactly how it would have gone.'],
+          ['Kael', 'I know. I was standing next to you.'],
+          ['Lyra', 'You said no before I\'d even finished the sentence.'],
+          ['Kael', 'A lady who could hardly stand up said no to everybody, once, and a man got on a horse. That\'s all it ever is, Lyra. Somebody saying no, and somebody getting on a horse.'],
+          ['Lyra', 'We didn\'t have a horse.'],
+          ['Kael', 'We had Vex.'],
+          ['Lyra', '...Hold your blade up. No, like this. My fire, your edge. Not for anything. I just want to see it in the daylight.'],
+        ],
+      },
+    ],
   },
 ];

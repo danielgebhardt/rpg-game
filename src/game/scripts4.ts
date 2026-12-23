@@ -8,7 +8,7 @@
  * (beat_gloamheart), Maud's locket (maud_told), the Greyfen bounty board. Campfires hold the Bond talks.
  */
 import { CLASSES } from '../data/classes';
-import { PAIRS, TALKS, artGrowth, bondFlag, talksOpen, type BondTalk } from '../data/bonds';
+import { PAIRS, TALKS, artGrowth, bondFlag, talkLines, talksOpen, type BondTalk } from '../data/bonds';
 import { ITEMS } from '../data/items';
 import { MAPS } from '../data/maps';
 import { SKILLS } from '../data/skills';
@@ -18,6 +18,7 @@ import { bountyBoard, hunt } from './scripts3';
 import { CH5, ch5Open } from './scripts5';
 import { switchScene } from './scripts6';
 import { awayNames } from './split';
+import { chapterDone } from './chapterend';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -31,7 +32,7 @@ async function give(c: Ctx, item: string, n = 1) {
 
 /** One campfire talk: the lines, then the bond grows (and the pair learns their Dawn Art, or it gets stronger). */
 async function talk(c: Ctx, t: BondTalk) {
-  for (const [who, text] of t.lines) await c.say(text, who);
+  for (const [who, text] of talkLines(c.st, t)) await c.say(text, who);
   flag(c, bondFlag(t.pair, t.rank));
   c.sfx('levelup');
   const names = t.pair.map((id) => CLASSES[id].hero).join(' and ');
@@ -177,6 +178,11 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     if (has(c, 'beat_grimmald')) return;
     await c.say('An iron door, sealed with the Keeper\'s mark. Scratched beneath it in a miner\'s hand: DEEP WORKINGS. NOTHING BELOW BUT THE GLOAM.', '');
   },
+  async deepEnter(c) {
+    flag(c, 'deep_rumour');
+    await c.say('The stair goes down past where the lamps stop. Somebody has cut words in the last beam: IT LOOKS BACK.', '');
+    if (inParty(c, 'tobin')) await c.say('The whispering is louder here. It isn\'t saying "keeper" any more. It\'s just... breathing.', 'Tobin');
+  },
   async gloamheart(c) {
     if (has(c, 'beat_gloamheart')) return;
     await c.say('A vast eye opens in the crystal wall, then pulls free of it. It hangs in the air, and every shard of crystal in the cavern turns to look at you.', '');
@@ -199,15 +205,15 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
   async greyfenArrive(c) {
     flag(c, 'met_greyfen');
     c.face('player', 'right');
-    await c.say('Who goes... You came up out of the moor from the south? From the old mine? Nobody\'s come that way in forty years.', 'Fenwatch Tam');
+    await c.say('Who goes... You came up out of the moor from the south? From the old mine? Nobody\'s come that way in forty years.', 'Fenwatch Rusk');
     await c.say('We came from the Ashlands, under the ridge. Where are we?', 'Kael');
-    await c.say('Greyfen, on the Duskmoor. Last village before Duskhold. Not that anyone goes up to Duskhold any more, nor comes down from it. Except his riders.', 'Fenwatch Tam');
-    await c.say('You\'ll want the Reeve. Alder\'s hall is the big house, north-east. And mind the bogs south of town after dark.', 'Fenwatch Tam');
+    await c.say('Greyfen, on the Duskmoor. Last village before Duskhold. Not that anyone goes up to Duskhold any more, nor comes down from it. Except his riders.', 'Fenwatch Rusk');
+    await c.say('You\'ll want the Reeve. Alder\'s hall is the big house, north-east. And mind the bogs south of town after dark.', 'Fenwatch Rusk');
   },
   async fenwatch(c) {
-    if (has(c, 'dusk_taken')) await c.say('We heard the glass break from here. Like the whole sky cracking. The road south is open now, for good or ill.', 'Fenwatch Tam');
-    else if (has(c, 'met_reeve')) await c.say('The Duskhold road is west, through the lava valley. You can see the towers from the edge of the moor. Most days I wish I couldn\'t.', 'Fenwatch Tam');
-    else await c.say('Reeve Alder\'s hall is the big house in the north-east. He\'ll want to hear about the mine.', 'Fenwatch Tam');
+    if (has(c, 'dusk_taken')) await c.say('We heard the glass break from here. Like the whole sky cracking. The road south is open now, for good or ill.', 'Fenwatch Rusk');
+    else if (has(c, 'met_reeve')) await c.say('The Duskhold road is west, through the lava valley. You can see the towers from the edge of the moor. Most days I wish I couldn\'t.', 'Fenwatch Rusk');
+    else await c.say('Reeve Alder\'s hall is the big house in the north-east. He\'ll want to hear about the mine.', 'Fenwatch Rusk');
   },
   async peatcutter(c) {
     if (has(c, 'bounty_slain:bogking')) await c.say('The Bog King\'s dead? Then I can cut peat in the south bog again. My back is already sorry.', 'Peat-cutter Wil');
@@ -226,10 +232,11 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     if (has(c, 'dusk_taken')) await c.say('Road\'s open again, they say. Maybe next autumn, then.', 'Drover');
   },
   async reeve(c) {
+    if (has(c, 'met_reeve')) await gullLedger(c);
     if (!has(c, 'met_reeve')) {
       flag(c, 'met_reeve');
       await c.say('Through the mine? Then either you are very brave or very lost. Sit. I am Alder, reeve of Greyfen.', 'Reeve Alder');
-      await c.say('We carry a piece of the Dawnshard. Or we did, until a black knight tried to take it. Another piece was stolen from Emberdeep.', 'Kael');
+      await c.say('We carry three pieces of the Dawnshard. One was stolen from Emberdeep, and we took it back.', 'Kael');
       await c.say('Then it is Morvane\'s doing, as everything is these days.', 'Reeve Alder');
       await c.say('Fifteen years ago the Keeper shut the gates of Duskhold. Then his riders came for lamp oil, for iron, for silver mirrors. They never said why.', 'Reeve Alder');
       await c.say('On the night the sky broke, a wall of black glass rose across the road south. We have been cut off ever since.', 'Reeve Alder');
@@ -247,6 +254,18 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The road to Duskhold runs west, through the valley of fire. May the light go with you.', 'Reeve Alder');
   },
   async maud(c) {
+    if (has(c, 'maud_told') && has(c, 'aldric_grave') && !has(c, 'maud_end')) {
+      flag(c, 'maud_end');
+      await c.say('He didn\'t find Morvane at Duskhold. He rode on to the old house, Vesperholt, and he found him there. He\'s buried in the garden. It\'s a good place.', 'Kael');
+      await c.say('So that\'s where the road went. I used to lie awake and make up places for him to be. None of them had a garden.', 'Widow Maud');
+      await c.say('It says WHO WAS RIGHT on the stone.', 'Kael');
+      await c.say('Well. He\'d have been unbearable about that. Come here, love. You can put the sword down for a minute.', 'Widow Maud');
+      return;
+    }
+    if (has(c, 'maud_end')) {
+      await c.say('I\'ve let the loft again. A young couple, very noisy. He\'d have liked them.', 'Widow Maud');
+      return;
+    }
     if (has(c, 'maud_told')) {
       await c.say('He talked about you every night, you know. His boy. He was so proud of a child who could barely walk.', 'Widow Maud');
       return;
@@ -274,7 +293,11 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     await c.shop('greyfenItems', 'Storekeeper');
   },
   async greyfenSmith(c) {
-    await c.say('Mithril, out of the old deep workings before they sealed them. There\'s none finer this side of Duskhold.', 'Smith Hobb');
+    if (has(c, 'beat_grimmald') && !has(c, 'deep_rumour') && !has(c, 'beat_gloamheart')) {
+      flag(c, 'deep_rumour');
+      await c.say('You came up the north shaft? Then you went right past the iron door. The deep workings. That\'s where this mithril came from, before my grandfather walled it up.', 'Smith Hobb');
+      await c.say('He used to say the crystal down there looked back at you. He never told it as a joke, either. If that door ever comes open, go strong or don\'t go.', 'Smith Hobb');
+    } else await c.say('Mithril, out of the old deep workings before they sealed them. There\'s none finer this side of Duskhold.', 'Smith Hobb');
     await c.shop('greyfenSmith', 'Smith Hobb');
   },
   async greyfenBoard(c) {
@@ -382,16 +405,28 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
   async innWake(c) {
     if (!has(c, 'chapter4_done') || has(c, 'ch4_woke')) return;
     flag(c, 'ch4_woke');
-    await c.say('Easy, easy. Tam found you at the edge of the valley, the four of you, half frozen. You\'ve slept a day and a night.', 'Innkeeper');
+    await c.say('Easy, easy. Rusk found you at the edge of the valley, the four of you, half frozen. You\'ve slept a day and a night.', 'Innkeeper');
     await c.say('He took it. He just... took it. Like we weren\'t even there.', 'Vex');
     await c.say('And he knew my father. He as good as said it: my father went to that gate, and never came back.', 'Kael');
     await c.say('The glass wall came down when he left. The road home to the Ashlands is open. That has to mean something.', 'Lyra');
     if (inParty(c, 'tobin')) await c.say('It means he doesn\'t need to keep anyone out any more. That\'s what frightens me.', 'Tobin');
-    await c.say('Then we get stronger. And we go back to Brindle, and we warn the Elder. Morvane has two shards now. We still have two.', 'Kael');
+    await c.say('Then we get stronger. And we go back to Brindle, and we warn the Elder. Morvane has one shard now. We still have two.', 'Kael');
+    await chapterDone(c, 4);
     if (ch5Open(c.st)) await CH5.ch5Begin(c);
-    else await c.say('That is the end of Chapter 4. Chapter 5, the Long Night, is on the way!', '');
   },
 };
+
+/** Merrow's book of names, handed to the Reeve as Kael promised (wherever the Reeve is by then). */
+export async function gullLedger(c: Ctx) {
+  if ((c.st.inv.gullbook ?? 0) <= 0) return;
+  addItem(c.st, 'gullbook', -1);
+  await c.say('This is the Black Gull\'s ledger. Every name in it was somebody he sold, or meant to. We said you\'d know what to do with it.', 'Kael');
+  await c.say('...Four pages of children. I will have a rider at every one of these doors before the week is out. Some of them will be good news.', 'Reeve Alder');
+  await c.say('Greyfen put this by for whoever brought the Gull down. We never thought anyone would come to collect it.', 'Reeve Alder');
+  c.st.gold += 1500;
+  c.sfx('buy');
+  await c.say('Received 1500 G!');
+}
 
 async function lever(c: Ctx, f: string) {
   if (has(c, f)) {

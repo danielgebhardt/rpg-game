@@ -17,9 +17,10 @@
 import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
 import { DAWN_START, VIGIL_START } from '../data/maps10';
-import { MORNING, PEOPLE10 } from '../data/people10';
+import { MORNING, PEOPLE10, type Guest } from '../data/people10';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
-import type { Ctx } from './scripts';
+import { chapterDone } from './chapterend';
+import { SCRIPTS, type Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
@@ -210,6 +211,13 @@ async function dream(c: Ctx, d: Dream) {
   }
 }
 
+/** A guest says their line, and goes on with whatever they had the party doing before they came to Brindle. */
+async function guest(c: Ctx, p: Guest, line: string) {
+  await c.say(line, p.name);
+  if (p.id === 'reeve' && (!has(c, 'scouts_done') || (c.st.inv.gullbook ?? 0) > 0)) await SCRIPTS.llReeve(c);
+  if (p.id === 'marra' && !has(c, 'rider_done')) await SCRIPTS.llMarra(c);
+}
+
 export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the way home (called by chapter 9's ending)
   /** Sable's tent at Lastlight: the way in for saves that were already past chapter 9 when this opened. */
@@ -299,31 +307,40 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
   },
   async vgSupper(c) {
     const say = (t: string) => c.say(t, 'The cook');
+    // nobody has gone home the morning after, so the supper can still be had as breakfast
+    const late = has(c, 'long_night_over');
     if (has(c, 'vg_supper')) {
-      await say('There\'s none left. There\'s not a CRUMB left. Best night of my life.');
+      await say(late ? 'They want breakfast now. ALL of them. I have never been so tired or so pleased with myself.' : 'There\'s none left. There\'s not a CRUMB left. Best night of my life.');
       return;
     }
-    await say(`Two hundred people in the square and I\'ve got nine eggs. The carter has a whole wagon train he\'ll sell me. ${SUPPER_COST} gold. He\'s not a nice man.`);
+    flag(c, 'supper_asked');
+    await say(late ? `Two hundred people in the square, and not one of them has gone home, and I\'ve got nine eggs. The carter still has his wagon train. ${SUPPER_COST} gold. He\'s still not a nice man.` : `Two hundred people in the square and I\'ve got nine eggs. The carter has a whole wagon train he\'ll sell me. ${SUPPER_COST} gold. He\'s not a nice man.`);
     if (c.st.gold < SUPPER_COST) {
       await say('Never mind, my loves. I\'ll make it a thin soup, and I\'ll stir it with feeling.');
       return;
     }
-    if (!(await c.ask(`Pay ${SUPPER_COST} gold for the vigil supper?`, 'The cook'))) return;
+    if (!(await c.ask(`Pay ${SUPPER_COST} gold for ${late ? 'breakfast for everybody' : 'the vigil supper'}?`, 'The cook'))) return;
     c.st.gold -= SUPPER_COST;
     flag(c, 'vg_supper');
     c.sfx('chest');
     await c.fadeOut(700);
     healAll(c.st);
     await c.say('They put every table in Brindle end to end. A thane passes the bread to a pirate. Somebody\'s grandmother is teaching Sable a clapping game, and Sable is losing.', '');
-    await c.say('If it all goes wrong tomorrow, I want it written down that I had three helpings.', 'Vex');
-    await c.say('It won\'t go wrong.', 'Tobin');
-    await c.say('Then I want it written down that I had four.', 'Vex');
+    if (late) {
+      await c.say('It went right. I want it written down that I had three helpings.', 'Vex');
+      await c.say('You had four.', 'Tobin');
+      await c.say('It went VERY right.', 'Vex');
+    } else {
+      await c.say('If it all goes wrong tomorrow, I want it written down that I had three helpings.', 'Vex');
+      await c.say('It won\'t go wrong.', 'Tobin');
+      await c.say('Then I want it written down that I had four.', 'Vex');
+    }
     await c.fadeIn(700);
     await say('Everyone who ate put a stitch in this. It\'s a dreadful bit of sewing. Wear it.');
     await give(c, 'vigilribbon');
   },
   async vgGrocer(c) {
-    await c.say('Every smith and weaver in Aldmere has put their best on my shelves. I used to sell turnips. Be gentle with me.', 'Grocer');
+    await c.say(has(c, 'long_night_over') ? 'Nobody\'s come to take any of it back, so the best of Aldmere is still on my shelves. And I\'ve got turnips in! Look at them, out there in the SUN.' : 'Every smith and weaver in Aldmere has put their best on my shelves. I used to sell turnips. Be gentle with me.', 'Grocer');
     const pick = await c.choose(['Weapons and armour', 'Supplies', 'Leave'], 'General Store');
     if (pick === 0) await c.shop('vigilSmith', 'Grocer');
     if (pick === 1) await c.shop('vigilItems', 'Grocer');
@@ -334,6 +351,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
       await say('Every post from here to the coast. It\'ll look like somebody spilled the stars.');
       return;
     }
+    flag(c, 'oil_asked');
     await say(`The towns have lamps. The ROAD hasn\'t, not since spring. I\'ve oil enough for every post on it, coast to pass. ${OIL_COST} gold, and I\'m robbing myself.`);
     if (c.st.gold < OIL_COST) {
       await say('No? Well. The towns will have to do.');
@@ -441,7 +459,13 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
       await give(c, 'elixir', 4);
       await give(c, 'hiether', 6);
       c.refresh();
-      await c.say('Pim is setting out a ring of lanterns round the well. When the towns light theirs, she says, she will light hers.', '');
+      await c.say(has(c, 'long_night_over') ? 'Pim is setting out a ring of lanterns round the well, in broad daylight. It is for the next person, she says.' : 'Pim is setting out a ring of lanterns round the well. When the towns light theirs, she says, she will light hers.', '');
+      return;
+    }
+    if (has(c, 'long_night_over') && !has(c, 'pim_quest')) {
+      flag(c, 'pim_quest');
+      await say('I TOLD them there was a monster in the well. And my sister said PROVE it, and took Father\'s lantern down the ladder. She\'s STILL not back. She\'s missing the whole morning.');
+      await c.say('We\'ll find her.', 'Kael');
       return;
     }
     if (!has(c, 'oldwell_open')) return say(PEOPLE10.find((p) => p.id === 'tam')!.vigil);
@@ -631,14 +655,15 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     if (!(await c.ask('Is it finished? (The credits roll. You can go on exploring afterwards.)', 'Elder Maren'))) return;
     await say('You came to my door that first morning with your boots on the wrong feet. Do you remember? No. Well. I do.');
     flag(c, 'chapter10_done');
+    await chapterDone(c, 10);
     flag(c, 'game_clear');
     await c.ending();
   },
   // everyone else in the square, that evening and the next day
   ...Object.fromEntries(
     PEOPLE10.flatMap((p) => [
-      [`vigil:${p.id}`, p.id === 'maren' ? (c: Ctx) => CH10.vgMaren(c) : p.id === 'tam' ? (c: Ctx) => CH10.vgTam(c) : (c: Ctx) => c.say(p.vigil, p.name)],
-      [`dawn:${p.id}`, p.id === 'maren' ? (c: Ctx) => CH10.dawnMaren(c) : (c: Ctx) => c.say(p.dawn, p.name)],
+      [`vigil:${p.id}`, p.id === 'maren' ? (c: Ctx) => CH10.vgMaren(c) : p.id === 'tam' ? (c: Ctx) => CH10.vgTam(c) : (c: Ctx) => guest(c, p, p.vigil)],
+      [`dawn:${p.id}`, p.id === 'maren' ? (c: Ctx) => CH10.dawnMaren(c) : p.id === 'tam' ? (c: Ctx) => (has(c, 'pim_reward') ? c.say(p.dawn, p.name) : CH10.vgTam(c)) : (c: Ctx) => guest(c, p, p.dawn)],
     ]),
   ),
   ...Object.fromEntries(MORNING.map((m) => [`morning:${m.map}`, (c: Ctx) => c.say(m.text, m.name)])),

@@ -29,7 +29,7 @@ export const ENEMIES4: EnemyDef[] = [
   // Gullsnest Cove (Vex's quest)
   e({ id: 'cutthroat', name: 'Gull Cutthroat', art: 'bandit', tint: 0x4a6a8a, hp: 480, atk: 60, def: 22, mag: 8, spd: 22, xp: 125, gold: 110, moves: [['attack', 2], ['cutlass', 1]], drop: ['tonic', 0.25], steal: 'smokeball' }),
   e({ id: 'hexer', name: 'Gull Hexer', art: 'bandit', tint: 0x7a3a7a, hp: 360, atk: 26, def: 20, mag: 42, spd: 18, xp: 130, gold: 120, weak: ['holy'], moves: [['hex', 2], ['lullaby', 1], ['drain', 1]], steal: 'ether' }),
-  e({ id: 'covecrab', name: 'Reef Crab', art: 'crab', tint: 0x8a4a3a, hp: 480, atk: 50, def: 36, mag: 6, spd: 8, xp: 128, gold: 80, weak: ['bolt'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], steal: 'tonic' }),
+  e({ id: 'covecrab', name: 'Cove Crab', art: 'crab', tint: 0x8a4a3a, hp: 480, atk: 50, def: 36, mag: 6, spd: 8, xp: 128, gold: 80, weak: ['bolt'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], steal: 'tonic' }),
   e({ id: 'merrow', name: 'Captain Merrow', art: 'bandit', tint: 0xa83a2a, hp: 6000, atk: 76, def: 28, mag: 30, spd: 24, xp: 2200, gold: 2000, moves: [['attack', 2], ['cutlass', 2], ['hex', 1]], boss: true, steal: 'elixir' }),
   // bounties on the Greyfen board
   e({ id: 'ironjaw', name: 'Ironjaw', art: 'worm', tint: 0x6a6a7a, hp: 6400, atk: 82, def: 40, mag: 10, spd: 12, xp: 1200, gold: 0, weak: ['bolt'], resist: ['fire', 'ice'], moves: [['attack', 2], ['tackle', 2], ['rockfall', 1]], boss: true, steal: 'megatonic' }),
