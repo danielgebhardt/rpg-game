@@ -436,6 +436,10 @@ export function pix(name: string): Pix {
   }
   return p;
 }
+/** Pictures drawn elsewhere (warm.ts) and handed over; and letting go of one here. */
+export const madePix = () => pixCache.entries();
+export const givePix = (name: string, p: Pix) => void (pixCache.has(name) || pixCache.set(name, p));
+export const dropPix = (name: string) => void pixCache.delete(name);
 export const hasPix = (name: string) => name in MAKE;
 export const definePix = (name: string, f: () => Pix) => (MAKE[name] = f);
 export { paint, pick, planks, blocks, shingles, rocky, plaster, grassy, dirt, cobble, grain, carpet, sandy };
