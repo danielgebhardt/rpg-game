@@ -7,7 +7,7 @@ import { T, TILE_COLS } from '../../art/tiles';
 import { boardCalls, boardsOf } from '../../data/bounties';
 import { ITEMS } from '../../data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
-import { areaExits, areaName, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
+import { areaExits, areaName, cellAt, exitGroups, fillerFor, roomName, sideDoors, type AreaExit, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { mapBodies } from '../../world/body';
 import { findWalk } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
@@ -291,6 +291,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.exitMarks = this.exits.map((g) => this.markExit(g));
     this.areaLabels = areas.map((a) => this.labelArea(a));
+    this.sideDoorMarks = [];
+    this.markSideDoors();
     if (m.kind === 'world') this.addClouds(W, H);
     // the Long Night (chapter 5): a deep blue wash over outdoor maps
     if (nightWash(st, m)) this.add.rectangle(0, 0, 8000, 8000, 0x0a1040, 0.45).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI - 100);
@@ -328,6 +330,7 @@ export class WorldScene extends Phaser.Scene {
       if (c.obj) this.objLayer.putTileAt(TILESET.index[c.obj], g.x, g.y);
       else this.objLayer.removeTileAt(g.x, g.y);
     }
+    this.markSideDoors();
   }
 
   /** Scenery outside the map's edges (see fillerFor), as far as the largest view could show. */
@@ -399,6 +402,17 @@ export class WorldScene extends Phaser.Scene {
     return { glow, arrow, group: g };
   }
 
+  /** Doors into side rooms on a dark floor: lamplight, an arrow and the room's name, all seen through the gloom. */
+  private markSideDoors() {
+    for (const d of sideDoors(this.map, new Set(game().flags))) {
+      if (this.sideDoorMarks.some((m) => m.x === d.x && m.y === d.y)) continue;
+      const { arrow } = this.markExit({ cells: [{ x: d.x, y: d.y }], dir: 'up' });
+      const text = this.add.bitmapText(0, 0, FONT, roomName(MAPS[d.to])).setDepth(DEPTH_MARK + 3);
+      const label = this.plate(text, d.x * T + 8 - (text.width + 6) / 2, d.y * T - text.height - 4);
+      this.sideDoorMarks.push({ ...d, arrow, label });
+    }
+  }
+
   /** The map an area's way out leads to right now (Brindle changes during the siege). */
   private beyond(a: AreaExit) {
     return areaName(MAPS[nightRedirect(game(), a.to)]);
@@ -407,7 +421,6 @@ export class WorldScene extends Phaser.Scene {
   /** The name of the area beyond, on a small plate over its signpost (or over the way out if there is no post). */
   private labelArea(a: AreaExit) {
     const at = a.sign ?? a.cells[0];
-    const W = this.map.rows[0].length * T;
     const text = this.add.bitmapText(0, 0, FONT, this.beyond(a)).setDepth(DEPTH_MARK + 3);
     const w = text.width + 6;
     const h = text.height + 2;
@@ -415,10 +428,15 @@ export class WorldScene extends Phaser.Scene {
     // name never covers the party walking out
     const upright = a.dir === 'up' || a.dir === 'down';
     const left = upright ? (at.x < a.cells[0].x ? at.x * T - w : (at.x + 1) * T) : at.x * T + 8 - w / 2;
-    const x = Math.round(Math.max(1, Math.min(W - w - 1, left)));
-    const y = upright ? at.y * T + 2 : at.y * T - h + 1;
+    return this.plate(text, left, upright ? at.y * T + 2 : at.y * T - h + 1);
+  }
+
+  /** Puts a name on its small dark plate, kept inside the map. */
+  private plate(text: Phaser.GameObjects.BitmapText, left: number, y: number) {
+    const w = text.width + 6;
+    const x = Math.round(Math.max(1, Math.min(this.map.rows[0].length * T - w - 1, left)));
     text.setPosition(x + 3, y + 1).setTint(0xfff2c8);
-    this.add.rectangle(x, y, w, h, 0x2a1c10, 0.8).setOrigin(0).setDepth(DEPTH_MARK + 2);
+    this.add.rectangle(x, y, w, text.height + 2, 0x2a1c10, 0.8).setOrigin(0).setDepth(DEPTH_MARK + 2);
     return text;
   }
 
@@ -908,6 +926,7 @@ export class WorldScene extends Phaser.Scene {
   private signs = new Map<string, AreaExit>();
   boards: { x: number; y: number; board: string; call: Phaser.GameObjects.Image }[] = [];
   areaLabels: Phaser.GameObjects.BitmapText[] = [];
+  sideDoorMarks: { x: number; y: number; to: string; arrow: Phaser.GameObjects.Image; label: Phaser.GameObjects.BitmapText }[] = [];
   exitMarks: { glow: Phaser.GameObjects.Image; arrow: Phaser.GameObjects.Image; group: ExitGroup }[] = [];
   private animateTiles() {
     this.frameAnim++;

@@ -146,6 +146,9 @@
   glow and arrow plus a signpost and name plate, all derived from the warps: a new map gets them for free, but needs a tree beside the
   opening for the post. Not house doors, nor the plain road (`exit`) to the world map. Thornveil Wood has a world map spot (tile `$`,
   `thornveil_seen`) and a south path back out. Checked by `tests/areaexits.test.ts`, `e2e/areaexits.ts`.
+- Doors into side rooms on dark dungeon floors (`sideDoors` in `legend.ts`: `arch` or `door` warps, once their gate is open) are lit through the gloom with an
+  arrow and the room's name (`markSideDoors` in WorldScene; HD-2D lights the doorway, `lightDoors` in `diorama.ts`). Derived from the warps, so a new door gets it
+  for free; stairs don't. Checked by `tests/sidedoors.test.ts`, `e2e/sidedoors.ts`.
 - Boss phases and wind-ups (`EnemyDef.phases`, `EnemyDef.charge` in enemies.ts; battle.ts `nextPhase`, `enemyAction`): a phase
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
