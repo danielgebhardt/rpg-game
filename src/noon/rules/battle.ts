@@ -1,0 +1,500 @@
+/**
+ * The Dial: battles where everyone's turns stand in one line, and the sun and the shade lie across that line.
+ * Pure rules: `current` says whose turn it is, `act` plays it and returns events for a scene to show.
+ *
+ * Shade belongs to turns, not to people: turn 12 is shady whoever takes it. Acting there leaves you in the
+ * shade until you act again (`lit`), so moving turns (Wait, pushes) is how you choose where you stand.
+ */
+import { CHARMS } from '../data/charms';
+import { FOES, TROOPS, type Foe } from '../data/foes';
+import { HEROES, type Stats } from '../data/heroes';
+import { ITEMS } from '../data/items';
+import { SKILLS, type Element, type Skill, type StatusId } from '../data/skills';
+import { heroSkills, heroStats, type Hero, type NoonState } from './state';
+
+export const SUN_POWER = 1.25;
+export const SUN_HURT = 1.2;
+export const SHADE_MISS = 0.2;
+export const SHADE_COST = 0.5;
+const WARD = 0.75;
+const MIGHT = 1.3;
+const GUARD = 0.5;
+/** shade lies over some turns in every eight */
+const PERIOD = 8;
+/** skills that go by where the target stands: in the sun / anywhere else */
+const SEARING: Record<string, [number, number]> = { f_highnoon: [1.6, 0.45] };
+
+export type Side = 'hero' | 'foe';
+export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
+  side: Side;
+  idx: number;
+  id: string;
+  name: string;
+  hp: number;
+  mhp: number;
+  mp: number;
+  mmp: number;
+  status: Partial<Record<StatusId, number>>;
+  guard: boolean;
+  /** where the unit stands since its last turn; undefined before its first */
+  lit?: 'sun' | 'shade';
+  /** when its next turn comes */
+  at: number;
+  waited: boolean;
+  skills: string[];
+  foe?: Foe;
+  moves: string[];
+  lastMove?: string;
+  turns: number;
+  /** winding up its big move */
+  charging?: boolean;
+  phase: number;
+  /** the charm it carries, and how strong */
+  charm?: { id: string; n: number };
+  /** takes blows before HP does */
+  shield: number;
+  skillsUsed: number;
+  /** the Stopped Watch has done its work for this battle */
+  spared?: boolean;
+}
+export interface Battle {
+  heroes: Unit[];
+  foes: Unit[];
+  /** the number of the turn being taken */
+  turn: number;
+  shade: { from: number; len: number };
+  /** turns whose light was changed by a skill */
+  cover: Record<number, boolean>;
+  boss: boolean;
+  over?: 'win' | 'lose' | 'escape';
+  rand: () => number;
+  inv: Record<string, number>;
+}
+export type Action =
+  | { kind: 'attack'; target: number }
+  | { kind: 'skill'; skill: string; target: number }
+  | { kind: 'item'; item: string; target: number }
+  | { kind: 'defend' }
+  | { kind: 'wait' }
+  | { kind: 'run' };
+
+export type Ref = { side: Side; idx: number };
+export type Ev =
+  | ({ t: 'act'; label: string; fx: string; targets: Ref[] } & Ref)
+  | ({ t: 'dmg'; amount: number; hp: number; crit?: boolean; weak?: boolean; resist?: boolean } & Ref)
+  | ({ t: 'miss' } & Ref)
+  | ({ t: 'heal'; amount: number; hp: number } & Ref)
+  | ({ t: 'shield'; amount: number; shield: number } & Ref)
+  | ({ t: 'mp'; mp: number; gain?: number } & Ref)
+  | ({ t: 'ko' } & Ref)
+  | ({ t: 'revive'; hp: number } & Ref)
+  | ({ t: 'status'; status: StatusId | 'cure'; on: boolean } & Ref)
+  | ({ t: 'push'; later: boolean } & Ref)
+  | ({ t: 'light'; lit: 'sun' | 'shade' } & Ref)
+  | ({ t: 'charge'; on: boolean } & Ref)
+  | { t: 'dial' }
+  | { t: 'msg'; text: string }
+  | { t: 'escape' };
+
+const alive = (u: Unit) => u.hp > 0;
+export const all = (b: Battle) => [...b.heroes, ...b.foes];
+const live = (b: Battle) => all(b).filter(alive);
+export const unit = (b: Battle, r: Ref) => (r.side === 'hero' ? b.heroes : b.foes)[r.idx];
+const ref = (u: Unit): Ref => ({ side: u.side, idx: u.idx });
+/** The usual wait between a unit's turns. */
+const gap = (u: Unit) => (100 / u.spd) * (u.status.slow ? 1.4 : 1);
+
+export function startBattle(st: NoonState, troop: string, rand: () => number = Math.random, edge = false): Battle {
+  const blank = { status: {}, guard: false, waited: false, turns: 0, phase: 0, shield: 0, skillsUsed: 0 };
+  const heroes = st.party.map((h: Hero, idx): Unit => {
+    const s = heroStats(h);
+    return { ...blank, status: {}, ...s, side: 'hero', idx, id: h.id, name: HEROES[h.id].name, hp: Math.min(h.hp, s.hp), mhp: s.hp, mp: Math.min(h.mp, s.mp), mmp: s.mp, at: 0, skills: heroSkills(h), moves: [], charm: h.charm ? { id: h.charm, n: CHARMS[h.charm].power[(st.charms[h.charm] ?? 1) - 1] } : undefined };
+  });
+  const count: Record<string, number> = {};
+  const ids = TROOPS[troop];
+  const foes = ids.map((id, idx): Unit => {
+    const f = FOES[id];
+    const twins = ids.filter((x) => x === id).length > 1;
+    count[id] = (count[id] ?? 0) + 1;
+    return { ...blank, status: {}, side: 'foe', idx, id, name: twins ? `${f.name} ${'ABCD'[count[id] - 1]}` : f.name, hp: f.hp, mhp: f.hp, mp: 0, mmp: 0, atk: f.atk, mag: f.mag, def: f.def, mdef: f.mdef, spd: f.spd, at: 0, skills: [], foe: f, moves: f.moves };
+  });
+  const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: 3 }, cover: {}, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
+  // `edge`: the party came up on them unseen, and moves first
+  for (const u of all(b)) u.at = gap(u) * (0.5 + rand() * 0.5) + (edge && u.side === 'foe' ? gap(u) * 0.8 : 0);
+  return b;
+}
+
+/** Puts HP, MP back into the party (the fallen get up with 1 HP unless the battle was lost). */
+export function finish(b: Battle, st: NoonState) {
+  st.party.forEach((h, i) => {
+    h.hp = Math.max(b.over === 'lose' ? 0 : 1, b.heroes[i].hp);
+    h.mp = b.heroes[i].mp;
+  });
+}
+export const rewards = (b: Battle) => ({ xp: b.foes.reduce((n, f) => n + f.foe!.xp, 0), gold: b.foes.reduce((n, f) => n + f.foe!.gold, 0), cp: b.foes.length * 3 + (b.boss ? 17 : 0) });
+
+// ------------------------------------------------------------------ the line of turns
+
+export function shadeAt(b: Battle, turn: number): boolean {
+  if (turn in b.cover) return b.cover[turn];
+  return (((turn - b.shade.from) % PERIOD) + PERIOD) % PERIOD < b.shade.len;
+}
+export const inShade = (b: Battle) => shadeAt(b, b.turn);
+
+const first = (us: { u: Unit; at: number }[]) => us.reduce((a, x) => (x.at < a.at ? x : a));
+export function current(b: Battle): Unit {
+  return first(live(b).map((u) => ({ u, at: u.at }))).u;
+}
+
+export interface Slot { side: Side; idx: number; shade: boolean }
+/** What an action would do to the line, so the strip can show it before you commit. */
+export interface Plan { time?: number; wait?: boolean; push?: { who: Ref[]; by: number }; shade?: number }
+
+/** The next `n` turns, the current one first. */
+export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
+  if (!live(b).length) return [];
+  const line = live(b).map((u) => ({ u, at: u.at }));
+  const now = first(line);
+  const cover = { ...b, cover: { ...b.cover } };
+  if (plan.shade) paintShade(cover, plan.shade);
+  const out: Slot[] = [];
+  let i = 0;
+  if (plan.wait) now.at = waitUntil(line, now);
+  else {
+    out.push({ ...ref(now.u), shade: shadeAt(b, b.turn) });
+    i = 1;
+    const t = now.at;
+    if (plan.push) for (const x of line) if (plan.push.who.some((r) => r.side === x.u.side && r.idx === x.u.idx) && x !== now) x.at = pushed(x.at, t, x.u, plan.push.by);
+    now.at += gap(now.u) * (plan.time ?? 1);
+  }
+  for (; i < n; i++) {
+    const x = first(line);
+    out.push({ ...ref(x.u), shade: shadeAt(cover, b.turn + i) });
+    x.at += gap(x.u);
+  }
+  return out;
+}
+
+/** Just after whoever is next in line. */
+function waitUntil(line: { u: Unit; at: number }[], me: { u: Unit; at: number }) {
+  const next = line.filter((x) => x !== me).sort((a, c) => a.at - c.at);
+  if (!next.length) return me.at;
+  return next[1] ? next[0].at + Math.min(0.01, (next[1].at - next[0].at) / 2) : next[0].at + 0.01;
+}
+const pushed = (at: number, now: number, u: Unit, by: number) => Math.max(now + 0.001, at + gap(u) * by);
+/** How far this unit's skill moves a turn (Teo moves it further). A boss gives less ground. */
+export const pushBy = (u: Unit, t: Unit, push: number) => push * (u.id === 'teo' ? 1.5 : 1) * (t.foe?.boss && push > 0 ? 0.6 : 1);
+function paintShade(b: Pick<Battle, 'turn' | 'cover'>, n: number) {
+  for (let i = 1; i <= Math.abs(n); i++) b.cover[b.turn + i] = n > 0;
+}
+/** The line as it would be after this skill. */
+export function planFor(b: Battle, u: Unit, sk: Skill, target?: number): Plan {
+  const who = targetsOf(b, u, sk, target ?? -1).filter((t) => t !== u);
+  return { time: sk.time, shade: sk.shade, push: sk.push && who.length ? { who: who.map(ref), by: pushBy(u, who[0], sk.push) } : undefined };
+}
+
+// ------------------------------------------------------------------ actions
+
+const charm = (u: Unit, id: string) => (u.charm?.id === id ? u.charm.n : 0);
+export const skillCost = (b: Battle, sk: Skill, u?: Unit) => (u && u.skillsUsed < charm(u, 'tinrooster') ? 0 : inShade(b) ? Math.ceil(sk.mp * SHADE_COST) : sk.mp);
+export function canUse(b: Battle, u: Unit, sk: Skill) {
+  return u.mp >= skillCost(b, sk, u) && (sk.target !== 'deadAlly' || b.heroes.some((h) => !alive(h)));
+}
+export const canWait = (b: Battle, u: Unit) => !u.waited && live(b).length > 1;
+export const canRun = (b: Battle) => !b.boss;
+
+function targetsOf(b: Battle, u: Unit, sk: Skill, target: number): Unit[] {
+  const mine = u.side === 'hero' ? b.heroes : b.foes;
+  const theirs = u.side === 'hero' ? b.foes : b.heroes;
+  switch (sk.target) {
+    case 'enemy': {
+      const t = theirs[target];
+      return t && alive(t) ? [t] : target < 0 ? [] : theirs.filter(alive).slice(0, 1);
+    }
+    case 'enemies': return theirs.filter(alive);
+    case 'ally': return mine[target] && alive(mine[target]) ? [mine[target]] : [];
+    case 'allies': return mine.filter(alive);
+    case 'self': return [u];
+    case 'deadAlly': return mine[target] && !alive(mine[target]) ? [mine[target]] : [];
+  }
+}
+
+function affinity(t: Unit, el?: Element) {
+  if (!el || !t.foe) return { mul: 1, weak: false, resist: false };
+  if (t.foe.weak?.includes(el)) return { mul: 1.5, weak: true, resist: false };
+  if (t.foe.resist?.includes(el)) return { mul: 0.5, weak: false, resist: true };
+  return { mul: 1, weak: false, resist: false };
+}
+
+function light(u: Unit): 'sun' | 'shade' | undefined {
+  return u.lit === 'sun' && u.id === 'smudge' ? undefined : u.lit;
+}
+
+/** One hit. Damage before the dice, so an auto-player can weigh skills with it too. */
+export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade(b)): number {
+  const phys = sk.kind === 'phys';
+  let d = (phys ? u.atk : u.mag) * sk.power * (60 / (60 + (phys ? t.def : t.mdef)));
+  d *= affinity(t, sk.element).mul * (sk.hits ?? 1);
+  if (!shade) d *= SUN_POWER * (sk.inSun ?? 1);
+  else d *= sk.inShade ?? 1;
+  if (u.status.atkUp) d *= MIGHT;
+  if (u.waited && u.id === 'maris') d *= 1.25;
+  if (light(t) === 'sun') d *= SUN_HURT;
+  if (t.status.defUp) d *= WARD;
+  if (t.guard) d *= GUARD;
+  const sear = SEARING[sk.id];
+  if (sear) d *= sear[light(t) === 'sun' ? 0 : 1];
+  return d;
+}
+
+const ATTACK: Skill = { id: 'attack', name: '', mp: 0, target: 'enemy', kind: 'phys', power: 1, fx: 'attack' as Skill['fx'], desc: '' };
+
+function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean; weak?: boolean; resist?: boolean } = {}) {
+  if (t.shield) {
+    const taken = Math.min(t.shield, amount);
+    t.shield -= taken;
+    evs.push({ t: 'shield', ...ref(t), amount: -taken, shield: t.shield });
+    amount -= taken;
+    if (!amount) return;
+  }
+  const saved = charm(t, 'stopwatch');
+  if (saved && !t.spared && amount >= t.hp) {
+    t.spared = true;
+    t.hp = Math.max(1, Math.round(t.mhp * saved));
+    evs.push({ t: 'dmg', ...ref(t), amount, hp: t.hp, ...x }, { t: 'msg', text: `${t.name}'s watch ticks, once.` });
+    return;
+  }
+  t.hp = Math.max(0, t.hp - amount);
+  evs.push({ t: 'dmg', ...ref(t), amount, hp: t.hp, ...x });
+  if (t.hp > 0) {
+    if (t.status.sleep) {
+      delete t.status.sleep;
+      evs.push({ t: 'status', ...ref(t), status: 'sleep', on: false });
+    }
+    return;
+  }
+  Object.assign(t, { status: {}, guard: false, charging: false, waited: false, lit: undefined, shield: 0 });
+  evs.push({ t: 'ko', ...ref(t) });
+  if (b.foes.every((f) => !alive(f))) b.over = 'win';
+  else if (b.heroes.every((h) => !alive(h))) b.over = 'lose';
+}
+
+function phases(t: Unit, b: Battle, evs: Ev[]) {
+  const p = t.foe?.phases?.[t.phase];
+  if (!p || !alive(t) || t.hp / t.mhp > p.below) return;
+  t.phase++;
+  t.moves = p.moves;
+  if (p.power) {
+    t.atk = Math.round(t.atk * p.power);
+    t.mag = Math.round(t.mag * p.power);
+  }
+  if (p.shadeLen) b.shade.len = p.shadeLen;
+  evs.push({ t: 'msg', text: p.text }, { t: 'dial' });
+}
+
+function heal(t: Unit, amount: number, evs: Ev[]) {
+  const n = Math.min(t.mhp - t.hp, Math.round(amount));
+  t.hp += n;
+  evs.push({ t: 'heal', ...ref(t), amount: n, hp: t.hp });
+  const over = Math.min(Math.round(amount) - n, Math.round(t.mhp * charm(t, 'copperbell')) - t.shield);
+  if (over <= 0) return;
+  t.shield += over;
+  evs.push({ t: 'shield', ...ref(t), amount: over, shield: t.shield });
+}
+function revive(b: Battle, t: Unit, share: number, evs: Ev[]) {
+  t.hp = Math.max(1, Math.round(t.mhp * share));
+  t.at = current(b).at + gap(t) * 0.8;
+  evs.push({ t: 'revive', ...ref(t), hp: t.hp });
+}
+function cure(t: Unit, evs: Ev[]) {
+  for (const k of ['poison', 'sleep', 'slow'] as const) delete t.status[k];
+  evs.push({ t: 'status', ...ref(t), status: 'cure', on: true });
+}
+function addStatus(b: Battle, t: Unit, s: StatusId, chance: number, evs: Ev[]) {
+  if (!alive(t) || b.rand() >= chance) return;
+  if (t.foe?.boss && s === 'sleep') return void evs.push({ t: 'miss', ...ref(t) });
+  t.status[s] = s === 'sleep' ? 2 : s === 'poison' ? 4 : 3;
+  evs.push({ t: 'status', ...ref(t), status: s, on: true });
+}
+
+function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
+  let ts = targetsOf(b, u, sk, target);
+  // Juno steps in front of a blow meant for someone badly hurt
+  if (u.side === 'foe' && sk.target === 'enemy' && sk.kind === 'phys' && ts[0]) {
+    const juno = b.heroes.find((h) => h.id === 'juno' && h !== ts[0] && alive(h) && !h.status.sleep && h.hp > h.mhp / 3);
+    if (juno && ts[0].hp < ts[0].mhp / 3) {
+      evs.push({ t: 'msg', text: `Juno steps in front of ${ts[0].name}.` });
+      ts = [juno];
+    }
+  }
+  evs.push({ t: 'act', ...ref(u), label: sk.name, fx: sk.fx, targets: ts.map(ref) });
+  const now = u.at;
+  for (const t of ts) {
+    for (let h = 0; h < (sk.hits ?? 1) && (alive(t) || sk.target === 'deadAlly') && !b.over; h++) {
+      let landed = true;
+      if (sk.kind === 'phys' || sk.kind === 'magic') {
+        if (light(t) === 'shade' && !SEARING[sk.id] && b.rand() < SHADE_MISS) {
+          landed = false;
+          evs.push({ t: 'miss', ...ref(t) });
+        } else {
+          const crit = sk.kind === 'phys' && b.rand() < 0.06;
+          const d = (expected(b, u, t, sk) / (sk.hits ?? 1)) * (0.92 + b.rand() * 0.16) * (crit ? 1.5 : 1);
+          const a = affinity(t, sk.element);
+          hurt(b, t, Math.max(1, Math.round(d)), evs, { crit, weak: a.weak, resist: a.resist });
+          phases(t, b, evs);
+        }
+      } else if (sk.kind === 'heal') heal(t, u.mag * sk.power * (0.95 + b.rand() * 0.1) * (u.waited && u.id === 'maris' ? 1.25 : 1), evs);
+      if (!landed) continue;
+      if (sk.status === 'cure') cure(t, evs);
+      else if (sk.status === 'revive') revive(b, t, sk.power, evs);
+      else if (sk.status) addStatus(b, t, sk.status, sk.chance ?? 1, evs);
+      if (sk.push && alive(t) && t !== u) {
+        t.at = pushed(t.at, now, t, pushBy(u, t, sk.push));
+        evs.push({ t: 'push', ...ref(t), later: sk.push > 0 });
+      }
+    }
+  }
+  // the Smaller Claw answers a blow taken on guard
+  if (u.side === 'foe' && sk.kind === 'phys') for (const t of ts) {
+    const n = charm(t, 'pinchclaw');
+    if (!n || !t.guard || !alive(t) || !alive(u) || b.over) continue;
+    evs.push({ t: 'act', ...ref(t), label: '', fx: 'attack', targets: [ref(u)] });
+    hurt(b, u, Math.max(1, Math.round(expected(b, t, u, ATTACK) * n)), evs);
+    phases(u, b, evs);
+  }
+  if (sk.shade) {
+    paintShade(b, sk.shade);
+    evs.push({ t: 'dial' });
+  }
+}
+
+/** Is the unit whose turn it is able to choose? If not, `act` still has to be called to pass its turn. */
+export const canAct = (u: Unit) => alive(u) && !u.status.sleep;
+
+/** Plays the current unit's turn. Foes choose for themselves; a sleeper's action is ignored. */
+export function act(b: Battle, a?: Action): Ev[] {
+  const u = current(b);
+  const evs: Ev[] = [];
+  if (a?.kind === 'wait' && canWait(b, u)) {
+    const line = live(b).map((x) => ({ u: x, at: x.at }));
+    u.at = waitUntil(line, line.find((x) => x.u === u)!);
+    u.waited = true;
+    return [{ t: 'dial' }];
+  }
+  if (!canAct(u)) {
+    evs.push({ t: 'msg', text: `${u.name} is asleep.` });
+    return endTurn(b, u, 0.8, evs);
+  }
+  u.guard = false;
+  let time = 1;
+  const standing = b.foes.filter(alive).length;
+  if (u.side === 'foe') time = foeTurn(b, u, evs);
+  else {
+    switch (a?.kind) {
+      case 'attack':
+        useSkill(b, u, ATTACK, a.target, evs);
+        break;
+      case 'skill': {
+        const sk = SKILLS[a.skill];
+        if (!canUse(b, u, sk)) break;
+        u.mp -= skillCost(b, sk, u);
+        u.skillsUsed++;
+        evs.push({ t: 'mp', ...ref(u), mp: u.mp });
+        useSkill(b, u, sk, a.target, evs);
+        time = sk.time ?? 1;
+        break;
+      }
+      case 'item': {
+        const it = ITEMS[a.item];
+        const t = b.heroes[a.target];
+        if (!(b.inv[a.item] > 0) || !t || alive(t) === (it.target === 'deadAlly')) break;
+        b.inv[a.item]--;
+        evs.push({ t: 'act', ...ref(u), label: it.name, fx: 'item', targets: [ref(t)] });
+        if (it.hp) heal(t, it.hp, evs);
+        if (it.mp) {
+          const gain = Math.min(it.mp, t.mmp - t.mp);
+          t.mp += gain;
+          evs.push({ t: 'mp', ...ref(t), mp: t.mp, gain });
+        }
+        if (it.cure) cure(t, evs);
+        if (it.revive) revive(b, t, it.revive, evs);
+        time = 0.8;
+        break;
+      }
+      case 'defend':
+        u.guard = true;
+        evs.push({ t: 'act', ...ref(u), label: 'Defend', fx: 'defend', targets: [] });
+        time = 0.7;
+        break;
+      case 'run':
+        if (canRun(b) && b.rand() < 0.7) {
+          b.over = 'escape';
+          return [{ t: 'escape' }];
+        }
+        evs.push({ t: 'msg', text: 'No way through!' });
+        break;
+    }
+  }
+  if (b.foes.filter(alive).length < standing) time *= 1 - charm(u, 'whistle');
+  return endTurn(b, u, time, evs);
+}
+
+function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
+  u.turns++;
+  u.waited = false;
+  if (alive(u)) {
+    const lit = inShade(b) ? 'shade' : 'sun';
+    if (lit !== u.lit) evs.push({ t: 'light', ...ref(u), lit });
+    u.lit = lit;
+    if (u.status.poison && !b.over) hurt(b, u, Math.max(1, Math.round(u.mhp * (u.foe?.boss ? 0.012 : 0.06))), evs);
+    if (alive(u)) phases(u, b, evs);
+    for (const k of Object.keys(u.status) as StatusId[]) {
+      if (--u.status[k]! > 0) continue;
+      delete u.status[k];
+      evs.push({ t: 'status', ...ref(u), status: k, on: false });
+    }
+  }
+  u.at += gap(u) * time;
+  delete b.cover[b.turn];
+  b.turn++;
+  evs.push({ t: 'dial' });
+  return evs;
+}
+
+// ------------------------------------------------------------------ foes
+
+function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
+  const c = u.foe!.charge;
+  if (c && u.charging) {
+    u.charging = false;
+    evs.push({ t: 'charge', ...ref(u), on: false });
+    useSkill(b, u, SKILLS[c.skill], 0, evs);
+    u.lastMove = c.skill;
+    return 1;
+  }
+  if (c && u.turns % c.every === c.every - 2) {
+    u.charging = true;
+    evs.push({ t: 'charge', ...ref(u), on: true }, { t: 'msg', text: c.text });
+    return 1;
+  }
+  // a boss never makes the same move twice running
+  const pool = u.moves.filter((m) => !(u.foe!.boss && m === u.lastMove) && !(m === 'f_wind' && u.status.atkUp));
+  const m = pool[Math.floor(b.rand() * pool.length)];
+  u.lastMove = m;
+  const sk = m === 'attack' ? ATTACK : SKILLS[m];
+  const hs = b.heroes.filter(alive);
+  if (u.foe!.drowse) {
+    const cosy = hs.filter((h) => h.lit === 'shade' && !h.status.sleep);
+    if (cosy.length) evs.push({ t: 'msg', text: 'It is so very comfortable in the shade.' });
+    for (const h of cosy) addStatus(b, h, 'sleep', 0.45, evs);
+  }
+  // foes lean toward whoever stands in the sun
+  if (u.foe!.moth && !hs.some((h) => h.lit === 'sun')) {
+    // before anyone has acted there is no light on them either: it only circles
+    evs.push({ t: 'msg', text: `${u.name} circles the lamp.` });
+    return 0.7;
+  }
+  const bag = u.foe!.moth ? hs.filter((h) => h.lit === 'sun') : hs.flatMap((h) => (light(h) === 'sun' ? [h, h] : [h]));
+  useSkill(b, u, sk, sk.target === 'enemy' ? bag[Math.floor(b.rand() * bag.length)].idx : u.idx, evs);
+  return sk.time ?? 1;
+}
