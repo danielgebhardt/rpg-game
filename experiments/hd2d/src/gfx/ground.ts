@@ -138,8 +138,41 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
   return { W, H, at, plain, height, water: wf.any, lava: lf.any };
 }
 
-/** The last ground painted. When a gate opens on the same map, only the squares around it are painted again. */
-let last: { key: string; names: string[]; cellTex: Int16Array; occG: Float32Array; dark: Float32Array; ids: Int16Array; hgt: Float32Array; rgb: Uint8Array<ArrayBuffer>; nrm: Uint8Array<ArrayBuffer> } | null = null;
+export interface Painted {
+  key: string;
+  names: string[];
+  cellTex: Int16Array;
+  occG: Float32Array;
+  dark: Float32Array;
+  ids: Int16Array;
+  hgt: Float32Array;
+  rgb: Uint8Array<ArrayBuffer>;
+  nrm: Uint8Array<ArrayBuffer>;
+}
+/** The last grounds painted, newest at the end, and any painted ahead of time (warm.ts). On the way back into a map, or
+ *  when a gate opens, only the squares that changed are painted again. */
+const kept: Painted[] = [];
+/** bytes: a town takes about 25 million, a room 12 */
+const ROOM = 100e6;
+const sizeOf = (p: Painted) => p.rgb.length * 3.5;
+export function keepGround(p: Painted) {
+  const i = kept.findIndex((q) => q.key === p.key);
+  if (i >= 0) kept.splice(i, 1);
+  kept.push(p);
+  for (let n = kept.reduce((a, q) => a + sizeOf(q), 0); n > ROOM && kept.length > 1; ) n -= sizeOf(kept.shift()!);
+}
+/** One painted ahead of time. It may push out grounds of maps nobody is near, but none of the `wanted`. */
+export function giveGround(p: Painted, wanted: Set<string>) {
+  if (hasGround(p.key)) return;
+  let n = kept.reduce((a, q) => a + sizeOf(q), sizeOf(p));
+  for (let i = 0; i < kept.length && n > ROOM; )
+    if (wanted.has(kept[i].key.split(',')[0])) i++;
+    else n -= sizeOf(kept.splice(i, 1)[0]);
+  if (n <= ROOM) kept.unshift(p);
+}
+/** Hand over every ground painted so far. */
+export const takeGrounds = () => kept.splice(0);
+export const hasGround = (key: string) => kept.some((q) => q.key === key);
 
 /** Paint the ground picture and build its mesh. `shade` darkens under things (0..1 per tile, sampled smoothly). */
 export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number) => number): THREE.Mesh {
@@ -150,7 +183,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const tw = pw * S;
   const th = ph * S;
   const key = [map.id, map.kind, map.theme, land.plain, land.water, tw, th, JSON.stringify(land.paint ?? 0)].join();
-  const old = last?.key === key ? last : null;
+  const old = kept.find((q) => q.key === key) ?? null;
   const names: string[] = old ? [...old.names] : [];
   const list: Pix[] = names.map((n) => pix(n));
   const idOf = (n: string) => {
@@ -332,7 +365,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
     g.setIndex(keep);
   }
   const nrm = normals(hgt, tw, th, 1, false, old ? { out: old.nrm, x0, y0, x1, y1 } : undefined);
-  last = { key, names, cellTex, occG, dark, ids, hgt, rgb, nrm };
+  keepGround({ key, names, cellTex, occG, dark, ids, hgt, rgb, nrm });
   const m = new THREE.MeshLambertMaterial({ map: dataTex(rgb, tw, th, true, false), normalMap: dataTex(nrm, tw, th, false, false) });
   patch(m);
   const mesh = new THREE.Mesh(g, m);
@@ -404,8 +437,10 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
   }
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, roughness: 0.22, metalness: 0 });
   const skyC = new THREE.Color(sky);
+  // no open sky to shine in it underground
+  const dim = map.kind === 'world' || map.kind === 'town' ? 1 : 0.5;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, { uSky: { value: skyC } });
+    Object.assign(s.uniforms, U, { uSky: { value: skyC }, uDim: { value: dim } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aDepth; varying float vD; varying vec3 vP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aDepth; vP = position;');
@@ -413,7 +448,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
       .replace(
         '#include <common>',
         `#include <common>
-        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky; uniform float uNightX;
+        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky; uniform float uDim; uniform float uNightX;
         ${NIGHT_AT}
         float wh(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
         float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y); }
@@ -430,7 +465,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         float foam = smoothstep(0.10 + 0.05*sin(uTime*1.3 + wp.x*1.5 + wp.y), 0.02, vD + (w0-0.5)*0.12);
         float line = smoothstep(0.02,0.0,abs(vD - 0.17 - 0.03*sin(uTime*1.1+wp.x*2.0) + (w0-0.5)*0.16));
         wc = mix(wc, vec3(0.92,0.98,1.0), max(foam*0.85, line*0.4));
-        diffuseColor.rgb = wc;
+        diffuseColor.rgb = wc * uDim;
         diffuseColor.a = mix(0.45, 0.93, deep) + foam*0.4;`,
       )
       .replace(

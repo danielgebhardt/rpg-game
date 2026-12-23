@@ -20,8 +20,26 @@ export interface Sheet {
   ppu: number;
 }
 
+/** A sheet before it becomes textures: plain bytes, so it can be made anywhere. */
+export interface RawSheet {
+  data: Uint8Array<ArrayBuffer>;
+  nor: Uint8Array<ArrayBuffer>;
+  gl: Uint8Array<ArrayBuffer> | null;
+  fw: number;
+  fh: number;
+  n: number;
+  foot: number;
+  ppu: number;
+}
+export function sheetOf(r: RawSheet): Sheet {
+  const W = r.fw * r.n;
+  const { fw, fh, n, foot, ppu } = r;
+  return { map: dataTex(r.data, W, fh, true, false), normal: dataTex(r.nor, W, fh, false, false), glow: r.gl ? dataTex(r.gl, W, fh, true, false) : undefined, fw, fh, n, foot, ppu };
+}
+export const makeSheet = (frames: PixelCanvas[], ppu: number, foot = 0, glow?: PixelCanvas[]): Sheet => sheetOf(bakeSheet(frames, ppu, foot, glow));
+
 /** Lays frames side by side and works out soft, rounded normals from each figure's outline. */
-export function makeSheet(frames: PixelCanvas[], ppu: number, foot = 0, glow?: PixelCanvas[]): Sheet {
+export function bakeSheet(frames: PixelCanvas[], ppu: number, foot = 0, glow?: PixelCanvas[]): RawSheet {
   const fw = frames[0].w;
   const fh = frames[0].h;
   // a clear pixel round each frame stops neighbours bleeding in
@@ -50,8 +68,7 @@ export function makeSheet(frames: PixelCanvas[], ppu: number, foot = 0, glow?: P
   });
   // colour under transparent pixels: spread the edge colour so smaller mips don't go dark
   for (let i = 0; i < W * fh; i++) if (!data[i * 4 + 3]) for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < W * fh && data[j * 4 + 3]) { data[i * 4] = data[j * 4]; data[i * 4 + 1] = data[j * 4 + 1]; data[i * 4 + 2] = data[j * 4 + 2]; break; }
-  const map = dataTex(data, W, fh, true, false);
-  return { map, normal: dataTex(nor, W, fh, false, false), glow: gl ? dataTex(gl, W, fh, true, false) : undefined, fw, fh, n: frames.length, foot, ppu };
+  return { data, nor, gl, fw, fh, n: frames.length, foot, ppu };
 }
 
 let blob: THREE.Mesh | null = null;
