@@ -32,7 +32,7 @@ describe('chapter 3 is fair', () => {
   it.each([['aurel', party(11, FOUR, BEFORE)], ['drain', party(12)], ['taxman', party(13)], ['engine', party(12)]] as [string, ReturnType<typeof party>][])('%s is won, but not strolled through', (troop, make) => {
     const r = many(make, troop, true);
     expect(r.wins).toBeGreaterThanOrEqual(50);
-    expect(r.hp).toBeLessThan(0.78);
+    expect(r.low).toBeLessThan(0.68);
     expect(r.turns).toBeLessThan(40);
   });
 });

@@ -109,17 +109,17 @@ export const FOES: Record<string, Foe> = {
     phases: [{ below: 0.45, text: 'Captain Aurel throws his helmet away. His face is very red.', moves: ['f_brightedge', 'f_sweep', 'attack', 'f_dazzle'], power: 1.15 }],
   },
   drain: {
-    id: 'drain', level: 13, name: 'The Drain', hp: 1600, atk: 100, mag: 78, def: 30, mdef: 28, spd: 14, weak: ['fire', 'light'], resist: ['ice'], boss: true, xp: 420, gold: 0,
+    id: 'drain', level: 13, name: 'The Drain', hp: 1600, atk: 140, mag: 109, def: 30, mdef: 28, spd: 14, weak: ['fire', 'light'], resist: ['ice'], boss: true, xp: 420, gold: 0,
     moves: ['f_gulp', 'f_suck', 'attack', 'f_ripple'],
     phases: [{ below: 0.4, text: 'The Drain opens all the way.', moves: ['f_gulp', 'f_suck', 'f_backwash', 'attack'], power: 1.12 }],
   },
   taxman: {
-    id: 'taxman', level: 14, name: 'The Collector', hp: 1800, atk: 86, mag: 42, def: 46, mdef: 26, spd: 14, weak: ['bolt', 'dark'], resist: ['fire', 'light'], boss: true, interest: 0.05, xp: 460, gold: 0,
+    id: 'taxman', level: 14, name: 'The Collector', hp: 1800, atk: 116, mag: 57, def: 46, mdef: 26, spd: 14, weak: ['bolt', 'dark'], resist: ['fire', 'light'], boss: true, interest: 0.05, xp: 460, gold: 0,
     moves: ['f_levy', 'f_stamp', 'attack', 'f_coins'],
     phases: [{ below: 0.35, text: 'The Collector prints a long red receipt.', moves: ['f_levy', 'f_stamp', 'f_coins', 'f_grind'] }],
   },
   engine: {
-    id: 'engine', level: 14, name: 'The One Clock', hp: 1950, atk: 76, mag: 66, def: 40, mdef: 34, spd: 14, weak: ['bolt', 'dark'], resist: ['light', 'fire'], boss: true, xp: 640, gold: 600,
+    id: 'engine', level: 14, name: 'The One Clock', hp: 1950, atk: 85, mag: 74, def: 40, mdef: 34, spd: 14, weak: ['bolt', 'dark'], resist: ['light', 'fire'], boss: true, xp: 640, gold: 600,
     tolls: { every: 12, power: 2.1, warn: 'The great hand stands at three minutes to twelve.', text: 'Twelve. The light comes straight down.' },
     moves: ['f_hand', 'f_grind', 'f_glint', 'attack'],
     phases: [{ below: 0.5, text: 'The One Clock loses a spring, and starts to run fast.', moves: ['f_hand', 'f_grind', 'f_pendulum', 'attack'], power: 1.1, shadeLen: 2 }],
