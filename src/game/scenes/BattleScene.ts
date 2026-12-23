@@ -17,7 +17,7 @@ import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
 import { heroArts, skillFor } from '../../data/bonds';
-import { game } from '../session';
+import { game, tick } from '../session';
 import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, levelCap, setFlag } from '../state';
 
 /** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
@@ -33,6 +33,7 @@ interface BattleData {
   /** where the Dawn Tide starts (story battles can open leaning one way) */
   tide?: number;
   onDone: (r: 'win' | 'lose' | 'escape') => void;
+  onError?: (e: unknown) => void;
   /** a story fight meant to be lost: no game-over music, everyone gets back up */
   loseOk?: boolean;
   /** the last battle: towns that light their lamps for the party */
@@ -176,7 +177,11 @@ export class BattleScene extends Phaser.Scene {
     this.heroCursor = this.add.image(0, 0, 'cursorDown').setDepth(DEPTH_UI - 5).setVisible(false);
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.battle = this;
     this.cameras.main.fadeIn(250, 0, 0, 0);
-    void this.run();
+    this.run().catch((e) => (data.onError ? data.onError(e) : console.error(e)));
+  }
+
+  update(_time: number, dt: number) {
+    tick(dt);
   }
 
   // ------------------------------------------------------------------ scenery

@@ -239,7 +239,9 @@ try {
     await until('wyrmunbound');
     await shot('c10-22-unbound');
     const start = await ev(() => (window as any).__rpg.battle.b.lights.length as number);
-    ok(start === 8, 'eight towns are waiting to light their lamps', `${start} towns`);
+    // the old well too, once Pim is home (the part before this one)
+    const pim = (await st()).flags.includes('pim_reward');
+    ok(start === (pim ? 9 : 8), 'every town that was helped waits to light its lamp', `${start} towns`);
     let lamps = 0;
     await defendRound();
     await defendRound(async () => {

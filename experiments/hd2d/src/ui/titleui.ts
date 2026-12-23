@@ -2,11 +2,12 @@
 import { CLASSES } from '../../core/data/classes';
 import { MAPS } from '../../core/data/maps';
 import { playMusic, unlockAudio } from '../../core/game/audio';
-import { hasSave, latestSave, saveInfo, type SaveInfo, type Slot } from '../../core/game/state';
+import { hasSave, latestSave, savesToOffer, type SaveInfo, type Slot } from '../../core/game/state';
 import { LOOK_NAME, switchLook } from '../../core/look';
 import { keepOwn, oldGame, takeOld } from '../oldsave';
 import { CHAPTERS } from '../chapters';
 import { fmtTime } from './fieldmenu';
+import { bringInto, saveRow } from './saves';
 import { figure } from './sprites';
 import { h, leave, type UI } from './ui';
 
@@ -25,7 +26,7 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
       const host = menu.appendChild(h('div', 'panel'));
       const info = latestSave();
       if (info) menu.append(saveCard(info));
-      const r = await ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Chapters' }, { label: 'Look', right: LOOK_NAME.hd2d }, { label: 'Other game' }], { host, cancel: false, start: save ? 1 : 0 });
+      const r = await ui.choose([{ label: 'New Game' }, { label: save ? 'Continue' : 'Bring in a game' }, { label: 'Chapters' }, { label: 'Look', right: LOOK_NAME.hd2d }, { label: 'Other game' }], { host, cancel: false, start: save ? 1 : 0 });
       menu.remove();
       unlockAudio();
       if (r === 4) {
@@ -35,7 +36,7 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
         return new Promise(() => {});
       }
       if (r === 0) {
-        if (save && !(await ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
+        if (save && !(await ui.ask('Start a new game? Your saved games stay. The autosave will be replaced.'))) continue;
         return { kind: 'new' };
       }
       if (r === 2) {
@@ -48,6 +49,10 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
         await ui.fade(true, 250);
         switchLook(1, '2d', false);
         return new Promise(() => {});
+      }
+      if (!save) {
+        await bringInto(ui);
+        continue;
       }
       const slot = await pickSlot(ui);
       if (slot) return { kind: 'load', slot };
@@ -85,13 +90,9 @@ function saveCard(info: SaveInfo) {
   return c;
 }
 
-/** Continue from the manual save, or offer the autosave when it is newer (or the only one). */
+/** Continue: the one save there is, or a pick from all that are worth offering, the newest first. */
 async function pickSlot(ui: UI): Promise<Slot | null> {
-  const man = saveInfo('manual');
-  const auto = saveInfo('auto');
-  if (!auto || (man && man.savedAt >= auto.savedAt)) return man ? 'manual' : null;
-  if (!man) return 'auto';
-  const row = (label: string, i: SaveInfo) => ({ label, sub: MAPS[i.map]?.name ?? '', right: fmtTime(i.playtime) });
-  const r = await ui.choose([row('Saved game', man), row('Autosave', auto)], { title: 'Continue from', start: 1 });
-  return r === 0 ? 'manual' : r === 1 ? 'auto' : null;
+  const all = savesToOffer();
+  if (all.length < 2) return all[0]?.slot ?? null;
+  return all[await ui.choose(all.map(saveRow), { title: 'Continue from' })]?.slot ?? null;
 }

@@ -5,8 +5,11 @@
  */
 import { CLASSES } from '../core/data/classes';
 import { MAPS } from '../core/data/maps';
-import { latestSave, loadGame, type GameState, type SaveInfo, type Slot } from '../core/game/state';
+import { latestSave, loadGame, type GameState, type SaveInfo } from '../core/game/state';
 
+type Slot = 'manual' | 'auto';
+/** what is found here is only ever in those two */
+type OldInfo = SaveInfo & { slot: Slot };
 const OLD: Record<Slot, string> = { manual: 'ds-hd2d.save.v1', auto: 'ds-hd2d.autosave.v1' };
 const OWN: Record<Slot, string> = { manual: 'dawnshard.save.v1', auto: 'dawnshard.autosave.v1' };
 const ASIDE: Record<Slot, string> = { manual: 'dawnshard.before-hd2d.save.v1', auto: 'dawnshard.before-hd2d.autosave.v1' };
@@ -32,7 +35,7 @@ export function apart(old: GameState, own: GameState | null): boolean {
 }
 
 /** The newest old HD-2D save, when it is a game of its own that the player hasn't decided about. */
-export function oldGame(): SaveInfo | null {
+export function oldGame(): OldInfo | null {
   try {
     if (localStorage.getItem(ASKED)) return null;
   } catch {

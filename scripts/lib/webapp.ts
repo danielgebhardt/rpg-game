@@ -111,7 +111,12 @@ async function page(req, name, index) {
   const cache = await caches.open(name);
   try {
     const res = await Promise.race([fetch(req, { cache: 'no-cache' }), timeout(4000)]);
-    if (res.ok) cache.put(index, res.clone());
+    // an error page from the server is no better than being offline: play the stored one if there is one
+    if (!res.ok) return (await cache.match(index)) || res;
+    // only the start page is what a later start should get, not whatever else was opened under this address
+    const at = new URL(req.url);
+    const start = [index, index + 'index.html'].includes(at.origin + at.pathname);
+    if (start && (res.headers.get('content-type') || '').includes('text/html')) cache.put(index, res.clone());
     return res;
   } catch {
     return (await cache.match(index)) || Response.error();
@@ -163,7 +168,13 @@ export function webApp(): Plugin {
       // Files emitted above aren't in `bundle`'s keys, so add them to the precache list explicitly.
       const built = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
       const files = [...new Set([...built, ...Object.keys(own)])].sort();
-      const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
+      // the contents count too: the page and the icons keep their names when they change
+      const hash = createHash('sha256');
+      for (const f of files) {
+        const b = bundle[f];
+        hash.update(f + '\n').update(own[f] ?? (b?.type === 'chunk' ? b.code : (b?.source ?? '')));
+      }
+      const version = hash.digest('hex').slice(0, 12);
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorker(version, files) });
     },
   };

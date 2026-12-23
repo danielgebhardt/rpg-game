@@ -12,7 +12,7 @@ import { PAIRS, TALKS, artGrowth, bondFlag, talksOpen, type BondTalk } from '../
 import { ITEMS } from '../data/items';
 import { MAPS } from '../data/maps';
 import { SKILLS } from '../data/skills';
-import { attune, addItem, hasFlag, healAll, saveGame, setFlag } from './state';
+import { attune, addItem, hasFlag, healAll, homeSlot, loadGame, MANUAL_SLOTS, saveGame, setFlag, slotName, wouldLose, type ManualSlot } from './state';
 import { attuneScene, type Ctx } from './scripts';
 import { bountyBoard, hunt } from './scripts3';
 import { CH5, ch5Open } from './scripts5';
@@ -88,9 +88,11 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
         continue;
       }
       if (pick === opts.length - 2) {
-        if (saveGame(c.st)) {
+        const slot = await campSlot(c);
+        if (!slot) continue;
+        if (saveGame(c.st, slot)) {
           c.sfx('chest');
-          await c.say('Your journey was saved.', '');
+          await c.say(`Your journey was saved in ${slotName(slot)}.`, '');
         } else await c.say('The game could not be saved.', '');
         continue;
       }
@@ -392,6 +394,14 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     else await c.say('That is the end of Chapter 4. Chapter 5, the Long Night, is on the way!', '');
   },
 };
+
+/** The slot a campfire saves to: this game's own, or the player's pick when that holds something this game doesn't have. */
+async function campSlot(c: Ctx): Promise<ManualSlot | null> {
+  const own = homeSlot(c.st);
+  if (!wouldLose(own, c.st)) return own;
+  const n = await c.choose([...MANUAL_SLOTS.map((s) => `${slotName(s)}: ${MAPS[loadGame(s)?.map ?? '']?.name ?? 'empty'}`), 'Back'], 'Another game is saved there. Save where?');
+  return MANUAL_SLOTS[n] ?? null;
+}
 
 async function lever(c: Ctx, f: string) {
   if (has(c, f)) {
