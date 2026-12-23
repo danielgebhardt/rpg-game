@@ -367,3 +367,23 @@
 #ui .minimap.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 #ui .minimap.big { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); background: rgba(10, 10, 22, 0.62); opacity: 0.96; }
 #ui.paged .minimap { visibility: hidden; }
+
+/* a boss's name as the fight opens */
+#ui .boss-title { position: absolute; left: 0; right: 0; top: 52%; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 16px 12px; background: linear-gradient(90deg, transparent, rgba(8, 4, 14, 0.66) 25%, rgba(8, 4, 14, 0.66) 75%, transparent); animation: boss-in 2300ms both; }
+#ui .boss-title b { font: 700 clamp(25px, 7.6vw, 44px)/1.12 Cinzel, serif; letter-spacing: 0.05em; color: #ffeecb; text-align: center; text-shadow: 0 0 22px rgba(255, 110, 70, 0.75), 0 2px 3px #000; animation: boss-word 1100ms cubic-bezier(0.1, 0.8, 0.2, 1) both; }
+#ui .boss-title i { width: min(72%, 380px); height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); animation: boss-rule 800ms ease-out both; }
+@keyframes boss-in { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }
+@keyframes boss-word { from { letter-spacing: 0.5em; opacity: 0; filter: blur(7px); } }
+@keyframes boss-rule { from { transform: scaleX(0); } }
+/* a Dawn or Shard Art: who calls it, and its name */
+#ui .cutin { position: absolute; left: 0; right: 0; top: 30%; height: 172px; animation: cut-fade var(--ms) both; }
+#ui .cutin .band { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(0 16%, 100% 0, 100% 84%, 0 100%); background: repeating-linear-gradient(97deg, rgba(255, 236, 190, 0.16) 0 2px, transparent 2px 34px), linear-gradient(90deg, #2a3f8c, #6a4aa0 55%, #d8924a); background-size: 300% 100%, 100% 100%; animation: cut-rush var(--ms) linear both; }
+#ui .cutin.pair .band { background: repeating-linear-gradient(97deg, rgba(255, 246, 210, 0.22) 0 2px, transparent 2px 34px), linear-gradient(90deg, #a8482c, #f0a840 50%, #a8482c); background-size: 300% 100%, 100% 100%; }
+#ui .cutin .who { position: absolute; top: 6px; right: 10%; animation: cut-from-right 380ms cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+#ui .cutin .who canvas { width: 160px; height: 160px; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgba(255, 240, 200, 0.7)); }
+#ui .cutin .w1 { right: auto; left: 10%; animation-name: cut-from-left; }
+#ui .cutin b { position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font: 700 clamp(26px, 8vw, 44px)/1 Cinzel, serif; color: #fff6dc; -webkit-text-stroke: 6px #1a1020; paint-order: stroke fill; letter-spacing: 0.04em; animation: boss-word 420ms 120ms both; }
+@keyframes cut-fade { 0%, 100% { opacity: 0; transform: scaleY(0.05); } 12%, 84% { opacity: 1; transform: none; } }
+@keyframes cut-rush { from { background-position: 0 0, 0 0; } to { background-position: 100% 0, 0 0; } }
+@keyframes cut-from-right { from { transform: translateX(70vw); } }
+@keyframes cut-from-left { from { transform: translateX(-70vw); } }
