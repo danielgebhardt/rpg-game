@@ -42,7 +42,7 @@ export function airOf(m: MapDef, night: boolean): Air {
     if (t === 'kiln') set({ ambient: 0xb498c4, ambientK: 0.72, sun: 0xffc090, sunK: 0.66, bloom: 0.45, bloomAt: 0.6, shadowTint: 0x40285c, lightTint: 0xffc090 }), (a.motes = 'ash'), (a.fg = 'none');
     if (t === 'vale') set({ ambient: 0xb09cb8, ambientK: 0.76, sun: 0xffc070, sunK: 0.82, shadowTint: 0x3c2858, lightTint: 0xffc880 }), (a.motes = 'leaves');
     if (t === 'camp') set({ ambient: 0x7074a8, ambientK: 0.62, sun: 0xc0a0c8, sunK: 0.4, shadowTint: 0x201c50 }), (a.motes = 'ash'), (a.fg = 'none'), (a.beams = 0), (a.lantern[2] = 0.35);
-    if (night) set({ ambient: 0x4c68c0, ambientK: 0.52, sun: 0x90a8f0, sunK: 0.3, sunDir: [0.4, 0.6, 0.7], bloom: 0.9, shadowTint: 0x101c50, lightTint: 0xb8c8ff, vignette: 0.55 }), (a.motes = 'fireflies'), (a.beams = 0.35), (a.beamColor = 0x90b0ff), (a.lantern[2] = 0.75);
+    if (night) set({ ambient: 0x6c88d8, ambientK: m.kind === 'world' ? 1.08 : 0.86, sun: 0xa8bcf8, sunK: 0.5, sunDir: [0.4, 0.6, 0.7], bloom: 0.9, shadowTint: 0x101c50, lightTint: 0xb8c8ff, vignette: 0.42 }), (a.motes = 'fireflies'), (a.beams = 0.35), (a.beamColor = 0x90b0ff), (a.lantern[2] = 0.75);
   } else if (m.kind === 'interior') {
     set({ ambient: 0xd0b8b0, ambientK: 0.7, sun: 0xffd8a0, sunK: 0.42, sunDir: [-0.4, 0.8, 0.6], vignette: 0.62, bloom: 0.7, shadowTint: 0x38243c, lightTint: 0xffcc88, gradeK: 0.36 });
     a.motes = 'dust';

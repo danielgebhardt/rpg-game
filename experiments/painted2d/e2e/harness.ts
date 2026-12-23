@@ -103,7 +103,7 @@ const H = {
   },
   async title() {
     scene?.destroy?.();
-    const s = createTitle(assets, (m) => (H.result = m));
+    const s = createTitle(assets, (m) => (H.result = String(m)));
     await s.ready;
     scene = s;
   },

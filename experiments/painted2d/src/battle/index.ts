@@ -308,6 +308,10 @@ class BattleScene implements Scene {
     if (this.air.indoor) {
       const [px, py] = this.toScreen(W * 0.74, F * 0.62);
       lamps.unshift({ x: px, y: py, r: W * 0.85, color: 0xffd9a8, k: 0.62 - 0.4 * Math.max(0, this.view.lean), z: 130 });
+      // and at Dusk a cold light picks the foes out of the dark
+      const dusk = Math.max(0, -this.view.lean);
+      const [ex, ey] = this.toScreen(W * 0.3, F * 0.6);
+      if (dusk > 0.02) lamps.unshift({ x: ex, y: ey, r: W * 0.8, color: 0xc8ccff, k: 0.75 * dusk, z: 150 });
     }
     // several lights at once share their strength, and the place darkens round a bright spell
     const spells = fx.lights((x, y) => this.toScreen(x, y));
