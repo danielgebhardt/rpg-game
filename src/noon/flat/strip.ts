@@ -44,7 +44,9 @@ export class Strip {
     drawWindow(g, L.x, top, L.w, HUD_H, 0.85);
     st.party.forEach((h, i) => {
       const x = L.cols[i] + 2;
-      this.texts.push(ui.text(x - 1, top + 5, HEROES[h.id].name, h.hp <= 0 ? COLORS.low : COLORS.name, D + 2));
+      // a name as wide as its column leans left, away from the next one
+      const over = i ? Math.max(0, textWidth(HEROES[h.id].name) + 3 - (L.cols[1] - L.cols[0])) : 0;
+      this.texts.push(ui.text(x - 1 - over, top + 5, HEROES[h.id].name, h.hp <= 0 ? COLORS.low : COLORS.name, D + 2));
       const bar = (y: number, high: number, n: number, c: number) => {
         g.fillStyle(0x080818, 1).fillRect(x - 1, y - 1, L.barW + 2, high + 2);
         g.fillStyle(0x283060, 1).fillRect(x, y, L.barW, high);

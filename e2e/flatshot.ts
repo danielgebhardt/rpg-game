@@ -1,6 +1,6 @@
 /**
  * Pictures of The Long Noon in 2D, from the source (no build): `npx tsx e2e/flatshot.ts <out dir> <what>...`. A what is
- * [`wide`] `map:<id>[:x,y][:flag+flag]`, `fight:<troop>[:bg[:skin]]`, `title`, or
+ * [`wide`] `map:<id>[:x,y][:flag+flag]`, `fight:<troop>[:bg[:skin[:keys]]]`, `title`, or
  * `keys:[map]:[x,y]:<keys>` (d, u, l, r for arrows; x opens the menu). SPOILERS.
  */
 import { mkdirSync } from 'node:fs';
@@ -48,8 +48,14 @@ const begin = (o: { map?: string; x?: number; y?: number; flags?: string[] }) =>
   for (const s of g.getScenes(true)) g.stop(s.scene.key);
   g.start('noonroam', {});
 }, o);
+const type = async (keys: string) => {
+  for (const k of keys.split(',')) {
+    await page.keyboard.press({ d: 'ArrowDown', u: 'ArrowUp', l: 'ArrowLeft', r: 'ArrowRight' }[k] ?? k);
+    await sleep(260);
+  }
+};
 for (const w of what) {
-  const [kind, id, a, b] = w.split(':');
+  const [kind, id, a, b, then] = w.split(':');
   try {
     if (kind === 'map') {
       const [x, y] = (a || '').split(',').filter(Boolean).map(Number);
@@ -66,14 +72,12 @@ for (const w of what) {
         g.start('noondial', { state: r.noon(), troop: t, ground: { bg: bg || 'coast', skin: skin || undefined }, onDone: () => {} });
       }, [id, a, b]);
       await sleep(3600);
+      if (then) await type(then);
     } else if (kind === 'keys') {
       const [x, y] = (a || '').split(',').filter(Boolean).map(Number);
       await begin({ map: id || undefined, x, y });
       await sleep(900);
-      for (const k of b.split(',')) {
-        await page.keyboard.press({ d: 'ArrowDown', u: 'ArrowUp', l: 'ArrowLeft', r: 'ArrowRight' }[k] ?? k);
-        await sleep(260);
-      }
+      await type(b);
     }
     const file = `${out}/${w.replace(/[^a-z0-9_]+/gi, '-')}.png`;
     await page.screenshot({ path: file });

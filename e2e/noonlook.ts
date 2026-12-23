@@ -69,7 +69,7 @@ const switch2d = async () => {
 };
 
 try {
-  await page.addInitScript(([k, s]) => localStorage.getItem('e2e') ?? (localStorage.setItem('e2e', '1'), localStorage.setItem(k, s)), [AUTO, JSON.stringify(st)] as const);
+  await page.addInitScript(([k, s]) => location.protocol === 'about:' || localStorage.getItem('e2e') || (localStorage.setItem('e2e', '1'), localStorage.setItem(k, s)), [AUTO, JSON.stringify(st)] as const);
   // in the middle of a game: 2D to HD-2D and back
   await page.goto(`${url}#resume2`);
   await in2d();
