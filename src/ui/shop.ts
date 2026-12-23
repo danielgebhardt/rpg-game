@@ -5,7 +5,7 @@ import { ITEMS, SHOPS, type Item, type ItemKind } from '../data/items';
 import { sfx } from '../game/audio';
 import { game } from '../game/session';
 import { amounts, betterFor, betterForText, changes, isGear, longChanges, sellPrice, shortChanges } from '../game/gear';
-import { addItem, canEquip, equip, healAll, heroStats } from '../game/state';
+import { addItem, canEquip, equip, healAll, heroStats, type Hero } from '../game/state';
 import { COLORS, DEPTH_UI, ROW, TAB, UI, wrap } from './ui';
 
 /** A small window with the party's gold, plus an info box; returns updaters and a destroy. */
@@ -80,12 +80,18 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           start = pick;
           const it = ITEMS[list[pick]];
           let qty = 1;
-          if (it.kind !== 'use') {
-            // gear costs real money early on: ask once before paying
-            const ok = await ui.choose([{ label: `Buy for ${it.price} G` }, { label: 'Cancel' }], { x: ui.panelX + ui.panelW - 110, y: 36, w: 110, title: it.name, row: 20 });
-            if (ok !== 0) continue;
-          }
-          if (it.kind === 'use') {
+          let onto: Hero | undefined;
+          if (isGear(it)) {
+            // gear costs real money early on: ask once before paying, and for whom, those who gain most first
+            const slot = it.kind;
+            const gains = betterFor(st, it.id);
+            const ok = await ui.choose(
+              [...gains.map((h) => ({ label: `Buy for ${CLASSES[h.id].hero}`, right: shortChanges(changes(h, slot, it.id), 1), rightColor: COLORS.good })), { label: gains.length ? 'Buy, keep in bag' : 'Buy' }, { label: 'Cancel' }],
+              { x: ui.panelX + ui.panelW - 160, y: 36, w: 160, title: `${it.name}, ${it.price} G`, row: 20 },
+            );
+            if (ok < 0 || ok > gains.length) continue;
+            onto = gains[ok];
+          } else {
             const opts = amounts(Math.min(99, Math.floor(st.gold / it.price)));
             const q = await ui.choose(
               opts.map((n) => ({ label: `x${n}`, right: `${n * it.price}` })),
@@ -98,22 +104,8 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           addItem(st, it.id, qty);
           sfx('buy');
           chrome.gold();
-          chrome.info(`Thank you! (${it.name} x${qty})`);
-          // offer to equip new gear straight away
-          if (it.kind !== 'use' && it.kind !== 'key') {
-            const able = st.party.filter((h) => canEquip(h.id, it.id));
-            if (able.length) {
-              // those who gain most first
-              const best = betterFor(st, it.id);
-              able.sort((p, q) => (best.indexOf(p) + 1 || 9) - (best.indexOf(q) + 1 || 9));
-              const slot = it.kind;
-              const r = await ui.choose([...able.map((h) => ({ label: CLASSES[h.id].hero, right: shortChanges(changes(h, slot, it.id), 3) || 'same', rightColor: best.includes(h) ? COLORS.good : COLORS.dim })), { label: 'Keep in bag' }], { title: 'Equip it now?', w: ui.panelW, row: 20 });
-              if (r >= 0 && r < able.length) {
-                equip(st, able[r], slot, it.id);
-                sfx('confirm');
-              }
-            }
-          }
+          if (onto && isGear(it) && equip(st, onto, it.kind, it.id)) ui.toast(`${CLASSES[onto.id].hero} puts on the ${it.name}.`);
+          else ui.toast(`Bought ${it.name}${qty > 1 ? ` x${qty}` : ''}.`);
         }
       } else if (top === 1) {
         let tab = -1;

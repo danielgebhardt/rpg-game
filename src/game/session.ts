@@ -77,6 +77,7 @@ export function settingRows(): SettingRow[] {
     { label: 'Keep Auto on', sub: 'From one random fight to the next', right: c.keepAuto ? 'On' : 'Off', next: () => ({ keepAuto: !c.keepAuto }) },
     { label: 'Screen shake', sub: 'Off also softens the flashes', right: c.calm ? 'Off' : 'On', next: () => ({ calm: !c.calm }) },
     { label: 'Party bar', sub: 'The party strip while exploring', right: c.partyBar ? 'On' : 'Off', next: () => ({ partyBar: !c.partyBar }) },
+    { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: c.minimap !== false ? 'On' : 'Off', next: () => ({ minimap: c.minimap === false }) },
   ];
 }
 

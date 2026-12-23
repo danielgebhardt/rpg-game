@@ -1,140 +1,32 @@
-/** The menu opened from the map: items, skills, equipment, status, save, settings. */
+/** The menu opened from the map: the party, a page for each hero (gear, skills, status), the bag, shards, quests, the map, help and settings. */
 import Phaser from 'phaser';
+import { textWidth } from '../engine/textures';
 import { CLASSES } from '../data/classes';
-import { ITEMS } from '../data/items';
+import { BOSS_ICONS, HERO_ICONS, isMet, lessons } from '../data/help';
+import { ITEMS, type Item } from '../data/items';
+import { MAPS, type Dir } from '../data/maps';
+import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
 import { SKILLS, type Skill } from '../data/skills';
 import { skillFacts } from '../data/skillinfo';
 import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
-import { game, settingRows, updateSettings } from '../game/session';
-import { switchLook } from '../look';
-import { savesMenu } from './saves';
-import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, shardsAtHand, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
-import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
-import { changes, DODGE_TEXT, gain, isGear, longChanges, shortChanges } from '../game/gear';
+import { betterFor, betterForText, changes, DODGE_TEXT, isGear, longChanges, shortChanges, type Slot } from '../game/gear';
 import { CONTROLS } from '../game/keys';
-import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem } from '../game/useitem';
-import { quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
+import { bagList, BAG_TABS, betterSlots, freeShards, gearOptions, healKnown, healPreview, heroBonds, heroNote, heroStrengths, leftWith, mapStops, nextStep, partySpot, rewards, shardLine, SLOT_NAME, SLOTS, traveller, travelBlock, wear, wearBest, type GearOption } from '../game/menudata';
+import { quickHeal, quickHealMessage } from '../game/quickheal';
 import { questLog, questTag, type QuestEntry } from '../game/quests';
-import { arrival, teleportBlock, teleportTowns } from '../game/teleport';
-import { MAPS, type Dir } from '../data/maps';
-import { COLORS, DEPTH_UI, ROW, TAB, UI, wrap } from './ui';
+import { game, settingRows, updateSettings } from '../game/session';
+import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../game/state';
+import { arrival } from '../game/teleport';
+import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem } from '../game/useitem';
+import { savesMenu } from './saves';
+import { switchLook } from '../look';
+import { cellAt } from '../world/legend';
+import { mapColor } from '../world/mapcolor';
+import { bar, D, HERO, lineOf, Pages, type About } from './pages';
+import { COLORS, ROW, TAB, UI, wrap, type Head, type Row, type Tabs } from './ui';
 
-const D = DEPTH_UI + 3;
-
-function bar(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, v: number, max: number, color: number) {
-  g.fillStyle(0x080818, 1);
-  g.fillRect(x, y, w, 3);
-  g.fillStyle(color, 1);
-  g.fillRect(x, y, Math.round((w * Math.max(0, v)) / Math.max(1, max)), 3);
-}
-
-/** Party panel: one card per hero. Returns a redraw function and the objects to destroy. */
-function partyPanel(ui: UI, top: number) {
-  const s = ui.scene;
-  const x = ui.panelX;
-  const w = ui.panelW;
-  const st = game();
-  const cardH = 30;
-  const h = st.party.length * cardH + 10;
-  const objs: Phaser.GameObjects.GameObject[] = [];
-  const win = ui.win(x, top, w, h).setDepth(D);
-  objs.push(win);
-  const g = s.add.graphics().setScrollFactor(0).setDepth(D + 1);
-  objs.push(g);
-  const texts: Phaser.GameObjects.BitmapText[] = [];
-  const sprites: Phaser.GameObjects.Sprite[] = [];
-  st.party.forEach((_, i) => {
-    const y = top + 6 + i * cardH;
-    const spr = s.add.sprite(x + 16, y + 24, `ch_${st.party[i].id}`, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 2);
-    sprites.push(spr);
-    objs.push(spr);
-    for (let k = 0; k < 4; k++) {
-      const t = ui.text(0, 0, '').setDepth(D + 2);
-      texts.push(t);
-      objs.push(t);
-    }
-  });
-  const redraw = (sel = -1) => {
-    g.clear();
-    st.party.forEach((h, i) => {
-      const y = top + 6 + i * cardH;
-      const s2 = heroStats(h);
-      const cls = CLASSES[h.id];
-      if (i === sel) {
-        g.fillStyle(0xffffff, 0.12);
-        g.fillRect(x + 4, y - 1, w - 8, cardH - 2);
-      }
-      const [tn, tl, thp, tmp] = texts.slice(i * 4, i * 4 + 4);
-      tn.setPosition(x + 30, y).setText(`${cls.hero}`).setTint(h.hp <= 0 ? COLORS.low : COLORS.name);
-      tl.setPosition(x + 30, y + 11).setText(`Lv ${h.level} ${cls.className}${h.poison ? ' (Psn)' : ''}`).setTint(COLORS.dim);
-      const bx = x + Math.max(110, w - 110);
-      const bw = x + w - 9 - bx;
-      thp.setPosition(bx, y).setText(`HP ${h.hp}/${s2.hp}`).setTint(h.hp <= s2.hp / 4 ? COLORS.low : COLORS.text);
-      tmp.setPosition(bx, y + 13).setText(`MP ${h.mp}/${s2.mp}`);
-      bar(g, bx, y + 9, bw, h.hp, s2.hp, COLORS.hp);
-      bar(g, bx, y + 22, bw, h.mp, s2.mp, COLORS.mp);
-      sprites[i].setTint(h.hp <= 0 ? 0x606070 : 0xffffff);
-    });
-  };
-  redraw();
-  return { redraw, objs, h };
-}
-
-/** Choose a hero on the party panel. `why` says why one can't be picked ('' if they can). */
-async function pickHero(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, why: (h: Hero) => string = () => ''): Promise<number> {
-  const st = game();
-  // a transparent chooser over the party cards
-  const rows = st.party.map((h) => ({ disabled: !!why(h), why: why(h) }));
-  const refuse = (i: number) => {
-    sfx('bump');
-    ui.toast(`${CLASSES[st.party[i].id].hero}: ${rows[i].why}`);
-  };
-  return new Promise((resolve) => {
-    let sel = Math.max(0, rows.findIndex((r) => !r.disabled));
-    panel.redraw(sel);
-    const cardTop = top + 6;
-    const close = ui.modal(
-      {
-        kind: 'hero',
-        key: (k) => {
-          if (k === 'up' || k === 'down') {
-            sel = (sel + (k === 'up' ? -1 : 1) + rows.length) % rows.length;
-            sfx('cursor');
-            panel.redraw(sel);
-          } else if (k === 'ok') {
-            if (rows[sel].disabled) return refuse(sel);
-            sfx('confirm');
-            close();
-            panel.redraw();
-            resolve(sel);
-          } else if (k === 'cancel') {
-            sfx('cancel');
-            close();
-            panel.redraw();
-            resolve(-1);
-          }
-        },
-        tap: (_x, y) => {
-          const i = Math.floor((y - cardTop) / 30);
-          if (i < 0 || i >= rows.length) {
-            sfx('cancel');
-            close();
-            panel.redraw();
-            resolve(-1);
-            return;
-          }
-          if (rows[i].disabled) return refuse(i);
-          sfx('confirm');
-          close();
-          panel.redraw();
-          resolve(i);
-        },
-      },
-      [],
-    );
-  });
-}
+const DAWN = 0xffe080;
 
 export function fmtTime(sec: number) {
   const h = Math.floor(sec / 3600);
@@ -149,278 +41,401 @@ export interface FieldMenuResult {
   title?: boolean;
 }
 
+/** Where the menu was left, so it opens there again: a hero's tab, and the entry of the main menu. */
+const left = { tab: 0, row: '' };
+
 export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuResult> {
   const st = game();
   sfx('confirm');
   // the name of the place would run over the menu, and over messages from it
   ui.clearToasts();
   ui.toastLow = true;
-  const top = 46;
-  const panel = partyPanel(ui, top);
-  const infoG = ui.win(ui.panelX, 4, ui.panelW, 38).setDepth(D);
-  const infoL = ui.text(ui.panelX + 9, 11, place).setDepth(D + 1);
-  const infoT = ui.text(ui.panelX + 9, 24, '', COLORS.dim).setDepth(D + 1);
-  const infoR = ui.text(ui.panelX + ui.panelW - 9, 24, '', COLORS.gold).setOrigin(1, 0).setDepth(D + 1);
-  const updInfo = () => {
-    infoT.setText(`Time ${fmtTime(st.playtime)}`);
-    infoR.setText(`${st.gold} G`);
-  };
-  updInfo();
-  const objs = [...panel.objs, infoG, infoL, infoT, infoR];
-  const menuY = top + panel.h + 4;
-  let result: FieldMenuResult = {};
+  const p = new Pages(ui);
   try {
-    let start = 0;
     for (;;) {
-      // Quick Heal joins the menu once Tobin (the Cleric) is in the party
-      const opts = ['Items', ...(quickHealUnlocked(st) ? ['Quick Heal'] : []), 'Skills', 'Equip', 'Shards', 'Status', 'Quests', 'Save', 'Settings', 'Close'];
-      // rows a good deal taller than text where the screen has room, so they're easy to tap
-      const row = Math.max(16, Math.min(20, Math.floor((ui.H - menuY - 16) / opts.length)));
-      const r = await ui.choose(opts, { x: ui.panelX, y: menuY, w: 84, start, row });
-      const pick = opts[r];
-      if (r < 0 || pick === 'Close') break;
-      start = r;
-      if (pick === 'Items') await itemsMenu(ui, panel, top, menuY);
-      else if (pick === 'Quick Heal') {
-        const res = quickHeal(st);
-        if (res.casts.length) sfx('heal');
-        else sfx('bump');
-        panel.redraw();
-        ui.toast(quickHealMessage(res), 2200);
-      } else if (pick === 'Skills') {
-        const warp = await skillsMenu(ui, panel, top, menuY);
-        if (warp) {
-          result = { warp };
-          break;
-        }
+      const pick = await mainPage(p, place);
+      if (typeof pick === 'number') {
+        await heroPage(p, pick);
+        continue;
       }
-      else if (pick === 'Equip') await equipMenu(ui, panel, top, menuY);
-      else if (pick === 'Shards') await shardsMenu(ui, panel, top, menuY);
-      else if (pick === 'Status') await statusMenu(ui, panel, top);
-      else if (pick === 'Quests') await questsMenu(ui, panel, top);
-      else if (pick === 'Save') {
-        if (await savesMenu(ui)) {
-          result = { title: true };
+      if (!pick) return {};
+      left.row = pick;
+      switch (pick) {
+        case 'Heal all': {
+          const res = quickHeal(st);
+          sfx(res.casts.length ? 'heal' : 'bump');
+          ui.toast(quickHealMessage(res), 2200);
           break;
         }
-      } else if (pick === 'Settings') await settingsMenu(ui, panel, top);
-      panel.redraw();
-      updInfo();
+        case 'Map & travel': {
+          const warp = await mapPage(p);
+          if (warp) return { warp };
+          break;
+        }
+        case 'Items':
+          await itemsMenu(p);
+          break;
+        case 'Shards':
+          await shardsMenu(p);
+          break;
+        case 'Quests':
+          await questsMenu(p);
+          break;
+        case 'Save':
+          p.page('Save');
+          if (await savesMenu(ui, (rows, o) => p.choose(rows, { ...o, y: p.y }))) return { title: true };
+          break;
+        case 'Settings':
+          await settingsMenu(p);
+          break;
+        case 'Help':
+          await helpPage(p);
+          break;
+      }
     }
   } finally {
     ui.toastLow = false;
-    objs.forEach((o) => o.destroy());
+    p.clear();
   }
-  return result;
 }
 
-async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+/** The first page. Resolves as a hero's place in the party, the entry that was picked, or '' to leave. */
+async function mainPage(p: Pages, place: string): Promise<number | string> {
+  const { ui } = p;
+  const st = game();
+  const wide = p.short && ui.W >= 300;
+  p.page(place, { main: true, sub: p.short ? undefined : `Time ${fmtTime(st.playtime)}` });
+  let y = p.y;
+  // where the story goes next, if the screen has room for it
+  const next = nextStep(st);
+  const lines = [...wrap(next.step, ui.panelW - 18).map((t) => [t, COLORS.text] as const), ...wrap(`Where: ${next.place}`, ui.panelW - 18).map((t) => [t, COLORS.dim] as const)];
+  const nextH = (lines.length + 1) * ROW + 11;
+  if (y + nextH + st.party.length * 30 + 10 + 4 * 18 + 20 < ui.H) {
+    p.add(ui.win(ui.panelX, y, ui.panelW, nextH).setDepth(D));
+    p.text(ui.panelX + 9, y + 6, 'Next', COLORS.gold);
+    lines.forEach(([t, c], i) => p.text(ui.panelX + 9, y + 6 + (i + 1) * ROW, t, c));
+    y += nextH + 3;
+  }
+  const full = wide ? Math.min(ui.W - 8, 460) : ui.panelW;
+  const x0 = Math.floor((ui.W - full) / 2);
+  const cardW = wide ? Math.floor(full / 2) - 2 : full;
+  const cards = p.cards(y, (m) => (heroNote(st, m) ? [heroNote(st, m), COLORS.good] : [lineOf(m), COLORS.dim]), x0, cardW);
+
+  const heal = healPreview(st);
+  const free = freeShards(st).length;
+  const paid = rewards(st);
+  const opts: { label: string; right?: string; disabled?: boolean }[] = [
+    ...(healKnown(st) ? [{ label: 'Heal all', right: heal.mp ? `${heal.mp} MP` : '', disabled: !!heal.why }] : []),
+    { label: 'Map & travel' },
+    { label: 'Items' },
+    { label: 'Shards', right: free ? `${free}` : '' },
+    { label: 'Quests', right: paid ? `${paid}` : '' },
+    { label: 'Save' },
+    { label: 'Settings' },
+    { label: 'Help' },
+  ];
+  const gx = wide ? x0 + full - cardW : x0;
+  const gy = wide ? y : cards.bottom + 3;
+  const rows = Math.ceil(opts.length / 2);
+  // rows a good deal taller than text where the screen has room, so they're easy to tap
+  const rh = Math.max(16, Math.min(24, Math.floor((ui.H - gy - 14) / rows)));
+  const cw = Math.floor((cardW - 8) / 2);
+  p.add(ui.win(gx, gy, cardW, rows * rh + 10).setDepth(D));
+  const grid = opts.map((o, i) => {
+    const [x, ty] = [gx + 4 + (i % 2) * cw, gy + 5 + Math.floor(i / 2) * rh];
+    const mid = ty + Math.floor((rh - ROW) / 2) + 1;
+    p.text(x + 6, mid, o.label, o.disabled ? COLORS.off : COLORS.text);
+    if (o.right) p.text(x + cw - 6, mid, o.right, COLORS.gold).setOrigin(1, 0);
+    return { left: x, top: ty, width: cw, height: rh, disabled: o.disabled };
+  });
+  const cells = [...cards.cells, ...grid];
+  const n = cards.cells.length;
+  const at = opts.findIndex((o) => o.label === left.row && !o.disabled);
+  const first = opts.findIndex((o) => !o.disabled);
+  const r = await p.tiles(cells, { start: n + (at < 0 ? first : at), paint: p.light(cells), refuse: () => ui.toast(heal.why) });
+  return r < 0 ? '' : r < n ? r : opts[r - n].label;
+}
+
+/** The bag: a tab for things to use, one for gear and one for key items. */
+async function itemsMenu(p: Pages) {
   const st = game();
   let start = 0;
+  let tab = 0;
   const view = { top: 0 };
   for (;;) {
-    const ids = Object.keys(st.inv).filter((i) => ITEMS[i]);
-    ids.sort((a, b) => order(ITEMS[a].kind) - order(ITEMS[b].kind));
-    if (!ids.length) {
-      ui.toast('Your bag is empty.');
-      return;
-    }
-    const about = (i: string): [string, string] => [ITEMS[i].desc, itemBlock(st, ITEMS[i]) || 'Tap again to use.'];
-    // the description wraps; the window is as tall as the longest one in the bag so it doesn't jump about
-    const help = helpWindow(ui, Math.max(2, ...ids.map((i) => about(i).reduce((n, t) => n + wrap(t, ui.panelW - 18).length, 0))));
-    const pick = await ui.choose(
-      ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: !!itemBlock(st, ITEMS[i]) })),
-      { x: ui.panelX, y, w: ui.panelW, maxRows: Math.max(1, Math.min(10, ids.length, Math.floor((help.top - y - 14) / 18))), row: 18, start, view, tapSelects: true, onMove: (i) => help.show(...about(ids[i])) },
+    const ids = bagList(st, tab);
+    p.page('Items');
+    const why = (it: Item) => (it.kind === 'key' ? '' : isGear(it) ? (st.party.some((m) => canEquip(m.id, it.id)) ? '' : 'Nobody here can wear it.') : itemBlock(st, it));
+    const pick = await p.list(
+      ids.map((i) => ({ label: ITEMS[i].name, right: betterFor(st, i).length ? `Better  x${st.inv[i]}` : `x${st.inv[i]}`, rightColor: betterFor(st, i).length ? COLORS.good : undefined, disabled: !!why(ITEMS[i]) })),
+      (i) => [ITEMS[ids[i]].desc, why(ITEMS[ids[i]]) || betterForText(st, ids[i]), why(ITEMS[ids[i]]) ? '' : ['Tap again to use.', 'Tap again to equip.', ''][tab]],
+      { start, view, tabs: { names: BAG_TABS.map((t) => t.name), at: tab, dim: BAG_TABS.map((_, i) => !bagList(st, i).length) }, title: ids.length ? undefined : BAG_TABS[tab].none },
     );
-    help.destroy();
     if (pick < 0) return;
+    if (pick >= TAB) {
+      tab = pick - TAB;
+      start = view.top = 0;
+      continue;
+    }
     start = pick;
     const it = ITEMS[ids[pick]];
-    const who = await pickHero(ui, panel, top, (h) => itemNoNeed(it, h));
+    if (it.kind === 'key') continue;
+    if (isGear(it)) {
+      const slot = it.kind;
+      const who = await p.pickHero(it.name, 'Who puts it on?', (m) => (canEquip(m.id, it.id) ? '' : "Can't wear this"), (m) => shortChanges(changes(m, slot, it.id), 1) || 'Same as now');
+      if (who >= 0 && equip(st, st.party[who], slot, it.id)) {
+        sfx('confirm');
+        p.ui.toast(`${CLASSES[st.party[who].id].hero} puts on the ${it.name}.`);
+      }
+      continue;
+    }
+    const who = await p.pickHero(it.name, 'Use it on whom?', (m) => itemNoNeed(it, m));
     if (who < 0) continue;
     const said = useItem(st, it, st.party[who]);
     sfx(said ? 'heal' : 'bump');
-    if (said) ui.toast(said);
-    panel.redraw();
+    if (said) p.ui.toast(said);
   }
-}
-
-const order = (k: string) => ['use', 'weapon', 'armor', 'accessory', 'key'].indexOf(k);
-
-/** A help window pinned to the bottom of the screen: a description and a dimmer line of details. */
-function helpWindow(ui: UI, lines: number) {
-  const lh = 11;
-  const h = 12 + lines * lh;
-  const y = ui.H - h - 4;
-  const g = ui.win(ui.panelX, y, ui.panelW, h).setDepth(D);
-  const main = ui.text(ui.panelX + 9, y + 6, '').setDepth(D + 1);
-  const sub = ui.text(ui.panelX + 9, y + 6, '', COLORS.dim).setDepth(D + 1);
-  const width = ui.panelW - 18;
-  return {
-    top: y,
-    show(text: string, facts = '') {
-      const a = wrap(text, width);
-      const b = facts ? wrap(facts, width) : [];
-      main.setText(a.join('\n'));
-      sub.setY(y + 6 + a.length * lh + 2).setText(b.join('\n'));
-    },
-    destroy() {
-      g.destroy();
-      main.destroy();
-      sub.destroy();
-    },
-  };
 }
 
 /** Why a skill can't be cast from the field menu, or '' if it can. */
 function fieldBlock(s: Skill, caster: Hero) {
   if (!s.field) return s.pair ? 'Dawn Arts are used in battle, at Dawn.' : 'Only in battle.';
-  if (s.id === 'teleport') {
-    const st = game();
-    const why = teleportBlock(st, MAPS[st.map]);
-    if (why) return why;
-    if (!teleportTowns(st, MAPS[st.map]).length) return 'No other town visited yet.';
-  }
+  if (s.id === 'teleport') return 'Open Map & travel in the menu to use it.';
   if (caster.hp <= 0) return `${CLASSES[caster.id].hero} has fallen.`;
   if (caster.mp < s.mp) return 'Not enough MP.';
-  return s.id === 'teleport' ? '' : skillWasted(game(), s);
+  return skillWasted(game(), s);
 }
 
-/** The field Skills list. Returns where to go if a Teleport was cast. */
-async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number): Promise<FieldMenuResult['warp']> {
+const HERO_TABS = ['Gear', 'Skills', 'Status'];
+type HeroTab = (p: Pages, m: Hero, tabs: Tabs, start: number[]) => Promise<number>;
+
+/** One hero: what they wear, what they can do and how they are, a tab each. The heroes on top turn to the others. */
+async function heroPage(p: Pages, who: number) {
   const st = game();
-  const who = await pickHero(ui, panel, top);
-  if (who < 0) return;
-  const caster = st.party[who];
-  let start = 0;
+  const start = [0, 0, 0];
   for (;;) {
-    // every skill is listed so it can be read; field heals cast on a second tap
-    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => skillFor(st, id));
-    if (!sk.length) {
-      ui.toast(`${CLASSES[caster.id].hero} has no skills yet.`);
-      return;
-    }
-    const about = (i: number): [string, string] => {
-      const why = fieldBlock(sk[i], caster);
-      return [sk[i].desc, skillFacts(sk[i], caster.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '') + (why ? ` ${why}` : ' Tap again to use.')];
-    };
-    // tall enough for the longest of them (a Dawn Art with a strong Bond has the most to say)
-    const help = helpWindow(ui, Math.max(5, ...sk.map((_, i) => about(i).reduce((n, t) => n + wrap(t, ui.panelW - 18).length, 0))));
-    const rows = Math.max(1, Math.min(10, sk.length, Math.floor((help.top - y - 14 - 12) / 18)));
-    const pick = await ui.choose(
-      sk.map((s) => ({ label: s.name, right: s.tide && !s.mp ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${s.mp}`, disabled: !!fieldBlock(s, caster), color: s.tide ? 0xffe080 : undefined })),
-      {
-        x: ui.panelX,
-        y,
-        w: ui.panelW,
-        maxRows: rows,
-        row: 18,
-        start,
-        tapSelects: true,
-        title: `${CLASSES[caster.id].hero}  MP ${caster.mp}`,
-        onMove: (i) => help.show(...about(i)),
-      },
-    );
-    help.destroy();
-    if (pick < 0) return;
-    start = pick;
-    const s = sk[pick];
-    if (s.id === 'teleport') {
-      const towns = teleportTowns(st, MAPS[st.map]);
-      const t = await ui.choose(
-        towns.map((tw) => ({ label: tw.name })),
-        { x: ui.panelX + 84, y, w: ui.panelW - 84, row: 18, title: 'Teleport to' },
-      );
-      if (t < 0) continue;
-      caster.mp -= s.mp;
-      sfx('heal');
-      return arrival(towns[t]);
-    }
-    const targets = s.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [];
-    if (s.target === 'ally' || s.target === 'deadAlly') {
-      const t = await pickHero(ui, panel, top, (h) => skillNoNeed(s, h));
-      if (t < 0) continue;
-      targets.push(st.party[t]);
-    }
-    castInField(s, caster, targets);
-    sfx('heal');
-    panel.redraw();
+    const m = st.party[who];
+    p.page(`${CLASSES[m.id].hero}  Lv ${m.level}`, { who });
+    const r = await [gearTab, skillsTab, statusTab][left.tab](p, m, { names: HERO_TABS, at: left.tab }, start);
+    if (r < 0) return;
+    if (r >= HERO) {
+      if (r !== HERO + who) start.fill(0);
+      who = r - HERO;
+    } else if (r >= TAB) left.tab = r - TAB;
   }
 }
 
-async function equipMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
-  const st = game();
-  const who = await pickHero(ui, panel, top);
-  if (who < 0) return;
-  const h = st.party[who];
-  const slots = ['weapon', 'armor', 'accessory'] as const;
-  let at = 0;
-  for (;;) {
-    const s = heroStats(h);
-    const slot = await ui.choose(
-      slots.map((sl) => ({ label: h.equip[sl] ? ITEMS[h.equip[sl]!].name : 'Nothing', right: `${sl[0].toUpperCase()}${sl.slice(1)}`, rightColor: COLORS.dim })),
-      { x: ui.panelX, y, w: ui.panelW, row: 20, start: at, title: `${CLASSES[h.id].hero}\nATK ${s.atk}  DEF ${s.def}  MAG ${s.mag}  SPD ${s.spd}` },
-    );
-    if (slot < 0) return;
-    at = slot;
-    const sl = slots[slot];
-    const cur = h.equip[sl];
-    // the best for this hero first, then the empty slot
-    const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(h.id, i));
-    const worth = new Map(opts.map((i) => [i, gain(h, sl, i)]));
-    opts.sort((a, b) => worth.get(b)! - worth.get(a)!);
-    const ids: (string | undefined)[] = [...opts, undefined];
-    // each row shows what changes most for this hero; the box below has every stat that changes
-    const rows = ids.map((id) => {
-      const g = id ? worth.get(id)! : gain(h, sl, id);
-      return { label: id ? ITEMS[id].name : '(Remove)', right: shortChanges(changes(h, sl, id), 1) || 'same', rightColor: g > 0.01 ? COLORS.good : g < -0.01 ? COLORS.bad : COLORS.dim };
+/** The four numbers of a hero, in a row. */
+const statHead = (ui: UI, m: Hero): Head => ({
+  h: 28,
+  draw: (x, y, w) => {
+    const s = heroStats(m);
+    const cw = (w - 8) / 4;
+    return ([['ATK', s.atk], ['DEF', s.def], ['MAG', s.mag], ['SPD', s.spd]] as const).flatMap(([k, v], i) => {
+      const mid = x + 4 + (i + 0.5) * cw;
+      return [ui.text(Math.round(mid - textWidth(`${v}`) / 2), y, `${v}`), ui.text(Math.round(mid - textWidth(k) / 2), y + 11, k, COLORS.dim)];
     });
-    const about = (id?: string): [string, string] => {
-      const head = id ? `${ITEMS[id].name}: ${ITEMS[id].desc}` : cur ? `Take off the ${ITEMS[cur].name}.` : 'Leave the slot empty.';
-      return [head, id === cur ? (id ? 'Equipped now.' : 'The slot is empty.') : `${longChanges(changes(h, sl, id)) || 'No change.'}  Tap again to ${id ? 'equip' : 'remove'}.`];
-    };
-    const help = helpWindow(ui, Math.max(3, ...ids.map((id) => about(id).reduce((n, t) => n + wrap(t, ui.panelW - 18).length, 0))));
-    const maxRows = Math.max(1, Math.min(10, rows.length, Math.floor((help.top - y - 14 - ROW) / 18)));
-    const pick = await ui.choose(rows, { x: ui.panelX, y, w: ui.panelW, maxRows, row: 18, tapSelects: true, title: `Now: ${cur ? ITEMS[cur].name : 'nothing'}`, onMove: (i) => help.show(...about(ids[i])) });
-    help.destroy();
-    if (pick < 0) continue;
-    equip(st, h, sl, ids[pick]);
-    sfx('confirm');
-    panel.redraw();
+  },
+});
+
+const gearTab: HeroTab = async (p, m, tabs, start) => {
+  const st = game();
+  const better = betterSlots(st, m);
+  const rows: Row[] = SLOTS.map((sl) => ({ label: m.equip[sl] ? ITEMS[m.equip[sl]!].name : 'Nothing', right: better.includes(sl) ? `${SLOT_NAME[sl]} +` : SLOT_NAME[sl], rightColor: better.includes(sl) ? COLORS.good : COLORS.dim }));
+  if (shardsAtHand(st).length) {
+    const free = !m.attuned && freeShards(st).length;
+    rows.push({ label: m.attuned ? SHARDS[m.attuned.id].name : 'No shard', color: DAWN, right: m.attuned ? `${m.attuned.sp} points` : free ? 'One is free' : 'Shard', rightColor: free ? COLORS.good : COLORS.dim });
+  }
+  rows.push({ label: 'Best gear', right: better.length ? 'Put it on' : 'Wearing it', color: COLORS.gold, rightColor: COLORS.dim, disabled: !better.length });
+  const r = await p.choose(rows, { row: p.short ? 18 : 20, start: start[0], tabs, head: statHead(p.ui, m) });
+  if (r < 0 || r >= TAB) return r;
+  start[0] = r;
+  if (r === rows.length - 1) {
+    p.ui.toast(`${CLASSES[m.id].hero} puts on ${list(wearBest(st, m))}.`, 2400);
+    start[0] = 0;
+    return TAB;
+  }
+  return r < SLOTS.length ? slotPage(p, st.party.indexOf(m), SLOTS[r]) : shardPage(p, st.party.indexOf(m));
+};
+const list = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]);
+
+/** What a hero could wear in one slot, best first, with what the others are wearing. Resolves as the page to show next (see `heroPage`). */
+async function slotPage(p: Pages, who: number, sl: Slot): Promise<number> {
+  const st = game();
+  for (;;) {
+    const m = st.party[who];
+    const now = m.equip[sl];
+    const opts = gearOptions(st, m, sl);
+    const owner = (o: GearOption) => (o.from && o.from !== m ? CLASSES[o.from.id].hero : '');
+    const rows = opts.map((o): Row => {
+      const right = o.from === m ? 'On' : shortChanges(changes(m, sl, o.id), 1) || 'same';
+      const name = o.id ? ITEMS[o.id].name : now ? 'Take it off' : 'Leave it empty';
+      const whose = owner(o) ? `${name} (${owner(o)})` : name;
+      return {
+        // whose it is, where the row has room; the box below always says
+        label: textWidth(whose) + textWidth(right) + 36 <= p.ui.panelW ? whose : name,
+        right,
+        rightColor: o.gain > 0.01 ? COLORS.good : o.gain < -0.01 ? COLORS.bad : COLORS.dim,
+      };
+    });
+    p.page(`${CLASSES[m.id].hero}'s ${sl}`, { who });
+    const r = await p.list(rows, (i): About => {
+      const o = opts[i];
+      const head = o.id ? `${ITEMS[o.id].name}: ${ITEMS[o.id].desc}` : now ? `Back in the bag goes the ${ITEMS[now].name}.` : 'Nothing in this slot.';
+      if (o.id === now) return [head, now ? 'Wearing it now.' : ''];
+      const other = owner(o) ? leftWith(m, sl, o.from!) : undefined;
+      const swap = owner(o) ? ` ${owner(o)} is wearing it, and gets ${other ? `the ${ITEMS[other].name}` : 'nothing'} in return.` : '';
+      return [head, `${longChanges(changes(m, sl, o.id)) || 'No change.'}${swap}`, `Tap again to ${!o.id ? 'take it off' : owner(o) ? 'swap' : 'equip'}.`];
+    });
+    if (r >= HERO) {
+      // the same slot, on somebody else
+      who = r - HERO;
+      continue;
+    }
+    if (r >= 0) wear(st, m, sl, opts[r]);
+    return p.closing ? -1 : HERO + who;
   }
 }
+
+function giveShard(p: Pages, id: string, m: Hero) {
+  const had = m.attuned && m.attuned.id !== id ? SHARDS[m.attuned.id].name : null;
+  attune(game(), id, m.id);
+  sfx('holy');
+  p.ui.toast(`${CLASSES[m.id].hero} attuned to the ${SHARDS[id].name}${had ? ` (set down the ${had})` : ''}.`, 2200);
+}
+
+/** The page a shard is working on: after the Dawnforge a board has two. */
+const pageOf = (id: string): 1 | 2 => (game().party[0].tier2 && TIER2[id] && nodesOpen(id, shardSp(game(), id)) === SHARDS[id].nodes.length ? 2 : 1);
+
+/** A list at the foot of the screen under a shard's card, which shows the shard as the row would have it. */
+async function underCard(p: Pages, rows: Row[], card: (i: number, at: { y: number; room: number }) => () => void, o: { start?: number; title?: string }) {
+  const room = p.ui.H - rows.length * 16 - 18 - (o.title ? 14 : 0);
+  let close = () => {};
+  const r = await p.choose(rows, {
+    ...o,
+    y: room,
+    row: 16,
+    tapSelects: true,
+    onMove: (i) => {
+      close();
+      close = card(i, { y: p.y, room });
+    },
+  });
+  close();
+  return r;
+}
+
+/** Which shard a hero carries: each one as it would be in their hands. */
+async function shardPage(p: Pages, who: number): Promise<number> {
+  const st = game();
+  for (;;) {
+    const m = st.party[who];
+    const ids = shardsAtHand(st);
+    p.page(`${CLASSES[m.id].hero}'s shard`, { who });
+    const rows: Row[] = ids.map((id) => {
+      const h = shardHolder(st, id);
+      return { label: SHARDS[id].name, color: DAWN, right: h ? (h === m ? 'Carrying' : CLASSES[h.id].hero) : 'Free', rightColor: h ? COLORS.dim : COLORS.good };
+    });
+    if (m.attuned) rows.push({ label: 'Set it down' });
+    const start = m.attuned ? ids.indexOf(m.attuned.id) : ids.findIndex((id) => !shardHolder(st, id));
+    const r = await underCard(p, rows, (i, at) => (ids[i] ? shardCard(p.ui, ids[i], pageOf(ids[i]), at, m.id, true) : () => {}), { start: Math.max(0, start) });
+    if (r >= HERO) {
+      who = r - HERO;
+      continue;
+    }
+    if (r >= 0 && ids[r] !== m.attuned?.id) {
+      if (ids[r]) giveShard(p, ids[r], m);
+      else {
+        attune(st, m.attuned!.id, null);
+        sfx('cancel');
+      }
+    }
+    return p.closing ? -1 : HERO + who;
+  }
+}
+
+const skillsTab: HeroTab = async (p, m, tabs, start) => {
+  const st = game();
+  // every skill is listed so it can be read; field spells can be cast from here
+  const sk = [...heroSkills(m), ...heroArts(st, m.id)].map((id) => skillFor(st, id));
+  const pick = await p.list(
+    sk.map((k) => ({ label: k.name, right: k.tide && !k.mp ? (k.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${k.mp} MP`, disabled: !!fieldBlock(k, m), color: k.tide ? DAWN : undefined })),
+    (i) => {
+      const why = fieldBlock(sk[i], m);
+      return [sk[i].desc, `${skillFacts(sk[i], m.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '')} ${why}`.trim(), why ? '' : 'Tap again to cast.'];
+    },
+    { start: start[1], tabs, title: sk.length ? undefined : 'No skills yet.' },
+  );
+  if (pick < 0 || pick >= TAB) return pick;
+  start[1] = pick;
+  const k = sk[pick];
+  const targets = k.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [];
+  if (k.target === 'ally' || k.target === 'deadAlly') {
+    const t = await p.pickHero(k.name, `Cast it on whom?  MP ${m.mp}`, (h) => skillNoNeed(k, h));
+    if (t < 0) return p.closing ? -1 : TAB + 1;
+    targets.push(st.party[t]);
+  }
+  const said = castInField(k, m, targets);
+  sfx('heal');
+  p.ui.toast(said);
+  return TAB + 1;
+};
+
+const statusTab: HeroTab = (p, m, tabs) => {
+  const st = game();
+  const cls = CLASSES[m.id];
+  const s = heroStats(m);
+  const w = p.ui.panelW - 18;
+  const text = (t: string, color: number = COLORS.dim): Row[] => wrap(t, w).map((label) => ({ label, color }));
+  const gap: Row = { label: '' };
+  const rows: Row[] = [
+    { label: cls.className, color: COLORS.name, right: `Next level: ${xpLeft(st, m)}`, rightColor: COLORS.dim },
+    ...text(cls.bio),
+    gap,
+    { label: `HP ${m.hp}/${s.hp}`, right: `MP ${m.mp}/${s.mp}` },
+    ...(m.poison ? text('Poisoned: loses HP every round of a battle.', 0xd8a0ff) : []),
+    gap,
+    ...text(DODGE_TEXT),
+    gap,
+    { label: 'Shard', color: COLORS.gold, right: shardLine(m) },
+    ...heroStrengths(m).map(([k, v]): Row => ({ label: k, color: COLORS.gold, right: v })),
+  ];
+  const bonds = heroBonds(st, m.id);
+  if (bonds.length) rows.push(gap, { label: 'Bonds', color: COLORS.gold });
+  for (const b of bonds) rows.push({ label: b.name, right: b.rank ? `${b.art}  ${b.rank}/${b.most}` : 'Talk at a campfire', rightColor: b.rank ? COLORS.text : COLORS.dim });
+  return p.read(rows, { tabs, head: statHead(p.ui, m) });
+};
 
 /** Shard Attunement: see each shard's track and choose who carries it. */
-async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
+async function shardsMenu(p: Pages) {
   const st = game();
   let start = 0;
   for (;;) {
     const ids = shardsAtHand(st);
-    if (!ids.length) {
-      ui.toast('No shards recovered yet.');
-      return;
-    }
-    const r = await ui.choose(
+    if (!ids.length) return p.none('No shards recovered yet.');
+    p.page('Shards');
+    const r = await p.choose(
       ids.map((id) => {
         const h = shardHolder(st, id);
-        return { label: SHARDS[id].name, right: h ? CLASSES[h.id].hero : '-', color: 0xffe080 };
+        return { label: SHARDS[id].name, right: h ? CLASSES[h.id].hero : 'Free', color: DAWN, rightColor: h ? undefined : COLORS.good };
       }),
-      { x: ui.panelX, y, w: ui.panelW, row: 20, start },
+      { row: 20, start },
     );
     if (r < 0) return;
     start = r;
     const id = ids[r];
-    // after the Dawnforge a board has two pages; open on the one the shard is working on
     const tier2 = !!st.party[0].tier2 && !!TIER2[id];
-    let page: 1 | 2 = tier2 && nodesOpen(id, shardSp(st, id)) === SHARDS[id].nodes.length ? 2 : 1;
+    let page = pageOf(id);
     for (;;) {
-      const close = shardCard(ui, id, page);
       const holder = shardHolder(st, id);
+      p.page(SHARDS[id].name);
       const flip = page === 1 ? 'See tier 2' : 'See tier 1';
-      const opts = ['Attune to...', ...(tier2 ? [flip] : []), ...(holder ? ['Set it down'] : []), 'Back'];
-      const a = await ui.choose(opts, { x: ui.panelX, y: ui.H - opts.length * 18 - 16, w: 110, row: 18 });
+      const opts = ['Attune to...', ...(tier2 ? [flip] : []), ...(holder ? ['Set it down'] : [])];
+      const room = p.ui.H - opts.length * 18 - 18;
+      const close = shardCard(p.ui, id, page, { y: p.y, room });
+      const a = await p.choose(opts, { y: room, w: 110 });
       close();
-      if (a < 0 || opts[a] === 'Back') break;
+      if (a < 0) break;
       if (opts[a] === flip) {
         page = page === 1 ? 2 : 1;
         continue;
@@ -428,32 +443,22 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
       if (opts[a] === 'Set it down') {
         attune(st, id, null);
         sfx('cancel');
-        panel.redraw();
         continue;
       }
       // Resonance: list each hero with the skill they would draw out; the card above previews their version
-      let card = shardCard(ui, id, page, st.party[0].id, true);
-      const who = await ui.choose(
-        st.party.map((p) => ({ label: CLASSES[p.id].hero, right: (page === 2 ? tier2For(id, p.id) : nodesFor(id, p.id))[2].name, color: p === holder ? COLORS.name : undefined })),
-        {
-          x: ui.panelX, y: ui.H - st.party.length * 16 - 36, w: ui.panelW, row: 16, tapSelects: true, title: 'Attune to...',
-          onMove: (i) => { card(); card = shardCard(ui, id, page, st.party[i].id, true); },
-        },
+      const who = await underCard(
+        p,
+        st.party.map((h) => ({ label: CLASSES[h.id].hero, right: (page === 2 ? tier2For(id, h.id) : nodesFor(id, h.id))[2].name, color: h === holder ? COLORS.name : undefined })),
+        (i, at) => shardCard(p.ui, id, page, at, st.party[i].id, true),
+        { title: 'Attune to...', start: Math.max(0, holder ? st.party.indexOf(holder) : 0) },
       );
-      card();
-      if (who < 0) continue;
-      const h = st.party[who];
-      const had = h.attuned && h.attuned.id !== id ? SHARDS[h.attuned.id].name : null;
-      attune(st, id, h.id);
-      sfx('holy');
-      ui.toast(`${CLASSES[h.id].hero} attuned to the ${SHARDS[id].name}${had ? ` (set down the ${had})` : ''}.`, 2200);
-      panel.redraw();
+      if (who >= 0) giveShard(p, id, st.party[who]);
     }
   }
 }
 
-/** A window describing one shard: blurb, Shard Points and six nodes (page 2: nodes 7 to 11 and the hero's own). Returns a closer. */
-function shardCard(ui: UI, id: string, page: 1 | 2 = 1, forHero?: string, preview = false) {
+/** A window describing one shard: blurb, Shard Points and six nodes (page 2: nodes 7 to 11 and the hero's own). `at.room` is where the list under it starts. Returns a closer. */
+function shardCard(ui: UI, id: string, page: 1 | 2, at: { y: number; room: number }, forHero?: string, preview = false) {
   const st = game();
   const def = SHARDS[id];
   const sp = shardSp(st, id);
@@ -467,9 +472,12 @@ function shardCard(ui: UI, id: string, page: 1 | 2 = 1, forHero?: string, previe
   const w = ui.panelW;
   const x = ui.panelX;
   const blurb = wrap(def.blurb, w - 16);
-  const lines = nodes.length * 2 + blurb.length + 3;
+  // the last node of tier 2 is the hero's own: it opens with their quest, not with Shard Points
+  const desc = nodes.map((n, i) => wrap(two && i === 5 && !heart ? `${CLASSES[who ?? '']?.hero ?? 'Its bearer'}'s own quest opens this` : n.desc, w - 28));
+  const lines = nodes.length + desc.reduce((n, d) => n + d.length, 0) + blurb.length + 2;
   const h = lines * ROW + 12 + 7;
-  const top = 8;
+  // under the bar where it fits over the list; on a short screen it takes the whole height
+  const top = Math.max(4, Math.min(at.y, at.room - h - 3));
   const objs: Phaser.GameObjects.GameObject[] = [ui.win(x, top, w, h).setDepth(D + 5)];
   let ty = top + 6;
   const line = (t: string, color: number = COLORS.text, dx = 0) => {
@@ -490,7 +498,6 @@ function shardCard(ui: UI, id: string, page: 1 | 2 = 1, forHero?: string, previe
   ty += 7;
   const RES = 0x9fe0ff;
   nodes.forEach((n, i) => {
-    // the last node of tier 2 is the hero's own: it opens with their quest, not with Shard Points
     const mine = two && i === 5;
     const got = mine ? heart : i < open;
     const own = who && def.resonance?.[who] && (i === 2 || i === 5);
@@ -503,7 +510,7 @@ function shardCard(ui: UI, id: string, page: 1 | 2 = 1, forHero?: string, previe
     }
     line(n.name, got ? (own ? RES : COLORS.text) : COLORS.off, 12);
     if (own) objs.push(ui.text(x + w - 8, ty - ROW, `${CLASSES[who].hero}'s own`, got ? RES : COLORS.off, D + 6).setOrigin(1, 0));
-    for (const d of mine && !heart ? [`${CLASSES[who!].hero}'s own quest opens this`] : [n.desc]) line(d, COLORS.dim, 12);
+    for (const d of desc[i]) line(d, COLORS.dim, 12);
   });
   return () => objs.forEach((o) => o.destroy());
 }
@@ -516,127 +523,161 @@ const QUEST_TABS: { name: string; has: (e: QuestEntry) => boolean }[] = [
 ];
 
 /** Quest log: side quests and bounties taken on, a tab for each; the box below says where to go next. */
-async function questsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
+async function questsMenu(p: Pages) {
   const log = questLog(game());
-  if (!log.length) {
-    ui.toast('No quests yet.\nTownsfolk and boards will have work.', 2200);
-    return;
-  }
-  // the log takes the party panel's place
-  const hidden = panel.objs.filter((o) => (o as unknown as Phaser.GameObjects.Components.Visible).visible);
-  const show = (v: boolean) => hidden.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(v));
-  show(false);
-  const w = ui.panelW;
-  // as tall as the longest step, so nothing is cut and the box doesn't jump about
-  const boxH = (2 + Math.max(...log.map((e) => wrap(e.step, w - 18).length))) * ROW + 12;
-  const boxY = ui.H - boxH - 6;
-  const box = ui.win(ui.panelX, boxY, w, boxH).setDepth(D);
-  const head = ui.text(ui.panelX + 9, boxY + 6, '', COLORS.name, D + 1);
-  const from = ui.text(ui.panelX + 9, boxY + 6 + ROW, '', COLORS.dim, D + 1);
-  const body = ui.text(ui.panelX + 9, boxY + 6 + 2 * ROW, '', COLORS.text, D + 1);
+  if (!log.length) return p.none('No quests yet.\nTownsfolk and boards will have work.');
   const lists = QUEST_TABS.map((t) => log.filter(t.has));
   let tab = Math.max(0, lists.findIndex((l) => l.length));
-  const describe = (i: number) => {
-    const e = lists[tab][i];
-    head.setText(e?.title ?? '');
-    from.setText(e ? wrap(`From ${e.from}`, w - 18)[0] : 'Nothing here.');
-    body.setText(e ? wrap(e.step, w - 18).join('\n') : '');
-  };
-  try {
-    let start = 0;
-    for (;;) {
-      const list = lists[tab];
-      const rows = list.map((e) => ({ label: e.title, right: e.state === 'report' ? questTag(e) : undefined, rightColor: COLORS.gold }));
-      const maxRows = Math.max(1, Math.min(rows.length, Math.floor((boxY - 4 - top - 20 - 10) / 18)));
-      // tapping a row shows it below; tapping it again does nothing more, Back closes
-      const r = await ui.choose(rows, { x: ui.panelX, y: top, w, maxRows, row: 18, start, tapSelects: true, onMove: describe, tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length) } });
-      if (r < 0) return;
-      if (r >= TAB) {
-        tab = r - TAB;
-        start = 0;
-      } else start = r;
-    }
-  } finally {
-    [box, head, from, body].forEach((o) => o.destroy());
-    show(true);
+  let start = 0;
+  for (;;) {
+    const list = lists[tab];
+    p.page('Quests');
+    // tapping a row shows it below; tapping it again does nothing more
+    const r = await p.list(
+      list.map((e) => ({ label: e.title, right: e.state === 'report' ? questTag(e) : undefined, rightColor: COLORS.gold })),
+      (i) => [list[i].step, `From ${list[i].from}`],
+      { start, title: list.length ? undefined : 'Nothing here.', tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length) } },
+    );
+    if (r < 0) return;
+    if (r >= TAB) {
+      tab = r - TAB;
+      start = 0;
+    } else start = r;
   }
 }
 
-async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
+/** The world as one picture, a pixel for each tile. */
+function worldPicture(ui: UI) {
+  const W = MAPS.world;
+  const flags = new Set(game().flags);
+  const key = 'worldpic';
+  if (ui.scene.textures.exists(key)) ui.scene.textures.remove(key);
+  const [w, h] = [W.rows[0].length, W.rows.length];
+  const t = ui.scene.textures.createCanvas(key, w, h)!;
+  const g = t.getContext();
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      g.fillStyle = `#${mapColor(cellAt(W, x, y, flags)).toString(16).padStart(6, '0')}`;
+      g.fillRect(x, y, 1, 1);
+    }
+  t.refresh();
+  return { key, w, h };
+}
+
+const PIN = 3000;
+/** The world with the towns the party has been to: what waits there, and the way to go at once. */
+async function mapPage(p: Pages): Promise<FieldMenuResult['warp']> {
+  const { ui } = p;
   const st = game();
-  const who = await pickHero(ui, panel, top);
-  if (who < 0) return;
-  const h = st.party[who];
-  const cls = CLASSES[h.id];
-  const s = heroStats(h);
-  const lines = [
-    `${cls.hero}, ${cls.className}  Lv ${h.level}`,
-    cls.bio,
-    '',
-    `HP ${h.hp}/${s.hp}   MP ${h.mp}/${s.mp}`,
-    `ATK ${s.atk}  DEF ${s.def}  MAG ${s.mag}  SPD ${s.spd}`,
-    `Next level: ${xpLeft(st, h)}`,
-    '',
-    `Weapon:    ${h.equip.weapon ? ITEMS[h.equip.weapon].name : '-'}`,
-    `Armor:     ${h.equip.armor ? ITEMS[h.equip.armor].name : '-'}`,
-    `Accessory: ${h.equip.accessory ? ITEMS[h.equip.accessory].name : '-'}`,
-    '',
-    `Skills: ${heroSkills(h).map((k) => SKILLS[k].name).join(', ')}`,
-    h.attuned ? `Attuned: ${SHARDS[h.attuned.id].name} (${h.attuned.sp} SP)` : 'Attuned: -',
-  ];
-  await ui.say(lines.slice(0, 3).join('\n'));
-  await ui.say(lines.slice(3, 6).join('\n'));
-  await ui.say(DODGE_TEXT);
-  await ui.say(lines.slice(7, 10).join('\n'));
-  await ui.say(`${lines[11]}\n${lines[12]}`);
-}
-
-async function settingsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, y: number) {
-  panel.objs.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false));
-  try {
-    let start = 0;
-    for (;;) {
-      const common = settingRows();
-      const rows = [...common, { label: 'Look', sub: 'Carry on from here in HD-2D', right: '2D' }, { label: 'Controls', sub: 'Every tap and key', right: '' }];
-      const help = helpWindow(ui, 2);
-      const r = await ui.choose(rows, { x: ui.panelX, y, w: ui.panelW, row: 20, start, title: 'Settings', onMove: (i) => help.show(rows[i].sub) });
-      help.destroy();
-      if (r < 0) return;
-      start = r;
-      if (common[r]) updateSettings(common[r].next());
-      else if (rows[r].label === 'Controls') await controlsPage(ui, y);
-      else if (await ui.ask('Switch to HD-2D? The game autosaves and carries on from this spot. HD-2D uses more battery.')) {
-        if (autosave(game())) {
-          switchLook(1, 'hd2d', true);
-          return new Promise(() => {}); // the page is on its way out
-        }
-        ui.toast('Could not save, so nothing was switched.');
-      }
+  const map = MAPS[st.map];
+  const stops = mapStops(st, map);
+  const why = travelBlock(st, map);
+  const lyra = traveller(st);
+  const pic = worldPicture(ui);
+  let start = Math.max(0, stops.findIndex((t) => !t.here));
+  for (;;) {
+    p.page('Map & travel');
+    // beside the list on a short, wide screen, else over it
+    const side = p.short && ui.panelW >= 300;
+    const mw = (side ? Math.floor(ui.panelW / 2) : ui.panelW) - 8;
+    const k = mw / pic.w;
+    const mh = Math.round(pic.h * k);
+    const [mx, my] = [ui.panelX + 4, p.y + 4];
+    p.add(ui.win(ui.panelX, p.y, mw + 8, mh + 8).setDepth(D));
+    p.add(ui.scene.add.image(mx, my, pic.key).setOrigin(0, 0).setDisplaySize(mw, mh).setScrollFactor(0).setDepth(D + 1));
+    const g = p.add(ui.scene.add.graphics().setScrollFactor(0).setDepth(D + 2));
+    const pins = stops.map((t) => ({ x: Math.round(mx + (t.x + 0.5) * k), y: Math.round(my + (t.y + 0.5) * k) }));
+    const you = partySpot(st, map);
+    const square = (x: number, y: number, r: number, color: number) => {
+      g.fillStyle(0x080818, 1);
+      g.fillRect(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3);
+      g.fillStyle(color, 1);
+      g.fillRect(x - r, y - r, 2 * r + 1, 2 * r + 1);
+    };
+    const paint = (sel: number) => {
+      g.clear();
+      stops.forEach((t, i) => square(pins[i].x, pins[i].y, i === sel ? 3 : 2, i === sel ? 0xffffff : t.tag === 'Notice' || !t.tag ? 0xc4cce8 : COLORS.gold));
+      if (you) square(Math.round(mx + (you.x + 0.5) * k), Math.round(my + (you.y + 0.5) * k), 1, COLORS.low);
+    };
+    const r = await p.list(
+      stops.map((t) => ({ label: t.town.name, right: t.here ? 'Here' : t.tag, rightColor: t.here || t.tag === 'Notice' ? COLORS.dim : COLORS.gold })),
+      (i) => [stops[i].note || stops[i].town.name, stops[i].here ? 'You are here.' : why, stops[i].here || why ? '' : `Tap again to travel. ${SKILLS.teleport.mp} MP`],
+      {
+        x: side ? ui.panelX + mw + 10 : ui.panelX,
+        y: side ? p.y : p.y + mh + 11,
+        w: side ? ui.panelW - mw - 10 : ui.panelW,
+        start,
+        onMove: paint,
+        // a tap on a town of the map puts the cursor on it
+        outside: (px, py) => {
+          if (px < mx || py < my || px > mx + mw || py > my + mh) return undefined;
+          const d = pins.map((q) => Math.hypot(q.x - px, q.y - py));
+          const i = d.indexOf(Math.min(...d));
+          return PIN + (d[i] < 14 ? i : start);
+        },
+      },
+    );
+    if (r >= PIN && r < HERO) {
+      start = r - PIN;
+      continue;
     }
-  } finally {
-    panel.objs.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(true));
+    if (r < 0) return undefined;
+    start = r;
+    if (!lyra || why || stops[r].here) continue;
+    lyra.mp -= SKILLS.teleport.mp;
+    sfx('heal');
+    return arrival(stops[r].town);
   }
 }
 
-/** Every tap and key, on one page. A tap closes it. */
-async function controlsPage(ui: UI, y: number) {
-  const x = ui.panelX;
-  const w = ui.panelW;
-  const objs: Phaser.GameObjects.GameObject[] = [];
-  let ty = y + 7;
-  for (const { head, lines } of CONTROLS) {
-    objs.push(ui.text(x + 9, ty, head, COLORS.gold, D + 1));
-    ty += ROW + 2;
-    for (const [what, does] of lines) {
-      objs.push(ui.text(x + 9, ty, what, COLORS.text, D + 1));
-      for (const l of wrap(does, w - 125)) {
-        objs.push(ui.text(x + 116, ty, l, COLORS.dim, D + 1));
-        ty += ROW;
+/** What the icons mean, the lessons to read again, and the controls. */
+async function helpPage(p: Pages, tab = 0) {
+  const st = game();
+  const w = p.ui.panelW - 18;
+  const text = (t: string, indent = 0): Row[] => wrap(t, w - indent).map((label) => ({ label, indent, color: COLORS.dim }));
+  const gap: Row = { label: '' };
+  for (;;) {
+    p.page('Help');
+    const rows: Row[] = [];
+    if (tab === 0)
+      for (const [head, icons] of [['On heroes and foes', HERO_ICONS], ['On bosses you have met', BOSS_ICONS]] as const) {
+        const met = icons.filter((i) => isMet(st, i.met));
+        if (met.length) rows.push({ label: head, color: COLORS.gold });
+        for (const i of met) rows.push({ label: i.name, icon: `st_${i.icon}`, indent: 14 }, ...text(i.text, 14));
+        rows.push(gap);
       }
-    }
-    ty += 6;
+    else if (tab === 1) for (const l of lessons(st)) rows.push({ label: l.title, color: COLORS.gold }, ...text(l.text), gap);
+    else
+      for (const { head, lines } of CONTROLS) {
+        rows.push({ label: head, color: COLORS.gold });
+        for (const [what, does] of lines) rows.push({ label: what, right: does, rightColor: COLORS.dim });
+        rows.push(gap);
+      }
+    while (rows.length && rows[rows.length - 1] === gap) rows.pop();
+    const r = await p.read(rows, { tabs: { names: ['Icons', 'Lessons', 'Controls'], at: tab } });
+    if (r < 0) return;
+    tab = r - TAB;
   }
-  objs.push(ui.win(x, y, w, ty - y + 2).setDepth(D));
-  await ui.waitTap();
-  objs.forEach((o) => o.destroy());
+}
+
+async function settingsMenu(p: Pages) {
+  const { ui } = p;
+  let start = 0;
+  for (;;) {
+    const common = settingRows();
+    const rows = [...common, { label: 'Look', sub: 'Carry on from here in HD-2D', right: '2D' }, { label: 'Controls', sub: 'Every tap and key', right: '' }];
+    p.page('Settings');
+    const r = await p.list(rows, (i) => [rows[i].sub], { row: 20, start, tapSelects: false });
+    if (r < 0) return;
+    start = r;
+    if (common[r]) updateSettings(common[r].next());
+    else if (rows[r].label === 'Controls') await helpPage(p, 2);
+    else if (await ui.ask('Switch to HD-2D? The game autosaves and carries on from this spot. HD-2D uses more battery.')) {
+      if (autosave(game())) {
+        switchLook(1, 'hd2d', true);
+        return new Promise<void>(() => {}); // the page is on its way out
+      }
+      ui.toast('Could not save, so nothing was switched.');
+    }
+  }
 }

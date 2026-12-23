@@ -4,6 +4,7 @@
  */
 import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
+import { campfiresOf, talksOpen } from '../../data/bonds';
 import { boardCalls, boardsOf } from '../../data/bounties';
 import { ITEMS } from '../../data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
@@ -13,6 +14,7 @@ import { findWalk } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
 import { innFlow, shopFlow } from '../../ui/shop';
 import { DEPTH_UI, UI } from '../../ui/ui';
+import { Minimap, type MapMark } from '../../ui/minimap';
 import { PartyHud } from '../../ui/partyhud';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { SCRIPTS, type Ctx } from '../scripts';
@@ -87,6 +89,7 @@ export class WorldScene extends Phaser.Scene {
   private joy: { active: boolean; ox: number; oy: number; dir: Dir | null; ring: Phaser.GameObjects.Image; knob: Phaser.GameObjects.Image; id: number } | null = null;
   private menuBtn!: Phaser.GameObjects.Image;
   hud!: PartyHud;
+  mini!: Minimap;
   /** while above 0 the party strip is hidden (a full-screen menu or shop is open) */
   private hudOff = 0;
   /** the black curtain of `fade` */
@@ -247,7 +250,9 @@ export class WorldScene extends Phaser.Scene {
     void TILE_COLS;
     this.buildFiller(W, H);
 
+    this.fires = [];
     this.buildBoards();
+    this.buildFires();
 
     // people
     this.npcs = [];
@@ -348,7 +353,19 @@ export class WorldScene extends Phaser.Scene {
     this.refreshBoards();
   }
 
+  /** Campfires get the same "!" while the party has a talk to have. */
+  private buildFires() {
+    this.fires = campfiresOf(this.map).map(({ x, y }) => {
+      const call = this.add.image(x * T + 8, y * T - 1, 'boardCall').setOrigin(0.5, 1).setDepth(DEPTH_MARK + 1);
+      this.tweens.add({ targets: call, y: call.y - 3, yoyo: true, repeat: -1, duration: 500, ease: 'Sine.inOut' });
+      return { x, y, call };
+    });
+    this.refreshBoards();
+  }
+
   private refreshBoards() {
+    const talk = talksOpen(game()).length > 0;
+    for (const f of this.fires) f.call.setVisible(talk);
     for (const b of this.boards) b.call.setVisible(boardCalls(game(), b.board));
   }
 
@@ -557,11 +574,20 @@ export class WorldScene extends Phaser.Scene {
     });
     // aboard the ship only the ship shows
     const aboard = this.aboard();
-    for (const w of [this.player, ...this.followers]) {
-      w.spr.setVisible(!aboard);
-      w.shadow.setVisible(!aboard);
-    }
+    this.player.spr.setVisible(!aboard);
+    this.player.shadow.setVisible(!aboard);
+    this.showFollowers();
     if (aboard) this.shipSpr?.setFlipX(this.player.dir === 'left');
+  }
+
+  /** Followers who stand on the leader's tile, or on another follower's, stay out of sight until they step off it. */
+  private showFollowers() {
+    const aboard = this.aboard();
+    this.followers.forEach((f, i) => {
+      const on = !aboard && ![this.player, ...this.followers.slice(0, i)].some((w) => w.x === f.x && w.y === f.y);
+      f.spr.setVisible(on);
+      f.shadow.setVisible(on);
+    });
   }
 
   // ------------------------------------------------------------------ the ship
@@ -646,6 +672,8 @@ export class WorldScene extends Phaser.Scene {
   private buildHud() {
     this.menuBtn = this.add.image(0, 0, 'menuBtn').setScrollFactor(0).setDepth(DEPTH_UI - 1).setAlpha(0.9);
     this.hud = new PartyHud(this.ui, game);
+    this.mini = new Minimap(this.ui, () => (game().seen ??= {}));
+    this.mini.enter(this.map, this.cells);
     this.layoutHud();
     this.showLocation();
   }
@@ -654,6 +682,7 @@ export class WorldScene extends Phaser.Scene {
     const ins = safeInsets(this);
     this.menuBtn.setPosition(this.scale.gameSize.width - 14 - ins.right, 14 + ins.top);
     this.hud.layout(4 + ins.top);
+    this.mini.layout(this.scale.gameSize.width - 4 - ins.right, 32 + ins.top);
     this.syncHud();
   }
 
@@ -662,6 +691,8 @@ export class WorldScene extends Phaser.Scene {
     this.hud.setShown(settings().partyBar !== false && this.hudOff === 0);
     this.hud.update();
     this.ui.topInset = this.hud.bottom;
+    this.mini.setShown(settings().minimap !== false && this.hudOff === 0);
+    if (this.mini.big && (this.ui.busy || this.busy)) this.mini.toggle();
   }
 
   /** Runs `f` with the party strip hidden (for menus that cover the top of the screen). */
@@ -687,7 +718,7 @@ export class WorldScene extends Phaser.Scene {
       unlockAudio();
       if (this.ui.busy || this.busy) return;
       if (e.key === 'z' || e.key === 'Z' || e.key === 'Enter' || e.key === ' ') void this.interact();
-      if (e.key === 'x' || e.key === 'X' || e.key === 'Escape' || e.key === 'm') void this.openMenu();
+      if (e.key === 'x' || e.key === 'X' || e.key === 'Escape' || e.key === 'm' || e.key === 'M') void this.openMenu();
     });
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -739,6 +770,7 @@ export class WorldScene extends Phaser.Scene {
         void this.openMenu();
         return;
       }
+      if (this.mini.contains(p.x, p.y)) return this.mini.toggle();
       // the party strip opens the menu too, instead of walking under it
       if (this.hud.contains(p.x, p.y)) {
         void this.openMenu();
@@ -883,6 +915,21 @@ export class WorldScene extends Phaser.Scene {
     this.setFrame(w, 0);
   }
 
+  /** What the small map shows besides the ground. */
+  private mapMarks(): MapMark[] {
+    const st = game();
+    const m = this.map;
+    const out: MapMark[] = [];
+    for (const w of m.warps) if (!w.showIf || hasFlag(st, w.showIf)) out.push({ x: w.x, y: w.y, kind: 'exit' });
+    for (const e of this.exits) out.push({ ...e.cells[e.cells.length >> 1], kind: 'exit' });
+    this.cells.forEach((row, y) => row.forEach((c, x) => c.obj === 'campfire' && out.push({ x, y, kind: 'fire' })));
+    for (const { x, y } of this.boards) out.push({ x, y, kind: 'board' });
+    // a town keeps its hidden chests to itself
+    if (m.kind !== 'town') for (const c of m.chests) if (!hasFlag(st, 'chest:' + c.id)) out.push({ x: c.x, y: c.y, kind: 'chest' });
+    for (const n of this.npcs) if (n.spr.visible) out.push({ x: n.x, y: n.y, kind: String(n.def.look).startsWith('mon:') ? 'foe' : 'person' });
+    return out;
+  }
+
   // ------------------------------------------------------------------ update loop
 
   update(time: number) {
@@ -897,6 +944,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.darkness) this.darkness.setPosition(this.player.spr.x, this.player.spr.y - 8);
     this.wanderNpcs(time);
     this.syncHud();
+    this.mini.update(this.player.x, this.player.y, this.player.dir, () => this.mapMarks(), time);
     if (this.busy || this.ui.busy || this.moving) return;
 
     let dir: Dir | null = null;
@@ -957,6 +1005,7 @@ export class WorldScene extends Phaser.Scene {
   /** signposts at the ways into neighbouring areas, by tile, and the name plates over them */
   private signs = new Map<string, AreaExit>();
   boards: { x: number; y: number; board: string; call: Phaser.GameObjects.Image }[] = [];
+  fires: { x: number; y: number; call: Phaser.GameObjects.Image }[] = [];
   areaLabels: Phaser.GameObjects.BitmapText[] = [];
   sideDoorMarks: { x: number; y: number; to: string; arrow: Phaser.GameObjects.Image; label: Phaser.GameObjects.BitmapText }[] = [];
   exitMarks: { glow: Phaser.GameObjects.Image; arrow: Phaser.GameObjects.Image; group: ExitGroup }[] = [];
@@ -1097,6 +1146,7 @@ export class WorldScene extends Phaser.Scene {
       f.y = t.y;
       this.animateStep(f);
     });
+    this.showFollowers();
     return true;
   }
 

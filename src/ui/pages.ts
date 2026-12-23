@@ -1,0 +1,247 @@
+/**
+ * The pages of the field menu in the original 2D look: a bar with the way back, the gold and a close button, the heroes
+ * side by side where a page is about one of them, and the lists under it. HD-2D's `ui/screen.ts` does the same there.
+ */
+import Phaser from 'phaser';
+import { textWidth } from '../engine/textures';
+import { CLASSES } from '../data/classes';
+import { sfx } from '../game/audio';
+import { betterSlots } from '../game/menudata';
+import { game } from '../game/session';
+import { heroStats, type Hero } from '../game/state';
+import { COLORS, DEPTH_UI, ROW, UI, wrap, type Row } from './ui';
+
+export const D = DEPTH_UI + 3;
+/** What a page's list resolves as when another hero was tapped: `HERO` plus their place in the party. */
+export const HERO = 4000;
+/** The close button, or M. */
+const CLOSE = 5000;
+const CARD = 30;
+/** the bar over a page, with room for a second line */
+const BAR = 34;
+
+type Obj = Phaser.GameObjects.GameObject;
+type ChooseOpts = NonNullable<Parameters<UI['choose']>[1]>;
+
+export function bar(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, v: number, max: number, color: number) {
+  g.fillStyle(0x080818, 1);
+  g.fillRect(x, y, w, 3);
+  g.fillStyle(color, 1);
+  g.fillRect(x, y, Math.round((w * Math.max(0, Math.min(v, max))) / Math.max(1, max)), 3);
+}
+
+/** What the box at the foot of a page says about a row: what it is, small print, and what a second tap does. */
+export type About = [text: string, facts?: string, act?: string];
+
+export class Pages {
+  /** the close button was pressed: every list after that answers "back" at once, down to the game */
+  closing = false;
+  /** where the page goes on under its bar (and the heroes) */
+  y = 0;
+  private objs: Obj[] = [];
+  /** the hero this page is about */
+  private who = -1;
+  private stripY = 0;
+  private stripH = 0;
+
+  constructor(readonly ui: UI) {}
+
+  /** A phone on its side, or a small window: things go side by side. */
+  get short() {
+    return this.ui.H < 300;
+  }
+
+  add<T extends Obj>(o: T): T {
+    this.objs.push(o);
+    return o;
+  }
+  text(x: number, y: number, s: string, color: number = COLORS.text) {
+    return this.add(this.ui.text(x, y, s, color, D + 1));
+  }
+
+  clear() {
+    this.objs.forEach((o) => o.destroy());
+    this.objs = [];
+  }
+
+  /** Starts a new page. `who` puts the heroes under the bar, with that one picked. */
+  page(title: string, o: { sub?: string; who?: number; main?: boolean } = {}) {
+    const ui = this.ui;
+    const [x, w] = [ui.panelX, ui.panelW];
+    this.clear();
+    const h = o.sub ? BAR : 22;
+    this.add(ui.win(x, 4, w, h).setDepth(D));
+    const mid = 4 + Math.floor((h - ROW) / 2) + 1;
+    if (!o.main) this.text(x + 9, mid, '<', COLORS.dim);
+    this.text(x + (o.main ? 9 : 22), 10, title, COLORS.name);
+    if (o.sub) this.text(x + (o.main ? 9 : 22), 22, o.sub, COLORS.dim);
+    this.text(x + w - 11, mid, 'x', COLORS.dim).setOrigin(1, 0);
+    this.text(x + w - 26, mid, `${game().gold} G`, COLORS.gold).setOrigin(1, 0);
+    this.y = 4 + h + 3;
+    this.who = o.who ?? -1;
+    if (this.who >= 0) this.heroes();
+  }
+
+  private heroes() {
+    const ui = this.ui;
+    const party = game().party;
+    const w = ui.panelW / party.length;
+    this.stripY = this.y;
+    this.stripH = this.short ? 18 : 40;
+    party.forEach((m, i) => {
+      const x = Math.round(ui.panelX + i * w);
+      const cw = Math.round(ui.panelX + (i + 1) * w) - x;
+      const on = i === this.who;
+      this.add(ui.win(x, this.stripY, cw, this.stripH, on ? 1 : 0.75).setDepth(D));
+      const name = CLASSES[m.id].hero;
+      if (!this.short) this.add(ui.scene.add.sprite(x + Math.floor(cw / 2), this.stripY + 25, `ch_${m.id}`, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 1));
+      this.text(x + Math.floor((cw - textWidth(name)) / 2), this.stripY + this.stripH - 14, name, on ? COLORS.gold : COLORS.dim);
+      // better gear in the bag
+      if (betterSlots(game(), m).length) this.add(ui.scene.add.rectangle(x + cw - 7, this.stripY + 7, 4, 4, COLORS.good).setScrollFactor(0).setDepth(D + 1));
+    });
+    this.y += this.stripH + 3;
+  }
+
+  /** What a tap on the bar or on a hero resolves as. */
+  private outside(px: number, py: number): number | undefined {
+    const ui = this.ui;
+    if (py < 40 && px > ui.panelX + ui.panelW - 26 && py < this.y) return CLOSE;
+    if (this.who >= 0 && py >= this.stripY && py < this.stripY + this.stripH) {
+      const n = game().party.length;
+      const i = Math.floor(((px - ui.panelX) * n) / ui.panelW);
+      if (i >= 0 && i < n) return HERO + i;
+    }
+    return undefined;
+  }
+  private turn(k: 'prev' | 'next' | 'close') {
+    const n = game().party.length;
+    if (k === 'close') return CLOSE;
+    return this.who >= 0 && n > 1 ? HERO + ((this.who + (k === 'next' ? 1 : -1) + n) % n) : undefined;
+  }
+  private end(v: number) {
+    if (v !== CLOSE) return v;
+    this.closing = true;
+    return -1;
+  }
+
+  /** A list on this page. All of them go through here (or `tiles`), so that the close button can end them. */
+  async choose(rows: (Row | string)[], o: ChooseOpts = {}): Promise<number> {
+    if (this.closing) return -1;
+    const outside = (x: number, y: number) => this.outside(x, y) ?? o.outside?.(x, y);
+    return this.end(await this.ui.choose(rows, { x: this.ui.panelX, y: this.y, w: this.ui.panelW, row: 18, ...o, outside, page: (k) => this.turn(k) }));
+  }
+
+  async tiles(cells: Parameters<UI['tiles']>[0], o: Parameters<UI['tiles']>[1]): Promise<number> {
+    if (this.closing) return -1;
+    return this.end(await this.ui.tiles(cells, { ...o, outside: (x, y) => this.outside(x, y), page: (k) => this.turn(k) }));
+  }
+
+  /** A list with a box at the foot of the screen about the row the cursor is on. */
+  async list(rows: Row[], about: (i: number) => About, o: ChooseOpts = {}): Promise<number> {
+    if (this.closing) return -1;
+    const help = helpWindow(this.ui, rows.map((_, i) => about(i)));
+    const top = (o.y ?? this.y) + (o.tabs ? 20 : 0) + (o.head?.h ?? 0);
+    const r = await this.choose(rows, {
+      tapSelects: true,
+      maxRows: Math.max(1, Math.min(rows.length, Math.floor((help.top - top - 13) / (o.row ?? 18)))),
+      ...o,
+      onMove: (i) => {
+        if (rows.length) help.show(about(i));
+        o.onMove?.(i);
+      },
+    });
+    help.destroy();
+    return r;
+  }
+
+  /** A page of lines to read. */
+  read(rows: Row[], o: ChooseOpts = {}) {
+    return this.choose(rows, { row: ROW, maxRows: 99, read: true, ...o });
+  }
+
+  /** The party's cards from `top` down; `line` is what stands under each name. */
+  cards(top: number, line: (m: Hero) => [text: string, color: number], x = this.ui.panelX, w = this.ui.panelW) {
+    const ui = this.ui;
+    const party = game().party;
+    this.add(ui.win(x, top, w, party.length * CARD + 10).setDepth(D));
+    const g = this.add(ui.scene.add.graphics().setScrollFactor(0).setDepth(D + 1));
+    const cells = party.map((m, i) => {
+      const y = top + 6 + i * CARD;
+      const s = heroStats(m);
+      const down = m.hp <= 0;
+      const spr = this.add(ui.scene.add.sprite(x + 16, y + 24, `ch_${m.id}`, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 1));
+      if (down) spr.setTint(0x606070);
+      this.text(x + 30, y, CLASSES[m.id].hero, down ? COLORS.low : COLORS.name);
+      if (m.poison) this.text(x + 34 + textWidth(CLASSES[m.id].hero), y, 'Poison', 0xd8a0ff);
+      const [t, color] = line(m);
+      this.text(x + 30, y + 11, t, color);
+      const bw = Math.min(100, Math.floor(w * 0.42));
+      const bx = x + w - 9 - bw;
+      this.text(bx, y, `HP ${m.hp}/${s.hp}`, m.hp <= s.hp / 4 ? COLORS.low : COLORS.text);
+      this.text(bx, y + 13, `MP ${m.mp}/${s.mp}`);
+      bar(g, bx, y + 9, bw, m.hp, s.hp, COLORS.hp);
+      bar(g, bx, y + 22, bw, m.mp, s.mp, COLORS.mp);
+      return { left: x + 4, top: y - 1, width: w - 8, height: CARD - 1 };
+    });
+    return { cells, bottom: top + party.length * CARD + 10 };
+  }
+
+  /** Lights up one of a set of cells; give it to `tiles`. */
+  light(cells: { left: number; top: number; width: number; height: number }[]) {
+    const g = this.add(this.ui.scene.add.graphics().setScrollFactor(0).setDepth(D));
+    // over the windows (made before it), under the words
+    return (i: number) => {
+      const c = cells[i];
+      g.clear();
+      g.fillStyle(0xffffff, 0.18);
+      g.fillRect(c.left, c.top, c.width, c.height);
+    };
+  }
+
+  /** Choose a hero from full party cards. `why` says why one can't be picked ('' if they can), `note` what it would do for them. */
+  async pickHero(title: string, sub: string, why: (m: Hero) => string, note?: (m: Hero) => string): Promise<number> {
+    if (this.closing) return -1;
+    this.page(title, { sub });
+    const party = game().party;
+    const { cells } = this.cards(this.y, (m) => (why(m) ? [why(m), COLORS.off] : [note?.(m) || lineOf(m), COLORS.dim]));
+    const start = party.findIndex((m) => !why(m));
+    return this.tiles(
+      cells.map((c, i) => ({ ...c, disabled: !!why(party[i]) })),
+      { start: Math.max(0, start), paint: this.light(cells), refuse: (i) => this.ui.toast(`${CLASSES[party[i].id].hero}: ${why(party[i])}`) },
+    );
+  }
+
+  /** Says why a page has nothing to show. */
+  none(text: string) {
+    sfx('bump');
+    this.ui.toast(text, 2200);
+  }
+}
+
+export const lineOf = (m: Hero) => `Lv ${m.level} ${CLASSES[m.id].className}`;
+
+/** The box at the foot of the screen, as tall as the longest text it will have to show, so it doesn't jump about. */
+export function helpWindow(ui: UI, all: About[]) {
+  const width = ui.panelW - 18;
+  const lines = (a: About) => a.reduce((n, t) => n + (t ? wrap(t, width).length : 0), 0);
+  const h = 13 + Math.max(2, ...all.map(lines)) * ROW;
+  const y = ui.H - h - 4;
+  const g = ui.win(ui.panelX, y, ui.panelW, h).setDepth(D);
+  ui.foot = y;
+  const parts = [COLORS.text, COLORS.dim, COLORS.gold].map((c) => ui.text(ui.panelX + 9, y + 7, '', c, D + 1).setLineSpacing(ROW - 11));
+  return {
+    top: y,
+    show(a: About) {
+      let ty = y + 7;
+      parts.forEach((p, i) => {
+        const t = a[i] ? wrap(a[i]!, width) : [];
+        p.setY(ty).setText(t.join('\n'));
+        ty += t.length * ROW;
+      });
+    },
+    destroy() {
+      ui.foot = 0;
+      [g, ...parts].forEach((o) => o.destroy());
+    },
+  };
+}

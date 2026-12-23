@@ -16,14 +16,14 @@ export function saveRow(name: string, info: SaveInfo | null, w: number, empty = 
 }
 const manualRow = (s: ManualSlot, w: number) => saveRow(slotName(s), saveInfo(s), w, slotBroken(s) ? 'can\'t be read' : 'empty');
 
-/** True: back to the title. */
-export async function savesMenu(ui: UI): Promise<boolean> {
+/** True: back to the title. `choose` shows the list on a page of the menu. */
+export async function savesMenu(ui: UI, choose: UI['choose'] = (rows, o) => ui.choose(rows, o)): Promise<boolean> {
   const st = game();
   let start = MANUAL_SLOTS.indexOf(homeSlot(st));
   const w = ui.panelW;
   for (;;) {
     const rows = [...MANUAL_SLOTS.map((s) => manualRow(s, w)), { label: 'Copy this game' }, { label: 'Bring in a game' }, { label: 'Title screen' }];
-    const r = await ui.choose(rows, { x: ui.panelX, w, row: 20, title: 'Save to', start });
+    const r = await choose(rows, { x: ui.panelX, w, row: 20, title: 'Save to', start });
     if (r < 0) return false;
     start = r;
     const slot = MANUAL_SLOTS[r];

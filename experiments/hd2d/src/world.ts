@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ITEMS } from '../core/data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../core/data/maps';
+import { talksOpen } from '../core/data/bonds';
 import { boardCalls } from '../core/data/bounties';
 import { areaName, type ExitDir } from '../core/world/legend';
 import { mapBodies } from '../core/world/body';
@@ -350,6 +351,8 @@ export class World {
   refreshNpcs() {
     const st = game();
     for (const b of this.dio.boards) b.o.visible = boardCalls(st, b.board);
+    const talk = talksOpen(st).length > 0;
+    for (const f of this.dio.fires) f.o.visible = talk;
     for (const n of this.npcs) n.spr.visible = (!n.def.showIf || hasFlag(st, n.def.showIf)) && (!n.def.hideIf || !hasFlag(st, n.def.hideIf));
   }
 

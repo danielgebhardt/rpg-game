@@ -52,14 +52,14 @@ try {
   for (let i = 0; i < 30 && (await top()); i++) { await page.keyboard.press('z'); await sleep(250); }
   await page.evaluate(() => { (window as any).__noEnc = true; });
 
-  // before Tobin: row 1 is Skills, so tapping it heals nobody
+  // before Tobin there is no Heal all
   await hurtAndOpen();
   const before = await party();
-  await tapRow(page, 'Skills');
-  await sleep(500);
+  const listed = await page.evaluate(() => ((window as any).__rpg.world.children.list as any[]).some((o) => o.type === 'BitmapText' && o.visible && o.text === 'Heal all'));
+  if (listed) fail('Heal all is in the menu before Tobin joined');
   await shot('quickheal-01-before-tobin');
   if ((await party())[0].hp !== before[0].hp) fail('something healed before Tobin joined');
-  else console.log('ok: no Quick Heal before Tobin joins');
+  else console.log('ok: no Heal all before Tobin joins');
   await closeMenu();
 
   // Tobin joins (as in Port Wyn)
@@ -74,7 +74,7 @@ try {
   await hurtAndOpen();
   await shot('quickheal-02-menu');
   const hurt = await party();
-  await tapRow(page, 'Quick Heal');
+  await tapRow(page, 'Heal all');
   await sleep(600);
   await shot('quickheal-03-healed');
   const after = await party();
@@ -84,11 +84,11 @@ try {
     return (r.world.ctx().st.party as any[]).map((h) => r.newHero(h.id, h.level).hp as number);
   });
   if (!after.every((h, i) => h.hp === maxes[i])) fail(`not everyone was healed: ${JSON.stringify(after)} max ${JSON.stringify(maxes)}`);
-  else console.log('ok: one tap on Quick Heal heals the whole party');
+  else console.log('ok: one tap on Heal all heals the whole party');
   const tobin = (s: typeof after) => s.find((h) => h.id === 'tobin')!.mp;
-  if (!(tobin(after) < tobin(hurt))) fail('Quick Heal spent no MP');
+  if (!(tobin(after) < tobin(hurt))) fail('Heal all spent no MP');
   else console.log(`ok: it spent Tobin's MP (${tobin(hurt)} -> ${tobin(after)})`);
-  if ((await top()) !== 'choose') fail('the menu closed after Quick Heal');
+  if ((await top()) !== 'choose') fail('the menu closed after Heal all');
   await closeMenu();
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } catch (e) {

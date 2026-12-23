@@ -138,10 +138,27 @@ Object.assign(D, {
     }
     return r;
   },
+  /** from the main menu: a hero's page, on one of its tabs */
+  async hero(name, tab) {
+    const find = () => [...document.querySelectorAll('.screen .party .row')].find((r) => !r.closest('.leaving') && r.textContent.includes(name));
+    await D.found(find, name);
+    if (tab) await D.tab(tab);
+  },
+  async tab(name) {
+    const find = () => [...document.querySelectorAll('.screen .tab')].find((t) => !t.closest('.leaving') && t.textContent.startsWith(name));
+    await D.found(find, name);
+  },
+  async found(find, name) {
+    const t0 = performance.now();
+    while (!find()) { await D.step(1); await new Promise((q) => setTimeout(q, 10)); if (performance.now() - t0 > 9000) throw new Error('no ' + name); }
+    find().click(); await D.step(3);
+  },
   /** the answer that buys or sells just one: gear's only answer, or ×1 of a list of amounts */
   async one(l) {
     await Promise.race([D.row(l), D.row('×1')]);
-    return D.rows().find((q) => { const t = q.querySelector('.row-label').textContent; return t.includes(l) || t === '×1'; });
+    const name = (q) => q.querySelector('.row-label').textContent;
+    // "Buy" alone means into the bag, not onto a hero
+    return (l === 'Buy' && D.rows().find((q) => name(q).includes('keep in bag'))) || D.rows().find((q) => name(q).includes(l) || name(q) === '×1');
   },
   /** talk until a list or page opens, and stop there */
   async until(sel, x, y) {
@@ -165,12 +182,12 @@ Object.assign(D, {
       if (r.classList.contains('off')) throw new Error(name + ' costs too much');
       const g = st.gold;
       await D.pick(name);
-      const b = await D.one('Buy for');
+      const b = await D.one(who ? 'Buy for ' + who : 'Buy');
       b.click();
       for (let i = 0; i < 60 && st.gold === g; i++) await D.step(1);
       if (st.gold >= g) throw new Error('did not pay for ' + name);
       spent += g - st.gold;
-      if (who !== undefined) await D.pick(who || 'Keep in bag');
+      
     }
     if (buys.length) { await D.step(2); await D.row(buys[0][0]); await back(); }
     if (sell) {

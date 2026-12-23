@@ -2,7 +2,7 @@
 import { side } from './sidelib';
 await side('side1', async ({ t, saveLoad }) => {
   await t('Brindle, everybody in it', `await D.chapter(2, 'brindle', 15, 19); await D.sweeps('brindle', 'kael_house', 'elder_house', 'inn', 'shop')`);
-  await t('Garrick sells a blade, puts it in hand, and buys the old one', `await D.warp('brindle', 13, 14); __hd.game().inv.leather = 1; globalThis.r = await D.trade(13, 12, [['Bronze Sword', 'Kael']], 'Leather')`, `r.spent > 0 && r.got > 0 && __hd.game().party[0].equip.weapon === 'bronzesword'`);
+  await t('Garrick sells a blade, puts it in hand, and buys the old one', `await D.warp('brindle', 13, 14); __hd.game().inv.leather = 1; delete __hd.game().party[0].equip.weapon; globalThis.r = await D.trade(13, 12, [['Bronze Sword', 'Kael']], 'Leather')`, `r.spent > 0 && r.got > 0 && __hd.game().party[0].equip.weapon === 'bronzesword'`);
   await t('the grocer sells three at once', `await D.warp('shop', 2, 5); globalThis.had = __hd.game().inv.tonic ?? 0; globalThis.r = await D.trade(2, 3, [['Ether']], 'Ether')`, `r.spent > r.got`);
   await t('a night at the Brindle inn', `await D.warp('inn', 2, 5); globalThis.cost = await D.sleep(2, 3)`, `cost === 10`);
   await t('and one refused', `const g = __hd.game().gold; D.last = true; await D.use(2, 3); globalThis.same = g === __hd.game().gold; __hd.game().gold = 3; D.picks = ['Yes']; await D.use(2, 3)`, `same && __hd.game().gold === 3`);
@@ -18,6 +18,7 @@ await side('side1', async ({ t, saveLoad }) => {
     for (const h of __hd.game().party) h.hp = 1; window.__noEnc = false; __hd.world.enc = 1; const f = __hd.world.battle; __hd.world.battle = function (troop, ...r) { return f.call(this, 'boss_warden', ...r); }; // too strong for them
     const t0 = performance.now(); let i = 0;
     while (!__hd.title.on) { await D.step(1); if (performance.now() - t0 > 40000) throw new Error('no title'); if (__hd.battle.on && __hd.battle.b) { for (const u of __hd.battle.b.heroes) u.hp = Math.min(u.hp, 1); }
+      const out = D.rows().find((r) => r.textContent.includes('Title screen')); if (out) { out.click(); await D.step(2); continue; }
       if (__hd.ui.busy) { __hd.ui.key('ok'); await new Promise((r) => setTimeout(r, 15)); } else if (D.idle()) __hd.world.tryStep(i++ % 2 ? 'left' : 'right'); }
     window.__noEnc = true; delete __hd.world.battle;
     while (!__hd.world.active) { if (performance.now() - t0 > 70000) throw new Error('not back'); await D.step(2); await new Promise((r) => setTimeout(r, 30)); const c = D.rows().find((r) => r.textContent.startsWith('Continue') && !r.closest('.panel.win')); if (c) c.click(); else if (__hd.ui.busy) __hd.ui.key('ok'); }

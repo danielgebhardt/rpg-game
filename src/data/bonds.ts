@@ -7,6 +7,7 @@ import { TALKS8 } from './bonds8';
 import { TALKS9 } from './bonds9';
 import { TALKS10 } from './bonds10';
 import { hasFlag, type GameState } from '../game/state';
+import type { MapDef } from './maps';
 import { SKILLS, type Skill } from './skills';
 
 export type Pair = [string, string];
@@ -285,6 +286,9 @@ export function talksOpen(st: GameState) {
   const ids = new Set(st.party.map((h) => h.id));
   return TALKS.filter((t) => ids.has(t.pair[0]) && ids.has(t.pair[1]) && hasFlag(st, t.after) && bondRank(st, t.pair) === t.rank - 1);
 }
+
+/** The campfires of a map; each shows a "!" while there is a talk to have. */
+export const campfiresOf = (m: MapDef) => (m.objects ?? []).filter((o) => o.script === 'campfire').map(({ x, y }) => ({ x, y }));
 
 /**
  * What a Dawn Art deals and heals at Bond ranks 1 to 4. At rank 1 the magic ones are worth less than the two turns they

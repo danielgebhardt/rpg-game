@@ -48,6 +48,8 @@ export interface GameState {
   away?: { party: Hero[]; map: string; x: number; y: number; dir: Dir };
   /** the scene that plays on arriving here and isn't over yet: closing the app in the middle of it plays it again on Continue */
   then?: string;
+  /** the tiles of each dungeon the party has seen, for the small map (world/seen.ts) */
+  seen?: Record<string, string>;
   /** which of the save slots this game was last saved to or loaded from */
   slot?: ManualSlot;
 }
@@ -261,7 +263,11 @@ export function gainXp(h: Hero, xp: number, cap = EARLY_MAX): string[] {
     h.mp += after.mp - before.mp;
     const cls = CLASSES[h.id];
     msgs.push(`${cls.hero} reached level ${h.level}!`);
-    for (const s of heroSkills(h)) if (!oldSkills.includes(s)) msgs.push(`${cls.hero} learned ${SKILLS[s]?.name ?? s}!`);
+    for (const s of heroSkills(h)) {
+      if (oldSkills.includes(s)) continue;
+      msgs.push(`${cls.hero} learned ${SKILLS[s]?.name ?? s}!`);
+      if (s === 'teleport') msgs.push('It is in the menu: Map & travel.');
+    }
   }
   if (h.level >= cap) h.xp = Math.min(h.xp, xpToNext(h.level));
   return msgs;

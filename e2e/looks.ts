@@ -101,10 +101,7 @@ async function yes2d(p: Page) {
 async function switch2d(p: Page) {
   await p.evaluate(() => void (window as any).__rpg.world.openMenu());
   await sleep(500);
-  await tapRow(p, 'Settings');
-  await sleep(350);
-  await tapRow(p, 'Look');
-  await sleep(350);
+  for (const l of ['Settings', 'Look']) (await tapRow(p, l), await sleep(350));
 }
 async function switchHd(p: Page) {
   await p.evaluate(() => void (window as any).__hd.world.openMenu());
