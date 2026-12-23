@@ -20,10 +20,10 @@ export interface Arena {
 
 // ------------------------------------------------------------------ painted floors
 
-type Floor = 'grass' | 'dirt' | 'rock' | 'slabs' | 'snow' | 'planks' | 'sand' | 'mirror' | 'brick';
+export type Floor = 'grass' | 'dirt' | 'rock' | 'slabs' | 'snow' | 'planks' | 'sand' | 'mirror' | 'brick';
 
 /** A tileable texture, near white on average so that vertex colours decide the hue. */
-function paintFloor(kind: Floor): B.DynamicTexture {
+export function paintFloor(kind: Floor): B.DynamicTexture {
   const S = 512;
   const t = new B.DynamicTexture('floor', S, scene, true);
   const g = t.getContext() as CanvasRenderingContext2D;

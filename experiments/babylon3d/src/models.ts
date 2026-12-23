@@ -24,7 +24,7 @@ const mats = new Map<string, B.StandardMaterial>();
 function plain(m: B.Material, model: string): B.StandardMaterial {
   const p = m as B.PBRMaterial;
   const tex = p.albedoTexture as B.Texture | null;
-  const nature = model.startsWith('mg_');
+  const nature = /^(mg|lt)_/.test(model);
   // the nature kit repeats its bark and leaf textures in every tree: share by name
   const key = nature ? 'mg:' + m.name : `${model}:${m.name}:${tex ? '' : p.albedoColor.toHexString()}`;
   let s = mats.get(key);
@@ -134,6 +134,19 @@ export interface Prop {
 }
 const props = new Map<string, Promise<Prop>>();
 
+/** Turns the triangles so that they agree with their normals (the loader leaves some models the other way round). */
+function faceOut(g: B.VertexData) {
+  const p = g.positions!, n = g.normals, x = g.indices!;
+  if (!n) return;
+  let sum = 0;
+  for (let i = 0; i < x.length; i += 3) {
+    const [a, b, c] = [x[i] * 3, x[i + 1] * 3, x[i + 2] * 3];
+    const [ux, uy, uz, vx, vy, vz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2], p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+    sum += Math.sign((uy * vz - uz * vy) * n[a] + (uz * vx - ux * vz) * n[a + 1] + (ux * vy - uy * vx) * n[a + 2]);
+  }
+  if (sum > 0) for (let i = 0; i < x.length; i += 3) [x[i + 1], x[i + 2]] = [x[i + 2], x[i + 1]];
+}
+
 /** A static model as raw geometry per material (already in our axes: front toward +z, feet at y = 0 as authored). */
 export function prop(name: string): Promise<Prop> {
   let p = props.get(name);
@@ -147,6 +160,7 @@ export function prop(name: string): Promise<Prop> {
         const geo = B.VertexData.ExtractFromMesh(m, true, true);
         const world = m.computeWorldMatrix(true);
         geo.transform(world);
+        faceOut(geo);
         for (let i = 0; i < geo.positions!.length; i += 3) {
           min.minimizeInPlaceFromFloats(geo.positions![i], geo.positions![i + 1], geo.positions![i + 2]);
           max.maximizeInPlaceFromFloats(geo.positions![i], geo.positions![i + 1], geo.positions![i + 2]);
