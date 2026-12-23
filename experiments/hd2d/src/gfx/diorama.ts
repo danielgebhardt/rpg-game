@@ -14,6 +14,7 @@ import type { Skin } from './skin';
 import { lookOf, type Look } from './townlook';
 import { townHouse } from './towns';
 import { dressDungeon, roomMood } from './dungeon';
+import { furnish, roomLook } from './rooms';
 import './props2';
 
 /** shard crystals, by the script that takes them */
@@ -119,9 +120,10 @@ export class Diorama {
     for (const r of this.cells) for (const c of r) if (!c.solid && !built(c) && !isWater(c) && c.base !== 'path') count.set(c.base, (count.get(c.base) ?? 0) + 1);
     const plain = filler && map.kind === 'town' ? filler.base : ([...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'stone');
     const land = (this.land = makeLand(map, skin.sea ? this.cells.map((r) => r.map((k) => ({ ...k, base: 'water' }))) : this.cells, map.kind === 'town' ? filler : null, plain));
-    land.paint = skin.ground ?? look?.ground;
-    this.mood = { ...moodFor(map, night), ...(night || look?.dark ? look?.night : look?.day), ...(cut ? roomMood(map) : undefined), ...skin.mood };
-    land.cut = cut;
+    const home = map.kind === 'interior' && !skin.cells && !skin.air && !skin.walls ? roomLook(map) : undefined;
+    land.paint = skin.ground ?? look?.ground ?? home?.ground;
+    this.mood = { ...moodFor(map, night), ...(night || look?.dark ? look?.night : look?.day), ...(cut ? roomMood(map) : home?.mood), ...skin.mood };
+    land.cut = cut || !!home;
 
     // floor carried on through an 'X' gap in the outer wall
     const through = new Set<string>();
@@ -171,8 +173,8 @@ export class Diorama {
     for (const r of this.cells) for (const k of r) if (k.base in WALL_STYLE && !faceName && !(map.kind === 'town' && (k.base === 'houseFace' || k.base === 'canvasFace'))) faceName = k.base;
     const hasWalls = !skin.sea && this.cells.some((r) => r.some((k) => /Top$/.test(k.base) && !/^(roof|canvas)/.test(k.base))) || map.kind === 'interior';
     if (hasWalls && map.kind !== 'town' && map.kind !== 'world') {
-      walls = buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`), faceName, skin.walls?.[faceName], cut);
-      if (map.kind === 'interior') this.windows(c, W);
+      walls = buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`), faceName, skin.walls?.[faceName] ?? home?.walls, cut);
+      if (map.kind === 'interior' && !home) this.windows(c, W);
     } else if (hasWalls && map.kind === 'town') buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`) || !this.isBrick(x, y), faceName || 'brickFace', skin.walls?.[faceName || 'brickFace']);
 
     if (map.kind === 'town') findHouses(this.cells).forEach((h, i) => (!skin.house && !skin.cells && townHouse(c, map.id, h, i, i + map.id.length)) || house(c, h, i + map.id.length, skin.house));
@@ -222,6 +224,7 @@ export class Diorama {
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();
     if (cut && walls) dressDungeon(this, flags, walls.height);
+    if (home && walls) furnish(this, walls.height);
   }
 
   private isBrick(x: number, y: number) {

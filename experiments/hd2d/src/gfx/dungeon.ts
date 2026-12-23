@@ -15,7 +15,7 @@ import { crystal, flat, tuft } from './props';
 import type { Mood } from './stage';
 import { climb, window3 } from './townkit';
 
-interface Bay {
+export interface Bay {
   x: number;
   /** the wall's face */
   z: number;
@@ -37,7 +37,7 @@ interface Edge {
   r: number;
   n: number;
 }
-type On = (k: Kit, b: Bay) => void;
+export type On = (k: Kit, b: Bay) => void;
 type Along = (k: Kit, e: Edge) => void;
 
 interface Theme {
@@ -62,9 +62,9 @@ interface Theme {
 
 /** those that move, and cost a phone something */
 const WET = new Set<On>();
-const dear = (f: On) => (WET.add(f), f);
+export const dear = (f: On) => (WET.add(f), f);
 
-const torch = (color: number, power = 9): On => (k, b) => {
+export const torch = (color: number, power = 9): On => (k, b) => {
   const y = 1.45;
   k.box(k.m('metal', { color: 0x5a5058 }), b.x, y, b.z + 0.1, 0.08, 0.1, 0.22);
   k.g.lathe(k.m('metal', { color: 0x5a5058 }), b.x, y + 0.04, b.z + 0.2, [[0.03, 0], [0.13, 0.16], [0.1, 0.2]], 7);
@@ -72,8 +72,8 @@ const torch = (color: number, power = 9): On => (k, b) => {
   k.glow(b.x, y + 0.5, b.z + 0.25, 2.3, color, 0.36);
   k.lamp(b.x, y + 0.6, b.z + 0.7, color, power, 7, 0.2);
 };
-const banner = (color: number, sign: number): On => (k, b) => k.banner(b.x, b.h - 0.35, b.z + 0.13, 0.86, Math.min(2, b.h - 1.05), color, sign);
-const lancet = (color: number, a = 0.22, w = 0.72, frame = 'stone'): On => (k, b) => {
+export const banner = (color: number, sign: number): On => (k, b) => k.banner(b.x, b.h - 0.35, b.z + 0.13, 0.86, Math.min(2, b.h - 1.05), color, sign);
+export const lancet = (color: number, a = 0.22, w = 0.72, frame = 'stone'): On => (k, b) => {
   const c = new THREE.Color(color);
   const h = Math.min(2.1, b.h - 1);
   window3(k.c, b.x, 0.75, b.z + 0.03, { shape: 'point', w, h, frame: k.m(frame), glass: flat(c.clone().multiplyScalar(0.3).getHex(), c.clone().multiplyScalar(0.62).getHex()), bars: [1, 3], glow: false });
@@ -102,10 +102,10 @@ const bust = (k: Kit, x: number, y: number, z: number) => {
   k.g.lathe(m, x, y, z, [[0.2, 0], [0.12, 0.08], [0.24, 0.3], [0.08, 0.46]], 9);
   k.g.rock(m, x, y + 0.62, z, 0.14, 0.17, 0.13, 3, 2);
 };
-const chains: On = (k, b) => {
+export const chains: On = (k, b) => {
   for (const [d, l] of [[-0.3, 1.5], [0.05, 0.9], [0.34, 1.9]]) k.chain(b.x + d, b.h - 0.2 - l, b.h - 0.2, b.z + 0.12, 0.05, 0x7a7684);
 };
-const shield = (color: number): On => (k, b) => {
+export const shield = (color: number): On => (k, b) => {
   const y = 1.5;
   k.g.push(b.x, y, b.z + 0.12, 0, 1, Math.PI / 2);
   k.g.lathe(flat(color), 0, 0, 0, [[0.36, 0], [0.3, 0.06], [0, 0.1]], 12);
@@ -126,12 +126,12 @@ const roots: On = (k, b) => {
     }
   }
 };
-const vines = (leaf: string): On => (k, b) => {
+export const vines = (leaf: string): On => (k, b) => {
   const r = rng(b.n * 17 + 3);
   climb(k.g, b.x - 0.35, 0.05, b.z + 0.05, r, leaf, 12);
   climb(k.g, b.x + 0.4, 0.05, b.z + 0.05, r, leaf, 8);
 };
-const icicles: On = (k, b) => {
+export const icicles: On = (k, b) => {
   for (let i = 0; i < 9; i++) {
     const r = hash2(b.n, i, 3);
     k.spike('iceFace', b.x - 1 + i * 0.25, b.h + 0.05, b.z + 0.1 + hash2(i, b.n) * 0.12, 0.3 + r * r * 1.3, 0.05 + r * 0.05, i, 1.2);
@@ -163,7 +163,7 @@ const props: On = (k, b) => {
   k.box(k.m('timberH'), b.x, b.h - 0.5, b.z + 0.24, 2.15, 0.26, 0.3);
   for (const s of [-1, 1]) k.limb(T, [b.x + s * 0.78, b.h - 1.05, b.z + 0.26], [b.x + s * 0.35, b.h - 0.45, b.z + 0.26], 0.06, 0.06, 4);
 };
-const hanging = (color = 0xffa048): On => (k, b) => {
+export const hanging = (color = 0xffa048): On => (k, b) => {
   const y = b.h - 1.35;
   k.limb(k.m('timber'), [b.x, b.h - 0.55, b.z], [b.x, b.h - 0.45, b.z + 0.55], 0.05, 0.04, 4);
   k.chain(b.x, y + 0.32, b.h - 0.5, b.z + 0.5, 0.03);
@@ -180,18 +180,18 @@ const pipes: On = (k, b) => {
   }
   k.limb(m, [b.x - 0.55, 1.2, b.z + 0.2], [b.x + 0.6, 1.2, b.z + 0.2], 0.07, 0.07, 7);
 };
-const gears: On = (k, b) => {
+export const gears: On = (k, b) => {
   k.gear(b.x - 0.25, 1.75, b.z + 0.08, 0.72, 0.35);
   k.gear(b.x + 0.78, 1.1, b.z + 0.1, 0.44, -0.57);
 };
-const grate: On = (k, b) => {
+export const grate: On = (k, b) => {
   window3(k.c, b.x, 0.12, b.z + 0.03, { shape: 'round', w: 1.05, h: 1.25, frame: k.m('brick'), glass: flat(0x401004, 0xff6a18), bars: [3, 1], glow: false, sill: false });
   k.glow(b.x, 0.7, b.z + 0.3, 2.6, 0xff7020, 0.4);
   k.lamp(b.x, 0.8, b.z + 0.9, 0xff7828, 11, 7, 0.22);
 };
-const mirror = (color: number): On => (k, b) => k.glass(b.x, 0.35, b.z + 0.1, 0.95, Math.min(2.1, b.h - 1), color);
-const picture: On = (k, b) => k.portrait(b.x, 1.15, b.z + 0.06, 0.66, 0.86, b.n);
-const sconce = (color: number): On => (k, b) => {
+export const mirror = (color: number): On => (k, b) => k.glass(b.x, 0.35, b.z + 0.1, 0.95, Math.min(2.1, b.h - 1), color);
+export const picture: On = (k, b) => k.portrait(b.x, 1.15, b.z + 0.06, 0.66, 0.86, b.n);
+export const sconce = (color: number): On => (k, b) => {
   k.box(k.m('gold'), b.x, 1.5, b.z + 0.1, 0.5, 0.05, 0.07);
   for (const s of [-1, 0, 1]) k.box(flat(0xf0e8d0), b.x + s * 0.2, 1.54, b.z + 0.12, 0.06, 0.16, 0.06), k.fire(b.x + s * 0.2, 1.72, b.z + 0.12, 0.55, color);
   k.glow(b.x, 1.75, b.z + 0.2, 1.9, color, 0.34);
@@ -201,7 +201,7 @@ const rose = (...cols: number[]): On => (k, b) => {
   k.rose(b.x, b.h - 1.05, b.z + 0.1, 0.78, cols);
   k.shaft(b.x, b.h - 0.6, b.z + 0.2, 1.3, 0.12, cols[0], 0.26, 0.9);
 };
-const curtains = (color: number, light: number): On => (k, b) => {
+export const curtains = (color: number, light: number): On => (k, b) => {
   lancet(light, 0.18, 0.8, 'timber')(k, b);
   const m = k.m('linen', { color, double: true });
   const top = Math.min(3, b.h - 0.12);
@@ -211,7 +211,7 @@ const curtains = (color: number, light: number): On => (k, b) => {
 const teeth = (tex: string): On => (k, b) => {
   for (const [d, h] of [[-0.6, 0.7], [-0.15, 1.35], [0.4, 0.95]]) k.spike(tex, b.x + d, 0, b.z + 0.22, h * (0.75 + b.r * 0.6), 0.17 + h * 0.06, b.n + d * 9, 1);
 };
-const books: On = (k, b) => {
+export const books: On = (k, b) => {
   k.box(k.m('lumberH', { color: 0x90b0a0 }), b.x, 0, b.z + 0.12, 1.5, 2.1, 0.22);
   for (let y = 0; y < 4; y++) for (let i = 0; i < 9; i++) if (hash2(i, y, b.n) > 0.22) k.box(flat([0x7a3a38, 0x3a5a6a, 0x5a6a3a, 0x8a7040, 0x4a3a5a][Math.floor(hash2(i, y, b.n + 9) * 5)]), b.x - 0.62 + i * 0.155, 0.14 + y * 0.5, b.z + 0.22, 0.12, 0.27 + hash2(i, y) * 0.1, 0.07);
 };
@@ -473,7 +473,7 @@ export function dressDungeon(d: Diorama, flags: Set<string>, height: (x: number,
 }
 
 /** The drop round the rooms: mist drifting far below, in pixels, brighter where it is thick. */
-function depths(W: number, H: number, [dark, light]: [number, number]) {
+export function depths(W: number, H: number, [dark, light]: [number, number]) {
   const m = new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: { uTime: U.uTime, uA: { value: new THREE.Color(dark) }, uB: { value: new THREE.Color(light) }, uC: { value: new THREE.Vector4(W / 2, H / 2, W / 2 + 3, H / 2 + 3) } },
