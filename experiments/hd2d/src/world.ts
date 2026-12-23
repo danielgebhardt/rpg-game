@@ -70,6 +70,8 @@ export interface BattleReq {
   lights?: string[];
   /** the story goes straight on after a win: no fanfare, no XP or gold */
   onward?: boolean;
+  /** no way out: Run and Smoke Balls don't work */
+  noRun?: boolean;
 }
 
 export class World {

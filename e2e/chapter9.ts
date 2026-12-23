@@ -271,7 +271,12 @@ try {
   const phase = async (share: number, name: string) => {
     await page.evaluate((s) => { const e = (window as any).__rpg.battle.b.enemies[0]; e.hp = Math.round(e.mhp * s) + 1; }, share);
     await command();
-    for (let h = 0; h < 4; h++) { await command(); await key('z', 300); await key('z', 300); }
+    for (let h = 0; h < 4; h++) {
+      await command();
+      await key('z', 300);
+      // with one foe there is no target to pick
+      if (await ev(() => (window as any).__rpg.battle.b.enemies.filter((e: any) => e.hp > 0 && !e.reserve).length > 1)) await key('z', 300);
+    }
     await command();
     await shot(name);
   };
@@ -282,6 +287,7 @@ try {
   await defendRound();
   await shot('c9-43-morvane-struggle');
   await ev(() => { for (const e of (window as any).__rpg.battle.b.enemies) e.hp = Math.min(e.hp, 60); });
+  ok(await ev(() => (window as any).__rpg.battle.b.heroes.some((h: any) => h.hp > 0)), 'the party still stands', 'the party fell to Morvane');
   // win, and read on up to the question
   for (let i = 0; i < 400 && !(await menuUp()); i++) await key('z', 220);
   await shot('c9-44-choice');

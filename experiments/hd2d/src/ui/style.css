@@ -132,6 +132,7 @@
 #ui .info-head { font: 700 16px/1.25 Cinzel, serif; color: var(--gold-hi); margin-bottom: 5px; padding-right: 100px; }
 #ui .info-text { font-size: 17px; line-height: 1.3; white-space: pre-line; }
 #ui .info-facts { font-size: 15px; line-height: 1.3; color: #c3b38f; margin-top: 5px; white-space: pre-line; }
+#ui .info-facts.bad { color: #ff9a8a; }
 #ui .act { float: right; margin-top: 10px !important; min-height: 46px; padding: 0 24px !important; font: 700 15px/44px Cinzel, serif !important; letter-spacing: 0.05em; color: #241a0c !important; border-radius: 2px; background: linear-gradient(180deg, #f5dfa4, #c5984a) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 246, 214, 0.55); }
 #ui .act:active { filter: brightness(1.12); }
 #ui .empty { padding: 26px 18px; text-align: center; color: var(--dim); }
@@ -315,6 +316,7 @@
 #ui .tool:active { filter: brightness(1.3); }
 #ui .tool svg { flex: none; width: 19px; height: 19px; }
 #ui .tool.right { margin-left: auto; }
+#ui .tool .key { font: 700 12px/18px "Alegreya Sans"; min-width: 18px; text-align: center; border: 1px solid var(--gold-line); border-radius: 4px; opacity: 0.8; }
 #ui .msg { position: absolute; left: 50%; top: calc(66px + var(--st)); transform: translateX(-50%); padding: 11px 26px 12px; width: max-content; max-width: min(calc(100% - 20px), 520px); text-align: center; font-size: 19px; line-height: 1.25; animation: ui-in 120ms; }
 #ui .info.fight { position: absolute; left: 50%; top: calc(62px + var(--st)); transform: translateX(-50%); width: min(calc(100% - 16px), 540px); min-height: 0; animation: ui-in 120ms; }
 /* the skill and item list covers the deck and a little above it, never the field's middle */

@@ -63,6 +63,8 @@ export interface ChooseOpts {
   cancel?: boolean;
   /** the first tap on a row only selects it; a second tap (or the action button) picks it */
   tapSelects?: boolean;
+  /** with tapSelects: even the row the cursor starts on takes a tap to read before one to pick */
+  preview?: boolean;
   /** with tapSelects: the word on the button beside the description */
   action?: string | ((i: number) => string);
   onMove?: (i: number) => void;
@@ -329,6 +331,7 @@ export class UI {
       }
       let sel = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
       let over = false;
+      let read = !o.preview;
       let picked = false;
       const els = items.map((it, i) => {
         const b = h('button', `row ${it.cls ?? ''}`.trim());
@@ -352,7 +355,8 @@ export class UI {
         }
         b.addEventListener('click', () => {
           if (over) return;
-          if (o.tapSelects && i !== sel) {
+          if (o.tapSelects && (i !== sel || !read)) {
+            read = true;
             sfx('cursor');
             move(i);
             return;

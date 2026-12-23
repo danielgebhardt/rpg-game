@@ -7,12 +7,12 @@ import { ITEMS } from '../core/data/items';
 import { ELEMENT_TINT, shiftTint, SKILLS, type Element } from '../core/data/skills';
 import { MAPS } from '../core/data/maps';
 import { currentMusic, playMusic, sfx } from '../core/game/audio';
-import { artPartner, canAct, canUseSkill, rewards, runRound, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../core/game/battle';
-import { allOutActs } from '../core/game/allout';
+import { rewards, runRound, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit, wounds, WOUND_TINT } from '../core/game/battle';
+import { autoOrders, autoShouldStop, battleBag, foesUp, friendsFor, repeatOrders, Round, standing, type AutoMode, type Orders, type Standing } from '../core/game/orders';
 import { mechBrace } from '../core/game/bossmech';
 import { LABEL_MS, readMs } from '../core/game/readtime';
 import { spForXp } from '../core/data/shards';
-import { game } from '../core/game/session';
+import { autoKept, game, keepAuto } from '../core/game/session';
 import { addItem, gainShardSp, gainXp, hasFlag, levelCap, setFlag } from '../core/game/state';
 import { isNight } from '../core/game/night';
 import { Anim, inOut, linear, outBack, outQuad } from './anim';
@@ -45,6 +45,9 @@ interface View {
   phase: number;
   aura?: number;
   sink: number;
+  /** how far a hurt foe hangs its head, and how much faster it breathes */
+  droop: number;
+  pant: number;
   /** how high it hovers */
   air: number;
   /** on the way into a foe's jaws: 0 free, 1 gone, and where those jaws are */
@@ -72,8 +75,13 @@ export class BattleView {
   private foes: View[] = [];
   private dio!: Diorama;
   private fx!: Fx;
-  private auto: false | 'attack' | 'allout' = false;
-  private lastActs: (Action | undefined)[] | null = null;
+  private auto: false | AutoMode = false;
+  /** how the party stood when Auto began: it stops by itself when things go wrong */
+  private autoFrom: Standing = { fallen: 0, low: 0 };
+  /** the foe last aimed at: the next aim starts there */
+  private lastFoe = -1;
+  private round!: Round;
+  private lastActs: Orders | null = null;
   private lastSkill: Record<string, string> = {};
   private active = -1;
   private labelUntil = 0;
@@ -103,13 +111,14 @@ export class BattleView {
     const s = this.stage;
     this.anim.clear();
     this.auto = false;
+    this.lastFoe = -1;
     this.lastActs = null;
     this.labelUntil = 0;
     this.active = -1;
     this.phase = 'twilight';
     this.tideK = { dawn: 0, dusk: 0 };
     this.shown = { hero: [], enemy: [] };
-    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide, lights: req.lights }));
+    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide, lights: req.lights, noRun: req.noRun }));
     this.towns = 0;
     const prev = currentMusic();
     playMusic(req.music ?? (b.boss ? 'boss' : 'battle'));
@@ -171,7 +180,7 @@ export class BattleView {
     spr.scale.setScalar(scale);
     this.stage.scene.add(spr);
     const sh = spr.sheet;
-    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, air: 0, gulp: 0, squash: 0, keys: [] };
+    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, droop: 0, pant: 0, air: 0, gulp: 0, squash: 0, keys: [] };
   }
 
   private placeFoes() {
@@ -297,10 +306,15 @@ export class BattleView {
     this.foes.forEach((v, i) => {
       if (v.gone) return;
       const e = this.b.enemies[i];
-      const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase) * 0.018;
+      // a badly hurt foe droops, breathes hard and loses its colour (its only sign of health)
+      const w = wounds(this.shown.enemy[i]?.hp ?? e.hp, e.mhp);
+      v.droop += (w * 0.05 - v.droop) * 0.08;
+      v.pant += w * 0.09;
+      v.spr.tint(WOUND_TINT[w]);
+      const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase + v.pant) * 0.018 * (1 + w * 0.7);
       const charge = e.charging ? Math.sin(t / 45) * 0.02 : 0;
       const soft = e.enemy?.art === 'slime' ? 3.2 : 1;
-      v.spr.scale.set(v.scale * (1 - a * 0.7 * soft + v.squash * 0.16), v.scale * (1 + a * soft - v.squash * 0.14) * (1 - v.sink), v.scale);
+      v.spr.scale.set(v.scale * (1 - a * 0.7 * soft + v.squash * 0.16), v.scale * (1 + a * soft - v.squash * 0.14) * (1 - v.sink) * (1 - v.droop), v.scale);
       v.spr.position.set(v.x + v.dx + charge, this.dio.height(v.x, v.z), v.z);
       if (v.air) v.spr.lift((v.air + Math.sin(t / 430 + v.phase * 3) * 0.12) * (1 - v.sink * 2.6));
       if (v.aura !== undefined && Math.random() < 0.3) this.fx.emit(1, { x: v.x, y: v.tall * 0.4, z: v.z - 0.1 }, v.aura, { spread: { x: v.wide * 0.45, y: v.tall * 0.4, z: 0.1 }, up: 0.8, v: 0.2, life: 900, size: 0.11, glow: 2.4 });
@@ -407,6 +421,8 @@ export class BattleView {
       await this.ui.say('The bar at the top is the Dawn Tide. Attacks, fire and healing push it toward the sun; monsters drag it toward the moon.');
       await this.ui.say('At DAWN your party hits and heals harder. At DUSK the monsters do. Keep the light on your side!');
     }
+    const kept = autoKept(b);
+    if (kept) this.startAuto(kept);
     while (!b.over) {
       const acts = await this.chooseActions();
       this.syncShown();
@@ -425,102 +441,52 @@ export class BattleView {
 
   // choosing ----------------------------------------------------------
 
-  private async chooseActions(): Promise<(Action | undefined)[]> {
-    if (this.auto) return this.auto === 'allout' ? allOutActs(this.b, game()) : this.autoActs();
+  private async chooseActions(): Promise<Orders> {
+    if (this.auto && autoShouldStop(this.b, this.autoFrom)) {
+      this.auto = false;
+      keepAuto(false);
+      this.bui.autoStop(false);
+      this.bui.message('Auto stopped: danger!');
+      sfx('bump');
+      await this.wait(900);
+      this.bui.message('');
+    }
+    if (this.auto) return autoOrders(this.b, game(), this.auto);
     const acts = await this.chooseEach();
     this.lastActs = acts;
     return acts;
   }
-  private firstFoe() {
-    return Math.max(0, this.b.enemies.findIndex((e) => e.hp > 0));
-  }
-  private autoActs(): (Action | undefined)[] {
-    const t = this.firstFoe();
-    return this.b.heroes.map((u) => (canAct(u) ? { kind: 'attack', target: t } : undefined));
-  }
-  /** Last round's actions again, fixed up where they no longer work. */
-  private repeatActs(): (Action | undefined)[] {
-    const st = game();
-    const foe = this.firstFoe();
-    const last = this.lastActs ?? [];
-    const attack: Action = { kind: 'attack', target: foe };
-    const fix = (t: number) => (this.b.enemies[t]?.hp > 0 ? t : foe);
-    const acts: (Action | undefined)[] = this.b.heroes.map((u, i) => {
-      if (!canAct(u)) return undefined;
-      const a = last[i];
-      if (!a) return attack;
-      if (a.kind === 'attack') return { ...a, target: fix(a.target) };
-      if (a.kind === 'skill') {
-        const sk = SKILLS[a.skill];
-        if (!canUseSkill(this.b, u, sk)) return attack;
-        return sk.target === 'enemy' ? { ...a, target: fix(a.target) } : a;
-      }
-      if (a.kind === 'item') return (st.inv[a.item] ?? 0) > 0 ? a : attack;
-      return a;
+
+  private startAuto(mode: AutoMode) {
+    this.auto = mode;
+    this.autoFrom = standing(this.b);
+    keepAuto(mode);
+    this.bui.autoStop(true, () => {
+      this.auto = false;
+      // a tap once the last blow is decided only moves on
+      if (!this.b.over) keepAuto(false);
     });
-    return acts.map((a, i) => {
-      if (a?.kind !== 'assist') return a;
-      const by = acts[a.by];
-      return by?.kind === 'skill' && SKILLS[by.skill]?.pair ? a : canAct(this.b.heroes[i]) ? attack : undefined;
-    });
-  }
-  private prevActor(i: number) {
-    let j = i - 1;
-    while (j >= 0 && !canAct(this.b.heroes[j])) j--;
-    return j;
   }
 
-  private async chooseEach(): Promise<(Action | undefined)[]> {
-    const acts: (Action | undefined)[] = [];
-    const hs = this.b.heroes;
-    let i = 0;
-    while (i < hs.length) {
-      const u = hs[i];
-      if (acts[i]?.kind === 'assist') {
-        i++;
-        continue;
-      }
-      if (!canAct(u)) {
-        acts[i++] = undefined;
-        continue;
-      }
-      const a = await this.chooseFor(i, this.prevActor(i) < 0);
+  /** Everyone's orders, in turn (orders.ts says whose turn it is). */
+  private async chooseEach(): Promise<Orders> {
+    const round = (this.round = new Round(this.b));
+    const done = (acts: Orders) => {
+      this.setActive(-1);
+      return acts;
+    };
+    while (round.who >= 0) {
+      const a = await this.chooseFor(round.who, round.fresh);
       if (a === 'auto' || a === 'allout') {
-        this.auto = a === 'auto' ? 'attack' : 'allout';
-        this.setActive(-1);
-        this.bui.autoStop(true, () => (this.auto = false));
-        return a === 'allout' ? allOutActs(this.b, game()) : this.autoActs();
+        const mode = a === 'auto' ? 'attack' : 'allout';
+        this.startAuto(mode);
+        return done(autoOrders(this.b, game(), mode));
       }
-      if (a === 'repeat') {
-        this.setActive(-1);
-        return this.repeatActs();
-      }
-      if (a === 'back') {
-        let j = i - 1;
-        while (j >= 0 && (!canAct(hs[j]) || acts[j]?.kind === 'assist')) j--;
-        if (j >= 0) {
-          i = j;
-          acts.forEach((x, k) => {
-            if (x?.kind === 'assist' && x.by === j) acts[k] = undefined;
-          });
-        }
-        continue;
-      }
-      acts[i] = a;
-      const art = a.kind === 'skill' ? SKILLS[a.skill] : undefined;
-      const p = art?.pair ? artPartner(this.b, u, art) : null;
-      if (p) {
-        const had = acts[p.idx];
-        if (had?.kind === 'skill' && SKILLS[had.skill]?.pair)
-          acts.forEach((x, k) => {
-            if (x?.kind === 'assist' && x.by === p.idx) acts[k] = { kind: 'defend' };
-          });
-        acts[p.idx] = { kind: 'assist', by: i };
-      }
-      i++;
+      if (a === 'repeat') return done(repeatOrders(this.b, game(), this.lastActs ?? []));
+      if (a === 'back') round.back();
+      else round.give(a);
     }
-    this.setActive(-1);
-    return acts;
+    return done(round.orders);
   }
 
   private setActive(i: number) {
@@ -542,16 +508,12 @@ export class BattleView {
     this.bui.refresh(i);
   }
 
-  private bag() {
-    const st = game();
-    return Object.keys(st.inv).filter((id) => ITEMS[id]?.kind === 'use' && st.inv[id] > 0);
-  }
-
   private async chooseFor(i: number, first: boolean): Promise<Action | 'back' | 'auto' | 'allout' | 'repeat'> {
     const u = this.b.heroes[i];
     this.setActive(i);
     for (;;) {
-      const c = await this.bui.chooseCommand(i, { first, canBack: this.prevActor(i) >= 0, canRun: this.b.canRun, hasItems: this.bag().length > 0, hasRepeat: !!this.lastActs });
+      const bag = battleBag(this.b, game(), this.round.orders, i);
+      const c = await this.bui.chooseCommand(i, { first, canBack: this.round.canBack, canRun: this.b.canRun, hasItems: bag.length > 0, hasRepeat: !!this.lastActs });
       if (c === 'back' || c === 'auto' || c === 'allout' || c === 'repeat') return c;
       if (c === 'defend') return { kind: 'defend' };
       if (c === 'run') return { kind: 'run' };
@@ -568,7 +530,7 @@ export class BattleView {
         if (t === null) continue;
         return { kind: 'skill', skill: id, target: t };
       }
-      const id = await this.bui.chooseItem();
+      const id = await this.bui.chooseItem(bag);
       if (!id) continue;
       const it = ITEMS[id];
       if (it.effect?.damage || it.effect?.escape) return { kind: 'item', item: id, target: 0 };
@@ -581,8 +543,9 @@ export class BattleView {
   private async pick(kind: string): Promise<number | null> {
     if (kind !== 'enemy' && kind !== 'ally' && kind !== 'deadAlly') return 0;
     const side = kind === 'enemy' ? 'enemy' : 'hero';
-    const units = side === 'enemy' ? this.b.enemies : this.b.heroes;
-    const list = units.filter((u) => (kind === 'deadAlly' ? u.hp <= 0 : u.hp > 0 && !u.inside)).map((u) => u.idx);
+    const list = side === 'enemy' ? foesUp(this.b) : friendsFor(this.b, kind === 'deadAlly');
+    // one foe: nothing to choose between
+    if (side === 'enemy' && list.length === 1) return (this.lastFoe = list[0]);
     const views = side === 'enemy' ? this.foes : this.heroes;
     const hit = (x: number, y: number) => {
       let best = -1;
@@ -605,8 +568,10 @@ export class BattleView {
       if (i < 0) return;
       const v = views[i];
       this.hover = { v, mesh: this.fx.card('mark', Math.max(1.8, v.wide * 1.05), Math.max(1.3, v.wide * 0.6), side === 'enemy' ? 0xff6050 : 0x70ffa0, true) };
-    });
-    return r < 0 ? null : r;
+    }, side === 'enemy' ? this.lastFoe : -1);
+    if (r < 0) return null;
+    if (side === 'enemy') this.lastFoe = r;
+    return r;
   }
 
   // playing back -------------------------------------------------------
@@ -1186,7 +1151,7 @@ export class BattleView {
     this.bui.autoStop(false);
     syncHeroes(this.b);
     if (r === 'win' && req.onward) {
-      takeStolen().forEach((d) => addItem(st, d, 1));
+      takeStolen(this.b).forEach((d) => addItem(st, d, 1));
       await this.wait(900);
     } else if (r === 'win') {
       playMusic('victory');
@@ -1207,7 +1172,7 @@ export class BattleView {
         sfx('holy');
         await ui.say(m);
       }
-      for (const d of [...rw.drops, ...takeStolen()]) {
+      for (const d of [...rw.drops, ...takeStolen(this.b)]) {
         addItem(st, d, 1);
         await ui.say(`Found ${ITEMS[d].name}!`);
       }
@@ -1215,7 +1180,7 @@ export class BattleView {
       if (!req.loseOk) playMusic('gameover');
       await this.wait(600);
       if (!req.loseOk) await ui.say('The party has fallen...');
-    } else takeStolen().forEach((d) => addItem(st, d, 1));
+    } else takeStolen(this.b).forEach((d) => addItem(st, d, 1));
     if (r !== 'lose' || req.loseOk) for (const h of st.party) if (h.hp <= 0) h.hp = 1;
     this.cam.gx = 0;
     this.cam.gz = 1;

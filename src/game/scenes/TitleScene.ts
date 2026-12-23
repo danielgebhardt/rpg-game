@@ -25,6 +25,10 @@ const PROLOGUE = [
 
 export class TitleScene extends Phaser.Scene {
   private ui!: UI;
+  /** the screen this was laid out for, whether it can be laid out again right now, and whether the menu is open */
+  private drawn = { w: 0, h: 0 };
+  private still = false;
+  private opened = false;
   constructor() {
     super('title');
   }
@@ -80,11 +84,19 @@ export class TitleScene extends Phaser.Scene {
     const tap = this.add.bitmapText(Math.round(W / 2), Math.round(H * 0.7), FONT, 'Tap to start').setOrigin(0.5, 0);
     this.tweens.add({ targets: tap, alpha: 0.2, yoyo: true, repeat: -1, duration: 700 });
     const start = () => {
+      this.opened = true;
+      this.still = false;
       unlockAudio();
       playMusic('title');
       tap.destroy();
       void this.menu();
     };
+    this.drawn = { w: W, h: H };
+    this.still = !data.open;
+    const shape = () => this.still && this.reshape(this.opened);
+    this.opened = !!data.open;
+    this.scale.on('resize', shape);
+    this.events.once('shutdown', () => this.scale.off('resize', shape));
     if (data.open) start();
     else {
       this.input.once('pointerup', start);
@@ -93,16 +105,27 @@ export class TitleScene extends Phaser.Scene {
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.title = this;
   }
 
+  /** Another screen shape: draw it all again, back at the menu. Never while a question, a page or the opening is up (typing on a phone changes the shape too). */
+  private reshape(open: boolean) {
+    if (this.scale.gameSize.width === this.drawn.w && this.scale.gameSize.height === this.drawn.h) return false;
+    this.still = false;
+    this.scene.restart({ open });
+    return true;
+  }
+
   private async menu() {
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
     for (;;) {
+      if (this.reshape(true)) return;
       const save = hasSave();
       // big buttons for thumbs; under them, a snapshot of the save Continue loads
       const bw = Math.min(W - 40, 150);
       const by = Math.min(Math.round(H * 0.6), H - (4 * BTN_ROW + 16 + 58 + 14));
       const card = this.saveCard(latestSave(), by + 4 * BTN_ROW + 10 + 6);
+      this.still = true;
       const r = await this.ui.choose([{ label: 'New Game' }, { label: save ? 'Continue' : 'Bring in a game' }, { label: 'Look', right: LOOK_NAME['2d'] }, { label: 'Other game' }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
+      this.still = false;
       for (const o of card) o.destroy();
       if (r === 3) {
         this.scene.start('pick');

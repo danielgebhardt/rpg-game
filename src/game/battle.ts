@@ -57,6 +57,8 @@ export interface Unit {
   charge?: EnemyDef['charge'];
   /** gathering a wind-up attack: it lands on this unit's next turn */
   charging?: boolean;
+  /** the wind-up it began, which lands even if a new phase has brought another since, or none */
+  winding?: EnemyDef['charge'];
   /** a hero a boss has swallowed (bossmech.ts `swallow`): can't act, and nobody can reach them */
   inside?: boolean;
   /** boss mechanics (EnemyDef.mech) and where they stand, see bossmech.ts */
@@ -140,6 +142,8 @@ export interface Battle {
   enemies: Unit[];
   boss: boolean;
   canRun: boolean;
+  /** items stolen so far: the party's once the battle is won or fled (`takeStolen`) */
+  stolen: string[];
   over: null | 'win' | 'lose' | 'escape';
   rand: () => number;
   round: number;
@@ -283,14 +287,14 @@ export function enemyUnits(troop: string): Unit[] {
   });
 }
 
-export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[] } = {}): Battle {
+export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[]; noRun?: boolean } = {}): Battle {
   const enemies = enemyUnits(troop);
   const boss = enemies.some((e) => e.enemy?.boss);
   const kindle = st.party.filter((h) => h.hp > 0 && heroPerks(h).includes('kindle')).length * TIDE.kindle;
   const tide = Math.max(-100, Math.min(100, (opts.tide ?? 0) + kindle));
   const guardian = st.party.some((h) => h.hp > 0 && heroPerks(h).includes('guardianWind'));
   const opening = enemies.flatMap((e) => (e.hp > 0 ? [...(e.shell && e.shellDef ? [e.shellDef.text] : []), ...(e.shift ? [e.shift.cycle[0].text] : [])] : []));
-  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide, guardian, opening, arts: Object.fromEntries(PAIRS.map((p) => [p.art, skillFor(st, p.art)])), ...(opts.lights ? { lights: [...opts.lights] } : {}) };
+  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss && !opts.noRun, stolen: [], over: null, rand, round: 0, tide, guardian, opening, arts: Object.fromEntries(PAIRS.map((p) => [p.art, skillFor(st, p.art)])), ...(opts.lights ? { lights: [...opts.lights] } : {}) };
 }
 
 /** A skill as it works in this battle: a Dawn Art has its pair's Bond behind it. */
@@ -299,6 +303,13 @@ export const battleSkill = (b: Battle, id: string): Skill => b.arts?.[id] ?? SKI
 const alive = (u: Unit) => u.hp > 0;
 /** standing where friend and foe can reach them */
 const here = (u: Unit) => alive(u) && !u.inside;
+/** can be aimed at: standing, and not inside a boss */
+export const reach = here;
+/** How a foe looks: 0 well, 1 hurt (under half its HP), 2 badly hurt (under a quarter). The only sign of its health there is. */
+export const wounds = (hp: number, mhp: number): 0 | 1 | 2 => (hp <= 0 || hp >= mhp / 2 ? 0 : hp >= mhp / 4 ? 1 : 2);
+export const WOUND_WORD = ['', ' (hurt)', ' (badly hurt)'];
+/** the colour a hurt foe is dimmed by: grey, so it can't be taken for a weak spot's colour */
+export const WOUND_TINT = [0xffffff, 0xd2ccd2, 0xa49ea8];
 export const canAct = (u: Unit) => here(u) && !u.status.sleep && !u.status.bound;
 const living = (us: Unit[]) => us.filter(alive);
 const reachable = (us: Unit[]) => us.filter(here);
@@ -335,9 +346,12 @@ function elementMul(t: Unit, el?: Element, a?: Unit) {
   return { mul: 1, weak: false, resist: false };
 }
 
+/** However quick someone is, half of the blows still land. */
+export const MOST_DODGE = 0.5;
+
 /** Physical damage (power 1 = a plain attack). */
 export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Element) {
-  const missChance = 0.04 + Math.max(0, (t.spd - a.spd) * 0.004);
+  const missChance = Math.min(MOST_DODGE, 0.04 + Math.max(0, (t.spd - a.spd) * 0.004));
   if (b.rand() < missChance) return { miss: true as const };
   const critChance = a.id === 'vex' ? 0.15 : 0.06;
   const crit = b.rand() < critChance;
@@ -361,12 +375,13 @@ export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Ele
   return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist };
 }
 
-function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extract<Ev, { t: 'dmg' }>> = {}) {
+/** Returns the damage that got through. */
+function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extract<Ev, { t: 'dmg' }>> = {}): number {
   const through = mechSoak(b, t, amount, evs);
   if (through <= 0) {
     // a barrier took it: the number shows, the HP stays
     evs.push({ t: 'dmg', side: t.side, idx: t.idx, amount, hp: t.hp, ...extra, weak: false, resist: true });
-    return;
+    return 0;
   }
   amount = through;
   t.hp = Math.max(0, t.hp - amount);
@@ -383,14 +398,14 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
       t.hp = Math.max(1, Math.round(t.mhp * 0.25));
       evs.push({ t: 'msg', text: `${t.name} gets a second wind!` });
       evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
-      return;
+      return amount;
     }
     if (t.side === 'hero' && b.guardian) {
       b.guardian = false;
       t.hp = Math.max(1, Math.round(t.mhp * 0.25));
       evs.push({ t: 'msg', text: `A guardian wind lifts ${t.name} back up!` });
       evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
-      return;
+      return amount;
     }
     shiftTide(b, t.side === 'enemy' ? TIDE.enemyDown : TIDE.heroDown, evs);
     // one of a pair: it gets back up unless the other falls too
@@ -398,6 +413,7 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
     t.charging = false;
     t.stance = undefined;
   } else if (t.enemy?.phases) nextPhase(b, t, evs);
+  return amount;
 }
 
 /** A boss that has fallen far enough moves on to its next phase(s). */
@@ -416,8 +432,7 @@ function nextPhase(b: Battle, t: Unit, evs: Ev[]) {
       t.mag = Math.round(t.mag * p.power);
     }
     if (p.charge !== undefined) {
-      t.charge = p.charge ?? undefined;
-      t.charging = false;
+      t.charge = p.charge ?? undefined; // one already begun still lands
     }
     if (p.mech) t.m = mechSwap(b, t.m, p.mech, evs);
     if (p.summon !== undefined) t.summon = p.summon ?? undefined;
@@ -464,7 +479,7 @@ function throughGuard(b: Battle, t: Unit, amount: number, el: Element | undefine
         }
         evs.push({ t: 'guard', idx: t.idx });
       }
-      const c = t.charge?.cancel;
+      const c = (t.winding ?? t.charge)?.cancel;
       if (t.charging && c && el === c.element) {
         t.charging = false;
         evs.push({ t: 'msg', text: c.text, long: true });
@@ -604,11 +619,12 @@ function resolveTargets(b: Battle, u: Unit, target: Skill['target'], chosen: num
 /** The unit really in the battle (a Dawn Art strikes with a merged copy of the pair). */
 const caster = (b: Battle, u: Unit) => sideOf(b, u.side)[u.idx];
 
-/** Deal a landed blow, through whatever guard the target has up. */
-function strike(b: Battle, _u: Unit, t: Unit, amount: number, el: Element | undefined, evs: Ev[], r: { crit?: boolean; weak: boolean; resist: boolean }) {
+/** Deal a landed blow, through whatever guard the target has up. Returns the damage really dealt, which is what drains go by. */
+function strike(b: Battle, _u: Unit, t: Unit, amount: number, el: Element | undefined, evs: Ev[], r: { crit?: boolean; weak: boolean; resist: boolean }): number {
   const g = throughGuard(b, t, amount, el, r.weak, evs);
-  hurt(b, t, Math.max(1, Math.round(g.amount)), evs, { crit: r.crit, weak: r.weak, resist: r.resist });
+  const dealt = hurt(b, t, Math.max(1, Math.round(g.amount)), evs, { crit: r.crit, weak: r.weak, resist: r.resist });
   g.after();
+  return dealt;
 }
 
 /** A foe in the blades stance answers a weapon blow with one of its own (once per action). */
@@ -642,19 +658,17 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
   const mul = sk.mul ?? 1;
   for (const t of targets) {
     if (sk.kind === 'phys') {
+      let dealt = 0;
       for (let h = 0; h < (sk.hits ?? 1); h++) {
         if (!alive(t)) break;
         if (!alive(u)) break;
         const r = physDamage(b, u, t, sk.power, sk.element);
         if (r.miss) evs.push({ t: 'miss', side: t.side, idx: t.idx });
-        else strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
+        else dealt = strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
       }
       counter(b, u, t, evs);
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
-      if (SIPHONS.has(sk.id) && alive(u)) {
-        const last = evs.filter((e): e is Extract<Ev, { t: 'dmg' }> => e.t === 'dmg' && e.side === t.side && e.idx === t.idx).pop();
-        if (last) heal(u, Math.round(last.amount / 3), evs);
-      }
+      if (SIPHONS.has(sk.id) && alive(u) && dealt) heal(u, Math.round(dealt / 3), evs);
     } else if (sk.kind === 'magic') {
       const r = magicDamage(b, u, t, sk.power, sk.element);
       if (t.stance === 'mirror') {
@@ -663,11 +677,11 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
         if (alive(u)) hurt(b, caster(b, u), Math.max(1, Math.round(r.amount * mul * 0.7)), evs);
         continue;
       }
-      strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
-      if (sk.id === 'drain' && alive(u)) heal(u, Math.round(r.amount / 2), evs);
-      if (LIFETAPS.has(sk.id)) {
+      const dealt = strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
+      if (sk.id === 'drain' && alive(u) && dealt) heal(u, Math.round(dealt / 2), evs);
+      if (LIFETAPS.has(sk.id) && dealt) {
         const weakest = reachable(friendsOf(b, u)).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0];
-        if (weakest) heal(weakest, r.amount, evs);
+        if (weakest) heal(weakest, dealt, evs);
       }
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
     } else if (sk.kind === 'heal') {
@@ -684,7 +698,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       if (!item || t.stolen) evs.push({ t: 'fail', text: 'Nothing to steal.' });
       else if (b.rand() < 0.55) {
         t.stolen = true;
-        stolenItems.push(item);
+        b.stolen.push(item);
         evs.push({ t: 'msg', text: `Stole ${ITEMS[item]?.name ?? item}!` });
       } else evs.push({ t: 'fail', text: 'Couldn\'t steal anything.' });
     } else if (sk.id === 'smoke') {
@@ -703,13 +717,8 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
   }
 }
 
-/** Items stolen this battle; the scene adds them to the inventory. */
-let stolenItems: string[] = [];
-export const takeStolen = () => {
-  const s = stolenItems;
-  stolenItems = [];
-  return s;
-};
+/** What was stolen in this battle, handed over once; the scene adds it to the bag. */
+export const takeStolen = (b: Battle) => b.stolen.splice(0);
 
 /** `quiet`: a side effect (Smolder) that says nothing when it doesn't land */
 function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, chance: number, evs: Ev[], quiet = false) {
@@ -754,8 +763,16 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
     evs.push({ t: 'fail', text: 'Nothing left to use.' });
     return;
   }
-  addItem(st, itemId, -1);
   const fx = it.effect ?? {};
+  // something that would do nothing stays in the bag
+  const on = b.heroes[chosen];
+  const no = fx.damage ? '' : fx.escape ? (b.canRun ? '' : 'There is no escape!') : on?.inside ? `${on.name} is out of reach!` : on && alive(on) !== !fx.revive ? 'It had no effect.' : '';
+  if (no) {
+    evs.push({ t: 'act', side: u.side, idx: u.idx, label: it.name, fx: 'item', targets: [] });
+    evs.push({ t: 'fail', text: no });
+    return;
+  }
+  addItem(st, itemId, -1);
   if (fx.damage) {
     const targets = living(b.enemies);
     evs.push({ t: 'act', side: u.side, idx: u.idx, label: it.name, fx: fx.element === 'fire' ? 'fire' : fx.element === 'holy' ? 'holy' : fx.element === 'ice' ? 'ice' : 'slash', targets: targets.map((t) => ({ side: t.side, idx: t.idx })) });
@@ -768,25 +785,16 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
   }
   if (fx.escape) {
     evs.push({ t: 'act', side: u.side, idx: u.idx, label: it.name, fx: 'smoke', targets: [] });
-    if (b.canRun) {
-      b.over = 'escape';
-      evs.push({ t: 'escape' });
-    } else evs.push({ t: 'fail', text: 'There is no escape!' });
+    b.over = 'escape';
+    evs.push({ t: 'escape' });
     return;
   }
-  const t = b.heroes[chosen];
+  const t = on;
   evs.push({ t: 'act', side: u.side, idx: u.idx, label: it.name, fx: 'item', targets: t ? [{ side: t.side, idx: t.idx }] : [] });
   if (!t) return;
   if (fx.revive) {
-    if (alive(t)) evs.push({ t: 'fail', text: 'It had no effect.' });
-    else {
-      t.hp = Math.max(1, Math.round(t.mhp * fx.revive));
-      evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
-    }
-    return;
-  }
-  if (!here(t)) {
-    evs.push({ t: 'fail', text: t.inside ? `${t.name} is out of reach!` : 'It had no effect.' });
+    t.hp = Math.max(1, Math.round(t.mhp * fx.revive));
+    evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
     return;
   }
   if (fx.hp) heal(t, fx.hp, evs);
@@ -817,8 +825,10 @@ function enemyAction(b: Battle, u: Unit): Action {
   };
   const forced = mechAction(b, u);
   if (forced) return forced;
+  if (!u.charging) u.winding = undefined;
+  const wound = u.charging ? (u.winding ?? u.charge) : undefined;
+  if (wound) return { kind: 'skill', skill: wound.skill, target: anyHero() };
   if (u.charge) {
-    if (u.charging) return { kind: 'skill', skill: u.charge.skill, target: anyHero() };
     if (b.round % u.charge.every === 0) return { kind: 'charge' };
   }
   const moves = movesNow(u);
@@ -907,6 +917,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     if (a.kind === 'charge') {
       if (!u.charge) continue;
       u.charging = true;
+      u.winding = u.charge;
       evs.push({ t: 'act', side: u.side, idx: u.idx, label: '', fx: 'defend', targets: [] });
       evs.push({ t: 'msg', text: u.charge.text, long: true });
       continue;
@@ -923,7 +934,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       const r = physDamage(b, u, t, 1);
       if (r.miss) evs.push({ t: 'miss', side: t.side, idx: t.idx });
       else {
-        strike(b, u, t, t !== ts[0] ? r.amount * COVER : r.amount, undefined, evs, r);
+        const dealt = strike(b, u, t, t !== ts[0] ? r.amount * COVER : r.amount, undefined, evs, r);
         // Second Cut (Vex's own gift): a plain attack strikes twice, the second time for 60%
         if (hasPerk(u, 'secondCut') && alive(t)) {
           const r2 = physDamage(b, u, t, 0.6);
@@ -931,7 +942,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           else strike(b, u, t, r2.amount, undefined, evs, r2);
         }
         counter(b, u, t, evs);
-        if (u.umbra && alive(u)) heal(u, Math.max(1, Math.round(r.amount / 4)), evs);
+        if (u.umbra && alive(u) && dealt) heal(u, Math.max(1, Math.round(dealt / 4)), evs);
         if (hasPerk(u, 'smolder') && alive(t) && !t.enemy?.boss && !t.status.poison) tryStatus(b, t, 'poison', 0.3, evs, true);
       }
       const push = u.side === 'enemy' ? (u.enemy?.tide ?? TIDE.enemyAttack) : u.attuned ? TIDE.attunedAttack : TIDE.heroAttack;
@@ -940,9 +951,10 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       const sk = battleSkill(b, a.skill);
       if (!sk) continue;
       // a wound-up attack lands now, unless it was broken off since the round began
-      if (u.side === 'enemy' && a.skill === u.charge?.skill) {
+      if (u.side === 'enemy' && a.skill === (u.winding ?? u.charge)?.skill) {
         if (!u.charging) continue;
         u.charging = false;
+        u.winding = undefined;
       }
       if (u.side === 'hero') {
         if (sk.tide && tidePhase(b.tide) !== sk.tide) {
@@ -960,6 +972,12 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         if (u.mp < cost) {
           evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
           evs.push({ t: 'fail', text: 'Not enough MP.' });
+          continue;
+        }
+        if (sk.id !== 'secondchance' && !resolveTargets(b, u, sk.target, a.target).length) {
+          // nobody it could help is left: the turn is gone, the MP isn't
+          evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
+          evs.push({ t: 'fail', text: 'But nothing happened.' });
           continue;
         }
         u.mp -= cost;
@@ -1050,16 +1068,24 @@ export function artPartner(b: Battle, u: Unit, sk: Skill): Unit | undefined {
   return b.heroes.find((h) => h.id === other);
 }
 
-/** Can a hero use this skill right now (Tide phase and MP; a Dawn Art also needs its partner ready)? */
-export function canUseSkill(b: Battle, u: Unit, sk: Skill) {
-  if (sk.fieldOnly) return false;
-  if (sk.tide && tidePhase(b.tide) !== sk.tide) return false;
+/** Why a hero can't use this skill right now, in a few words; '' if they can. */
+export function skillBlock(b: Battle, u: Unit, sk: Skill): string {
+  if (sk.fieldOnly) return 'Not in a battle.';
+  if (sk.tide && tidePhase(b.tide) !== sk.tide) return sk.tide === 'dawn' ? 'Only while the Tide is at Dawn.' : 'Only while the Tide is at Dusk.';
+  // both pay what it costs the one who starts it, as in runRound
+  const cost = skillCost(b, sk, u);
   if (sk.pair) {
     const p = artPartner(b, u, sk);
-    if (!p || !canAct(p) || p.mp < skillCost(b, sk)) return false;
+    if (!p) return 'The partner isn\'t here.';
+    if (!canAct(p)) return `${p.name} can't act.`;
+    if (p.mp < cost) return `${p.name} needs ${cost} MP.`;
   }
-  return u.mp >= skillCost(b, sk, u);
+  if (u.mp < cost) return `Needs ${cost} MP.`;
+  if (sk.target === 'deadAlly' && b.heroes.every(alive)) return 'Nobody has fallen.';
+  if (sk.id === 'smoke' && !b.canRun) return 'There is no escape from this fight.';
+  return '';
 }
+export const canUseSkill = (b: Battle, u: Unit, sk: Skill) => !skillBlock(b, u, sk);
 
 function checkOver(b: Battle) {
   if (b.over) return;

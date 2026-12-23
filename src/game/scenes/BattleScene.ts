@@ -11,13 +11,14 @@ import { addTexture, textWidth, FONT } from '../../engine/textures';
 import { monsterArt } from '../../art/monsters';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
-import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../battle';
-import { allOutActs } from '../allout';
+import { rewards, skillBlock, wounds, WOUND_TINT, WOUND_WORD, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../battle';
+import { autoOrders, autoShouldStop, battleBag, foesUp, friendsFor, repeatOrders, Round, standing, type AutoMode, type Orders, type Standing } from '../orders';
 import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
+import { ROUND_KEYS, roundKey, showKeys } from '../keys';
 import { spForXp } from '../../data/shards';
 import { heroArts, skillFor } from '../../data/bonds';
-import { game, tick } from '../session';
+import { autoKept, game, keepAuto, settings, tick } from '../session';
 import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, levelCap, setFlag } from '../state';
 
 /** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
@@ -36,10 +37,28 @@ interface BattleData {
   onError?: (e: unknown) => void;
   /** a story fight meant to be lost: no game-over music, everyone gets back up */
   loseOk?: boolean;
+  /** a story fight with no way out */
+  noRun?: boolean;
   /** the last battle: towns that light their lamps for the party */
   lights?: string[];
   /** the story goes straight on after a win: no fanfare, no XP or gold */
   onward?: boolean;
+  /** the fight so far, when the screen changed shape and all of it is drawn again */
+  carry?: Carry;
+}
+
+/** What a redrawn battle can't read from the battle itself. */
+interface Carry {
+  b: Battle;
+  round: Round;
+  auto: false | AutoMode;
+  autoFrom: Standing;
+  lastFoe: number;
+  lastActs: Orders | null;
+  lastSkill: Record<string, string>;
+  prevMusic: string | null;
+  townLights: number;
+  looks: { tint?: number; learned?: Element }[];
 }
 
 interface View {
@@ -50,9 +69,14 @@ interface View {
   icons: Phaser.GameObjects.Image[];
   /** rounds left, beside a doom icon */
   counts: Phaser.GameObjects.BitmapText[];
+  /** the colour a foe has changed to */
+  look?: number;
   /** the element a foe has learned to resist, and the light round it that shows which */
   learned?: Element;
   aura?: Phaser.GameObjects.Image;
+  /** how hurt it looks (`wounds`), and its breathing */
+  wounds?: 0 | 1 | 2;
+  bob?: Phaser.Tweens.Tween;
 }
 
 /** room each status icon takes on the field (9 px, drawn twice the size, outlines overlapping) */
@@ -81,6 +105,8 @@ export class BattleScene extends Phaser.Scene {
   private lastSkill: Record<string, string> = {};
   /** heroes a boss has swallowed, as the player has seen it so far */
   private gone: boolean[] = [];
+  /** the screen this was laid out for */
+  private drawn = { w: 0, h: 0 };
   private fieldH = 300;
   private panelY = 0;
   private prevMusic: string | null = null;
@@ -88,13 +114,21 @@ export class BattleScene extends Phaser.Scene {
   /** towns whose lamps burn along the horizon so far (the last battle) */
   private townLights = 0;
   /** Auto battle until a tap stops it: 'attack' = plain attacks, 'allout' = the most damage, whatever the MP */
-  private auto: false | 'attack' | 'allout' = false;
+  private auto: false | AutoMode = false;
+  /** how the party stood when Auto began: it stops by itself when things go wrong */
+  private autoFrom: Standing = { fallen: 0, low: 0 };
+  /** the foe last aimed at: the next aim starts there */
+  private lastFoe = -1;
   /** a boss's move name stays up until this time */
   private labelUntil = 0;
   /** last round's actions, for Repeat */
-  private lastActs: (Action | undefined)[] | null = null;
+  private lastActs: Orders | null = null;
+  private round!: Round;
+  /** the player is giving orders: nothing on the field is moving */
+  private choosing = false;
   private autoBtn!: Phaser.GameObjects.Container;
   private autoLabel!: Phaser.GameObjects.BitmapText;
+  private autoName = 'Auto';
   private autoRect = { x: 0, y: 0, w: 0, h: 0 };
   private allOutBtn!: Phaser.GameObjects.Container;
   private allOutRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -145,8 +179,12 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create(data: BattleData) {
+    const carry = data.carry;
     this.auto = false;
-    this.lastActs = null;
+    this.choosing = false;
+    this.lastFoe = carry?.lastFoe ?? -1;
+    this.lastActs = carry?.lastActs ?? null;
+    this.lastSkill = carry?.lastSkill ?? {};
     this.labelUntil = 0;
     // the HP/MP shown during playback belong to one battle; empty means "show the battle's own values"
     this.shown = { hero: [], enemy: [] };
@@ -160,12 +198,13 @@ export class BattleScene extends Phaser.Scene {
     this.data0 = data;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
-    this.b = startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights });
+    this.b = carry?.b ?? startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights, noRun: data.noRun });
     this.townLights = 0;
-    this.prevMusic = currentMusic();
-    playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
+    this.prevMusic = carry ? carry.prevMusic : currentMusic();
+    if (!carry) playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
+    this.drawn = { w: W, h: H };
     const panelH = Math.max(5 * CMD_ROW + 10, this.b.heroes.length * 20 + 14);
     this.panelY = H - panelH - 4;
     this.fieldH = this.panelY - 4;
@@ -176,8 +215,59 @@ export class BattleScene extends Phaser.Scene {
     this.buildTide(W);
     this.heroCursor = this.add.image(0, 0, 'cursorDown').setDepth(DEPTH_UI - 5).setVisible(false);
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.battle = this;
-    this.cameras.main.fadeIn(250, 0, 0, 0);
-    this.run().catch((e) => (data.onError ? data.onError(e) : console.error(e)));
+    const shape = () => this.choosing && this.redraw();
+    this.scale.on('resize', shape);
+    this.events.once('shutdown', () => this.scale.off('resize', shape));
+    if (carry) this.pickUp(carry);
+    else this.cameras.main.fadeIn(250, 0, 0, 0);
+    (carry ? this.fightOn(carry.round) : this.run()).catch((e) => (data.onError ? data.onError(e) : console.error(e)));
+  }
+
+  /** Another screen shape: the whole scene is laid out again, with the fight as it stands. Only while orders are given; a change during a round waits for its end. */
+  private redraw() {
+    const W = this.scale.gameSize.width;
+    const H = this.scale.gameSize.height;
+    if (W === this.drawn.w && H === this.drawn.h) return false;
+    this.choosing = false;
+    const carry: Carry = {
+      b: this.b,
+      round: this.round,
+      auto: this.auto,
+      autoFrom: this.autoFrom,
+      lastFoe: this.lastFoe,
+      lastActs: this.lastActs,
+      lastSkill: this.lastSkill,
+      prevMusic: this.prevMusic,
+      townLights: this.townLights,
+      looks: this.enemyViews.map((v) => ({ tint: v.look, learned: v.learned })),
+    };
+    this.scene.restart({ ...this.data0, carry });
+    return true;
+  }
+
+  /** Puts back what the fight has done to the field so far. */
+  private pickUp(c: Carry) {
+    this.b.enemies.forEach((e, i) => {
+      const v = this.enemyViews[i];
+      const { tint, learned } = c.looks[i];
+      v.look = tint;
+      if (tint !== undefined) v.spr.setTexture(this.lookKey(e, tint));
+      v.spr.setVisible(e.hp > 0);
+      if (e.hp <= 0) return;
+      this.woundLook(i);
+      if (learned) this.learn(i, learned, true);
+    });
+    this.b.heroes.forEach((u, i) => {
+      this.gone[i] = !!u.inside;
+      if (u.inside) this.heroViews[i].spr.setAlpha(0);
+    });
+    for (let i = 0; i < c.townLights; i++) this.lightTown(true);
+    this.allStatusIcons();
+    this.refreshPanel();
+    if (c.auto) {
+      this.startAuto(c.auto);
+      this.autoFrom = c.autoFrom;
+    }
   }
 
   update(_time: number, dt: number) {
@@ -289,6 +379,7 @@ export class BattleScene extends Phaser.Scene {
   /** A foe changes colour, in a burst of the new one. */
   private recolour(idx: number, tint: number) {
     const spr = this.enemyViews[idx].spr;
+    this.enemyViews[idx].look = tint;
     const key = this.lookKey(this.b.enemies[idx], tint);
     if (spr.texture.key === key) return;
     spr.setTexture(key);
@@ -299,7 +390,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Wrap a foe in the light of the element it has just learned to resist (a second lesson replaces the first). */
-  private learn(idx: number, element: Element) {
+  private learn(idx: number, element: Element, quiet = false) {
     const v = this.enemyViews[idx];
     const tint = ELEMENT_TINT[element];
     const c = this.center('enemy', idx);
@@ -311,6 +402,7 @@ export class BattleScene extends Phaser.Scene {
       this.tweens.add({ targets: v.aura, alpha: 0.65, yoyo: true, repeat: -1, duration: 900 });
     }
     v.aura.setTint(tint);
+    if (quiet) return;
     sfx('buff');
     this.flashAt(c.x, c.y, tint);
   }
@@ -354,9 +446,10 @@ export class BattleScene extends Phaser.Scene {
         spr.setPosition(Math.round(areaX + (i === 1 ? -W * 0.2 : W * 0.2)), Math.round(midY + 52)).setDepth(midY + 52);
       }
       // idle bob
-      this.tweens.add({ targets: spr, scaleY: scale * 1.04, yoyo: true, repeat: -1, duration: 700 + i * 90, ease: 'Sine.inOut' });
       spr.setInteractive({ useHandCursor: false });
-      return { spr, homeX: spr.x, homeY: spr.y, scale, icons: [], counts: [] };
+      const v: View = { spr, homeX: spr.x, homeY: spr.y, scale, icons: [], counts: [] };
+      this.breathe(v, i, 0);
+      return v;
     });
   }
 
@@ -416,25 +509,27 @@ export class BattleScene extends Phaser.Scene {
       const t = this.add.bitmapText(8, 5, FONT, label);
       return { c: this.add.container(bx, this.panelY - bh - 3, [g, t]).setDepth(DEPTH_UI + 5).setVisible(false), t };
     };
-    const aw = textWidth('Stop auto') + 16;
-    const a = button('Auto', x, aw);
+    const keys = showKeys();
+    const named = (label: string, k: keyof typeof ROUND_KEYS) => (keys ? `${label} (${ROUND_KEYS[k].toUpperCase()})` : label);
+    this.autoName = named('Auto', 'auto');
+    const aw = Math.max(textWidth('Stop auto'), textWidth(this.autoName)) + 16;
+    const a = button(this.autoName, x, aw);
     this.autoBtn = a.c;
     this.autoLabel = a.t;
     this.autoRect = { x, y: this.panelY - bh - 3, w: aw, h: bh };
-    const rw = textWidth('Repeat') + 16;
-    const ow = textWidth('All out') + 16;
-    this.allOutBtn = button('All out', x + aw + 4, ow).c;
+    const rw = textWidth(named('Repeat', 'repeat')) + 16;
+    const ow = textWidth(named('All out', 'allout')) + 16;
+    this.allOutBtn = button(named('All out', 'allout'), x + aw + 4, ow).c;
     this.allOutRect = { x: x + aw + 4, y: this.panelY - bh - 3, w: ow, h: bh };
     const rx = x + aw + 4 + ow + 4;
-    this.repeatBtn = button('Repeat', rx, rw).c;
+    this.repeatBtn = button(named('Repeat', 'repeat'), rx, rw).c;
     this.repeatRect = { x: rx, y: this.panelY - bh - 3, w: rw, h: bh };
     // any tap or key while Auto or All out runs stops it after the round
-    const stopAuto = () => {
-      if (!this.auto) return;
-      this.auto = false;
-      this.autoLabel.setText('Auto');
-      this.autoBtn.setVisible(false);
-      this.message('Auto off');
+    const stopAuto = (e?: { repeat?: boolean }) => {
+      // a tap once the last blow is decided only moves on
+      if (!this.auto || e?.repeat || this.b.over) return;
+      this.stopAuto('Auto off');
+      keepAuto(false);
     };
     this.input.on('pointerdown', stopAuto);
     this.input.keyboard?.on('keydown', stopAuto);
@@ -548,7 +643,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** A wrapped help window at the top: a description, and a dimmer line of details under it. Empty hides it. */
-  private info(text: string, facts = '') {
+  private info(text: string, facts = '', bad = false) {
     const show = !!text;
     for (const o of [this.infoG, this.infoT, this.infoF]) o.setVisible(show);
     if (!show) return;
@@ -560,6 +655,7 @@ export class BattleScene extends Phaser.Scene {
     const sub = facts ? wrap(facts, w - 18) : [];
     this.infoT.setPosition(x + 9, y + 7).setText(main.join('\n'));
     this.infoF.setPosition(x + 9, y + 7 + main.length * lh + 2).setText(sub.join('\n'));
+    this.infoF.setTint(bad ? COLORS.low : COLORS.dim);
     this.infoG.clear();
     drawWindow(this.infoG, x, y, w, 12 + main.length * lh + (sub.length ? sub.length * lh + 2 : 0));
   }
@@ -593,8 +689,17 @@ export class BattleScene extends Phaser.Scene {
     }
     this.message('');
     await this.tideTutorial();
+    const kept = autoKept(this.b);
+    if (kept) this.startAuto(kept);
+    await this.fightOn();
+  }
+
+  /** Round after round to the end; `round`: orders already given when the screen was drawn again. */
+  private async fightOn(round?: Round) {
     while (!this.b.over) {
-      const actions = await this.chooseActions();
+      if (this.redraw()) return;
+      const actions = await this.chooseActions(round);
+      round = undefined;
       this.syncShown();
       const evs = runRound(this.b, game(), actions);
       await this.play(evs);
@@ -615,49 +720,39 @@ export class BattleScene extends Phaser.Scene {
     await this.ui.say('At DAWN your party hits and heals harder. At DUSK the monsters do. Keep the light on your side!');
   }
 
-  private async chooseActions(): Promise<(Action | undefined)[]> {
-    if (this.auto) return this.auto === 'allout' ? allOutActs(this.b, game()) : this.autoActs();
-    const acts = await this.chooseEach();
+  private async chooseActions(from?: Round): Promise<Orders> {
+    if (this.auto && autoShouldStop(this.b, this.autoFrom)) {
+      this.stopAuto('Auto stopped: danger!');
+      keepAuto(false);
+      sfx('bump');
+      await this.wait(900);
+      this.message('');
+    }
+    if (this.auto) return autoOrders(this.b, game(), this.auto);
+    this.choosing = true;
+    const acts = await this.chooseEach(from);
+    this.choosing = false;
     this.lastActs = acts;
     return acts;
   }
 
-  /** Everyone who can act attacks the first standing foe. */
-  private autoActs(): (Action | undefined)[] {
-    const t = Math.max(0, this.b.enemies.findIndex((e) => e.hp > 0));
-    return this.b.heroes.map((u) => (canAct(u) ? { kind: 'attack', target: t } : undefined));
+  private startAuto(mode: AutoMode) {
+    this.auto = mode;
+    this.autoFrom = standing(this.b);
+    keepAuto(mode);
+    this.showRoundButtons(false);
+    this.autoLabel.setText('Stop auto');
+    this.autoBtn.setVisible(true);
   }
-
-  /** Last round's actions again, fixed up where they no longer work (fallen foe, no MP, none of an item left). */
-  private repeatActs(): (Action | undefined)[] {
-    const st = game();
-    const foe = Math.max(0, this.b.enemies.findIndex((e) => e.hp > 0));
-    const last = this.lastActs ?? [];
-    const acts: (Action | undefined)[] = this.b.heroes.map((u, i) => {
-      if (!canAct(u)) return undefined;
-      const a = last[i];
-      const attack: Action = { kind: 'attack', target: foe };
-      if (!a) return attack;
-      const fixFoe = (t: number) => (this.b.enemies[t]?.hp > 0 ? t : foe);
-      if (a.kind === 'attack') return { ...a, target: fixFoe(a.target) };
-      if (a.kind === 'skill') {
-        const sk = SKILLS[a.skill];
-        if (!canUseSkill(this.b, u, sk)) return attack;
-        return sk.target === 'enemy' ? { ...a, target: fixFoe(a.target) } : a;
-      }
-      if (a.kind === 'item') return (st.inv[a.item] ?? 0) > 0 ? a : attack;
-      return a;
-    });
-    // a partner keeps assisting only if the Dawn Art they joined is still on
-    return acts.map((a, i) => {
-      if (a?.kind !== 'assist') return a;
-      const by = acts[a.by];
-      return by?.kind === 'skill' && SKILLS[by.skill]?.pair ? a : canAct(this.b.heroes[i]) ? { kind: 'attack', target: foe } : undefined;
-    });
+  private stopAuto(say: string) {
+    this.auto = false;
+    this.autoLabel.setText(this.autoName);
+    this.autoBtn.setVisible(false);
+    this.message(say);
   }
 
   private showRoundButtons(on: boolean) {
-    this.autoLabel.setText('Auto');
+    this.autoLabel.setText(this.autoName);
     this.autoBtn.setVisible(on);
     this.allOutBtn.setVisible(on);
     this.repeatBtn.setVisible(on && !!this.lastActs);
@@ -667,77 +762,25 @@ export class BattleScene extends Phaser.Scene {
     return x >= r.x - 2 && x <= r.x + r.w + 2 && y >= r.y - 4 && y <= r.y + r.h + 4;
   }
 
-  private async chooseEach(): Promise<(Action | undefined)[]> {
-    const acts: (Action | undefined)[] = [];
-    let i = 0;
-    while (i < this.b.heroes.length) {
-      const u = this.b.heroes[i];
-      if (acts[i]?.kind === 'assist') {
-        // joining a Dawn Art an earlier hero started
-        i++;
-        continue;
-      }
-      if (!canAct(u)) {
-        acts[i] = undefined;
-        i++;
-        continue;
-      }
-      const a = await this.chooseFor(i, this.prevActor(i) < 0);
+  /** Everyone's orders, in turn (orders.ts says whose turn it is). */
+  private async chooseEach(from?: Round): Promise<Orders> {
+    const round = (this.round = from ?? new Round(this.b));
+    const done = (acts: Orders) => {
+      this.setActive(-1);
+      this.showBack(false);
+      return acts;
+    };
+    while (round.who >= 0) {
+      const a = await this.chooseFor(round.who, round.fresh);
       if (a === 'auto' || a === 'allout') {
-        this.auto = a === 'auto' ? 'attack' : 'allout';
-        this.showRoundButtons(false);
-        this.autoLabel.setText('Stop auto');
-        this.autoBtn.setVisible(true);
-        this.setActive(-1);
-        this.showBack(false);
-        return a === 'allout' ? allOutActs(this.b, game()) : this.autoActs();
+        this.startAuto(a === 'auto' ? 'attack' : 'allout');
+        return done(autoOrders(this.b, game(), this.auto || 'attack'));
       }
-      if (a === 'repeat') {
-        this.showRoundButtons(false);
-        this.setActive(-1);
-        this.showBack(false);
-        return this.repeatActs();
-      }
-      if (a === 'back') {
-        // step back to the previous hero who can act
-        let j = i - 1;
-        while (j >= 0 && (!canAct(this.b.heroes[j]) || acts[j]?.kind === 'assist')) j--;
-        if (j >= 0) {
-          i = j;
-          // undo the Dawn Art partner that hero had claimed
-          acts.forEach((x, k) => {
-            if (x?.kind === 'assist' && x.by === j) acts[k] = undefined;
-          });
-        }
-        continue;
-      }
-      acts[i] = a;
-      const art = a.kind === 'skill' ? SKILLS[a.skill] : undefined;
-      if (art?.pair) {
-        const p = artPartner(this.b, u, art);
-        if (p) {
-          // an earlier choice of the partner's is replaced; a Dawn Art they started is cancelled
-          const had = acts[p.idx];
-          if (had?.kind === 'skill' && SKILLS[had.skill]?.pair) {
-            acts.forEach((x, k) => {
-              if (x?.kind === 'assist' && x.by === p.idx) acts[k] = { kind: 'defend' };
-            });
-          }
-          acts[p.idx] = { kind: 'assist', by: i };
-        }
-      }
-      i++;
+      if (a === 'repeat') return done(repeatOrders(this.b, game(), this.lastActs ?? []));
+      if (a === 'back') round.back();
+      else round.give(a);
     }
-    this.setActive(-1);
-    this.showBack(false);
-    return acts;
-  }
-
-  /** The previous hero who can act, or -1. */
-  private prevActor(i: number) {
-    let j = i - 1;
-    while (j >= 0 && !canAct(this.b.heroes[j])) j--;
-    return j;
+    return done(round.orders);
   }
 
   private showBack(on: boolean) {
@@ -773,11 +816,18 @@ export class BattleScene extends Phaser.Scene {
     this.setActive(i);
     const st = game();
     for (;;) {
-      const cmds = ['Attack', 'Skill', 'Item', 'Defend', this.b.canRun ? 'Run' : 'Run'];
-      const rows = cmds.map((c, k) => ({ label: c, disabled: (k === 4 && !this.b.canRun) || (k === 2 && !this.battleItems().length) }));
-      this.showBack(this.prevActor(i) >= 0);
+      const cmds = ['Attack', 'Skill', 'Item', 'Defend', 'Run'];
+      const bag = battleBag(this.b, st, this.round.orders, i);
+      const rows = cmds.map((c, k) => ({ label: c, disabled: (k === 4 && !this.b.canRun) || (k === 2 && !bag.length) }));
+      this.showBack(this.round.canBack);
       // Auto, All out and Repeat are offered at the start of a round, before anyone has chosen
       this.showRoundButtons(first);
+      const key = (e: KeyboardEvent) => {
+        const k = roundKey(e.key);
+        const r = k === 'auto' ? this.autoRect : k === 'allout' ? this.allOutRect : this.repeatRect;
+        if (k && !e.repeat && (k !== 'repeat' || this.repeatBtn.visible)) this.ui.tapAt(r.x + 2, r.y + 2);
+      };
+      if (first) this.input.keyboard?.on('keydown', key);
       const pick = await this.ui.choose(rows, {
         x: this.ui.panelX,
         y: this.panelY,
@@ -792,13 +842,14 @@ export class BattleScene extends Phaser.Scene {
           return undefined;
         },
       });
+      this.input.keyboard?.off('keydown', key);
       this.showRoundButtons(false);
       if (pick === -2) return 'auto';
       if (pick === -3) return 'repeat';
       if (pick === -4) return 'allout';
       this.showBack(true); // every submenu (target, skill, item) can go back
       if (pick < 0) {
-        if (i > 0) return 'back';
+        if (this.round.canBack) return 'back';
         continue;
       }
       if (pick === 0) {
@@ -807,12 +858,18 @@ export class BattleScene extends Phaser.Scene {
         return { kind: 'attack', target: t };
       }
       if (pick === 1) {
-        const ids = [...heroSkills(u.hero!), ...heroArts(st, u.id)];
+        const ids = [...heroSkills(u.hero!), ...heroArts(st, u.id)].filter((id) => !SKILLS[id].fieldOnly);
+        if (!ids.length) {
+          sfx('bump');
+          this.message(`${u.name} has no skills yet.`);
+          continue;
+        }
         const sk = ids.map((id) => skillFor(st, id));
+        const why = sk.map((s) => skillBlock(this.b, u, s));
         // tap a skill once to read what it does, tap it again to use it
         const r = await this.ui.choose(
-          sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
-          { x: this.ui.panelX, y: this.panelY - this.listRows(sk.length) * LIST_ROW - 10 - 14, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(sk.length), row: LIST_ROW, title: `MP ${u.mp}/${u.mmp}`, tapSelects: true, start: Math.max(0, ids.indexOf(this.lastSkill[u.id] ?? '')), onMove: (k) => this.info(sk[k].desc, skillFacts(sk[k], u.id)) },
+          sk.map((s, k) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)}`, disabled: !!why[k], color: s.tide ? 0xffe080 : undefined })),
+          { x: this.ui.panelX, y: this.panelY - this.listRows(sk.length) * LIST_ROW - 10 - 14, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(sk.length), row: LIST_ROW, title: `MP ${u.mp}/${u.mmp}`, tapSelects: true, preview: true, start: Math.max(0, ids.indexOf(this.lastSkill[u.id] ?? '')), onMove: (k) => this.info(sk[k].desc, why[k] || skillFacts(sk[k], u.id), !!why[k]) },
         );
         this.info('');
         if (r < 0) continue;
@@ -823,10 +880,10 @@ export class BattleScene extends Phaser.Scene {
         return { kind: 'skill', skill: s.id, target: t };
       }
       if (pick === 2) {
-        const ids = this.battleItems();
+        const ids = bag.map((x) => x.id);
         const r = await this.ui.choose(
-          ids.map((id) => ({ label: ITEMS[id].name, right: `x${st.inv[id]}` })),
-          { x: this.ui.panelX, y: this.panelY - this.listRows(ids.length) * LIST_ROW - 10, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(ids.length), row: LIST_ROW, tapSelects: true, onMove: (k) => this.info(ITEMS[ids[k]].desc) },
+          bag.map((x) => ({ label: ITEMS[x.id].name, right: `x${x.left}`, disabled: !!x.why })),
+          { x: this.ui.panelX, y: this.panelY - this.listRows(ids.length) * LIST_ROW - 10, w: Math.min(this.ui.panelW, 160), maxRows: this.listRows(ids.length), row: LIST_ROW, tapSelects: true, preview: true, onMove: (k) => this.info(ITEMS[ids[k]].desc, bag[k].why, !!bag[k].why) },
         );
         this.info('');
         if (r < 0) continue;
@@ -847,11 +904,6 @@ export class BattleScene extends Phaser.Scene {
     return Math.max(1, Math.min(8, n, room));
   }
 
-  private battleItems() {
-    const st = game();
-    return Object.keys(st.inv).filter((id) => ITEMS[id]?.kind === 'use' && st.inv[id] > 0);
-  }
-
   private async pickTarget(t: string): Promise<number | null> {
     if (t === 'enemy') {
       const r = await this.pickEnemy();
@@ -865,33 +917,45 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Point at a monster: tap it, or arrows + confirm. */
-  private pickEnemy(): Promise<number> {
-    const live = this.b.enemies.filter((e) => e.hp > 0).map((e) => e.idx);
-    return this.pickFrom(live, this.enemyViews, 'right');
+  private async pickEnemy(): Promise<number> {
+    const live = foesUp(this.b);
+    // nothing to choose between
+    const t = live.length === 1 ? live[0] : await this.pickFrom(live, this.enemyViews, 'right', this.lastFoe);
+    if (t >= 0) this.lastFoe = t;
+    return t;
   }
 
   private pickHero(dead: boolean): Promise<number> {
-    const list = this.b.heroes.filter((h) => (dead ? h.hp <= 0 : h.hp > 0 && !h.inside)).map((h) => h.idx);
-    return this.pickFrom(list, this.heroViews, 'left');
+    return this.pickFrom(friendsFor(this.b, dead), this.heroViews, 'left');
   }
 
-  private pickFrom(list: number[], views: View[], side: 'left' | 'right'): Promise<number> {
+  private pickFrom(list: number[], views: View[], side: 'left' | 'right', from = -1): Promise<number> {
     return new Promise((resolve) => {
       if (!list.length) {
         resolve(-1);
         return;
       }
-      let k = 0;
+      let k = Math.max(0, list.indexOf(from));
       const cur = this.add.image(0, 0, 'cursor').setDepth(DEPTH_UI).setFlipX(side === 'left');
+      // a light over the one aimed at that swells and fades: the arrow alone can sit on the next foe
+      const lit = this.add.image(0, 0, 'cursor').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      this.tweens.add({ targets: lit, alpha: 0.65, yoyo: true, repeat: -1, duration: 260 });
+      const follow = () => {
+        const s = views[list[k]].spr;
+        lit.setTexture(s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setPosition(s.x, s.y).setScale(s.scaleX, s.scaleY).setDepth(s.depth + 0.5);
+      };
+      this.events.on('postupdate', follow);
       const place = () => {
+        follow();
         const v = views[list[k]];
         const h = v.spr.displayHeight;
         cur.setPosition(side === 'right' ? v.spr.x + v.spr.displayWidth / 2 + 4 : v.spr.x - 20, v.spr.y - h / 2);
         const u = side === 'right' ? this.b.enemies[list[k]] : this.b.heroes[list[k]];
-        this.message(u.name);
+        this.message(u.name + (side === 'right' ? WOUND_WORD[wounds(u.hp, u.mhp)] : ''));
       };
       place();
       const done = (r: number) => {
+        this.events.off('postupdate', follow);
         close();
         this.message('');
         resolve(r);
@@ -946,7 +1010,7 @@ export class BattleScene extends Phaser.Scene {
             done(list[best]);
           },
         },
-        [cur],
+        [cur, lit],
       );
     });
   }
@@ -975,8 +1039,8 @@ export class BattleScene extends Phaser.Scene {
           break;
         case 'dmg':
           this.popNumber(e.side, e.idx, `${e.amount}`, e.crit ? 0xfff060 : 0xffffff, e.weak ? 'Weak!' : e.resist ? 'Resist' : e.crit ? 'Critical!' : undefined);
-          this.hurtAnim(e.side, e.idx, !!e.crit);
           this.setShown(e.side, e.idx, { hp: e.hp });
+          this.hurtAnim(e.side, e.idx, !!e.crit);
           this.refreshPanel();
           await this.wait(e.crit ? 420 : 300);
           break;
@@ -988,6 +1052,7 @@ export class BattleScene extends Phaser.Scene {
         case 'heal':
           this.popNumber(e.side, e.idx, `${e.amount}`, 0x80ff9a);
           this.setShown(e.side, e.idx, { hp: e.hp });
+          if (e.side === 'enemy') this.woundLook(e.idx);
           this.refreshPanel();
           await this.wait(300);
           break;
@@ -1096,7 +1161,7 @@ export class BattleScene extends Phaser.Scene {
       for (let k = 0; k < 2; k++) {
         spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
         await this.wait(60);
-        spr.clearTint();
+        this.woundLook(e.idx);
         await this.wait(60);
       }
       if (e.fx === 'attack' || e.fx === 'bite' || e.fx === 'slash') this.tweens.add({ targets: spr, x: actor.homeX + 16, yoyo: true, duration: 110 });
@@ -1285,12 +1350,40 @@ export class BattleScene extends Phaser.Scene {
 
   private popNumber(side: Unit['side'], idx: number, text: string, color: number, sub?: string) {
     const c = this.center(side, idx);
-    const t = this.add.bitmapText(c.x, c.y - 4, FONT, text).setOrigin(0.5, 1).setTint(color).setDepth(950);
-    this.tweens.add({ targets: t, y: c.y - 16, duration: 160, ease: 'Quad.out', yoyo: true, hold: 0, onComplete: () => this.tweens.add({ targets: t, alpha: 0, delay: 380, duration: 200, onComplete: () => t.destroy() }) });
+    const v = this.view(side, idx);
+    // numbers are twice as big as words, over the top of whoever it is
+    const big = /^\d+$/.test(text);
+    const top = Math.max(big ? 52 : 44, Math.round(v.spr.y - v.spr.displayHeight + 4));
+    const t = this.outlined(c.x, top, text, color, big ? 2 : 1);
+    this.tweens.add({ targets: t, y: top - 12, duration: 160, ease: 'Quad.out', yoyo: true, onComplete: () => this.tweens.add({ targets: t, alpha: 0, delay: 380, duration: 200, onComplete: () => t.destroy() }) });
     if (sub) {
-      const s = this.add.bitmapText(c.x, c.y - 18, FONT, sub).setOrigin(0.5, 1).setTint(sub === 'Weak!' || sub === 'Critical!' ? 0xffd040 : 0xa0a8c0).setDepth(950);
-      this.tweens.add({ targets: s, y: c.y - 30, alpha: 0, delay: 300, duration: 500, onComplete: () => s.destroy() });
+      const s = this.outlined(c.x, top - 18, sub, sub === 'Weak!' || sub === 'Critical!' ? 0xffd040 : 0xa0a8c0, 1);
+      this.tweens.add({ targets: s, y: top - 28, alpha: 0, delay: 300, duration: 500, onComplete: () => s.destroy() });
     }
+  }
+
+  /** A word or number with a dark edge, readable over anything; `y` is its bottom. */
+  private outlined(x: number, y: number, text: string, color: number, scale: number) {
+    const at = (dx: number, dy: number, tint: number) => this.add.bitmapText(dx * scale, dy * scale, FONT, text).setOrigin(0.5, 1).setScale(scale).setTint(tint);
+    const edge = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => at(dx, dy, 0x100818));
+    const half = (textWidth(text) * scale) / 2 + 3;
+    return this.add.container(Math.round(Phaser.Math.Clamp(x, half, this.scale.gameSize.width - half)), y, [...edge, at(0, 0, color)]).setDepth(950);
+  }
+
+  /** A foe that has lost half or three quarters of its HP droops, breathes faster and loses its colour. */
+  private woundLook(idx: number) {
+    const v = this.enemyViews[idx];
+    const w = wounds(this.shownHp('enemy', idx), this.b.enemies[idx].mhp);
+    v.spr.setTint(WOUND_TINT[w]).setTintMode(Phaser.TintModes.MULTIPLY);
+    if (w === (v.wounds ?? 0)) return;
+    v.wounds = w;
+    this.breathe(v, idx, w);
+  }
+  private breathe(v: View, idx: number, w: 0 | 1 | 2) {
+    v.bob?.remove();
+    const low = v.scale * (1 - w * 0.045);
+    v.spr.setScale(v.scale, low);
+    v.bob = this.tweens.add({ targets: v.spr, scaleY: low + v.scale * 0.04, yoyo: true, repeat: -1, duration: (700 + idx * 90) / (1 + w * 0.6), ease: 'Sine.inOut' });
   }
 
   private hurtAnim(side: Unit['side'], idx: number, crit: boolean) {
@@ -1301,7 +1394,7 @@ export class BattleScene extends Phaser.Scene {
       this.tweens.add({ targets: spr, x: v.homeX + 6, yoyo: true, duration: 60, repeat: 1, onComplete: () => this.shownHp('hero', idx) > 0 && spr.setFrame(0) });
     } else {
       v.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-      this.time.delayedCall(70, () => v.spr.clearTint());
+      this.time.delayedCall(70, () => this.woundLook(idx));
       this.tweens.add({ targets: v.spr, x: v.homeX - 4, yoyo: true, duration: 50, repeat: 2 });
     }
     if (crit) this.cameras.main.shake(180, 0.012);
@@ -1349,14 +1442,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Another town's lamps come on along the horizon. */
-  private lightTown() {
+  private lightTown(quiet = false) {
     const W = this.scale.gameSize.width;
     const n = this.townLights++;
     // outward from the middle, so the row stays even however many there are
     const x = Math.round(W / 2 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (W / 12));
     // in an arc over the foe, like lamps on a hill seen from the bottom of the well
     const y = Math.round(this.fieldH * 0.27 + Math.ceil(n / 2) ** 2 * 1.2);
-    sfx('holy');
+    if (!quiet) sfx('holy');
     const halo = this.add.image(x, y, 'glow').setTint(0xffc860).setBlendMode(Phaser.BlendModes.ADD).setDepth(-60).setScale(0.1).setAlpha(0.9);
     this.tweens.add({ targets: halo, scale: 0.8, duration: 600, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: halo, alpha: 0.55, yoyo: true, repeat: -1, duration: 1100 }) });
     for (const dx of [-5, -1, 3]) this.add.rectangle(x + dx, y - (dx === -1 ? 3 : 1), 2, 2, 0xfff0b0).setDepth(-59);
@@ -1370,7 +1463,9 @@ export class BattleScene extends Phaser.Scene {
     this.setShown('enemy', idx, { hp });
     sfx('encounter');
     await new Promise<void>((r) => this.tweens.add({ targets: v.spr, x: v.homeX, alpha: 1, duration: 320, ease: 'Quad.out', onComplete: () => r() }));
-    this.tweens.add({ targets: v.spr, scaleY: v.scale * 1.04, yoyo: true, repeat: -1, duration: 760, ease: 'Sine.inOut' });
+    v.wounds = undefined;
+    this.breathe(v, idx, 0);
+    this.woundLook(idx);
     this.statusIcons('enemy', idx);
     this.refreshPanel();
   }
@@ -1460,11 +1555,12 @@ export class BattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ the end
 
   private async finish() {
+    this.autoBtn.setVisible(false);
     const st = game();
     syncHeroes(this.b);
     const r = this.b.over!;
     if (r === 'win' && this.data0.onward) {
-      takeStolen().forEach((d) => addItem(st, d, 1));
+      takeStolen(this.b).forEach((d) => addItem(st, d, 1));
       await this.wait(900);
     } else if (r === 'win') {
       playMusic('victory');
@@ -1487,7 +1583,7 @@ export class BattleScene extends Phaser.Scene {
         sfx('holy');
         await this.ui.say(m);
       }
-      for (const d of [...rw.drops, ...takeStolen()]) {
+      for (const d of [...rw.drops, ...takeStolen(this.b)]) {
         addItem(st, d, 1);
         await this.ui.say(`Found ${ITEMS[d].name}!`);
       }
@@ -1498,7 +1594,7 @@ export class BattleScene extends Phaser.Scene {
       await this.wait(600);
       await this.ui.say('The party has fallen...');
     } else {
-      takeStolen().forEach((d) => addItem(st, d, 1));
+      takeStolen(this.b).forEach((d) => addItem(st, d, 1));
     }
     // fainted heroes get back up with 1 HP after a won or fled battle
     if (r !== 'lose' || this.data0.loseOk) for (const h of st.party) if (h.hp <= 0) h.hp = 1;
