@@ -217,7 +217,7 @@ export class World implements Scene {
     markVisited(st, m);
     playMusic(this.aboard() ? 'sea' : nightMusic(st, m));
     ui.hud(true);
-    if (m.kind !== 'world') ui.setLocation(m.name);
+    ui.setLocation(m.kind === 'world' ? '' : m.name);
     void this.fadeTo(0, 420);
     this.busy = false;
     if (o.intro) void this.runScript('intro');

@@ -3,7 +3,8 @@ import { MAPS, type Dir } from '@game/data/maps';
 import { ENEMIES } from '@game/data/enemies';
 import { pauseAudioWhenHidden, unlockAudio } from '@game/game/audio';
 import { applySettings, game, setGame } from '@game/game/session';
-import { loadGame, newGame, newHero } from '@game/game/state';
+import { chapterStart } from './chapters';
+import { loadGame, newGame, newHero, healAll, type Slot } from '@game/game/state';
 import type { Scene } from './engine/api';
 import { assets } from './engine/assets';
 import { curtain } from './engine/loading';
@@ -42,18 +43,20 @@ async function toTitle() {
   ui.hud(false);
   const make = await createTitle();
   const t = make(assets, (mode) => {
-    if (mode === 'new') setGame(newGame());
-    else setGame(loadGame(mode) ?? loadGame() ?? newGame());
+    const at = typeof mode === 'number' ? chapterStart(mode) : null;
+    if (at) setGame(at.st);
+    else if (mode === 'new') setGame(newGame());
+    else setGame(loadGame(mode as Slot) ?? loadGame() ?? newGame());
     t.destroy?.();
-    toWorld(mode === 'new');
+    toWorld(mode === 'new' || mode === 1, at?.then);
   });
   await curtain('Dawnshard', t.ready, 0);
   show(t);
 }
 
-function toWorld(intro = false) {
+function toWorld(intro = false, then?: string) {
   world?.destroy();
-  world = new World(painter, { battle, title: () => void toTitle() }, { intro });
+  world = new World(painter, { battle, title: () => void toTitle() }, { intro, then });
   show(world);
 }
 
@@ -98,9 +101,14 @@ async function boot() {
   pauseAudioWhenHidden();
   applySettings();
   const hooks = {
-    maps: MAPS, restart: () => toWorld(), game, newHero, painter, assets, ui,
+    maps: MAPS, restart: () => toWorld(), game, newHero, healAll, painter, assets, ui,
     world: () => world,
     scene: () => scene,
+    chapter: (n: number) => {
+      const at = chapterStart(n);
+      setGame(at.st);
+      toWorld(n === 1, at.then);
+    },
     /** jump anywhere */
     warp: (map: string, x: number, y: number, dir: Dir = 'down') => world?.warp(map, x, y, dir),
     battle: (troop: string, bg = 'field') => battle({ troop, bg }),
