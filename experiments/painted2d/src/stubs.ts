@@ -4,7 +4,7 @@ import { baseEnv } from './world/air';
 
 export interface BattleOpts { troop: string; bg: string; music?: string; tide?: number; loseOk?: boolean }
 export type CreateBattle = (assets: unknown, o: BattleOpts, done: (r: 'win' | 'lose' | 'escape') => void) => Scene & { ready: Promise<void> };
-export type CreateTitle = (assets: unknown, start: (mode: 'new' | 'manual' | 'auto') => void) => Scene & { ready: Promise<void> };
+export type CreateTitle = (assets: unknown, start: (mode: 'new' | 'manual' | 'auto' | number) => void) => Scene & { ready: Promise<void> };
 
 const blank = (then: () => void): Scene & { ready: Promise<void> } => {
   let t = 0;
