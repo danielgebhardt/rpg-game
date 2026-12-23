@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1230">
+<title>Dawnshard (paper edition)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c1c40'/%3E%3Cpath d='M16 3l7 7v11l-7 8-7-8V10z' fill='%23d98a2a'/%3E%3Cpath d='M16 3l-7 7 5 2z' fill='%23fff1c4'/%3E%3Cpath d='M14 12l-5-2v11l5-2z' fill='%23ffcb58'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;background:#1b1230;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;outline:none;touch-action:none}
+#load{position:fixed;inset:0;overflow:hidden;background:#241a4c;color:#fff1d2;font:19px Georgia,serif;text-align:center;transition:opacity .6s}
+#load .hills{position:absolute;left:50%;bottom:0;width:max(100%,620px);height:62%;transform:translateX(-50%)}
+#load .hills path{filter:drop-shadow(0 -3px 4px #0006)}
+#mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;padding-bottom:12vh}
+#gem{width:min(46vw,190px,26vh);filter:drop-shadow(3px 7px 5px #0008)}
+#gem .halo{transform-origin:100px 100px;animation:spin 40s linear infinite}
+#gem .stone{animation:bob 3.6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+#load h1{margin:0;font-size:min(12.5vw,58px);letter-spacing:.04em;color:#ffcb58;-webkit-text-stroke:.16em #4a1a48;paint-order:stroke fill;filter:drop-shadow(0 0 1px #fff1d2) drop-shadow(0 0 1px #fff1d2) drop-shadow(2px 6px 3px #0008)}
+#bar{width:min(66vw,300px);height:18px;padding:5px;border-radius:14px;background:#f3e4c2;box-shadow:0 4px 0 #a98a5c,0 9px 9px #0007}
+#bar b{display:block;height:100%;border-radius:9px;background:#4b3358;box-shadow:inset 0 3px 3px #0007;overflow:hidden}
+#bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(#ffe39a 25%,#eda53a 30%);transition:width .25s}
+#msg{max-width:24em;line-height:1.4;white-space:pre-line;text-shadow:0 2px 3px #0009}
+#load.bad #bar{display:none}
+#load.bad #msg{background:#f3e4c2;color:#2a1a30;text-shadow:none;padding:18px 22px;border-radius:12px;box-shadow:0 4px 0 #a98a5c,0 10px 12px #0007}
+#again{display:none;font:bold 19px Georgia,serif;color:#2a1a30;background:#f3e4c2;border:0;border-radius:12px;padding:14px 28px;box-shadow:0 4px 0 #a98a5c,0 9px 9px #0007}
+#load.retry #again{display:block}
+@media (prefers-reduced-motion:reduce){#gem *{animation:none!important}}
+</style>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load">
+<svg class="hills" viewBox="0 0 620 500" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#5b3f9b" d="M0 190 70 120l60 55 90-105 95 110 85-90 70 70 60-45 90 85v310H0z"/>
+<path fill="#7b5bb5" d="M0 260q30-38 62-10 36-44 78-4 40-40 84 2 44-46 88 0 40-42 82 2 42-44 86 0 36-40 74 0 34-34 66 6v244H0z"/>
+<path fill="#3d2f78" d="M0 350q150-90 320-60t300 40v170H0z"/>
+<path fill="#231a45" d="M0 430q90-34 200-10t220-6 200-6v92H0z"/>
+</svg>
+<div id="mid">
+<svg id="gem" viewBox="0 0 200 200" aria-hidden="true">
+<g class="halo"><path id="ray" fill="#f1bd58" d="M100 4l8 60-8 36-8-36zM100 196l8-60-8-36-8 36zM4 100l60 8 36-8-36-8zM196 100l-60 8-36-8 36-8zM32 32l38 48 30 20-20-30zM168 32l-38 48-30 20 20-30zM32 168l38-48 30-20-20 30zM168 168l-38-48-30-20 20 30z"/>
+<path fill="#ffe3a0" transform="rotate(22.5 100 100) translate(16 16) scale(.84)" d="M100 4l8 60-8 36-8-36zM100 196l8-60-8-36-8 36zM4 100l60 8 36-8-36-8zM196 100l-60 8-36-8 36-8zM32 32l38 48 30 20-20-30zM168 32l-38 48-30 20 20-30zM32 168l38-48 30-20-20 30zM168 168l-38-48-30-20 20 30z"/></g>
+<g class="stone"><path fill="#a85f1c" d="M100 26l36 36v72l-36 42-36-42V62z"/><path fill="#ffcf62" d="M100 32 69 64l19 8z"/><path fill="#fff1c4" d="M100 32 88 72h24z"/><path fill="#eda53a" d="M100 32l31 32-19 8z"/><path fill="#f3b548" d="M69 64l19 8v54l-19 6z"/><path fill="#ffdf8c" d="M88 72h24v54H88z"/><path fill="#d98a2a" d="M131 64l-19 8v54l19 6z"/><path fill="#d98a2a" d="M69 132l19-6 12 43z"/><path fill="#f0ae42" d="M88 126h24l-12 43z"/><path fill="#b86f20" d="M131 132l-19-6-12 43z"/></g>
+</svg>
+<h1>Dawnshard</h1>
+<div id="bar"><b><i></i></b></div>
+<div id="msg" role="status">Cutting the paper...</div>
+<button id="again" onclick="location.reload()">Try again</button>
+</div>
+</div>
+<script>
+const box = document.getElementById('load'), msg = document.getElementById('msg'), fill = document.querySelector('#bar i');
+let open_ = false;
+globalThis.DSReady = () => { if (open_) return; open_ = true; box.style.opacity = 0; setTimeout(() => box.remove(), 700); };
+const fail = (t, retry) => { if (open_) return; msg.textContent = t; box.classList.add('bad'); if (retry) box.classList.add('retry'); };
+const lost = 'The book would not open.\nCheck the connection and try again.';
+addEventListener('error', (e) => { if (e.target?.tagName === 'SCRIPT') fail(lost, true); }, true);
+</script>
+<script src="core.js"></script>
+<script src="net.js"></script>
+<script src="index.js"></script>
+<script>
+(() => {
+  if (typeof WebAssembly !== 'object' || !document.createElement('canvas').getContext('webgl2')) return fail('This paper world needs WebGL 2, which this browser does not offer or has turned off.\nAn up-to-date Chrome, Firefox or Safari will open it.');
+  if (typeof Engine === 'undefined' || !globalThis.DS || !globalThis.DSNet) return fail(lost, true);
+  const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":310716,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, eng = new Engine(cfg);
+  const all = Object.values(cfg.fileSizes ?? {}).reduce((n, v) => n + v, 0);
+  eng.startGame({
+    onProgress(got, total) {
+      if (box.classList.contains('bad')) return;
+      const t = total > 0 ? total : all;
+      if (!t) return;
+      const f = Math.min(1, got / t);
+      fill.style.width = f * 100 + '%';
+      msg.textContent = f < 1 ? `Cutting the paper... ${Math.floor(f * 100)}%` : 'Opening the book...';
+    },
+  }).then(() => { if (!box.classList.contains('bad')) msg.textContent = 'Opening the book...'; }, (e) => { console.error(e); fail(lost + '\n(' + String(e?.message ?? e).slice(0, 120) + ')', true); });
+})();
+</script>
+</body>
+</html>
+
