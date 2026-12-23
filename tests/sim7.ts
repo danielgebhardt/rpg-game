@@ -5,7 +5,7 @@
  */
 import { rng } from '../src/engine/pixel';
 import { SKILLS, type Element } from '../src/data/skills';
-import { runRound, startBattle, type Action, type Battle } from '../src/game/battle';
+import { runRound, startBattle, type Action, type Battle, type Ev } from '../src/game/battle';
 import { addItem, heroSkills, newGame, newHero, raiseShards, type GameState } from '../src/game/state';
 import { kit, sk } from './sim';
 
@@ -33,6 +33,8 @@ export interface Setup {
   /** the last battle: towns that light their lamps */
   lights?: string[];
   sloppy?: boolean;
+  /** keep Ward (or Frost Ward) up at all times, or never cast it (default: Ward every fifth round) */
+  ward?: 'always' | 'never' | 'frost';
   tonics?: number;
 }
 /** Frost and Tide only, as the party arrives; all five once Ansa has recast them. */
@@ -54,9 +56,9 @@ export function party7(o: Setup): GameState {
 }
 
 
-export function round7(b: Battle, st: GameState, o: Setup) {
+export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
   const foes = b.enemies.filter((e) => e.hp > 0);
-  if (!foes.length) return;
+  if (!foes.length) return [];
   const boss = foes.find((e) => e.enemy?.boss);
   const smart = !o.sloppy;
   // keep the twins level: hit whichever has more of its strength left; otherwise clear helpers first, weakest first
@@ -160,8 +162,8 @@ export function round7(b: Battle, st: GameState, o: Setup) {
     }
     if (u.id === 'vex') return sk(b, st, i, 'thousandcuts', t) ?? (u.mp >= 5 ? sk(b, st, i, 'twinfang', t) : null) ?? { kind: 'attack', target: t };
     if (u.id === 'tobin') {
-      if (boss && b.round % 5 === 1) {
-        const a = sk(b, st, i, 'shield');
+      if (boss && (o.ward ? o.ward !== 'never' && !u.status.defUp && !u.status.frostUp : b.round % 5 === 1)) {
+        const a = sk(b, st, i, o.ward === 'frost' ? 'frostward' : 'shield');
         if (a) return a;
       }
       const low60 = low(0.65);
@@ -184,7 +186,7 @@ export function round7(b: Battle, st: GameState, o: Setup) {
     }
     return { kind: 'attack', target: t };
   });
-  runRound(b, st, acts);
+  return runRound(b, st, acts);
 }
 
 /** Fight a troop n times; returns wins, the average number of rounds and how much HP the party ended on. */

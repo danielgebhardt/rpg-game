@@ -12,7 +12,7 @@ export function serve(prefix = '/rpg-game/'): Promise<{ url: string; close: () =
     const url = decodeURIComponent((req.url || '/').split('?')[0]);
     if (!url.startsWith(prefix)) return void res.writeHead(404).end();
     let file = path.join(DIST, url.slice(prefix.length));
-    if (url === prefix || file.endsWith(path.sep)) file = path.join(DIST, 'index.html');
+    if (url.endsWith('/')) file = path.join(file, 'index.html');
     if (!file.startsWith(DIST) || !fs.existsSync(file)) return void res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);

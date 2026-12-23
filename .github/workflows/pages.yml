@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,6 +30,11 @@ jobs:
         run: npm test
       - name: Build web app
         run: npm run build
+      # experiments/<name>/ -> /experiments/<name>/ (scripts/experiments.ts). Never stops the game's own deploy.
+      - name: Add the look experiments
+        continue-on-error: true
+        timeout-minutes: 8
+        run: npx tsx scripts/experiments.ts
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

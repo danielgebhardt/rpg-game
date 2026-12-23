@@ -1,6 +1,6 @@
 /**
  * Chapter 10, Daybreak: the Wyrm's hollow under Brindle's well, the Umbral Wyrm, and the optional First Four. Four
- * heroes of about level 37-38 (tests/chapter10.test.ts). Each boss has a rule of its own (bossmech.ts): the
+ * heroes at the level cap, 40 (tests/chapter10.test.ts). Each boss has a rule of its own (bossmech.ts): the
  * Thousand-Eyed `eyes`, the Kind Dream `feast`, the Wyrm `nightfall` and then `swallow` with the `LIGHTS` on the
  * party's side. The First Four is a fight between two parties of four.
  */
@@ -24,47 +24,47 @@ export const ENEMIES10: EnemyDef[] = [
 
   // ---------------------------------------------------------------- bosses
   // the Thousand-Eyed: every blow shuts an eye, and every eye left open burns someone
-  e({ id: 'thousandeyed', name: 'The Thousand-Eyed', art: 'thousandeyed', tint: 0x4a3a6a, hp: 15000, atk: 202, def: 56, mag: 106, spd: 24, xp: 7800, gold: 5000, weak: ['bolt'], resist: ['dark'], moves: [['lashes', 2], ['glare', 1], ['attack', 1]], boss: true,
+  e({ id: 'thousandeyed', name: 'The Thousand-Eyed', art: 'thousandeyed', tint: 0x4a3a6a, hp: 18000, atk: 240, def: 56, mag: 128, spd: 24, xp: 7800, gold: 5000, weak: ['bolt'], resist: ['dark'], moves: [['lashes', 2], ['glare', 1], ['attack', 1]], boss: true,
     mech: { eyes: { start: 6, more: 4, max: 9, burn: 0.6, stare: 'Every open eye looks at you.', shut: 'Every eye is shut!' } },
     phases: [
-      { below: 0.45, text: 'New eyes open on the wall behind it!', power: 1.08, moves: [['lashes', 2], ['glare', 2]], mech: { eyes: { start: 6, more: 5, max: 11, burn: 0.6, stare: 'Every open eye looks at you.', shut: 'Every eye is shut!' } } },
+      { below: 0.45, text: 'New eyes open on the wall behind it!', power: 1.08, moves: [['lashes', 2], ['glare', 2], ['blacktears', 2]], mech: { eyes: { start: 6, more: 5, max: 11, burn: 0.6, stare: 'Every open eye looks at you.', shut: 'Every eye is shut!' } } },
     ], steal: 'elixir' }),
   // the Kind Dream: feeds on sleepers, then forgets to be kind
-  e({ id: 'kinddream', name: 'The Kind Dream', art: 'kinddream', tint: 0xf0b8d0, hp: 8800, atk: 120, def: 50, mag: 132, spd: 30, xp: 8400, gold: 5200, weak: ['fire'], resist: ['holy', 'ice'], moves: [['softvoice', 2], ['hush', 2], ['warmhands', 2]], boss: true,
-    mech: { feast: { share: 0.07, text: 'It drinks the sleepers\' dreams.' } },
+  e({ id: 'kinddream', name: 'The Kind Dream', art: 'kinddream', tint: 0xf0b8d0, hp: 7800, atk: 205, def: 50, mag: 164, spd: 30, xp: 8400, gold: 5200, weak: ['fire'], resist: ['holy', 'ice'], moves: [['softvoice', 2], ['hush', 2], ['warmhands', 2]], boss: true,
+    mech: { feast: { share: 0.085, text: 'It drinks the sleepers\' dreams.' } },
     phases: [
-      { below: 0.45, text: '"Why won\'t you STAY?"', tint: 0x6a2a5a, weak: ['holy'], resist: ['fire', 'dark'], power: 1.1, moves: [['warmhands', 3], ['hush', 2]], charge: { skill: 'wakingscream', every: 4, text: 'It draws one long, shaking breath...' } },
+      { below: 0.45, text: '"Why won\'t you STAY?"', tint: 0x6a2a5a, weak: ['holy'], resist: ['fire', 'dark'], power: 1.1, moves: [['warmhands', 2], ['hush', 1], ['smother', 2]], charge: { skill: 'wakingscream', every: 4, text: 'It draws one long, shaking breath...' } },
     ], steal: 'elixir' }),
   // the Umbral Wyrm, asleep no longer: it drags the Tide down until night falls
-  e({ id: 'umbralwyrm', name: 'The Umbral Wyrm', art: 'umbralwyrm', tint: 0x4a2a7a, hp: 13800, atk: 202, def: 60, mag: 110, spd: 26, xp: 0, gold: 0, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['nightclaw', 2], ['umbraltide', 2], ['tailfall', 1]], boss: true, giant: true,
+  e({ id: 'umbralwyrm', name: 'The Umbral Wyrm', art: 'umbralwyrm', tint: 0x4a2a7a, hp: 15000, atk: 242, def: 60, mag: 134, spd: 26, xp: 0, gold: 0, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['nightclaw', 2], ['umbraltide', 2], ['tailfall', 1]], boss: true, giant: true,
     mech: { nightfall: { pull: 22, power: 112, reset: -10, text: 'The last light goes out.' } },
     phases: [
       { below: 0.5, text: 'Black scales close over it like doors.', moves: [['nightclaw', 2], ['umbraltide', 1], ['tailfall', 2]], shell: { hits: 7, every: 4, text: 'Black scales close over it like doors.', broken: 'The scales burst! It reels!' } },
     ] }),
   // and again, with nothing held back. The towns of Aldmere light their lamps (LIGHTS in bossmech.ts)
-  e({ id: 'wyrmunbound', name: 'The Wyrm Unbound', art: 'wyrmunbound', tint: 0x2a1450, hp: 16500, atk: 242, def: 60, mag: 138, spd: 28, xp: 0, gold: 0, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['nightclaw', 2], ['umbraltide', 2], ['tailfall', 2]], boss: true, giant: true,
+  e({ id: 'wyrmunbound', name: 'The Wyrm Unbound', art: 'wyrmunbound', tint: 0x2a1450, hp: 17800, atk: 252, def: 60, mag: 144, spd: 28, xp: 0, gold: 0, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['nightclaw', 2], ['umbraltide', 2], ['tailfall', 2]], boss: true, giant: true,
     mech: { swallow: { first: 2, every: 4, hold: 0.09, bite: 0.16, text: '% is swallowed by the dark!', freeText: '% tears free!' } },
     phases: [
-      { below: 0.55, text: 'Its heart burns white behind its ribs.', tint: 0x7a2050, weak: ['ice', 'holy'], resist: ['dark', 'fire'], charge: { skill: 'starless', every: 5, text: 'It breathes in. The stars lean toward it.' } },
-      { below: 0.2, text: '"I WAS HERE BEFORE THE MORNING."', power: 1.1, moves: [['umbraltide', 2], ['nightclaw', 3]] },
+      { below: 0.55, text: 'Its heart burns white behind its ribs.', tint: 0x7a2050, weak: ['ice', 'holy'], resist: ['dark', 'fire'], moves: [['nightclaw', 2], ['tailfall', 1], ['umbraltide', 1], ['heartflare', 2]], charge: { skill: 'starless', every: 5, text: 'It breathes in. The stars lean toward it.' } },
+      { below: 0.2, text: '"I WAS HERE BEFORE THE MORNING."', power: 1.1, moves: [['umbraltide', 2], ['nightclaw', 3], ['heartflare', 2]] },
     ] }),
 
   // ---------------------------------------------------------------- the First Four (optional superboss)
-  e({ id: 'firstknight', name: 'Shade of the Knight', art: 'firstknight', tint: 0x6a7ab8, hp: 4600, atk: 252, def: 66, mag: 40, spd: 22, xp: 3400, gold: 2500, weak: ['bolt'], resist: ['dark'], moves: [['attack', 2], ['oldoath', 2]], boss: true, stance: { kind: 'blades', every: 3, blades: 'The Knight lowers his blade and waits.' }, steal: 'elixir' }),
-  e({ id: 'firstwitch', name: 'Shade of the Witch', art: 'firstwitch', tint: 0xb85a6a, hp: 3800, atk: 80, def: 44, mag: 180, spd: 30, xp: 3400, gold: 2500, weak: ['ice'], resist: ['fire', 'dark'], moves: [['coldspark', 3], ['nightthread', 1]], boss: true, charge: { skill: 'firstfire', every: 4, text: 'The Witch gathers the first fire...', cancel: { element: 'ice', text: 'The first fire hisses out!' } }, steal: 'elixir' }),
-  e({ id: 'firstsinger', name: 'Shade of the Singer', art: 'firstsinger', tint: 0x8ab89a, hp: 3600, atk: 120, def: 50, mag: 140, spd: 20, xp: 3400, gold: 2500, weak: ['fire'], resist: ['dark', 'ice'], moves: [['lasthymn', 2], ['nightthread', 2]], boss: true, steal: 'elixir' }),
-  e({ id: 'firstrogue', name: 'Shade of the Rogue', art: 'firstrogue', tint: 0x9a7ac8, hp: 3800, atk: 236, def: 46, mag: 50, spd: 44, xp: 3400, gold: 2500, weak: ['holy'], resist: ['dark'], moves: [['fingerknives', 2], ['attack', 2]], boss: true, steal: 'elixir' }),
+  e({ id: 'firstknight', name: 'Shade of the Knight', art: 'firstknight', tint: 0x6a7ab8, hp: 4600, atk: 230, def: 66, mag: 40, spd: 22, xp: 3400, gold: 2500, weak: ['bolt'], resist: ['dark'], moves: [['attack', 2], ['oldoath', 2], ['holdtheline', 1]], boss: true, stance: { kind: 'blades', every: 3, blades: 'The Knight lowers his blade and waits.' }, steal: 'elixir' }),
+  e({ id: 'firstwitch', name: 'Shade of the Witch', art: 'firstwitch', tint: 0xb85a6a, hp: 3800, atk: 80, def: 44, mag: 158, spd: 30, xp: 3400, gold: 2500, weak: ['ice'], resist: ['fire', 'dark'], moves: [['coldspark', 3], ['nightthread', 1], ['marrowchill', 1]], boss: true, charge: { skill: 'firstfire', every: 4, text: 'The Witch gathers the first fire...', cancel: { element: 'ice', text: 'The first fire hisses out!' } }, steal: 'elixir' }),
+  e({ id: 'firstsinger', name: 'Shade of the Singer', art: 'firstsinger', tint: 0x8ab89a, hp: 3600, atk: 120, def: 50, mag: 122, spd: 20, xp: 3400, gold: 2500, weak: ['fire'], resist: ['dark', 'ice'], moves: [['lasthymn', 2], ['nightthread', 2], ['softvoice', 1]], boss: true, steal: 'elixir' }),
+  e({ id: 'firstrogue', name: 'Shade of the Rogue', art: 'firstrogue', tint: 0x9a7ac8, hp: 3800, atk: 215, def: 46, mag: 50, spd: 44, xp: 3400, gold: 2500, weak: ['holy'], resist: ['dark'], moves: [['fingerknives', 2], ['attack', 2], ['quickexit', 1]], boss: true, steal: 'elixir' }),
 
   // ---------------------------------------------------------------- bounties from the vigil board
   // the Tallyman: counts you out, and shuts his ledger on you
-  e({ id: 'tallyman', name: 'The Tallyman', art: 'tallyman', tint: 0x3a4a3a, hp: 12500, atk: 262, def: 54, mag: 148, spd: 26, xp: 3600, gold: 0, weak: ['fire'], resist: ['dark'], tide: -12, moves: [['finalsum', 1], ['inkrain', 2], ['attack', 2]], boss: true,
+  e({ id: 'tallyman', name: 'The Tallyman', art: 'tallyman', tint: 0x3a4a3a, hp: 13400, atk: 300, def: 54, mag: 174, spd: 26, xp: 3600, gold: 0, weak: ['fire'], resist: ['dark'], tide: -12, moves: [['finalsum', 1], ['inkrain', 2], ['attack', 2]], boss: true,
     mech: { barrier: { first: 4, every: 4, hp: 0.13, fuse: 2, skill: 'paidinfull', text: 'The Tallyman shuts his ledger round him.', breakText: 'The ledger bursts! Pages everywhere!', lastText: 'He draws a line under your names.' } },
-    phases: [{ below: 0.55, text: 'He turns to a red page and starts again.', tint: 0x6a2a2a, power: 1.4, moves: [['inkrain', 3], ['attack', 2]] }], steal: 'antidote' }),
+    phases: [{ below: 0.55, text: 'He turns to a red page and starts again.', tint: 0x6a2a2a, power: 1.4, moves: [['inkrain', 3], ['attack', 2], ['finalsum', 1]] }], steal: 'antidote' }),
   // Gulpjaw: what the Wyrm does, but with a pond's worth of manners
-  e({ id: 'gulpjaw', name: 'Gulpjaw', art: 'gulpjaw', tint: 0x5a8a5a, hp: 14500, atk: 355, def: 52, mag: 106, spd: 18, xp: 3600, gold: 0, weak: ['bolt', 'fire'], resist: ['ice'], moves: [['wetchew', 2], ['belch', 1], ['attack', 2]], boss: true,
+  e({ id: 'gulpjaw', name: 'Gulpjaw', art: 'gulpjaw', tint: 0x5a8a5a, hp: 15000, atk: 395, def: 52, mag: 125, spd: 18, xp: 3600, gold: 0, weak: ['bolt', 'fire'], resist: ['ice'], moves: [['wetchew', 2], ['belch', 1], ['attack', 2]], boss: true,
     mech: { swallow: { first: 2, every: 3, hold: 0.09, bite: 0.13, text: 'Gulpjaw swallows % whole!', freeText: '% is spat out!' } }, steal: 'megatonic' }),
   // the Unlit Rider: closes its own wounds with borrowed dark, and throws back whatever you lean on
-  e({ id: 'unlitrider', name: 'The Unlit Rider', art: 'unlitrider', tint: 0x3a3a5a, hp: 12800, atk: 262, def: 58, mag: 70, spd: 34, xp: 3600, gold: 0, weak: ['holy'], resist: ['dark', 'ice'], tide: -10, moves: [['coldlance', 2], ['attack', 2]], boss: true,
+  e({ id: 'unlitrider', name: 'The Unlit Rider', art: 'unlitrider', tint: 0x3a3a5a, hp: 14800, atk: 292, def: 58, mag: 86, spd: 34, xp: 3600, gold: 0, weak: ['holy'], resist: ['dark', 'ice'], tide: -10, moves: [['coldlance', 2], ['attack', 2], ['longshadow', 1]], boss: true,
     mech: { regrow: { share: 0.045, stop: 'holy', text: 'The dark closes over its wounds.', stopText: 'Its wounds glow, and stay open.' } },
     charge: { skill: 'snuffride', every: 5, text: 'It wheels its horse at the far wall...' }, steal: 'salve' }),
 ];

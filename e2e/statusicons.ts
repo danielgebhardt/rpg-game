@@ -96,7 +96,7 @@ try {
   // everything at once
   const boxes = await page.evaluate(() => {
     const sc = (window as any).__rpg.game.scene.getScene('battle');
-    const all = () => ({ poison: true, sleep: 2, doom: 3, atkUp: 2, defUp: 2 });
+    const all = () => ({ poison: true, sleep: 2, doom: 3, atkUp: 2, defUp: 2, frostUp: 2 });
     for (const u of [...sc.b.heroes, ...sc.b.enemies]) u.status = all();
     sc.syncShown();
     sc.allStatusIcons();

@@ -1,6 +1,7 @@
 /**
  * Battle Auto and Repeat, and the autosave, in a phone-sized Chromium.
- * Auto: one tap, everyone attacks every round until the battle is won. Repeat: after a round where
+ * Auto: one tap, everyone attacks every round until the battle is won. All out: the same with their strongest skills,
+ * MP and all; a tap hands the choice back. Repeat: after a round where
  * everyone defended, one tap makes everyone defend again. Autosave: a map change writes the autosave
  * slot; Continue loads it when there is no manual save, and offers both when the autosave is newer.
  * Usage: npm run build && npx tsx e2e/autobattle.ts
@@ -32,8 +33,8 @@ const waitCommand = async () => {
   }
   return false;
 };
-const rect = (name: 'autoRect' | 'repeatRect') => page.evaluate((n) => (window as any).__rpg.game.scene.getScene('battle')[n], name);
-const visible = (name: 'autoBtn' | 'repeatBtn') => page.evaluate((n) => (window as any).__rpg.game.scene.getScene('battle')[n].visible, name);
+const rect = (name: 'autoRect' | 'allOutRect' | 'repeatRect') => page.evaluate((n) => (window as any).__rpg.game.scene.getScene('battle')[n], name);
+const visible = (name: 'autoBtn' | 'allOutBtn' | 'repeatBtn') => page.evaluate((n) => (window as any).__rpg.game.scene.getScene('battle')[n].visible, name);
 
 try {
   await page.addInitScript(() => { (window as any).__name = (f: unknown) => f; });
@@ -59,7 +60,7 @@ try {
   await ev(() => void (window as any).__rpg.world.battle('t1'));
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
   ok(await waitCommand(), 'the first battle asks for a command', 'no command menu');
-  ok((await visible('autoBtn')) && !(await visible('repeatBtn')), 'Auto is offered; Repeat waits for a first round', 'wrong round buttons in round 1');
+  ok((await visible('autoBtn')) && (await visible('allOutBtn')) && !(await visible('repeatBtn')), 'Auto and All out are offered; Repeat waits for a first round', 'wrong round buttons in round 1');
   const a = await rect('autoRect');
   await tapGame(page, a.x + a.w / 2, a.y + a.h / 2);
   let rounds = 0;
@@ -125,6 +126,60 @@ try {
   await tapGame(page, a2.x + a2.w / 2, a2.y + a2.h / 2);
   for (let i = 0; i < 200 && (await battleOn()); i++) await sleep(200);
   for (let i = 0; i < 20 && (await battleOn()); i++) await key('z', 300);
+
+  // ---- All out: strong skills with no more input, a tap stops it, and it can finish the fight
+  await ev(() => {
+    const r = (window as any).__rpg;
+    const s = r.world.ctx().st;
+    s.party.length = 0;
+    for (const id of ['kael', 'lyra', 'tobin', 'vex']) s.party.push(r.newHero(id, 12));
+  });
+  await ev(() => void (window as any).__rpg.world.battle('t3'));
+  await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
+  await waitCommand();
+  // foes that outlast a few rounds, and a count of what the heroes do
+  await ev(() => {
+    const sc = (window as any).__rpg.game.scene.getScene('battle');
+    for (const e of sc.b.enemies) e.hp = e.mhp = 5000;
+    const orig = sc.play.bind(sc);
+    (window as any).__acts = [];
+    sc.play = async (evs: any[]) => {
+      (window as any).__acts.push(evs.filter((e) => e.t === 'act' && e.side === 'hero').map((e) => e.label));
+      return orig(evs);
+    };
+  });
+  const mp0 = await ev(() => (window as any).__rpg.game.scene.getScene('battle').b.heroes.reduce((n: number, h: any) => n + h.mp, 0));
+  const o1 = await rect('allOutRect');
+  await tapGame(page, o1.x + o1.w / 2, o1.y + o1.h / 2);
+  for (let i = 0; i < 150 && ((await ev(() => (window as any).__acts.length)) as number) < 2; i++) await sleep(150);
+  await sleep(300);
+  if (process.argv.includes('--shots')) await page.screenshot({ path: 'e2e/shots/allout-running.png' });
+  await tapGame(page, W / 2, H / 3);
+  ok(await waitCommand(), 'a tap stops All out and the battle asks again', 'All out did not stop on a tap');
+  const seen: string[][] = await ev(() => (window as any).__acts);
+  const mp1 = await ev(() => (window as any).__rpg.game.scene.getScene('battle').b.heroes.reduce((n: number, h: any) => n + h.mp, 0));
+  ok(seen.length >= 2 && seen[0].filter(Boolean).length >= 3 && mp1 < mp0, `All out used skills round after round (${seen.map((x) => x.join(', ')).join(' | ')}; MP ${mp0} to ${mp1})`, `All out acts ${JSON.stringify(seen)}, MP ${mp0} to ${mp1}`);
+  // a menu with all three buttons: they fit on the screen side by side
+  await key('ArrowDown', 100);
+  await key('ArrowDown', 100);
+  await key('ArrowDown', 100);
+  await key('z', 350);
+  for (let h = 1; h < 4 && (await ev(() => (window as any).__rpg.game.scene.getScene('battle').activeHero)) > 0; h++) {
+    await key('ArrowDown', 100);
+    await key('ArrowDown', 100);
+    await key('ArrowDown', 100);
+    await key('z', 350);
+  }
+  await waitCommand();
+  const rs = [await rect('autoRect'), await rect('allOutRect'), await rect('repeatRect')];
+  ok((await visible('repeatBtn')) && rs[0].x + rs[0].w < rs[1].x && rs[1].x + rs[1].w < rs[2].x && rs[2].x + rs[2].w <= W, 'Auto, All out and Repeat fit side by side', `buttons ${JSON.stringify(rs)} on ${W}`);
+  if (process.argv.includes('--shots')) await page.screenshot({ path: 'e2e/shots/allout-buttons.png' });
+  await ev(() => { for (const e of (window as any).__rpg.game.scene.getScene('battle').b.enemies) e.hp = Math.min(e.hp, 60); });
+  const o2 = await rect('allOutRect');
+  await tapGame(page, o2.x + o2.w / 2, o2.y + o2.h / 2);
+  for (let i = 0; i < 200 && (await battleOn()); i++) await sleep(200);
+  for (let i = 0; i < 20 && (await battleOn()); i++) await key('z', 300);
+  ok(await ev(() => (window as any).__rpg.game.scene.isActive('world')), 'All out finished the battle', 'All out did not finish the battle');
 
   // ---- autosave
   await ev(() => localStorage.removeItem('dawnshard.save.v1'));

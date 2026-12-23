@@ -15,7 +15,10 @@ export interface Status {
   poison?: boolean;
   sleep?: number;
   atkUp?: number;
+  /** rounds of Ward left: takes WARD_CUT less from every hit */
   defUp?: number;
+  /** rounds of Frost Ward left: takes FROST_WARD_CUT less instead (it outweighs Ward, the two don't add up) */
+  frostUp?: number;
   /** falls when this runs out, unless cured first */
   doom?: number;
   /** held in chains for this many rounds: can't act (bossmech.ts `bind`) */
@@ -48,6 +51,8 @@ export interface Unit {
   /** boss phases passed so far (EnemyDef.phases) */
   phase?: number;
   moves?: [string, number][];
+  /** its last two picks from `moves`, newest first */
+  recent?: string[];
   charge?: EnemyDef['charge'];
   /** gathering a wind-up attack: it lands on this unit's next turn */
   charging?: boolean;
@@ -259,7 +264,6 @@ export function enemyUnits(troop: string): Unit[] {
       spd: d.spd,
       weak: d.weak ?? [],
       resist: d.resist ?? [],
-      moves: d.moves,
       charge: d.charge,
       m: mechState(d.mech),
       phase: 0,
@@ -297,11 +301,24 @@ const foesOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.enemies : b.heroes
 const friendsOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.heroes : b.enemies);
 const hasPerk = (u: Unit, p: Perk) => !!u.perks?.includes(p);
 
+/** Ward (status `defUp`, from Ward and every skill like it): the share of each hit it takes off, blow or spell. */
+export const WARD_CUT = 0.25;
+/** The same for Frost Ward (`frostUp`), which costs more. Under both, only this one counts; Ward takes over if it outlasts it. */
+export const FROST_WARD_CUT = 0.4;
+const wardCut = (t: Unit) => (t.status.frostUp ? FROST_WARD_CUT : t.status.defUp ? WARD_CUT : 0);
+
+/**
+ * Standing cuts to damage taken: Ward, and Stillness (Frost Shard on Tobin, 20%). Every cut multiplies with the
+ * others and with Defend, a resisted element and the Tide, so each takes its share of what is left and no pile
+ * of them reaches zero.
+ */
+const guardMul = (t: Unit) => (1 - wardCut(t)) * (hasPerk(t, 'stillness') ? 0.8 : 1);
+
 function eff(u: Unit, stat: 'atk' | 'def') {
   // Last Light (Dusk Shard on Kael): below half HP, ATK and DEF +30%
   const last = hasPerk(u, 'lastLight') && u.hp > 0 && u.hp < u.mhp / 2 ? 1.3 : 1;
   if (stat === 'atk') return u.atk * (u.status.atkUp ? 1.4 : 1) * last;
-  return u.def * (u.status.defUp ? 1.6 : 1) * last;
+  return u.def * last;
 }
 
 function elementMul(t: Unit, el?: Element, a?: Unit) {
@@ -322,8 +339,7 @@ export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Elem
   let d = (eff(a, 'atk') * power - def / 3) * (0.88 + b.rand() * 0.12);
   // Shatter (Frost Shard on Vex): critical hits deal double instead of 1.6x
   if (crit) d *= hasPerk(a, 'shatter') ? 2 : 1.6;
-  // Stillness (Frost Shard on Tobin): 20% less damage taken
-  if (hasPerk(t, 'stillness')) d *= 0.8;
+  d *= guardMul(t);
   const e = elementMul(t, el, a);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.5;
@@ -335,7 +351,7 @@ export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Ele
   const e = elementMul(t, el, a);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.7;
-  if (hasPerk(t, 'stillness')) d *= 0.8;
+  d *= guardMul(t);
   return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist };
 }
 
@@ -547,8 +563,8 @@ const COVER = 0.7;
 /** Skills that heal the user a third of what they deal, and skills that heal the weakest ally by all of it. */
 const SIPHONS = new Set(['siphon', 'nightreaver']);
 const LIFETAPS = new Set(['lifetap', 'souldraw']);
-/** Skills that raise DEF along with what they do. */
-const ALSO_DEF = new Set(['tailwind', 'jetstream']);
+/** Skills that ward (`defUp`) along with what they do. */
+const ALSO_WARD = new Set(['tailwind', 'jetstream']);
 
 /** Pick targets for a skill/item: single targets retarget if the chosen one fell. */
 function resolveTargets(b: Battle, u: Unit, target: Skill['target'], chosen: number): Unit[] {
@@ -652,10 +668,10 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       if (sk.status) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
       // Courage (Tobin's own gift): his heals wash away poison, sleep and doom too
       if (hasPerk(u, 'courage') && sk.status !== 'cure' && (t.status.poison || t.status.sleep || t.status.doom)) tryStatus(b, t, 'cure', 1, evs);
-      if (ALSO_DEF.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
+      if (ALSO_WARD.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
     } else if (sk.kind === 'status' && sk.status) {
       tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
-      if (ALSO_DEF.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
+      if (ALSO_WARD.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
     } else if (sk.id === 'steal') {
       const item = t.enemy?.steal;
       if (!item || t.stolen) evs.push({ t: 'fail', text: 'Nothing to steal.' });
@@ -695,7 +711,7 @@ function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, cha
     evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
     return;
   }
-  if (status === 'atkUp' || status === 'defUp') {
+  if (status === 'atkUp' || status === 'defUp' || status === 'frostUp') {
     t.status[status] = 4;
     evs.push({ t: 'status', side: t.side, idx: t.idx, status, on: true });
     return;
@@ -768,6 +784,18 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
   if (fx.cure) tryStatus(b, t, 'cure', 1, evs);
 }
 
+/**
+ * What a foe picks its next move from: its phase's moves, else those of the page it is on (`shift`), else its own.
+ * A boss never picks the same move twice running, and one it hasn't used for two turns is twice as likely.
+ */
+function movesNow(u: Unit): [string, number][] {
+  const moves = u.moves ?? u.shift?.cycle[u.shiftAt ?? 0].moves ?? u.enemy?.moves ?? [['attack', 1]];
+  if (!u.enemy?.boss) return moves;
+  const fresh = moves.filter(([m]) => m !== u.recent?.[0]);
+  if (!fresh.length) return moves;
+  return fresh.map(([m, w]) => [m, m === u.recent?.[1] ? w : w * 2]);
+}
+
 function enemyAction(b: Battle, u: Unit): Action {
   const anyHero = () => {
     const targets = reachable(b.heroes);
@@ -779,7 +807,7 @@ function enemyAction(b: Battle, u: Unit): Action {
     if (u.charging) return { kind: 'skill', skill: u.charge.skill, target: anyHero() };
     if (b.round % u.charge.every === 0) return { kind: 'charge' };
   }
-  const moves = u.moves ?? u.enemy?.moves ?? [['attack', 1]];
+  const moves = movesNow(u);
   const total = moves.reduce((s, [, w]) => s + w, 0);
   let r = b.rand() * total;
   let pick = moves[0][0];
@@ -790,6 +818,7 @@ function enemyAction(b: Battle, u: Unit): Action {
       break;
     }
   }
+  u.recent = [pick, ...(u.recent ?? [])].slice(0, 2);
   const target = anyHero();
   if (pick === 'attack') return { kind: 'attack', target };
   return { kind: 'skill', skill: pick, target };
@@ -970,7 +999,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         u.hp += amount;
         evs.push({ t: 'heal', side: u.side, idx: u.idx, amount, hp: u.hp });
       }
-      for (const k of ['atkUp', 'defUp'] as const) {
+      for (const k of ['atkUp', 'defUp', 'frostUp'] as const) {
         if (u.status[k]) {
           u.status[k]!--;
           if (!u.status[k]) evs.push({ t: 'status', side: u.side, idx: u.idx, status: k, on: false });

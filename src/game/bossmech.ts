@@ -12,8 +12,8 @@ import type { Action, Battle, Ev, TidePhase, Unit } from './battle';
 export interface Mech {
   /** while any ally stands, hits on this foe lose this share of their damage; the allies fall when it falls */
   ward?: { cut: number; text: string };
-  /** at the end of a round it learns the element that hurt it most (`%` in the text) and resists it until it
-   * learns another */
+  /** at the end of a round it learns the element that hurt it most and resists it until it learns another. The
+   * text doesn't name the element: only the foe's glow (the `learn` event) shows it */
   adapt?: { text: string };
   /** heals this share of its HP each round, unless `stop` damage hit it that round */
   regrow?: { share: number; stop: Element; text: string; stopText: string };
@@ -122,7 +122,6 @@ function unmark(b: Battle, idx: number, evs: Ev[]) {
 /** Is it this foe's lost turn (its clock jammed, or it is fighting itself)? */
 export const mechStunned = (b: Battle, u: Unit) => u.m?.stun === b.round;
 
-const EL_NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightning', holy: 'light', dark: 'shadow', none: 'blows' };
 
 const up = (u: Unit) => u.hp > 0;
 const say = (evs: Ev[], text: string) => evs.push({ t: 'msg', text, long: true });
@@ -292,7 +291,7 @@ export function mechRoundEnd(b: Battle, evs: Ev[], tools: MechTools) {
         t.resist = [...t.resist.filter((e) => e !== m.learned), top];
         m.learned = top;
         evs.push({ t: 'learn', idx: t.idx, element: top });
-        say(evs, d.adapt.text.replace('%', EL_NAME[top]));
+        say(evs, d.adapt.text);
       }
     }
     if (d.barrier) {

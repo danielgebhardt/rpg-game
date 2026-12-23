@@ -355,7 +355,23 @@ function ensure(): AudioContext | null {
 /** Call from a user gesture (browsers start audio suspended). */
 export function unlockAudio() {
   const c = ensure();
-  if (c && c.state === 'suspended') void c.resume();
+  if (c && c.state === 'suspended' && !document.hidden) void c.resume();
+}
+
+/**
+ * Silence while the app is minimised, behind another app or on a locked screen: browsers keep WebAudio
+ * (and the sequencer's timer) running in the background. Suspending freezes the audio clock, so the song
+ * carries on from the same note afterwards.
+ */
+export function pauseAudioWhenHidden() {
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    // no check of ctx.state: a suspend from a moment ago may not have finished yet
+    if (document.hidden) void ctx.suspend().catch(() => {});
+    else void ctx.resume().catch(() => {});
+  });
+  // if the browser wants a touch before it resumes, any touch on any screen will do
+  document.addEventListener('pointerup', () => ctx && unlockAudio(), true);
 }
 
 let pulse25: PeriodicWave | null = null;
@@ -504,7 +520,8 @@ type Sfx = 'cursor' | 'confirm' | 'cancel' | 'hit' | 'crit' | 'miss' | 'fire' | 
 
 export function sfx(name: Sfx) {
   const c = ensure();
-  if (!c || !soundOn) return;
+  // hidden: the audio clock stands still, so effects would pile up and all sound at once on return
+  if (!c || !soundOn || document.hidden) return;
   const t = c.currentTime + 0.005;
   const b = sfxBus;
   switch (name) {

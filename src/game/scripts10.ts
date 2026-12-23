@@ -346,7 +346,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('We\'ve been standing on it all our lives.', 'Kael');
   },
   async huntGulpjaw(c) {
-    await hunt(c, 'gulpjaw', 'BLORP. The whole pool stands up, and it has a bucket stuck on one tooth.', ['It\'s got a BUCKET in there. If it swallows one of us, everyone else hit it until it lets go!', 'Vex']);
+    await hunt(c, 'gulpjaw', 'BLORP. The whole pool stands up, and it has a bucket stuck on one tooth.', ['It\'s got a BUCKET in there. And a boot. I don\'t think it chews.', 'Vex']);
   },
   async ribsEnter(c) {
     flag(c, 'ribs_seen');
@@ -361,7 +361,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await lever(c, 'ribs_b', 'Up the middle, the last set of bars slides into the ground.');
   },
   async huntTallyman(c) {
-    await hunt(c, 'tallyman', 'Kael of Brindle. Lyra of nowhere. Tobin, of the fish market. Vex, comma, various. Let us see what is owing.', ['If he writes your name, tell me at once. I can wash it off, but not after the third breath!', 'Tobin']);
+    await hunt(c, 'tallyman', 'Kael of Brindle. Lyra of nowhere. Tobin, of the fish market. Vex, comma, various. Let us see what is owing.', ['Every name on that page has three little ticks beside it, and then a line straight through.', 'Tobin']);
   },
   async thousandEyed(c) {
     if (has(c, 'beat_thousandeyed')) return;
@@ -369,7 +369,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     c.shake();
     await c.say('The wall opens its eyes. It has a great many, and they do not all open at the same time.', '');
     await c.say('It\'s how the Wyrm sees while it\'s asleep. Everything that ever looked at you in the dark was this.', 'Lyra');
-    await c.say('Every eye that\'s still open is going to burn somebody. So we poke them shut. Lots of little jabs beat one big one.', 'Vex');
+    await c.say('I can feel every one that\'s open. It\'s like standing too close to a stove. A stove with opinions.', 'Vex');
     if (!(await boss(c, 'boss_thousandeyed', 'beat_thousandeyed'))) return;
     await c.say('The last eye looks at you for a long moment, and closes by itself. Behind it the way goes up, into a soft pink light.', '');
   },
@@ -393,7 +393,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Oh, you got up. You didn\'t have to get up. Look at you, you\'re worn out.', 'The Kind Dream');
     await c.say('I\'ve looked after everyone who ever came down here. They\'re all still sleeping. Not one of them has ever complained.', 'The Kind Dream');
     await c.say('It isn\'t lying. That\'s the horrible part. It thinks it\'s being nice.', 'Tobin');
-    await c.say('It eats while you sleep. If anybody nods off, wake them up, quick. Purify, an antidote, a good slap.', 'Vex');
+    await c.say('It\'s looking at us the way I look at cake. Nobody yawn.', 'Vex');
     if (!(await boss(c, 'boss_kinddream', 'beat_kinddream'))) return;
     await c.say('But who will tuck you in?', 'The Kind Dream');
     await c.say('We\'ve got each other for that.', 'Tobin');
@@ -413,7 +413,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('A knot of violet light, as big as a cartwheel, beating. It is warm. It doesn\'t seem to mind you.', '');
   },
   async huntRider(c) {
-    await hunt(c, 'unlitrider', 'A horse breathes out in the dark. The rider has no lamp. Where a face should be, there is a place where a lamp has been put out.', ['Look at that, the cuts close up as soon as they\'re made. Only light would keep them open. That\'s you and me, Tobin.', 'Kael']);
+    await hunt(c, 'unlitrider', 'A horse breathes out in the dark. The rider has no lamp. Where a face should be, there is a place where a lamp has been put out.', ['Somebody\'s already fought it. You can see where the cuts were. They\'re closing up while I look at them.', 'Kael']);
   },
   async firstEnter(c) {
     flag(c, 'first_seen');
@@ -430,8 +430,8 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('One who stands in front. One who sets things on fire. One who sings. One who has their hand in my pocket.', 'Shade of the Witch');
     await c.say('Sorry. Habit.', 'Vex');
     await c.say('We held it down while they sang. We couldn\'t finish it. If you can\'t finish US, go home, and love your families, and be quick about it.', 'Shade of the Knight');
-    await c.say('That one\'s mending the others. She goes first. And if he lowers that sword and waits, let him wait.', 'Kael');
-    await c.say('The witch is mine. When she starts gathering fire, I\'m going to put it out.', 'Lyra');
+    await c.say('Look how still he stands. He isn\'t resting. And she never stopped humming, not once, the whole time they were talking.', 'Kael');
+    await c.say('There\'s something burning in the witch\'s hands. It\'s a lot older than mine.', 'Lyra');
     if (!(await boss(c, 'boss_firstfour', 'beat_firstfour'))) return;
     await c.say('Oh, well DONE. Oh, look at them. They look out for each other. Did we do that?', 'Shade of the Singer');
     await c.say('We did, near the end. Here. It goes round four wrists. We won\'t need it.', 'Shade of the Rogue');
@@ -458,7 +458,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('I WAS HERE BEFORE THE MORNING. IT CAME WITHOUT ASKING. I HAVE BEEN VERY PATIENT.', 'The Umbral Wyrm');
     await c.say('You broke my friend\'s heart so that somebody would open a door for you.', 'Kael');
     await c.say('I ONLY TOLD HIM WHAT HE WAS AFRAID OF. HE DID THE REST. YOU ALL DO THE REST.', 'The Umbral Wyrm');
-    await c.say('It\'s going to pull the Tide down and down, and when it touches the bottom, that\'s night, for good. Push back. Fire, light, anything warm. Don\'t let it get to the bottom!', 'Lyra');
+    await c.say('It\'s going to pull the Tide down and down, and when it touches the bottom, that\'s night. Not the ordinary sort. The first one.', 'Lyra');
     const first = await c.battle('boss_umbralwyrm', { music: 'wyrm', tide: DUSK / 2, onward: true });
     if (first !== 'win') return;
     c.music(null);
@@ -482,7 +482,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('It was never meant to be kept in ONE place. Lyra, look UP!', 'Kael');
     healAll(c.st);
     await c.say('The light of Brindle comes down the well like warm water, and picks you up, and puts you on your feet.', '');
-    await c.say('If it swallows one of us, the rest keep hitting until it lets go. If the stars lean, get your heads down. And keep listening. They\'re all up there.', 'Vex');
+    await c.say('It ate five shards without chewing, and I don\'t think it\'s full. And I don\'t like how the stars lean when it breathes. But listen. They\'re all up there.', 'Vex');
     const last = await c.battle('boss_wyrmunbound', { music: 'townlights', tide: 0, lights: townLights(c.st), onward: true });
     if (last !== 'win') return;
     flag(c, 'beat_wyrm');

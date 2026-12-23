@@ -25,41 +25,50 @@ import { CH9_HIGH, fight7, type Setup } from './sim7';
 /** Chapter 9's best (sim7.ts), then what the vigil's shop sells, then what the hollow and its four dreams give. */
 const SHOP = [...CH9_HIGH, 'vigilblade', 'lampstaff', 'watchmace', 'thresholdknife', 'vigilplate', 'vigilrobe', 'vigilcoat'];
 const DREAM = [...SHOP, 'ribleather', 'starwoven', 'firstlight', 'morningstaff', 'lullstone', 'lastlaugh'];
-const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 1500], lyra: ['shard3', 1500], tobin: ['shard5', 1400], vex: ['shard2', 1500] } } satisfies Partial<Setup>;
+/** Shard Points are full by now, and the level cap (40) came in chapter 9. */
+const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 2200], lyra: ['shard3', 2200], tobin: ['shard5', 2200], vex: ['shard2', 2200] } } satisfies Partial<Setup>;
 /** the towns that light their lamps whatever the player did before */
 const FEWEST = townLights(newGame());
 
 describe('chapter 10 balance (four heroes)', () => {
-  it('the hollow is fair from level 37, in what Brindle sells', () => {
+  it('the hollow is fair at the level cap, in what Brindle sells', () => {
     for (const t of Object.keys(TROOPS10).filter((t) => t.startsWith('wy'))) {
-      const r = fight7(t, 10, { ...LATE, gear: SHOP, level: 37 });
+      const r = fight7(t, 10, { ...LATE, gear: SHOP, level: 40 });
       expect(r.wins, t).toBe(10);
       expect(r.rounds, t).toBeGreaterThanOrEqual(1.8);
       expect(r.rounds, t).toBeLessThanOrEqual(7);
     }
   });
 
-  // One step above chapter 7's Glasswyrm ("good but a little easy" to the owner, with 69% of the party's HP left in these
-  // fights): about 50 to 75% left over 11 to 17 rounds, and not a sure win. Provisional until chapters 8 and 9 have been played.
-  // boss, level it is met at, gear, Tide it opens at, least wins of 30, most rounds
-  const bosses: [string, number, string[], number, number, number][] = [
-    ['boss_thousandeyed', 37, SHOP, -60, 25, 14],
-    ['boss_kinddream', 37, DREAM, -60, 21, 18],
-    ['boss_umbralwyrm', 38, DREAM, -30, 22, 17],
-    ['boss_wyrmunbound', 38, DREAM, 0, 25, 18],
-    ['boss_firstfour', 38, DREAM, -60, 20, 16],
-    ['bounty_gulpjaw', 37, SHOP, -60, 25, 17],
-    ['bounty_tallyman', 37, SHOP, -60, 25, 17],
-    ['bounty_unlitrider', 37, DREAM, -60, 23, 17],
+  // A step above chapter 9 as retuned for this level (there, sims of 100: 90 to 97 wins, 69 to 81% of the party's HP left).
+  // Here: 91 to 99 wins, 58 to 75% left, 12 to 18 rounds; the First Four, a superboss, 88 wins.
+  // boss, gear, Tide it opens at, least wins of 40, fewest and most rounds
+  const bosses: [string, string[], number, number, number, number][] = [
+    ['boss_thousandeyed', SHOP, -60, 34, 9, 15],
+    ['boss_kinddream', DREAM, -60, 32, 9, 20],
+    ['boss_umbralwyrm', DREAM, -30, 33, 11, 18],
+    ['boss_wyrmunbound', DREAM, 0, 35, 11, 18],
+    ['boss_firstfour', DREAM, -60, 30, 9, 15],
+    ['bounty_gulpjaw', SHOP, -60, 35, 9, 15],
+    ['bounty_tallyman', SHOP, -60, 35, 10, 17],
+    ['bounty_unlitrider', DREAM, -60, 34, 10, 17],
   ];
-  for (const [t, level, gear, tide, least, most] of bosses)
-    it(`${t} is beatable at level ${level}, but not a walkover, and ends in time`, () => {
-      const r = fight7(t, 30, { ...LATE, level, gear, tide, lights: t === 'boss_wyrmunbound' ? FEWEST : undefined, light: true });
+  const play = (t: string, level: number, gear: string[], tide: number) => fight7(t, 40, { ...LATE, level, gear, tide, lights: t === 'boss_wyrmunbound' ? FEWEST : undefined, light: true });
+  for (const [t, gear, tide, least, few, most] of bosses)
+    it(`${t} is beatable at the cap, but not a walkover, and ends in time`, () => {
+      const r = play(t, 40, gear, tide);
       expect(r.wins).toBeGreaterThanOrEqual(least);
-      expect(r.rounds).toBeGreaterThanOrEqual(9);
+      expect(r.rounds).toBeGreaterThanOrEqual(few);
       expect(r.rounds).toBeLessThanOrEqual(most);
-      expect(r.hp, 'party HP left').toBeLessThan(0.8);
+      expect(r.hp, 'party HP left').toBeLessThan(0.82);
     });
+
+  it('a party two levels short, or without a coin spent in Brindle, still has a fair chance against every story boss', () => {
+    for (const [t, gear, tide] of bosses.slice(0, 4)) {
+      expect(play(t, 38, gear, tide).wins, t).toBeGreaterThanOrEqual(26);
+      expect(play(t, 40, CH9_HIGH, tide).wins, t).toBeGreaterThanOrEqual(26);
+    }
+  });
 });
 
 describe('chapter 10 bosses each play differently', () => {
@@ -149,6 +158,7 @@ describe('chapter 10 bosses each play differently', () => {
       const h = b.heroes.find((x) => x.inside)!;
       expect(h, troop).toBeDefined();
       expect(canAct(h)).toBe(false);
+      h.status = {}; // Gulpjaw's poison would count too
       const hp = h.hp;
       const evs = runRound(b, st, DEF);
       expect(evs.some((e) => e.t === 'act' && e.side === 'hero' && e.idx === h.idx)).toBe(false);

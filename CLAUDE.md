@@ -16,6 +16,9 @@
 - `npm test`, `npm run build`, `npm run e2e` (`e2e/play.ts --shots` saves screenshots to `e2e/shots/`).
   The e2e scripts use `/opt/pw-browsers/chromium` or `PW_CHROMIUM` when present.
 - CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
+- Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
+  `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
+  ignores that path. They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
 
 ## Code map
 - `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).
@@ -38,8 +41,11 @@
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
   the field Skills list which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
-- Battle Auto (everyone attacks until a tap) and Repeat (last round's actions, fixed up) buttons show at the start of a
-  round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
+- Battle Auto (everyone attacks until a tap), All out (the same with the hardest-hitting skills, whatever the MP; pure picker
+  `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last
+  round's actions, fixed up) buttons show at the start of a round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
+- Sound stops while the app is hidden (`pauseAudioWhenHidden` in audio.ts suspends the AudioContext on `visibilitychange`;
+  `sfx` does nothing meanwhile). Checked by `e2e/background.ts`.
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
 - Story so far: chapter 1 (Brindle, Mosslight Cave, flags `met_elder` > `beat_mossback` > `shard1` > `pass_open`),
   chapter 2 (Port Wyn, Windspire Tower: `met_odile` (Tobin joins) > `bridge_fixed` > `vex_joined` > `beat_stormwing` >
@@ -103,7 +109,7 @@
   `RESTORE` (Mason Orla: `mason_quest` > `cm_lamps` > `cm_forge` > `cm_bell`, 100,000 gold in all; map `gates` change the village). The coach (`valeCoach`, `coachReturn` in Greyfen) links the vale to the world.
 - Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
   (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). Its lines are `long`
-  messages; the element `adapt` has learned shows as a `learn` event (a glow and shield icon in `ELEMENT_TINT`).
+  messages; the element `adapt` has learned shows as a `learn` event (a glow in `ELEMENT_TINT`, the only clue: no icon and no element named in the text).
 - Chapter 9, Duskhold (open in play: `scripts9.ts`, `maps9.ts`, `enemies9.ts`, `items9.ts`, `bounties9.ts`, `bonds9.ts`, `skills9.ts`, `songs9.ts`,
   `src/art/monsters9.ts`): needs `chapter8_done`; the black coach or the castle on the world map (40,27) leads to Lastlight, the camp. `ch9_start` >
   `gatehouse_key` (Sable) > causeway `gatehouse_open` > iron floor `iron_a/b` > `beat_chainwarden` > lamps `lamp_a..d` > `beat_lampeater` > mirrors
@@ -148,11 +154,17 @@
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit
   one phone line (`tests/bossphases.test.ts`, `e2e/bossphase.ts`). Bosses should use these instead of big HP pools.
+- Boss moves (`movesNow` in battle.ts): a boss never picks the same move twice running, and favours one it hasn't used for two turns. So every
+  `moves` list of a boss (base, phase, `shift` page) needs at least three; a `shift` step can bring its own `moves` until a phase replaces them
+  (the Inkbound Codex: each page fights differently). Checked by `tests/bossrules.test.ts`.
 - Boss messages in battle say what the boss just did, never how to beat it (the owner wants to work that out); hints go in the script's
-  dialogue right before `c.battle`. Lines about mechanics are `msg` events with `long: true`, which stay up longer (`src/game/readtime.ts`,
-  a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight), `e2e/bossphase.ts`.
+  dialogue right before `c.battle`, and from Morvane's Shadow on (and in bounty notices from chapter 9) those are clues to what the foe does, never the answer. Lines about mechanics are `msg` events with `long: true`, which stay up longer (`src/game/readtime.ts`,
+  a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight, `CLUES_ONLY` for bosses whose hint must not give the answer), `e2e/bossphase.ts`.
   A foe whose weak spot moves must show it: `shift` steps take the colour in `WEAK_TINT` (skills.ts), a phase that changes `weak` needs a `tint` (`e2e/starcolour.ts`).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
+- Ward (status `defUp`: Ward, Aegis Oath, Gale Hymn, Winter Mercy, Tailwind, Jetstream) takes `WARD_CUT` (25%) off every hit, blow or
+  spell; it does not touch DEF. Frost Ward (status `frostUp`) takes `FROST_WARD_CUT` (40%); under both only the stronger counts. It multiplies with Defend, a resisted element (affinities), Stillness and the Tide (`guardMul` in battle.ts), so cuts
+  never add up to zero. `Setup.ward` in `tests/sim7.ts` plays bosses with either always up, or neither. Checked by `tests/ward.test.ts`.
 - Dawn Tide (battle.ts `TIDE`, `tidePhase`): a -100..100 meter; >=50 Dawn (heroes stronger, Shard Arts usable),
   <=-50 Dusk (enemies stronger, dark skills half cost). Enemies can push it with `tide` on EnemyDef; story battles
   can start leaning with `c.battle(troop, { tide })`.
@@ -164,6 +176,17 @@
   unswapped game plays as before. Capstone perks are `Perk` in shards.ts, applied in battle.ts (`hasPerk`). The Shards
   card previews each hero's version under "Attune to...". Checked by `tests/resonance.test.ts` (each hero's version vs the
   shard as it was, in boss sims) and `e2e/resonance.ts`. A new shard needs a `resonance` entry for all four heroes.
+
+## The second game: Dawnshard II, The Long Noon (`src/noon/`)
+- The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
+- Its own page, `/rpg-game/experiments/long-noon/` (`experiments/long-noon/` is only the page and its build; the code is in `src/noon/`), until the
+  owner has finished the first game. Then `src/main.ts` can open `PickScene`. Until then change nothing the first game uses: `dist/` without
+  `experiments/` must build the same with and without `src/noon/` changes. It borrows engine, `ui/ui.ts`, audio and BootScene.
+- `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure; `art/` and `scenes/` draw. Keep them apart: the look may change engine.
+- The Dial (`rules/battle.ts`): `current` = whose turn, `act` plays it and returns events, `forecast(b, n, plan)` = the strip, also as a preview of a
+  move. Shade belongs to turn numbers (`shadeAt`: 3 of every 8, `cover` overrides); acting there sets the unit's `lit` until it acts again.
+- Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
+- Checks: `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts` (after `npm run build` and `npx tsx scripts/experiments.ts`).
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

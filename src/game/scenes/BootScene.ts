@@ -1,4 +1,3 @@
-import { ELEMENT_TINT } from '../../data/skills';
 import Phaser from 'phaser';
 import { battleFrames, characterFrames, LOOKS } from '../../art/chars';
 import { monsterArt } from '../../art/monsters';
@@ -99,8 +98,6 @@ export class BootScene extends Phaser.Scene {
     icon('st_atkUp', 0xff7050, ['...x...', '..xxx..', '.xxxxx.', 'xxxxxxx', '..xxx..', '..xxx..', '..xxx..']);
     icon('st_charge', 0xffc040, ['.oxo...', '.oxo...', '.oxo...', '.oxo...', '..o....', '.oxo...', '..o....']);
     icon('st_barrier', 0x80e0ff, ['..xxx..', '.xw..x.', 'xw....x', 'x.....x', 'x.....x', '.x...x.', '..xxx..']);
-    // the element a foe has learned to resist (bossmech.ts): a shield in its colour
-    for (const [el, tint] of Object.entries(ELEMENT_TINT)) icon(`st_learn_${el}`, tint, ['xxxxxxx', 'xwwxxxx', 'xwxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...']);
     icon('st_doom', 0xe0e0f0, ['.xxxxx.', 'xxxxxxx', 'xooxoox', 'xooxoox', 'xxxoxxx', '.xxxxx.', '.xoxox.']);
     icon('st_bound', 0xb8c0d0, ['.xxx...', 'x...x..', 'x..xxx.', '.xxx..x', '..x...x', '...xxx.', '.......']);
     icon('st_marked', 0xff4060, ['...x...', '.xxxxx.', '.x...x.', 'xx.o.xx', '.x...x.', '.xxxxx.', '...x...']);
@@ -114,6 +111,8 @@ export class BootScene extends Phaser.Scene {
     icon('st_blades', 0xff8a70, ['oo...oo', 'oxo.oxo', '.oxoxo.', '..oxo..', '.oxoxo.', 'oxo.oxo', 'oo...oo']);
     icon('st_mirror', 0xffffff, ['.ooooo.', '.oxxxo.', '.oxxoo.', '.oxoxo.', '.ooxxo.', '.oxxxo.', '.ooooo.']);
     icon('st_defUp', 0x70b0ff, ['xxxxxxx', 'xwwxxxx', 'xwxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...']);
+    // Frost Ward: a teal shield with a white frost star
+    icon('st_frostUp', 0x2890b8, ['xxxwxxx', 'xwxwxwx', 'xxwwwxx', 'xwxwxwx', '.xxwxx.', '..xxx..', '...x...']);
   }
 
   private fxTextures() {
