@@ -228,7 +228,7 @@ describe('chapter 8 bosses each play differently', () => {
     const { st, b, foe } = lab('boss_shadow');
     const cast = (skill: string): Action[] => [{ kind: 'defend' }, { kind: 'skill', skill, target: 0 }, { kind: 'defend' }, { kind: 'defend' }];
     const evs = runRound(b, st, cast('fire'));
-    expect(msgs(evs)).toContain('The Shadow learns to stand fire.');
+    expect(msgs(evs)).toContain('The Shadow takes that in, and changes.');
     expect(foe.resist).toContain('fire');
     runRound(b, st, cast('spark'));
     expect(foe.resist).toContain('bolt');
@@ -327,11 +327,11 @@ describe('chapter 8 boss messages', () => {
         if (b.over) break;
         for (const [k, e] of evs.entries()) {
           if (e.t !== 'msg') continue;
-          if (known.has(e.text) || /learns to stand/.test(e.text)) {
+          if (known.has(e.text) || /takes that in/.test(e.text)) {
             expect(e.long, `${troop}: ${e.text}`).toBeDefined();
             seen.add(e.text);
           }
-          if (/learns to stand/.test(e.text)) expect(evs[k - 1]).toMatchObject({ t: 'learn', element: b.enemies[0].m!.learned });
+          if (/takes that in/.test(e.text)) expect(evs[k - 1]).toMatchObject({ t: 'learn', element: b.enemies[0].m!.learned });
         }
       }
     }

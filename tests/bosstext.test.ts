@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { monsterArt } from '../src/art/monsters';
 import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { runRound, startBattle, type Battle, type Ev } from '../src/game/battle';
-import { shiftTint } from '../src/data/skills';
+import { BOUNTIES9 } from '../src/data/bounties9';
+import { SKILLS, shiftTint } from '../src/data/skills';
 import { readMs } from '../src/game/readtime';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { newGame, newHero } from '../src/game/state';
@@ -61,7 +62,11 @@ describe('boss messages', () => {
   });
 });
 
-/** The hints belong just before the fight: every chapter 7 boss with a trick to it gets one there. */
+/** From Morvane's Shadow on, the lines before a fight are clues to what the foe does; working out the answer is the player's. */
+const CLUES_ONLY = new Set(['boss_shadow', 'boss_chainwarden', 'boss_lampeater', 'boss_silver', 'boss_stoppedhour', 'boss_keepermorvane', 'boss_riderblack', 'boss_answerer']);
+const ANSWER = /\b(guard up|defend|hit it|hitting|swings? at|nobody swings|get used to|holy|lightning|healer|healing|all we have|at once|goes last|bring the dawn|toward the dawn)\b/i;
+
+/** The hints belong just before the fight: every boss with a trick to it gets one there. */
 describe('hints before the battle', () => {
   const hints: [string, string, RegExp][] = [
     ['slagfather', 'boss_slagfather', /ice/i],
@@ -79,16 +84,16 @@ describe('hints before the battle', () => {
     ['wray', 'boss_wray', /help home first/i],
     ['duet', 'boss_duet', /both at once/i],
     ['codex', 'boss_codex', /changes with the page/i],
-    ['morvaneShadow', 'boss_shadow', /get used to[\s\S]*nobody swings/i],
+    ['morvaneShadow', 'boss_shadow', /how it's watching us/i],
     ['briarheart', 'boss_briarheart', /fire/i],
     ['firstKeeper', 'boss_firstkeeper', /before the bell tolls/i],
-    ['chainwarden', 'boss_chainwarden', /keep hitting it until it lets go/i],
-    ['lampeater', 'boss_lampeater', /tide back toward the dawn/i],
-    ['silverFour', 'boss_silver', /he is the healer/i],
-    ['stoppedHour', 'boss_stoppedhour', /everything at once/i],
-    ['lastKeeper', 'boss_keepermorvane', /get your guard up[\s\S]*bring the dawn[\s\S]*do not waste it/i],
-    ['riderBlack', 'boss_riderblack', /get your guard up/i],
-    ['answerer', 'boss_answerer', /who goes last/i],
+    ['chainwarden', 'boss_chainwarden', /a chain ready/i],
+    ['lampeater', 'boss_lampeater', /the darker it gets/i],
+    ['silverFour', 'boss_silver', /how calm he is/i],
+    ['stoppedHour', 'boss_stoppedhour', /go both ways/i],
+    ['lastKeeper', 'boss_keepermorvane', /points his sword[\s\S]*the night comes round him[\s\S]*he will fight it/i],
+    ['riderBlack', 'boss_riderblack', /watch the lance/i],
+    ['answerer', 'boss_answerer', /only does it with words/i],
   ];
   for (const [script, troop, hint] of hints)
     it(script, async () => {
@@ -103,6 +108,7 @@ describe('hints before the battle', () => {
       await SCRIPTS[script](c);
       expect(before.startsWith(troop + '\n'), before).toBe(true);
       expect(before).toMatch(hint);
+      if (CLUES_ONLY.has(troop)) expect(before).not.toMatch(ANSWER);
     });
 });
 
@@ -143,5 +149,20 @@ describe('a foe whose weak spot moves changes colour', () => {
       });
     }
     expect(seen.size).toBe(3);
+  });
+});
+
+describe('the answer is left to the player', () => {
+  it('chapter 9 bounty notices say what the foe does, not what beats it', () => {
+    for (const b of BOUNTIES9) expect(b.blurb, b.id).not.toMatch(/\b(ice|fire|holy|light|lightning|guard up|knocks)\b/i);
+  });
+
+  it('Morvane\'s Shadow never names the element it has learned', () => {
+    for (const skill of ['fire', 'frost', 'spark', 'holy'].filter((x) => SKILLS[x])) {
+      const { st, b } = fight('boss_shadow');
+      const evs = runRound(b, st, b.heroes.map((_, i) => (i === 1 ? { kind: 'skill' as const, skill, target: 0 } : { kind: 'defend' as const })));
+      expect(evs.some((e) => e.t === 'learn'), skill).toBe(true);
+      for (const e of evs) if (e.t === 'msg' && e.long) expect(e.text).not.toMatch(/\b(fire|ice|lightning|light|shadow learns|blows)\b/i);
+    }
   });
 });

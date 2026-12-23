@@ -695,8 +695,8 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('I am a very small piece of the voice. I am the part that learned to say "I". And here is the other piece I dropped. Hello, little spark. The lock has missed you.', 'Morvane\'s Shadow');
     await c.say('She\'s not yours. She never was. He stood here and told you that once already.', 'Kael');
     await c.say('So he did. I learned a great deal from him. I learn a great deal from everyone.', 'Morvane\'s Shadow');
-    await c.say('It learns. Don\'t let it get used to anything!', 'Vex');
-    await c.say('And that\'s Aldric\'s guard it\'s standing in. If it lowers its blade and waits, nobody swings at it.', 'Kael');
+    await c.say('I don\'t like how it\'s watching us.', 'Vex');
+    await c.say('That\'s my father\'s guard it\'s standing in. I\'d know it anywhere.', 'Kael');
     if (!(await boss(c, 'boss_shadow', 'beat_shadow', { noRun: true }))) return;
     c.flash(0xfff0c0);
     await c.say('The Shadow tears down the middle like cloth. For a moment there is a tired man standing in the gap, with ink on his cuffs.', '');

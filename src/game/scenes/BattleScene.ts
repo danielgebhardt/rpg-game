@@ -293,7 +293,6 @@ export class BattleScene extends Phaser.Scene {
     v.aura.setTint(tint);
     sfx('buff');
     this.flashAt(c.x, c.y, tint);
-    this.statusIcons('enemy', idx);
   }
 
   private placeEnemies(W: number) {
@@ -1347,7 +1346,6 @@ export class BattleScene extends Phaser.Scene {
     // chapter 9: a clock running backward, an echo about to answer
     if (u.m?.rewind) keys.unshift('rewind');
     if (u.m?.echo) keys.unshift('echo');
-    if (v.learned) keys.push(`learn_${v.learned}`);
     const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror' || k === 'rewind' || k === 'echo';
     const count = (x: number, y: number, scale: number, depth: number) =>
       v.counts.push(this.add.bitmapText(x, y, FONT, `${st.doom}`).setOrigin(1, 0.5).setScale(scale).setTint(COLORS.gold).setDepth(depth));
