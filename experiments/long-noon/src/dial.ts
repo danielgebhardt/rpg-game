@@ -17,7 +17,7 @@ import type { Skill, StatusId } from '../../../src/noon/data/skills';
 import { ITEMS } from '../../../src/noon/data/items';
 import { SKILLS } from '../../../src/noon/data/skills';
 import { allOutAct, autoAct, repeatAct } from '../../../src/noon/rules/auto';
-import { act, canAct, current, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import { act, canAct, current, duetsNow, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
 import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
 import { FXC, playEffect, type Figure } from './effects';
@@ -370,13 +370,13 @@ export class DialView {
       if (c === 'attack') {
         const target = await this.target('foe', false);
         if (target !== null) return { kind: 'attack', target };
-      } else if (c === 'skill') {
-        const id = await dui.skill(u, this.lastSkill[u.idx]);
+      } else if (c === 'skill' || c === 'duet') {
+        const id = await dui.skill(u, this.lastSkill[u.idx], c === 'duet' ? duetsNow(b, u) : undefined);
         if (!id) continue;
         this.lastSkill[u.idx] = id;
         const sk = SKILLS[id];
         const one = sk.target === 'enemy' ? 'foe' : sk.target === 'ally' || sk.target === 'deadAlly' ? 'hero' : null;
-        const target = one ? await this.target(one, sk.target === 'deadAlly', { time: sk.time, shade: sk.shade }, sk) : u.idx;
+        const target = one ? await this.target(one, sk.target === 'deadAlly', planFor(b, u, sk), sk) : u.idx;
         if (target !== null) return { kind: 'skill', skill: id, target };
       } else {
         const item = await dui.item();
@@ -549,6 +549,8 @@ export class DialView {
     const boss = !!e.label && e.side === 'foe' && this.b.boss;
     if (boss) this.labelUntil = this.anim.now + LABEL_MS;
     const blow = BLOWS.includes(e.fx);
+    const mate = e.with && this.at(e.with);
+    if (mate) void this.join(mate, e.with!, blow, e.targets[0]);
     this.cam.gz = 0.93;
     this.cam.gx = e.side === 'hero' ? -0.15 : 0.15;
     if (e.side === 'hero') {
@@ -583,6 +585,19 @@ export class DialView {
       await this.wait(e.side === 'foe' ? 320 : 120);
       this.dui.message('');
     }
+  }
+
+  /** The other half of a duet: runs in, or casts, a beat behind. */
+  private async join(v: View, r: Ref, blow: boolean, to?: Ref) {
+    void this.fx.quad('ring', { x: v.x + v.dx, y: 0.08, z: v.z }, 2.6, 1.9, 0xffe090, 420, { flat: true });
+    await this.wait(90);
+    const f = to?.side === 'foe' ? this.foes[to.idx] : undefined;
+    this.setPose(v, blow ? 'attack' : 'cast', blow ? 0 : -1);
+    await this.slide(v, blow && f ? clamp(f.x + f.wide * 0.32 + 1.3 - v.x, -3.2, -0.6) : -0.6, 200);
+    if (blow) this.setPose(v, 'attack');
+    await this.wait(520);
+    await this.slide(v, 0, 220);
+    if (this.on) this.rest(r.idx);
   }
 
   private async castGlow(v: View, color: number) {

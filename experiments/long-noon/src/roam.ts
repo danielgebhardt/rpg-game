@@ -30,6 +30,7 @@ import { save } from '../../../src/noon/save';
 import { noon } from '../../../src/noon/session';
 import type { Ctx } from '../../../src/noon/story/ctx';
 import { SCRIPTS } from '../../../src/noon/story/scripts';
+import { talkFlag, talksFor } from '../../../src/noon/story/talks';
 import { foeSheet, person, WALK } from './cast';
 import { makeChest, OPEN, type Chest } from './chest';
 import type { DialReq, Result } from './dial';
@@ -878,10 +879,12 @@ export class Roam {
     this.busy = true;
     const visit = this.visit;
     const known = noon().flags.length;
+    const talks = talksFor(noon()).map(talkFlag);
     try {
       await f(this.ctx());
       // whatever the story has just got through needn't be sat through twice
       if (visit === this.visit && noon().flags.length !== known) save(noon(), 'auto');
+      if (id !== 'campfire' && talksFor(noon()).some((t) => !talks.includes(talkFlag(t)))) this.ui.toast('Somebody would like a talk by the campfire.');
     } finally {
       if (visit === this.visit) this.busy = false;
     }
@@ -915,7 +918,7 @@ export class Roam {
       ask: (t, who) => ui.ask(t, who),
       choose: (o, title) => ui.choose(o, { title }),
       shop: (id) => this.covered(() => shop(ui, id)),
-      camp: () => this.covered(() => campMenu(ui, () => ui.fade(true, 500), () => ui.fade(false, 500))),
+      camp: (talks) => this.covered(() => campMenu(ui, talks, () => ui.fade(true, 500), () => ui.fade(false, 500))),
       battle: (t, o) => this.fight(t, o),
       refresh: () => this.refresh(),
       warp: (m, x, y, d, then) => this.warp(m, x, y, d, then),

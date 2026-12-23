@@ -188,6 +188,8 @@
 - Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Saves: `save.ts`, keys `dawnshard2.*`.
 - Charms (`data/charms.ts`, the owner's pick): about 20 in the whole game, one per hero, each a rule and never a stat boost, from side quests and bosses, never shops; ranks cost sea glass
   from side content at campfires. Coded by id in battle.ts (`charm(u, id)`). No other accessories.
+- Campfire talks (`story/talks.ts`): three per pair of heroes, each opened by a story flag (`from`), marked `talk:<pair>:<n>`, picked under Talk at any campfire. The first teaches the pair's duet (a skill with `pair` in `data/skills.ts`,
+  id `maris-juno` and so on): usable when the other's turn is next on the strip (second talk: one turn may stand between), takes both turns and both pay MP, once a battle (third talk: twice). `partner`, `duetsNow` in battle.ts; `tests/noontalks.test.ts`, `e2e/noontalks.ts`.
 - A foe's own Dial rules are fields on `Foe` (`data/foes.ts`: `guarded`, `tolls`, `interest`, `flips`, `glare`, `startles`, `basks`, `thieves`, `lofty`, `murky`, `sips`, `copies`, `backward`, `precedence`, `vain`, `fussy`, `lengthens`, `night`, `hangs`, `rouses`, `leaps`, `wanes`), coded in battle.ts; give each boss a different one.
   Anything that moves a turn must show in `forecast` too.
 - Boss balance is judged by `low` (the party's HP share at its worst moment, about 0.5-0.65) and `falls` in `tests/noonsim.ts`, not by HP at the end, which healing hides.

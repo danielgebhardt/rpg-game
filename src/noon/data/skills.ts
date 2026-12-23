@@ -33,11 +33,20 @@ export interface Skill {
   desc: string;
   /** does again whatever the last hero's skill did */
   repeats?: boolean;
+  /** a duet: one move by these two, when the other's turn is right behind; it takes both turns, and both pay */
+  pair?: [string, string];
   /** usable outside battle */
   field?: boolean;
 }
 
 const list: Skill[] = [
+  // Duets, learned from campfire talks (story/talks.ts). Power counts both heroes' better hands, and stands for two turns.
+  { id: 'maris-smudge', pair: ['maris', 'smudge'], name: 'The Long Way Round', mp: 9, target: 'enemies', kind: 'phys', power: 2, element: 'dark', shade: 3, fx: 'dark', desc: 'Strikes every foe from behind its own back, and leaves the next 3 turns in shade.' },
+  { id: 'maris-teo', pair: ['maris', 'teo'], name: 'On My Mark', mp: 9, target: 'enemies', kind: 'magic', power: 1.7, element: 'bolt', push: 0.3, fx: 'bolt', desc: 'Everything lands on the same tick. Every foe\'s next turn comes later.' },
+  { id: 'maris-juno', pair: ['maris', 'juno'], name: 'Left and Right', mp: 9, target: 'enemy', kind: 'phys', power: 4, hits: 2, fx: 'slash', desc: 'Two great blows at one foe, from both sides at once.' },
+  { id: 'juno-teo', pair: ['juno', 'teo'], name: 'Changing of the Guard', mp: 10, target: 'allies', kind: 'heal', power: 1.7, status: 'defUp', fx: 'heal', desc: 'Restores the whole party\'s HP, and takes a quarter off every hit on them for 3 turns each.' },
+  { id: 'juno-smudge', pair: ['juno', 'smudge'], name: 'And Again', mp: 9, target: 'enemy', kind: 'phys', power: 3.6, hits: 2, element: 'dark', inShade: 1.25, drain: 0.12, fx: 'slash', desc: 'Juno strikes, and then her shadow does. Stronger from the shade.' },
+  { id: 'teo-smudge', pair: ['teo', 'smudge'], name: 'Twice Round the Dial', mp: 10, target: 'enemies', kind: 'magic', power: 1.7, element: 'ice', status: 'slow', chance: 0.7, fx: 'ice', desc: 'Hours go by all at once. Cold for every foe, and it may slow them.' },
   // Warrior
   { id: 'power', name: 'Power Strike', mp: 4, target: 'enemy', kind: 'phys', power: 1.7, time: 1.2, fx: 'slash', desc: 'A heavy blow at one foe.' },
   { id: 'shove', name: 'Shield Shove', mp: 4, target: 'enemy', kind: 'phys', power: 0.8, push: 0.35, fx: 'slash', desc: 'Knocks one foe back, so its turn comes later.' },
@@ -277,10 +286,11 @@ const NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightni
 /** The numbers under a skill's description. */
 export function skillFacts(s: Skill): string {
   const out = [WHO[s.target]];
+  if (s.pair) out.unshift('Duet');
   const x = (n: number) => `${Math.round(n * 100) / 100}x`;
-  if (s.kind === 'phys') out.push(`${x(s.power)} ATK${s.hits ? `, ${s.hits} hits` : ''}`);
-  if (s.kind === 'magic') out.push(`${x(s.power)} MAG`);
-  if (s.kind === 'heal') out.push(`heals ${x(s.power)} MAG`);
+  if (s.kind === 'phys') out.push(`${x(s.power)} ${s.pair ? 'the best of both' : 'ATK'}${s.hits ? `, ${s.hits} hits` : ''}`);
+  if (s.kind === 'magic') out.push(`${x(s.power)} ${s.pair ? 'the best of both' : 'MAG'}`);
+  if (s.kind === 'heal') out.push(`heals ${x(s.power)} ${s.pair ? 'the best of both' : 'MAG'}`);
   if (s.element) out.push(NAME[s.element]);
   if (s.inSun) out.push(`${x(s.inSun)} more in the sun`);
   if (s.inShade) out.push(`${x(s.inShade)} more in the shade`);
