@@ -74,9 +74,15 @@
   Map & travel in the field menu, which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
 - After a win one card tells it all (`winResults` in `src/game/results.ts` gives the XP, gold and finds and says what changed; drawn by `showResults` in `src/ui/results.ts` and HD-2D's `ui/results.ts`).
   Checked by `tests/results.test.ts`, `e2e/results.ts` (`--shots`, `--size=640x300`), HD-2D's `tools/sideshots.ts` (`won`).
-- Battle Auto (everyone attacks until a tap), All out (the same with the hardest-hitting skills, whatever the MP; pure picker
-  `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last
-  round's actions, fixed up) buttons show at the start of a round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).
+- Giving orders in a battle is shared by both looks (`src/game/orders.ts`, pure): `Round` (whose turn it is to choose, Back, Dawn Art partners), `battleBag` (what is left of an item once
+  others have picked it, and why a row is grey), `repeatOrders`, `autoOrders`. The battle screens (`BattleScene`, `experiments/hd2d/src/battle.ts`) only draw and ask. Why a skill can't be used: `skillBlock` (battle.ts),
+  shown in red under its description. One foe left: no target to pick; else aiming starts at the last foe aimed at. Checked by `tests/orders.test.ts`, `e2e/orders.ts` (both looks).
+- Battle Auto (attacks, with skills up to `AUTO_MP`; heals whoever is under 40%; stops by itself when a hero falls or two are under a third), All out (the hardest-hitting skills, whatever the MP; pure picker
+  `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last round's actions, fixed up) buttons show at the start of a round (keys Q, E, R: `ROUND_KEYS`
+  in keys.ts; `e2e/autobattle.ts`). Setting `keepAuto`: Auto goes on in the next random fight (`autoKept` in session.ts), never against a boss or where there is no way out (`c.battle`'s `noRun`).
+- A foe's health is only shown by its look (`wounds` in battle.ts: under a half, under a quarter; droops, darkens, breathes faster, "(hurt)" beside its name when aimed at). No health bars.
+- The 2D battle and title are drawn again when the screen changes shape (`redraw` in BattleScene with a `Carry`; only while orders are given). New state of the field that the battle doesn't hold belongs in `Carry`.
+- What is stolen is kept in `Battle.stolen` (`takeStolen(b)`). A wind-up that has begun lands even if a phase changes in between (`Unit.winding`). Nobody dodges more than half the time (`MOST_DODGE`). Gear and shard swaps never heal.
 - Sound stops while the app is hidden (`pauseAudioWhenHidden` in audio.ts suspends the AudioContext on `visibilitychange`;
   `sfx` does nothing meanwhile). Checked by `e2e/background.ts`.
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.

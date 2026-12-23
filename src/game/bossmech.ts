@@ -289,8 +289,11 @@ export function mechRoundEnd(b: Battle, evs: Ev[], tools: MechTools) {
     }
     if (d.adapt) {
       const top = (Object.entries(m.taken) as [Element, number][]).sort((x, y) => y[1] - x[1])[0]?.[0];
-      if (top && top !== m.learned) {
-        t.resist = [...t.resist.filter((e) => e !== m.learned), top];
+      // its weak spot can't be learned away, so it doesn't claim to
+      if (top && top !== m.learned && !t.weak.includes(top)) {
+        // forgets the last lesson, but not what it resisted from the start
+        const was = m.learned ? t.resist.lastIndexOf(m.learned) : -1;
+        t.resist = [...t.resist.filter((_, i) => i !== was), top];
         m.learned = top;
         evs.push({ t: 'learn', idx: t.idx, element: top });
         say(evs, d.adapt.text);

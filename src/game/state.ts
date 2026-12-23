@@ -168,17 +168,16 @@ export function attune(st: GameState, id: string, heroId: string | null) {
   const to = heroId ? st.party.find((h) => h.id === heroId) : undefined;
   if (!to) {
     st.shardSp[id] = sp;
+    if (from) clampHero(from);
     return;
   }
   if (to.attuned) st.shardSp[to.attuned.id] = to.attuned.sp;
-  const before = heroStats(to);
   to.attuned = { id, sp };
-  const after = heroStats(to);
   if (from && from !== to) clampHero(from);
-  to.hp = Math.max(1, Math.min(after.hp, to.hp + Math.max(0, after.hp - before.hp)));
-  to.mp = Math.min(after.mp, to.mp);
+  clampHero(to);
 }
 
+/** A change of gear or shard never heals and never raises the fallen: it only caps HP and MP at the new most. */
 function clampHero(h: Hero) {
   const s = heroStats(h);
   h.hp = Math.min(h.hp, s.hp);
@@ -314,11 +313,8 @@ export function equip(st: GameState, h: Hero, slot: 'weapon' | 'armor' | 'access
     addItem(st, itemId, -1);
   }
   if (old) addItem(st, old, 1);
-  const before = heroStats(h);
   h.equip[slot] = itemId;
-  const after = heroStats(h);
-  h.hp = Math.max(1, Math.min(after.hp, h.hp + Math.max(0, after.hp - before.hp)));
-  h.mp = Math.min(after.mp, h.mp);
+  clampHero(h);
   return true;
 }
 
@@ -452,6 +448,8 @@ export interface Settings {
   battleSpeed?: number;
   /** no shaking screen, softer flashes */
   calm?: boolean;
+  /** Auto stays on from one random fight to the next (never for bosses or fights without a way out) */
+  keepAuto?: boolean;
 }
 const SKEY = 'dawnshard.settings.v1';
 /** where HD-2D kept its own settings before both looks shared these; only read */

@@ -48,7 +48,7 @@ function aim(b: Battle, u: Unit, sk: Skill, mp: number): Option[] {
   return sk.target === 'enemies' ? [on(live, live[0].idx)] : live.map((t) => on([t], t.idx));
 }
 
-function soloOptions(b: Battle, u: Unit): Option[] {
+function soloOptions(b: Battle, u: Unit, maxMp: number): Option[] {
   const attacks = b.enemies
     .filter((e) => e.hp > 0)
     .map((t): Option => {
@@ -58,7 +58,7 @@ function soloOptions(b: Battle, u: Unit): Option[] {
     });
   const skills = heroSkills(u.hero!)
     .map((id) => SKILLS[id])
-    .filter((s) => attackSkill(s) && !s.tide && !s.pair && canUseSkill(b, u, s));
+    .filter((s) => attackSkill(s) && !s.tide && !s.pair && canUseSkill(b, u, s) && skillCost(b, s, u) <= maxMp);
   return [...attacks, ...skills.flatMap((s) => aim(b, u, s, skillCost(b, s, u)))];
 }
 
@@ -110,17 +110,21 @@ function worth(b: Battle, o: Option, left: number[]) {
 }
 const land = (o: Option, left: number[]) => left.map((hp, i) => Math.max(0, hp - o.dmg[i] * LOW_ROLL));
 
-/** Everyone's action for an all-out round (undefined for heroes who can't act). */
-export function allOutActs(battle: Battle, st: GameState): (Action | undefined)[] {
+/**
+ * Everyone's action for an all-out round (undefined for heroes who can't act). Auto uses it too, with orders `given` already and
+ * a limit on what an attack may cost; with a limit there are no Shard Arts or Dawn Arts.
+ */
+export function allOutActs(battle: Battle, st: GameState, o: { given?: (Action | undefined)[]; maxMp?: number } = {}): (Action | undefined)[] {
   const b = average(battle);
-  const actors = b.heroes.filter(canAct);
+  const given = b.heroes.map((u) => o.given?.[u.idx]);
+  const actors = b.heroes.filter((u) => canAct(u) && !given[u.idx]);
   const hp = b.enemies.map((e) => Math.max(0, e.hp));
-  if (!actors.length || !hp.some((h) => h > 0)) return b.heroes.map(() => undefined);
-  const solo = new Map(actors.map((u) => [u, soloOptions(b, u)]));
+  if (!actors.length || !hp.some((h) => h > 0)) return given;
+  const solo = new Map(actors.map((u) => [u, soloOptions(b, u, o.maxMp ?? Infinity)]));
 
   let best: { value: number; acts: (Action | undefined)[] } | null = null;
-  for (const art of [undefined, ...artOptions(b, st, actors)]) {
-    const start: (Action | undefined)[] = b.heroes.map(() => undefined);
+  for (const art of [undefined, ...(o.maxMp === undefined ? artOptions(b, st, actors) : [])]) {
+    const start = [...given];
     let value0 = 0;
     let left0 = hp;
     if (art) {

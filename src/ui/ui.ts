@@ -211,6 +211,11 @@ export class UI {
     return this.modals[this.modals.length - 1]?.kind;
   }
 
+  /** As if this spot were tapped: keys that stand for a button. */
+  tapAt(x: number, y: number) {
+    this.modals[this.modals.length - 1]?.tap(x, y);
+  }
+
   /** The width that windows use: the screen, capped for wide screens. */
   get panelW() {
     return Math.min(this.W - 8, 320);
@@ -339,7 +344,7 @@ export class UI {
    */
   choose(
     rows: (Row | string)[],
-    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined; /** where the list is scrolled to: read when it opens and kept up to date, so a list shown again stays put */ view?: { top: number }; /** a row of tabs on top (left and right move along it): one that is picked resolves as TAB + its number */ tabs?: Tabs; /** drawn over the rows */ head?: Head; /** a page to read: no cursor, the arrows scroll it */ read?: boolean; /** what Q, E, M and a sideways swipe resolve as */ page?: (k: PageKey) => number | undefined } = {},
+    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** with tapSelects: even the row the cursor starts on takes a tap to read before one to pick */ preview?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined; /** where the list is scrolled to: read when it opens and kept up to date, so a list shown again stays put */ view?: { top: number }; /** a row of tabs on top (left and right move along it): one that is picked resolves as TAB + its number */ tabs?: Tabs; /** drawn over the rows */ head?: Head; /** a page to read: no cursor, the arrows scroll it */ read?: boolean; /** what Q, E, M and a sideways swipe resolve as */ page?: (k: PageKey) => number | undefined } = {},
   ): Promise<number> {
     const R = o.row ?? TAP_ROW;
     // text and cursor sit in the middle of a taller row
@@ -394,6 +399,7 @@ export class UI {
       let sel = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
       let scroll = Math.max(0, Math.min(items.length - maxRows, o.view?.top ?? 0));
       let dragFrom = -1;
+      let read = !o.preview;
       const render = () => {
         if (sel < scroll) scroll = sel;
         if (sel >= scroll + maxRows) scroll = sel - maxRows + 1;
@@ -467,6 +473,7 @@ export class UI {
             const i = Math.floor((py - top + 1) / R);
             if (px < x || px > x + w || i < 0 || i >= maxRows || scroll + i >= items.length) return;
             this.pointer(true);
+            read = true; // a mouse reads by pointing
             if (scroll + i === sel) return;
             sel = scroll + i;
             render();
@@ -523,7 +530,8 @@ export class UI {
             if (i < 0 || i >= maxRows || o.read) return;
             const idx = scroll + i;
             if (idx >= items.length) return;
-            if (o.tapSelects && idx !== sel) {
+            if (o.tapSelects && (idx !== sel || !read)) {
+              read = true;
               sel = idx;
               sfx('cursor');
               render();

@@ -5,7 +5,9 @@ import { ITEMS } from '../../core/data/items';
 import { SKILLS } from '../../core/data/skills';
 import { skillFacts } from '../../core/data/skillinfo';
 import { sfx } from '../../core/game/audio';
-import { canUseSkill, skillCost, type Battle, type Status, type TidePhase } from '../../core/game/battle';
+import { skillBlock, skillCost, type Battle, type Status, type TidePhase, wounds, WOUND_WORD } from '../../core/game/battle';
+import { ROUND_KEYS, roundKey, showKeys } from '../../core/game/keys';
+import type { battleBag } from '../../core/game/orders';
 import { game } from '../../core/game/session';
 import { heroSkills } from '../../core/game/state';
 import { ICONS, STATUS_ICONS } from './icons';
@@ -166,7 +168,7 @@ export class BattleUI {
   }
 
   /** A description over the field; '' takes it down. */
-  info(text: string, facts = '') {
+  info(text: string, facts = '', bad = false) {
     if (!text) {
       this.help?.remove();
       this.help = undefined;
@@ -174,7 +176,7 @@ export class BattleUI {
     }
     this.help ??= this.el.appendChild(h('div', 'panel info fight'));
     this.help.replaceChildren(h('div', 'info-text', text));
-    if (facts) this.help.append(h('div', 'info-facts', facts));
+    if (facts) this.help.append(h('div', `info-facts${bad ? ' bad' : ''}`, facts));
   }
 
   setTide(v: number, phase: TidePhase, announce: boolean) {
@@ -215,10 +217,17 @@ export class BattleUI {
       sfx(c === 'back' ? 'cancel' : 'confirm');
       this.ui.key('cancel');
     };
+    const keys = showKeys();
+    const offer = (label: string, c: 'auto' | 'allout' | 'repeat') => this.tool(label, ICONS[c], answer(c)).append(keys ? h('small', 'key', ROUND_KEYS[c].toUpperCase()) : '');
+    const onKey = (e: KeyboardEvent) => {
+      const k = roundKey(e.key);
+      if (k && !e.repeat && !extra && (k !== 'repeat' || o.hasRepeat)) answer(k)();
+    };
     if (o.first) {
-      this.tool('Auto', ICONS.auto, answer('auto'));
-      this.tool('All out', ICONS.allout, answer('allout'));
-      if (o.hasRepeat) this.tool('Repeat', ICONS.repeat, answer('repeat'));
+      offer('Auto', 'auto');
+      offer('All out', 'allout');
+      if (o.hasRepeat) offer('Repeat', 'repeat');
+      window.addEventListener('keydown', onKey);
     }
     if (o.canBack) this.tool('Back', ICONS.back, answer('back'), true);
     try {
@@ -232,6 +241,7 @@ export class BattleUI {
         if (o.canBack) return 'back';
       }
     } finally {
+      window.removeEventListener('keydown', onKey);
       this.tools.replaceChildren();
       this.foes.style.display = '';
     }
@@ -239,28 +249,27 @@ export class BattleUI {
 
   async chooseSkill(heroIdx: number, lastSkill?: string): Promise<string | null> {
     const u = this.b.heroes[heroIdx];
-    const ids = [...heroSkills(u.hero!), ...heroArts(game(), u.id)].filter((id) => !SKILLS[id].fieldOnly || SKILLS[id].pair);
+    const ids = [...heroSkills(u.hero!), ...heroArts(game(), u.id)].filter((id) => !SKILLS[id].fieldOnly);
     const sk = ids.map((id) => skillFor(game(), id));
     if (!sk.length) {
       sfx('bump');
       this.ui.toast(`${u.name} has no skills yet.`);
       return null;
     }
+    const why = sk.map((s) => skillBlock(this.b, u, s));
     const r = await this.picker(
       `${CLASSES[u.id].hero}'s skills`,
       `MP ${u.mp}/${u.mmp}`,
-      sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)} MP`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe08a : undefined })),
-      (i) => this.info(sk[i].desc, skillFacts(sk[i], u.id)),
+      sk.map((s, k) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)} MP`, disabled: !!why[k], color: s.tide ? 0xffe08a : undefined })),
+      (i) => this.info(sk[i].desc, why[i] || skillFacts(sk[i], u.id), !!why[i]),
       Math.max(0, ids.indexOf(lastSkill ?? '')),
     );
     return r < 0 ? null : ids[r];
   }
 
-  async chooseItem(): Promise<string | null> {
-    const inv = game().inv;
-    const ids = Object.keys(inv).filter((id) => ITEMS[id]?.kind === 'use' && inv[id] > 0);
-    const r = await this.picker('Items', '', ids.map((id) => ({ label: ITEMS[id].name, right: `×${inv[id]}`, icon: ICONS.item })), (i) => this.info(ITEMS[ids[i]].desc), 0);
-    return r < 0 ? null : ids[r];
+  async chooseItem(bag: ReturnType<typeof battleBag>): Promise<string | null> {
+    const r = await this.picker('Items', '', bag.map((x) => ({ label: ITEMS[x.id].name, right: `×${x.left}`, icon: ICONS.item, disabled: !!x.why })), (i) => this.info(ITEMS[bag[i].id].desc, bag[i].why, !!bag[i].why), 0);
+    return r < 0 ? null : bag[r].id;
   }
 
   private async picker(title: string, right: string, rows: Parameters<UI['choose']>[0], onMove: (i: number) => void, start: number) {
@@ -276,7 +285,7 @@ export class BattleUI {
     for (const e of [back, catcher]) e.addEventListener('click', () => this.ui.key('cancel'));
     this.el.append(box);
     this.deck.style.visibility = 'hidden';
-    const r = await this.ui.choose(rows, { host: box, tapSelects: true, start, onMove });
+    const r = await this.ui.choose(rows, { host: box, tapSelects: true, preview: true, start, onMove });
     this.deck.style.visibility = '';
     this.info('');
     catcher.remove();
@@ -285,16 +294,17 @@ export class BattleUI {
   }
 
   /** Point at a unit: tap it, a hero's row, or use the arrows. -1 = back. */
-  pickTarget(side: 'hero' | 'enemy', list: number[], hit: (x: number, y: number) => number, onHover: (idx: number) => void): Promise<number> {
+  pickTarget(side: 'hero' | 'enemy', list: number[], hit: (x: number, y: number) => number, onHover: (idx: number) => void, from = -1): Promise<number> {
     if (!list.length) return Promise.resolve(-1);
     return new Promise((resolve) => {
       const catcher = this.el.insertBefore(h('div', 'aim'), this.deck);
       const units = side === 'hero' ? this.b.heroes : this.b.enemies;
-      let k = 0;
+      let k = Math.max(0, list.indexOf(from));
       if (side === 'hero') this.rows.forEach((r) => r.el.classList.remove('active'));
       const mark = () => {
         if (side === 'hero') this.rows.forEach((r, i) => (r.el.classList.toggle('target', i === list[k]), r.el.classList.toggle('can', list.includes(i))));
-        this.message(units[list[k]].name);
+        const u = units[list[k]];
+        this.message(u.name + (side === 'enemy' ? WOUND_WORD[wounds(u.hp, u.mhp)] : ''));
         onHover(list[k]);
       };
       const done = (v: number) => {
@@ -370,7 +380,8 @@ export class BattleUI {
     b.type = 'button';
     b.innerHTML = ICONS.close;
     b.append('Stop auto');
-    const stop = () => {
+    const stop = (e: Event) => {
+      if ((e as KeyboardEvent).repeat) return;
       this.stopAuto?.();
       sfx('cancel');
       onStop?.();
