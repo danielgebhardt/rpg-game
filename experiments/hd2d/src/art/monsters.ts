@@ -1,0 +1,49 @@
+/**
+ * Monster battle sprites in high detail. Chapters 1 to 3 (and every later foe that shares a body with them) are sculpted
+ * anew (mon1.ts to mon3.ts); the rest are lifted from the original art (monauto.ts). Bottom centre is the ground point.
+ */
+import { PixelCanvas } from '../../core/engine/pixel';
+import { monsterArt } from '../../core/art/monsters';
+import { ENEMIES } from '../../core/data/enemies';
+import { HD1, type HdArt } from './mon1';
+import { HD2 } from './mon2';
+import { HD3 } from './mon3';
+import { enhance } from './monauto';
+
+export interface MonSprite {
+  canvas: PixelCanvas;
+  /** source pixels per original pixel */
+  scale: number;
+  /** same size: only the pixels that shine by themselves (eyes, embers, crystals) */
+  glow?: PixelCanvas;
+}
+
+const HD: Record<string, HdArt> = { ...HD1, ...HD2, ...HD3 };
+/** originals drawn from the side facing left: turned to face the party like the sculpted ones */
+const FLIP = new Set(['glassstag', 'glasswyrm']);
+/** A plain canvas (the sculpted ones may carry a drawing offset), mirrored if asked. */
+function plain(c: PixelCanvas | undefined, flip: boolean) {
+  if (!c) return undefined;
+  const out = new PixelCanvas(c.w, c.h);
+  if (!flip) out.data.set(c.data);
+  else for (let i = 0; i < c.w * c.h; i++) {
+    const j = (Math.floor(i / c.w) * c.w + c.w - 1 - (i % c.w)) * 4;
+    for (let k = 0; k < 4; k++) out.data[j + k] = c.data[i * 4 + k];
+  }
+  return out;
+}
+const cache = new Map<string, MonSprite>();
+
+export function monsterSprite(enemyId: string, tint?: number): MonSprite {
+  const e = ENEMIES[enemyId];
+  const t = tint ?? e.tint ?? 0x888888;
+  const key = `${e.art}:${t}`;
+  let m = cache.get(key);
+  if (!m) {
+    const d = HD[e.art]?.(t) ?? enhance(monsterArt(e.art, t));
+    const flip = FLIP.has(e.art);
+    m = { canvas: plain(d.canvas, flip)!, glow: plain(d.glow, flip), scale: 3 };
+    cache.set(key, m);
+  }
+  return m;
+}
