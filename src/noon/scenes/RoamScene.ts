@@ -203,10 +203,11 @@ export class RoamScene extends Phaser.Scene {
 
   private paintShadows() {
     this.shade.clear();
+    const [edge, inner] = this.map.span ? { light: [0xffe890, 0xffffff], leaf: [0x4a7a20, 0x8ab838] }[this.map.span] : [0x2a1c58, 0x4a3890];
     for (const { x, y } of this.map.shadows ?? []) {
       if (this.cells[y][x].solid) continue;
-      this.shade.fillStyle(0x2a1c58, 0.72).fillRect(x * T, y * T, T, T);
-      this.shade.fillStyle(0x4a3890, 0.5).fillRect(x * T + 2, y * T + 2, T - 4, T - 4);
+      this.shade.fillStyle(edge, 0.72).fillRect(x * T, y * T, T, T);
+      this.shade.fillStyle(inner, 0.5).fillRect(x * T + 2, y * T + 2, T - 4, T - 4);
     }
   }
 

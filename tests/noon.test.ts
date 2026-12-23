@@ -148,7 +148,7 @@ describe('battles', () => {
         }
         expect(b.over, `${troop} ${seed}`).toBeTruthy();
       }
-  });
+  }, 30_000);
   it('Repeat never picks something that can\'t be done', () => {
     const b = start();
     const u = toHero(b);

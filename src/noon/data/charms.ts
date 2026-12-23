@@ -22,6 +22,10 @@ const list: Charm[] = [
   { id: 'parasol', name: 'Lio\'s Parasol', about: 'Three inches over the legal brim.', rule: (n) => `When you defend, the next ${n === 1 ? 'turn falls' : `${n} turns fall`} in shade.`, power: [1, 2, 3] },
   { id: 'brasspin', name: 'Brass Pin', about: 'It fell out when the clock struck. Nothing seems to miss it.', rule: (n) => `Act in the sun and you get ${n} MP back.`, power: [1, 2, 3] },
   { id: 'receipt', name: 'The Receipt', about: 'PAID IN FULL. It is very long.', rule: (n) => `The first blow to land on you in each battle does ${pct(n)} less.`, power: [0.5, 0.75, 1] },
+  { id: 'level', name: 'Spirit Level', about: 'Hold still, and wait for the bubble.', rule: (n) => `Each time you Wait, you get ${pct(n)} of your HP back.`, power: [0.05, 0.08, 0.12] },
+  { id: 'glasseye', name: 'The Glass Eye', about: 'It never blinks. It looks a little to your left.', rule: (n) => `Foes in the shade can't slip your blows${n > 1 ? `, and take ${pct(n - 1)} more from them` : ''}.`, power: [1, 1.15, 1.3] },
+  { id: 'smallevening', name: 'A Small Evening', about: 'The size of a playing card. It is warm on one side.', rule: (n) => `When you fall, the next ${n} turns fall in shade, and the others get ${pct(0.1 * n)} of their HP back.`, power: [2, 3, 4] },
+  { id: 'magpiering', name: 'The Magpie\'s Ring', about: 'It has somebody\'s name in it, scratched out, and yours.', rule: (n) => `Wait, and your next skill costs ${pct(n)} less MP.`, power: [0.3, 0.5, 0.75] },
 ];
 export const CHARMS: Record<string, Charm> = Object.fromEntries(list.map((c) => [c.id, c]));
 /** Sea glass to go from this rank to the next. */
