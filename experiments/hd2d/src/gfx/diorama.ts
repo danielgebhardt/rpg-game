@@ -196,10 +196,11 @@ export class Diorama {
           if (own && (own in TREES || y < H - 2 || own === 't:stakes')) obj = own;
         }
         if (obj && obj !== 'door') {
-          const a: At = { x: x + 0.5, z: y + 0.5, tx: x, ty: y, seed, map: map.id, tint: SHARD[map.objects?.find((q) => q.x === x && q.y === y)?.script ?? ''], same: (dx, dy) => cell(x + dx, y + dy)?.obj === k.obj, open: (dx, dy) => !cell(x + dx, y + dy)?.solid };
+          const a: At = { x: x + 0.5, z: y + 0.5, tx: x, ty: y, seed, map: map.id, kiln: k.base === 'kiln', tint: SHARD[map.objects?.find((q) => q.x === x && q.y === y)?.script ?? ''], same: (dx, dy) => cell(x + dx, y + dy)?.obj === k.obj, open: (dx, dy) => !cell(x + dx, y + dy)?.solid };
           if (obj in TREES) tree(c, obj, a.x + jx, a.z + jz, ((world ? 0.62 : 0.92) + hash2(x, y, 3) * 0.32) * (map.kind === 'town' && y >= H - 2 ? 0.62 : 1), seed, world ? 0.55 : 1);
           else if (look?.props?.[obj]) look.props[obj](c, a);
           else if (ICONS[obj]) ICONS[obj](c, a);
+          else if (obj === 'bush' && (/^moor/.test(k.base) || map.theme === 'moor')) bush(c, a.x, a.z, 1.05, seed, 'leafMoor');
           else if (PROPS[obj]) PROPS[obj](c, a);
           else fallback(c, a, obj);
         }
@@ -273,7 +274,7 @@ export class Diorama {
     if (world && !k.obj && /^(grass2?|flowers|moor2?)$/.test(k.base)) {
       const patch = vnoise(x * 0.55 + 9, y * 0.55, 71);
       if (patch > 0.6 || k.base === 'flowers') for (let i = 0; i < 5; i++) tuft(c, k.base.startsWith('moor') ? 'tuftMoor' : 'tuftF', x + hash2(x * 5 + i, y, 72), y + hash2(x, y * 5 + i, 73), 0.32, Math.floor(hash2(i, x - y, 74) * 8));
-      if (hash2(x, y, 75) < 0.09) bush(c, x + hash2(x, y, 76), y + hash2(x, y, 77) * 0.5, 0.42, x * 3 + y);
+      if (hash2(x, y, 75) < 0.09) bush(c, x + hash2(x, y, 76), y + hash2(x, y, 77) * 0.5, 0.42, x * 3 + y, /^(moor|bog)/.test(this.cells[y]?.[x]?.base ?? '') ? 'leafMoor' : undefined);
       if (hash2(x, y, 78) < 0.06) c.g.rock(mat('mountain'), x + hash2(x, y, 79), c.h(x, y), y + hash2(x, y, 80) * 0.6, 0.14, 0.11, 0.12, x * 7 + y, 1, 0.9);
     }
     if (k.base === 'grass' && !world && hash2(x, y, 36) < 0.13) tuft(c, 'tuftF', x + hash2(x, y, 37), y + hash2(x, y, 38), 0.4, Math.floor(hash2(x, y, 39) * 8));

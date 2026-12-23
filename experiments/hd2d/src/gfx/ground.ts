@@ -17,7 +17,7 @@ const BASE: Record<string, string> = {
   grass: 'grass', grass2: 'grass2', flowers: 'grass2', path: 'path', sand: 'sand', sand2: 'sand', cave: 'cave', wood: 'wood', stone: 'stone', stoneDark: 'stoneDark', carpet: 'carpet', forest: 'forest',
   ash: 'ash', moor: 'moor', moor2: 'moor2', bog: 'bog', snow: 'snow', snow2: 'snow2', ice: 'ice', sunken: 'sunken', kiln: 'kiln', kiln2: 'kiln', slag: 'slag', forgeFloor: 'forgeFloor', glassFloor: 'glassFloor',
   vale: 'vale', vale2: 'vale2', valeflowers: 'vale2', parquet: 'parquet', crypt: 'crypt', duskFloor: 'duskFloor', dock: 'lumberFloor', lamplit: 'sand', moorwood: 'moor2', glasswood: 'kiln', lava: 'lavaRock',
-  mountain: 'mountain', ashpeak: 'lavaRock', moorpeak: 'mountain', glasspeak: 'glass',
+  mountain: 'mountain', ashpeak: 'ashRock', moorpeak: 'mountain', glasspeak: 'glass',
 };
 /** floors with straight edges */
 export const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor']);
@@ -114,7 +114,7 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
       const f = wf.f(x, z) + (vnoise(x * 1.3, z * 1.3, 9) - 0.5) * 0.28;
       y -= smooth(0.3, 0.8, f) * 0.75;
     }
-    if (lf.any) y -= smooth(0.3, 0.8, lf.f(x, z) + (vnoise(x * 1.5, z * 1.5, 9) - 0.5) * 0.25) * 0.45;
+    if (lf.any) y -= smooth(0.3, 0.8, lf.f(x, z) + (vnoise(x * 1.5, z * 1.5, 9) - 0.5) * (map.kind === 'world' ? 0.9 : 0.25)) * 0.45;
     if (pf.any) {
       const f = pf.f(x, z);
       if (f > 0.05) {
@@ -191,7 +191,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
     }
   const hard = names.map((n) => HARD.has(n));
   const bed = names.indexOf('bed');
-  const rock = names.map((n) => n === 'mountain' || n === 'lavaRock' || n === 'glass');
+  const rock = names.map((n) => n === 'mountain' || n === 'lavaRock' || n === 'ashRock' || n === 'glass');
   const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : map.kind === 'cave' && !map.theme && !/^(grotto|cove)/.test(map.id) ? 'mountain' : 'sand') : -1;
   // the squares to paint: everything, or what changed since last time and a margin round it
   let [x0, y0, x1, y1] = [0, 0, tw, th];
@@ -243,7 +243,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
       const o = y * tw + x;
       let id = ids[o];
       // a beach between grass and water
-      if (sandId >= 0 && id !== bed && !hard[id] && id !== sandId) {
+      if (sandId >= 0 && id !== bed && !hard[id] && id !== sandId && !(rock[id] && map.kind === 'world')) {
         const r = Math.round(S * 0.3);
         if (ids[Math.min(th - 1, y + r) * tw + x] === bed || ids[Math.max(0, y - r) * tw + x] === bed || ids[y * tw + Math.min(tw - 1, x + r)] === bed || ids[y * tw + Math.max(0, x - r)] === bed) id = sandId;
       }
@@ -396,7 +396,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
         void main(){ vec2 p = floor(vP.xz*16.0)/16.0; float a = n(p*1.4+vec2(uTime*0.08,uTime*0.05)); float b = n(p*3.1-vec2(uTime*0.12,0.0)+a*2.0);
           float v = a*0.6+b*0.5; vec3 c = mix(vec3(0.10,0.01,0.0), vec3(0.85,0.10,0.01), smoothstep(0.36,0.58,v)); c = mix(c, vec3(1.25,0.36,0.04), smoothstep(0.62,0.82,v));
-          c += vec3(0.9,0.22,0.03)*smoothstep(0.12,0.0,vD); gl_FragColor = vec4(c,1.0);
+          c = mix(c*0.45, c, smoothstep(0.02,0.10,vD)); c += vec3(0.9,0.22,0.03)*smoothstep(0.05,0.0,abs(vD-0.05)-n(p*4.0)*0.03); gl_FragColor = vec4(c,1.0);
 #include <fog_fragment>
         }`,
     });

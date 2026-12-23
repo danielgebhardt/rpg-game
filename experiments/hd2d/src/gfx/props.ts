@@ -25,6 +25,8 @@ export interface At {
   seed: number;
   /** the map's id */
   map: string;
+  /** on the Kiln Isle's ground */
+  kiln?: boolean;
   /** a colour for crystals */
   tint?: number;
   /** same object on the neighbouring tile? */
