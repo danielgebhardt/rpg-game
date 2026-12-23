@@ -1,0 +1,57 @@
+/** The light of every map: which way the sun stands goes by how far the story has got. SPOILERS. */
+import { DAY, type Mood } from '../../hd2d/src/gfx/stage';
+import type { Weather } from '../../hd2d/src/gfx/air';
+import type { NoonMap } from '../../../src/noon/data/maps';
+
+const mood = (o: Partial<Mood>): Mood => ({ ...DAY, ...o });
+
+/** Straight overhead, small shadows, hardly a colour in the sky: the noon that won't end. */
+const NOON = mood({ sunFrom: [-0.16, 0.97, 0.2], sun: 0xfff4d8, sunPower: 3.7, sky: 0xa8d0ff, ground: 0xa89468, ambient: 1.1, fog: 0xdce4dc, back: 0xa8ccd8, cloud: 0.28, bloom: 0.62, exposure: 1.02, vignette: 0.34 });
+export const DARK: Partial<Mood> = { sun: 0x7898e8, sunPower: 1.2, sunFrom: [0.5, 0.8, 0.45], sky: 0x3c5aa8, ground: 0x2a2c48, ambient: 0.8, fog: 0x182040, back: 0x101830, fogNear: 6, fogFar: 34, saturation: 1.05, shadows: 0xd0dcff, lights: 0xfff0e0, bloom: 0.85, vignette: 0.52, cloud: 0.3, lantern: 5 };
+/** morning that only gets as far as a red line */
+const REDLINE: Partial<Mood> = { sun: 0xff8a70, sunPower: 2.0, sunFrom: [0.86, 0.26, 0.3], sky: 0x7a78c0, ground: 0x5a4458, ambient: 0.92, fog: 0x9a6078, back: 0x7a4a70, fogNear: 6, fogFar: 38, saturation: 1.05, shadows: 0xdcd4ff, lights: 0xffe4d8, bloom: 0.75, vignette: 0.48, cloud: 0.35, lantern: 2 };
+const THREE_OCLOCK: Partial<Mood> = { sun: 0xffd090, sunPower: 3.5, sunFrom: [-0.62, 0.7, 0.36], sky: 0x9cc0f4, fog: 0xe8d4ac, back: 0xc4c8b4, cloud: 0.4 };
+const GOLDEN: Partial<Mood> = { sun: 0xffa858, sunPower: 3.5, sunFrom: [-0.86, 0.36, 0.3], sky: 0x9a9ad8, ground: 0x8a5a38, fog: 0xf0b078, back: 0xd89a78, ambient: 0.95, bloom: 0.75, shadows: 0xe4d8ff, lights: 0xffecd0, cloud: 0.4 };
+
+const CAVE = mood({ sunPower: 1.0, sun: 0x90a8ff, sunFrom: [-0.3, 0.9, 0.35], sky: 0x4a6a9a, ground: 0x3a2c30, ambient: 1.55, fog: 0x0a0e18, fogNear: 6, fogFar: 26, back: 0x04050a, saturation: 1.1, shadows: 0xd8e4ff, lights: 0xfff0dc, bloom: 0.8, vignette: 0.58, cloud: 0, wind: 0.25, lantern: 19, exposure: 1.18 });
+const HALL = mood({ ...CAVE, sun: 0xffecd0, sky: 0x9ab0d0, ground: 0x4a4038, ambient: 1.05, sunPower: 2.0, fog: 0x283040, back: 0x10141e, lantern: 6, vignette: 0.48, fogFar: 32 });
+const ROOM = mood({ sunPower: 2.5, sun: 0xffe0b0, sunFrom: [-0.45, 0.8, 0.5], sky: 0xffe8cc, ground: 0x8a6a4c, ambient: 1.35, fog: 0x100a08, fogNear: 20, fogFar: 60, back: 0x070504, bloom: 0.6, vignette: 0.52, cloud: 0, wind: 0.2, shadows: 0xece4ff });
+
+export function moodOf(m: NoonMap, flags: string[]): Mood {
+  return { ...lightOf(m, flags), nightX: m.night?.x };
+}
+function lightOf(m: NoonMap, flags: string[]): Mood {
+  const has = (f: string) => flags.includes(f);
+  if (m.sea) {
+    const sea = mood({ ...NOON, sky: 0x98d0ff, ground: 0x4a8a98, fog: 0xc4e4ec, back: 0x88c4dc, fogNear: 10, fogFar: 60 });
+    if (has('storm') && !has('landed')) return { ...sea, ...DARK, cloud: 0.9, wind: 2.4 };
+    // air like glass over a sea that has stopped
+    if (m.id.startsWith('becalm') && !has('beat_doldrum')) return { ...sea, sun: 0xffe8b0, fog: 0xe0d0a0, back: 0xccc090, saturation: 0.72, wind: 0, cloud: 0 };
+    return sea;
+  }
+  if (m.kind === 'interior') return m.skin === 'gold' ? { ...ROOM, sun: 0xfff0c8, sunPower: 3, ambient: 1.5 } : ROOM;
+  if (m.kind === 'cave') {
+    if (m.skin === 'orchard') return mood({ ...CAVE, sun: 0xffd070, sky: 0xc89848, ground: 0x6a4420, fog: 0x2a1808, back: 0x120a04, ambient: 1.35, sunPower: 1.7, lantern: 9 });
+    if (m.skin === 'flats') return mood({ ...CAVE, sun: 0xa8f0e8, sky: 0x4aa0a8, ground: 0x2a4a50, fog: 0x0a2830, back: 0x04141a });
+    if (m.theme === 'sunken') return mood({ ...CAVE, sun: 0x80f0d8, sky: 0x3a8a88, ground: 0x1a3a3a, fog: 0x0a2428, back: 0x041214 });
+    return CAVE;
+  }
+  if (m.kind === 'tower') return m.skin === 'palace' ? mood({ ...HALL, sun: 0xfff0c0, sky: 0xffe0a8, ground: 0x9a7838, ambient: 1.25, sunPower: 2.8, fog: 0x4a3818, back: 0x241a0c, lantern: 0, bloom: 0.7 }) : m.skin === 'flats' ? mood({ ...HALL, sun: 0xe8fff0, sky: 0x88d8d0, ground: 0x3a6a70, fog: 0x1c4850, back: 0x0c2428, sunPower: 2.4 }) : HALL;
+  if (m.id === 'oldharbour') return { ...NOON, sun: 0xc8d4ff, sunPower: 1.7, sky: 0x7a98e0, ground: 0x4a5878, ambient: 1.05, fog: 0x8aa0c8, back: 0x7090b8, cloud: 0.1 };
+  const day = has('thread_2') ? { ...NOON, ...GOLDEN } : has('thread_1') ? { ...NOON, ...THREE_OCLOCK } : has('ch1_done') ? NOON : { ...NOON, ...(has('smudge') ? REDLINE : DARK) };
+  if (m.skin === 'gold' && !has('thread_1')) return { ...day, sun: 0xfff0b8, sunPower: 4, fog: 0xffecc0, back: 0xe8d8a8, exposure: 1.04, bloom: 0.8 };
+  if (m.skin === 'flats') return { ...day, fog: has('thread_2') ? day.fog : 0xd8ece8, bloom: 0.78 };
+  if (m.skin === 'orchard') return { ...day, ...(has('thread_2') ? {} : { fog: 0xe8d088, back: 0xc8b470 }), cloud: 0.7 };
+  return day;
+}
+
+export function airOf(m: NoonMap, flags: string[]): [Weather, number][] {
+  if (m.sea) return m.id.startsWith('becalm') ? [['motes', 0.6]] : [];
+  if (m.kind === 'interior') return [['motes', 0.7]];
+  if (m.skin === 'orchard') return m.kind === 'town' ? [['leaves', 0.8], ['motes', 1]] : [['motes', 1.4]];
+  if (m.skin === 'flats' || m.skin === 'gold' || m.skin === 'palace') return [['motes', 1]];
+  if (m.kind === 'cave') return m.theme ? [['motes', 0.8]] : [['spores', 1]];
+  if (m.kind === 'tower') return [['motes', 1]];
+  if (!flags.includes('smudge')) return [['fireflies', 0.8]];
+  return [['petals', 0.5], ['motes', 0.7]];
+}

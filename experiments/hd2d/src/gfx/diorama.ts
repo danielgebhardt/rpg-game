@@ -11,6 +11,8 @@ import { Glows, litTiles, pool, shaft, smoke, weather, type Weather } from './ai
 import { DAY, type Emitter, type Mood } from './stage';
 import { ICONS } from './icons';
 import type { Skin } from './skin';
+import { lookOf, type Look } from './townlook';
+import { townHouse } from './towns';
 import './props2';
 
 /** shard crystals, by the script that takes them */
@@ -84,10 +86,13 @@ export class Diorama {
   arrows: { o: THREE.Object3D; dx: number; dz: number; x: number; z: number }[] = [];
 
   map: MapDef;
+  /** what this place has of its own (townlook.ts) */
+  private look?: Look;
 
   constructor(from: MapDef, flags: Set<string>, public night: boolean, private skin: Skin = {}) {
     // a ship lies in the open, and nothing about it is a room
     const map: MapDef = (this.map = skin.sea ? { ...from, kind: 'town' } : from);
+    const look = (this.look = lookOf(map.id, skin));
     const H = map.rows.length;
     const W = map.rows[0].length;
     for (let y = 0; y < H; y++) {
@@ -111,8 +116,8 @@ export class Diorama {
     for (const r of this.cells) for (const c of r) if (!c.solid && !built(c) && !isWater(c) && c.base !== 'path') count.set(c.base, (count.get(c.base) ?? 0) + 1);
     const plain = filler && map.kind === 'town' ? filler.base : ([...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'stone');
     const land = (this.land = makeLand(map, skin.sea ? this.cells.map((r) => r.map((k) => ({ ...k, base: 'water' }))) : this.cells, map.kind === 'town' ? filler : null, plain));
-    land.paint = skin.ground;
-    this.mood = { ...moodFor(map, night), ...skin.mood };
+    land.paint = skin.ground ?? look?.ground;
+    this.mood = { ...moodFor(map, night), ...(night || look?.dark ? look?.night : look?.day), ...skin.mood };
 
     // floor carried on through an 'X' gap in the outer wall
     const through = new Set<string>();
@@ -131,7 +136,7 @@ export class Diorama {
       h: (x, z) => (skin.sea ? this.height(x, z) : land.height(x, z)),
       emit: (e) => (this.emitters.push(e), e),
       glow: (x, y, z, s, col, a) => (glows.add(x, y, z, s, col, a), this.group),
-      night: night || !!map.dark || map.theme === 'camp' || map.theme === 'dusk',
+      night: night || !!map.dark || map.theme === 'camp' || map.theme === 'dusk' || !!look?.dark,
       indoors: map.kind !== 'town' && map.kind !== 'world',
       smoke: smokes,
     };
@@ -165,7 +170,7 @@ export class Diorama {
       if (map.kind === 'interior') this.windows(c, W);
     } else if (hasWalls && map.kind === 'town') buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`) || !this.isBrick(x, y), faceName || 'brickFace', skin.walls?.[faceName || 'brickFace']);
 
-    if (map.kind === 'town') findHouses(this.cells).forEach((h, i) => house(c, h, i + map.id.length, skin.house));
+    if (map.kind === 'town') findHouses(this.cells).forEach((h, i) => (!skin.house && !skin.cells && townHouse(c, map.id, h, i, i + map.id.length)) || house(c, h, i + map.id.length, skin.house));
 
     if (skin.sea) this.hull(c);
 
@@ -177,12 +182,18 @@ export class Diorama {
         const seed = Math.floor(hash2(x, y, 77) * 9999);
         const jx = (hash2(x, y, 1) - 0.5) * 0.3;
         const jz = (hash2(x, y, 2) - 0.5) * 0.25;
-        if (k.obj && k.obj !== 'door') {
+        let obj = k.obj;
+        if (obj && obj in TREES) {
+          const own = look?.tree?.(x, y, obj);
+          if (own && (own in TREES || y < H - 2 || own === 't:stakes')) obj = own;
+        }
+        if (obj && obj !== 'door') {
           const a: At = { x: x + 0.5, z: y + 0.5, tx: x, ty: y, seed, map: map.id, tint: SHARD[map.objects?.find((q) => q.x === x && q.y === y)?.script ?? ''], same: (dx, dy) => cell(x + dx, y + dy)?.obj === k.obj, open: (dx, dy) => !cell(x + dx, y + dy)?.solid };
-          if (k.obj in TREES) tree(c, k.obj, a.x + jx, a.z + jz, ((world ? 0.62 : 0.92) + hash2(x, y, 3) * 0.32) * (map.kind === 'town' && y >= H - 2 ? 0.62 : 1), seed, world ? 0.55 : 1);
-          else if (ICONS[k.obj]) ICONS[k.obj](c, a);
-          else if (PROPS[k.obj]) PROPS[k.obj](c, a);
-          else fallback(c, a, k.obj);
+          if (obj in TREES) tree(c, obj, a.x + jx, a.z + jz, ((world ? 0.62 : 0.92) + hash2(x, y, 3) * 0.32) * (map.kind === 'town' && y >= H - 2 ? 0.62 : 1), seed, world ? 0.55 : 1);
+          else if (look?.props?.[obj]) look.props[obj](c, a);
+          else if (ICONS[obj]) ICONS[obj](c, a);
+          else if (PROPS[obj]) PROPS[obj](c, a);
+          else fallback(c, a, obj);
         }
         if (k.base === 'forest' || k.base === 'moorwood' || k.base === 'glasswood') {
           const kind = k.base === 'forest' ? (hash2(x, y, 9) < 0.3 ? 'pine' : 'tree') : k.base === 'moorwood' ? 'gnarl' : 'glasstree';
@@ -194,13 +205,14 @@ export class Diorama {
     if (map.kind === 'town' && skin.filler !== null) this.surround(c, W, H, filler?.obj ?? 'tree');
     if (map.kind === 'cave' && !map.theme) this.caveLife(c, W, H);
     this.edge(c);
+    look?.dress?.({ c, g: geo, map, cells: this.cells, W, H, night: c.night, group: this.group, flags });
 
     geo.build(this.group);
     const gl = glows.build();
     if (gl) this.group.add(gl);
     const sm = smoke(smokes);
     if (sm) this.group.add(sm);
-    for (const [w, n] of skin.air ?? airFor(map, night)) this.group.add(weather(w, n));
+    for (const [w, n] of skin.air ?? look?.air?.(night) ?? airFor(map, night)) this.group.add(weather(w, n));
     this.group.traverse((o) => ((o.matrixAutoUpdate = false), o.updateMatrix()));
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();
@@ -236,7 +248,7 @@ export class Diorama {
   }
 
   private scatter(c: Ctx3, x: number, y: number, k: Cell, world: boolean) {
-    const own = this.skin.grows?.[k.base];
+    const own = (this.skin.grows ?? this.look?.grows)?.[k.base];
     const gr = own === undefined && !this.skin.sea ? GROWS[k.base] : own;
     if (!gr || (k.solid && !k.obj)) return;
     const [tex, n] = gr;
@@ -288,7 +300,7 @@ export class Diorama {
       for (let x = -PAD; x < W + PAD; x++) {
         if (x >= 0 && y >= 0 && x < W && y < H) continue;
         const at = this.land.at(x, y);
-        if (isWater(at) || at.base === 'path') continue;
+        if (isWater(at) || at.base === 'path' || this.look?.clear?.(x, y)) continue;
         const cx = Math.max(0, Math.min(W - 1, x));
         const cy = Math.max(0, Math.min(H - 1, y));
         const edge = this.cells[cy][cx];
@@ -296,7 +308,11 @@ export class Diorama {
         if (!corner && !edge.solid && !edge.obj) continue;
         // low growth on the near side, so it frames the view without hiding it
         const near = y >= H;
-        if (hash2(x, y, 40) < (near ? 0.2 : 0.46)) tree(c, hash2(x, y, 44) < 0.25 && tk === 'tree' ? 'pine' : tk, x + hash2(x, y, 41), y + hash2(x, y, 42), (0.95 + hash2(x, y, 43) * 0.45) * (near ? 0.5 : 1), x * 31 + y * 17 + 999, 0.62);
+        const wild = this.look?.wild?.(x, y);
+        if (wild && !(wild in TREES)) {
+          if (!near && hash2(x, y, 40) < 0.4) PROPS[wild](c, { x: x + 0.5, z: y + 0.5, tx: x, ty: y, seed: x * 31 + y * 17 + 999, map: this.map.id, same: () => false, open: () => false });
+        } else if (wild && hash2(x, y, 40) < (near ? 0.2 : 0.46)) tree(c, wild, x + hash2(x, y, 41), y + hash2(x, y, 42), (0.95 + hash2(x, y, 43) * 0.45) * (near ? 0.5 : 1), x * 31 + y * 17 + 999, 0.62);
+        else if (hash2(x, y, 40) < (near ? 0.2 : 0.46)) tree(c, hash2(x, y, 44) < 0.25 && tk === 'tree' ? 'pine' : tk, x + hash2(x, y, 41), y + hash2(x, y, 42), (0.95 + hash2(x, y, 43) * 0.45) * (near ? 0.5 : 1), x * 31 + y * 17 + 999, 0.62);
         else if (hash2(x, y, 45) < (near ? 0.4 : 0.22) && tk === 'tree') bush(c, x + 0.5, y + 0.5, 1.2, x + y * 7);
       }
   }

@@ -2,6 +2,7 @@
 import { sfx } from '@game/game/audio';
 import type { Fx as Kind } from '@game/data/skills';
 import { rnd, TAU, type Fx } from './fx';
+import { prop } from './props';
 import type { Timeline } from './timeline';
 
 export const FX_COLOR: Record<string, number> = { fire: 0xff8238, ice: 0x86dcff, bolt: 0xd8c8ff, holy: 0xffe9a8, dark: 0x9448ff, heal: 0x9cf0a0, buff: 0xffc060, poison: 0xb060e8, sleep: 0x92a4ff, meteor: 0xffc070, smoke: 0xc0c0d0, steal: 0xffe080, item: 0xb8ffe0 };
@@ -12,8 +13,9 @@ export interface Pt {
   /** the middle of the body, and the feet */
   y: number;
   foot: number;
-  /** half its width */
+  /** half its width, and its height */
   r: number;
+  h: number;
 }
 export interface FxHost {
   fx: Fx;
@@ -48,40 +50,57 @@ export async function fxOn(h: FxHost, kind: Kind | 'attack' | 'item', pts: Pt[],
     case 'bite':
       sfx('enemyHit');
       for (const p of pts) {
-        fx.shape(0.3, (pt, u) => {
+        // two rows of fangs that snap shut
+        fx.shape(0.34, (pt, u) => {
           const [x, y] = fx.cam(p.x, p.y);
-          const gap = 34 * k * Math.max(0, 1 - u * 3.4);
-          const a = u < 0.4 ? 1 : 1 - (u - 0.4) / 0.6;
+          const gap = 40 * k * Math.max(0, 1 - (u * 3.2) ** 2);
+          const a = u < 0.42 ? Math.min(1, u * 12) : 1 - (u - 0.42) / 0.58;
           for (const s of [-1, 1])
-            for (let i = -2; i <= 2; i++)
-              pt.sprite('#streak', x + i * 11 * k, y + s * (gap + 9 * k), 1, { rot: Math.PI / 2, sx: ((34 - Math.abs(i) * 5) * k) / 116, sy: (11 * k) / 14, tint: 0xfff4e8, alpha: a, lit: 0, add: true });
+            for (let i = -2; i <= 2; i++) {
+              const h = (i ? (Math.abs(i) === 1 ? 24 : 31) : 21) * k;
+              const cy = y + s * (gap + 11 * k - Math.abs(i) * 2 * k);
+              prop(pt, 'flame', x + i * 13 * k, cy, 15 * k, h, s < 0 ? Math.PI : 0, { tint: 0xff7a60, alpha: a * 0.6, add: true }, true);
+              prop(pt, 'flame', x + i * 13 * k, cy, 11 * k, h * 0.9, s < 0 ? Math.PI : 0, { tint: 0xfff6ea, alpha: a }, true);
+            }
         });
         fx.sparks(p.x, p.y, 12, 0xff6a6a, { speed: 160 });
         fx.light(p.x, p.y, 140, 0xff5a5a, 1.2, 0.3);
       }
       h.shake(8, 170);
-      h.hold(50);
+      h.hold(60);
       return tl.wait(170);
     case 'fire':
       sfx('fire');
       pts.forEach((p, i) => {
-        // a trail from the caster, then the pillar
-        for (let j = 0; j < 7; j++) fx.put('smoke', src.x + ((p.x - src.x) * j) / 7, src.y + ((p.y - src.y) * j) / 7 - Math.sin((j / 7) * 3.1) * 40 * k, { t: -i * 0.06 - j * 0.02, size: 26, grow: -0.6, color: 0xffb050, color2: 0xff3a10, life: 0.3, a: 0.8 });
-        fx.fire(p.x, p.foot - p.r * 0.5, Math.max(38, (p.r / k) * 1.1), i * 0.06 + 0.13);
-        fx.ring(p.x, p.foot, 10, (p.r / k) * 1.8, 0xff7a30, 0.5, { flat: 0.35, delay: i * 0.06 + 0.13 });
+        // a ball of fire from the caster, then the pillar
+        const d = i * 0.06;
+        fx.shape(0.17, (pt, u) => {
+          const [x0, y0] = fx.cam(src.x, src.y);
+          const [x1, y1] = fx.cam(p.x, p.y);
+          const x = x0 + (x1 - x0) * u;
+          const y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 34 * k;
+          const rot = Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2;
+          prop(pt, 'flame', x, y, 30 * k, 78 * k, rot, { tint: 0xff5a10, alpha: 0.9 });
+          prop(pt, 'flame', x, y, 18 * k, 50 * k, rot, { tint: 0xffe08a, alpha: 0.95, add: true });
+          pt.glow(x, y, 46 * k, 0xff8a30, 0.8);
+        }, d);
+        const h2 = Math.max(104 * k, Math.min(230 * k, p.h * 1.6));
+        fx.fire(p.x, p.foot + 5 * k, Math.max(30 * k, p.r * 0.95), h2, d + 0.15);
+        fx.ring(p.x, p.foot, 10, (p.r / k) * 1.9, 0xff7a30, 0.5, { flat: 0.32, delay: d + 0.15 });
       });
-      h.shake(5, 320);
-      return tl.wait(430);
+      void tl.wait(140).then(() => h.shake(6, 340));
+      return tl.wait(500);
     case 'ice':
       sfx('ice');
       pts.forEach((p, i) => {
-        const n = pts.length > 2 ? 4 : 6;
-        for (let j = 0; j < n; j++) fx.icicle(p.x + (j / (n - 1) - 0.5) * p.r * 1.7, p.foot - rnd(-4, 12) * k, rnd(58, 104), i * 0.05 + j * 0.045);
-        fx.ring(p.x, p.foot, 8, (p.r / k) * 2, 0x9fe4ff, 0.7, { flat: 0.35, delay: 0.2 });
-        fx.light(p.x, p.y, 270, 0x70ccff, 2.4, 0.8, 0.12);
-        fx.sparks(p.x, p.y, 8, 0xe8fbff, { kind: 'star', speed: 60, g: 20, size: 15, life: 1 });
+        const d = i * 0.07;
+        fx.crystals(p.x, p.foot + 5 * k, Math.max(30 * k, p.r), Math.max(66 * k, Math.min(150 * k, p.h * 0.95)), d + 0.05);
+        fx.ring(p.x, p.foot, 8, (p.r / k) * 2.1, 0x9fe4ff, 0.7, { flat: 0.32, delay: d + 0.08 });
+        fx.light(p.x, p.y, 280, 0x58b4ff, 2.2, 1, d + 0.05);
+        fx.sparks(p.x, p.y, 6, 0xe8fbff, { kind: 'star', speed: 60, g: 20, size: 15, life: 1 });
       });
-      return tl.wait(460);
+      h.shake(5, 180);
+      return tl.wait(500);
     case 'bolt':
       sfx('bolt');
       pts.forEach((p, i) => {
@@ -94,12 +113,24 @@ export async function fxOn(h: FxHost, kind: Kind | 'attack' | 'item', pts: Pt[],
     case 'holy':
       sfx('holy');
       pts.forEach((p, i) => {
-        fx.shaft(p.x, p.foot, Math.max(80, (p.r / k) * 2.2), 0xffe9a8, 0.85, 0.9, i * 0.06);
-        fx.ring(p.x, p.foot, 14, (p.r / k) * 2.1, 0xfff0c0, 0.7, { flat: 0.32, delay: 0.1 });
-        for (let j = 0; j < 14; j++) fx.put(j % 3 ? 'spark' : 'star', p.x + rnd(-1, 1) * p.r, p.foot - rnd(0, 0.5) * p.r, { t: -rnd(0.1, 0.5), vy: -rnd(40, 130) * k, size: rnd(6, 16), color: 0xfff4d0, life: rnd(0.6, 1.1), vr: 1 });
-        fx.light(p.x, p.y, 320, 0xffe2a0, 2.8, 0.95);
+        const w = Math.max(74, (p.r / k) * 1.9);
+        const d = i * 0.06;
+        fx.shaft(p.x, p.foot, w, 0xffc860, 0.95, 0.85, d);
+        fx.shaft(p.x - p.r * 0.7, p.foot, w * 0.34, 0xffb040, 0.7, 0.55, d + 0.1);
+        fx.shaft(p.x + p.r * 0.75, p.foot, w * 0.28, 0xffb040, 0.7, 0.55, d + 0.18);
+        fx.ring(p.x, p.foot, 14, (p.r / k) * 2.1, 0xffdf90, 0.8, { flat: 0.32, delay: 0.1 });
+        fx.ring(p.x, p.foot, 8, (p.r / k) * 1.4, 0xfff0c0, 0.7, { flat: 0.32, delay: 0.26 });
+        // a star of light opens over it
+        fx.shape(0.7, (pt, u) => {
+          const [x, y] = fx.cam(p.x, p.y - p.h * 0.1);
+          const a = Math.sin(Math.min(1, u * 1.1) * Math.PI);
+          pt.dot('star', x, y, (60 + 90 * a) * k, 0xffe9b0, a, { rot: u * 0.5, add: true });
+          pt.dot('star', x, y, (40 + 50 * a) * k, 0xffffff, a, { rot: 0.78 - u * 0.4, add: true });
+        }, d + 0.16);
+        for (let j = 0; j < 14; j++) fx.put(j % 3 ? 'spark' : 'star', p.x + rnd(-1, 1) * p.r, p.foot - rnd(0, 0.5) * p.r, { t: -rnd(0.1, 0.5), vy: -rnd(40, 130) * k, size: rnd(6, 16), color: 0xffe6a0, life: rnd(0.6, 1.1), vr: 1 });
+        fx.light(p.x, p.y, 330, 0xffd078, 2.8, 1);
       });
-      return tl.wait(540);
+      return tl.wait(560);
     case 'dark':
       sfx('dark');
       pts.forEach((p) => {
@@ -116,7 +147,17 @@ export async function fxOn(h: FxHost, kind: Kind | 'attack' | 'item', pts: Pt[],
           pt.glow(x, y, r * 1.5, 0x12041f, 0.85, { add: false });
           pt.sprite('#ring', x, y, 1, { sx: r / 100, sy: r / 100, tint: 0xa65cff, alpha: 0.9 * (1 - u), add: true, lit: 0, rot: u * 4 });
         });
+        // shadow reaches up round it
+        fx.shape(0.8, (pt, u) => {
+          const [x, y] = fx.cam(p.x, p.foot + 4 * k);
+          const up = Math.sin(Math.min(1, u * 1.15) * Math.PI) ** 0.7;
+          for (let i = -3; i <= 3; i++) {
+            const hh = p.h * (1.15 - Math.abs(i) * 0.13) * up;
+            prop(pt, 'flame', x + i * p.r * 0.34, y, p.r * 0.42, hh, -i * 0.12 + 0.16 * Math.sin(u * 9 + i * 2), { tint: i % 2 ? 0x1a0634 : 0x34106a, alpha: 0.72 });
+          }
+        });
         fx.ring(p.x, p.y, 10, (p.r / k) * 2.2, 0x9448ff, 0.5, { delay: 0.45 });
+        fx.sparks(p.x, p.y, 10, 0xc890ff, { speed: 170, g: 0, life: 0.8 });
         fx.light(p.x, p.y, 260, 0x8a3cff, 2.4, 0.9);
       });
       h.shake(4, 420);
@@ -128,16 +169,23 @@ export async function fxOn(h: FxHost, kind: Kind | 'attack' | 'item', pts: Pt[],
         const x = p.x + rnd(-0.7, 0.7) * p.r;
         const y = p.foot - rnd(0, 0.7) * p.r;
         const d = j * 0.065;
-        fx.shape(0.26, (pt, u) => {
-          const e = u * u;
-          const at = (v: number) => fx.cam(x + (1 - v) * 210 * k, y - (1 - v) * 420 * k);
-          const [x1, y1] = at(e);
-          const [x0, y0] = at(Math.max(0, e - 0.34));
-          beamTo(pt, x0, y0, x1, y1, k);
+        const size = rnd(20, 34) * k;
+        fx.shape(0.27, (pt, u) => {
+          const e = u ** 1.6;
+          const [x1, y1] = fx.cam(x + (1 - e) * 210 * k, y - (1 - e) * 430 * k);
+          const rot = Math.atan2(430, -210) - Math.PI / 2;
+          // the flame streams back up the way it came
+          prop(pt, 'flame', x1, y1, size * 1.7, size * 6.4, rot, { tint: 0xe03c0c, alpha: 0.85 });
+          prop(pt, 'flame', x1, y1, size * 1.15, size * 4.4, rot, { tint: 0xffa030, alpha: 0.95 });
+          prop(pt, 'flame', x1, y1, size * 0.6, size * 2.8, rot, { tint: 0xfff0c0, alpha: 0.8, add: true });
+          prop(pt, 'rock', x1, y1 - size * 0.3, size, size, u * 7 + j, {}, true);
+          pt.glow(x1, y1, size * 2, 0xff9a40, 0.7);
         }, d);
-        fx.flash(x, y, 60, 0xffb050, 0.4, 0.95, d + 0.25);
-        fx.light(x, y, 240, 0xffa050, 2.2, 0.45, d + 0.25);
-        for (let i = 0; i < 6; i++) fx.put('spark', x, y, { t: -d - 0.25, vx: rnd(-150, 150) * k, vy: -rnd(30, 200) * k, g: 380 * k, size: 9, color: 0xffd890, color2: 0xff5020, life: rnd(0.3, 0.7) });
+        fx.flash(x, y, 52, 0xffa040, 0.36, 0.95, d + 0.26);
+        fx.ring(x, p.foot, 6, 52, 0xff9040, 0.4, { flat: 0.32, delay: d + 0.26 });
+        fx.light(x, y, 240, 0xff8a3a, 2.4, 0.5, d + 0.26);
+        for (let i = 0; i < 5; i++) fx.put('spark', x, y, { t: -d - 0.26, vx: rnd(-150, 150) * k, vy: -rnd(30, 200) * k, g: 380 * k, size: 9, color: 0xffd890, color2: 0xff5020, life: rnd(0.3, 0.7) });
+        fx.put('smoke', x, y, { t: -d - 0.3, vy: -30 * k, size: 66, grow: 0.9, color: 0x3a2228, a: 0.4, life: 0.8, add: false });
       }
       h.shake(10, 900);
       return tl.wait(1000);
@@ -187,11 +235,4 @@ export async function fxOn(h: FxHost, kind: Kind | 'attack' | 'item', pts: Pt[],
       for (const p of [src, ...pts]) for (let j = 0; j < 9; j++) fx.put('smoke', p.x + rnd(-1, 1) * 30 * k, p.foot - rnd(0, 60) * k, { vx: rnd(-40, 40) * k, vy: -rnd(5, 40) * k, size: rnd(60, 110), grow: 0.7, color: 0xb8b4c8, a: 0.55, add: false, life: rnd(0.7, 1.2) });
       return tl.wait(330);
   }
-}
-
-function beamTo(p: Parameters<import('./fx').Fx['draw']>[0], x0: number, y0: number, x1: number, y1: number, k: number) {
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  const rot = Math.atan2(y1 - y0, x1 - x0);
-  for (const [w, c, a] of [[30, 0xff7a28, 0.7], [11, 0xfff2d0, 1]] as const) p.sprite('#streak', (x0 + x1) / 2, (y0 + y1) / 2, 1, { rot, sx: len / 100, sy: (w * k) / 14, tint: c, alpha: a, add: true, lit: 0 });
-  p.glow(x1, y1, 26 * k, 0xffd080, 0.9);
 }

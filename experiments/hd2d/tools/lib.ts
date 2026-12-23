@@ -1,4 +1,5 @@
 /** Plays the built experiment in a phone-sized browser, with the clock stepped by hand so it runs fast without a graphics card. */
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright');
@@ -137,6 +138,22 @@ export async function open(o: { w?: number; h?: number; dpr?: number } = {}) {
   page.on('pageerror', (e) => errors.push(e.stack ?? e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.addInitScript(DRIVER);
+  // COV=<file>: which scripts, maps and fights a run really went through
+  const seen = new Set<string>();
+  if (process.env.COV) {
+    page.on('console', (m) => m.text().startsWith('cov ') && seen.add(m.text().slice(4)));
+    await page.addInitScript(() => {
+      const wait = setInterval(() => {
+        const w = (window as any).__hd?.world;
+        if (!w) return;
+        clearInterval(wait);
+        for (const [k, name] of [['runScript', 'script'], ['battle', 'troop'], ['enter', 'map']]) {
+          const f = w[k].bind(w);
+          w[k] = (...a: any[]) => (console.debug('cov ' + name + ' ' + (k === 'enter' ? (window as any).__hd.game().map : a[0])), f(...a));
+        }
+      }, 5);
+    });
+  }
   await page.goto(server.resolvedUrls!.local[0]);
   await page.waitForFunction(() => (window as any).__hd);
   return {
@@ -154,6 +171,7 @@ export async function open(o: { w?: number; h?: number; dpr?: number } = {}) {
       await page.screenshot({ path: file });
     },
     async close() {
+      if (process.env.COV) writeFileSync(process.env.COV, [...seen].sort().join('\n'));
       await browser.close();
       await server.close();
     },

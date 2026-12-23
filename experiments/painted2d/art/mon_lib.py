@@ -32,6 +32,7 @@ def surf(clay, res=60):
 class Rig:
     def __init__(self, art, size, s=256, az=AZ, view='battle', stroke=3., **pk):
         self.art, self.size, self.s, self.az, self.view, self.stroke, self.pk = art, size, s, az, view, stroke, pk
+        pk.setdefault('broken', .03)
         self.parts, self.idle, self.K = [], [], 1.
 
     def part(self, name, parent=None, piv=(0, 0, 0), mat=None, bend=False, res=100, post=None, bump=0., bump_scale=8.):
@@ -97,6 +98,11 @@ def eye(m, c, r, iris='#e8a020', white='#f6eed8', look=(0, -1, 0), pupil='#120c1
         m.ball(pc + d * r * .16, (r * (.22 if slit else pr), r * .26, r * (.62 if slit else pr)), pupil, k=.003, rough=.1)
         hl = cc + d * r * 1.12 + np.array([0, 0, r * .42]) - side * r * .34
         m.ball(hl + d * r * .06, r * .2, '#ffffff', k=.002, glow=.9, rough=.1)
+
+
+def inlay(m, c, r, col, glow=1., **kw):
+    """something shining inside a hole that was cut before: the ball and its colour (colour alone is lost behind a cut)"""
+    m.ball(c, r, col, glow=glow, k=.004, **kw); m.ball(c, np.array([r] * 3 if np.isscalar(r) else r) * 1.06, col, glow=glow, k=.012, op='paint', **kw)
 
 
 def teeth(m, pts, r, col='#efe6cc', down=True, h=2.2):
@@ -220,9 +226,9 @@ def main():
             pickle.dump((S, v, base), open(f'{CACHE}/{n}.pkl', 'wb'))
             save(n, S, v, n)
         s = R.s * (.6 if draft else 1)
-        k = 300 / max(s * max(R.size * 1.3, 1.), 1)
-        im = preview(S, v, s, int(330 / k), int(330 / k), at=(int(165 / k), int(310 / k)))
-        im = (np.clip(cv2.resize(im, (330, 330), interpolation=cv2.INTER_AREA), 0, 1) * 255).astype(np.uint8)
+        k = 400 / max(s * max(R.size * 1.12, 1.), 1)
+        im = preview(S, v, s, int(430 / k), int(430 / k), at=(int(215 / k), int(405 / k)))
+        im = (np.clip(cv2.resize(im, (430, 430), interpolation=cv2.INTER_AREA), 0, 1) * 255).astype(np.uint8)
         cv2.putText(im, n, (6, 18), 0, .5, (255, 255, 255), 1)
         ims.append(im)
         print(n, len(v['parts']), 'parts', round(time.time() - t, 1), 's', flush=True)
