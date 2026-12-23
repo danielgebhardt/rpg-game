@@ -1,0 +1,37 @@
+# Every pull request: the type check, the rules, maps and balance tests, and a short game in a browser (both looks: an interrupted
+# scene, a defeat, the save slots and the phone's Back button). The deploy (pages.yml) tests again on main.
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Test (rules, maps, balance)
+        run: npm test
+      - name: Type check and build
+        run: npm run build
+      - name: Build the pages the games need
+        run: npx tsx scripts/experiments.ts hd2d long-noon
+      - name: Type check HD-2D and the second game
+        run: npx tsc --noEmit -p experiments/hd2d && npx tsc --noEmit -p experiments/long-noon
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+      - name: Play a little
+        run: npx tsx e2e/title.ts && npx tsx e2e/saves.ts

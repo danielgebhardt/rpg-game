@@ -414,11 +414,11 @@ export const MAPS9: Record<string, MapDef> = {
     warps: [{ x: 13, y: 2, to: 'dk1b', tx: 12, ty: 10, dir: 'up' }],
     npcs: [{ id: 'scout1', x: 3, y: 6, look: 'scout', dir: 'down', talk: 'scout1', hideIf: 'scout_1' }],
     chests: [
-      { id: 'd1_a', x: 6, y: 2, item: 'gatemail' },
-      { id: 'd1_b', x: 26, y: 14, item: 'megatonic', count: 3 },
-      { id: 'd1_c', x: 20, y: 2, gold: 5000 },
-      { id: 'd1_d', x: 7, y: 14, item: 'elixir' },
-      { id: 'd1_e', x: 17, y: 2, item: 'plume', count: 2 },
+      { id: 'dk1_a', x: 6, y: 2, item: 'gatemail' },
+      { id: 'dk1_b', x: 26, y: 14, item: 'megatonic', count: 3 },
+      { id: 'dk1_c', x: 20, y: 2, gold: 5000 },
+      { id: 'dk1_d', x: 7, y: 14, item: 'elixir' },
+      { id: 'dk1_e', x: 17, y: 2, item: 'plume', count: 2 },
     ],
     arrive: [{ script: 'ironEnter', unless: 'iron_seen' }],
     objects: [
@@ -460,11 +460,11 @@ export const MAPS9: Record<string, MapDef> = {
     ],
     npcs: [{ id: 'scout2', x: 4, y: 5, look: 'scout', dir: 'up', talk: 'scout2', hideIf: 'scout_2' }],
     chests: [
-      { id: 'd2_a', x: 2, y: 2, item: 'silverstaff' },
-      { id: 'd2_b', x: 18, y: 2, item: 'hiether', count: 3 },
-      { id: 'd2_c', x: 18, y: 17, item: 'fireflask', count: 5 },
-      { id: 'd2_d', x: 28, y: 16, gold: 5200 },
-      { id: 'd2_e', x: 29, y: 3, item: 'megatonic', count: 3 },
+      { id: 'dk2_a', x: 2, y: 2, item: 'silverstaff' },
+      { id: 'dk2_b', x: 18, y: 2, item: 'hiether', count: 3 },
+      { id: 'dk2_c', x: 18, y: 17, item: 'fireflask', count: 5 },
+      { id: 'dk2_d', x: 28, y: 16, gold: 5200 },
+      { id: 'dk2_e', x: 29, y: 3, item: 'megatonic', count: 3 },
     ],
     arrive: [{ script: 'lampsEnter', unless: 'lamps_seen' }],
     objects: [

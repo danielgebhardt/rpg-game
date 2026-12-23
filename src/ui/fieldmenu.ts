@@ -16,9 +16,10 @@ import { bagList, BAG_TABS, betterSlots, freeShards, gearOptions, healKnown, hea
 import { quickHeal, quickHealMessage } from '../game/quickheal';
 import { questLog, questTag, type QuestEntry } from '../game/quests';
 import { game, settingRows, updateSettings } from '../game/session';
-import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, saveGame, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../game/state';
+import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../game/state';
 import { arrival } from '../game/teleport';
 import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem } from '../game/useitem';
+import { savesMenu } from './saves';
 import { switchLook } from '../look';
 import { cellAt } from '../world/legend';
 import { mapColor } from '../world/mapcolor';
@@ -36,6 +37,8 @@ export function fmtTime(sec: number) {
 /** Where the field menu sends the party when it closes (a Teleport), if anywhere. */
 export interface FieldMenuResult {
   warp?: { to: string; x: number; y: number; dir: Dir };
+  /** back to the title screen */
+  title?: boolean;
 }
 
 /** Where the menu was left, so it opens there again: a hero's tab, and the entry of the main menu. */
@@ -79,10 +82,8 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
           await questsMenu(p);
           break;
         case 'Save':
-          if (saveGame(st)) {
-            sfx('chest');
-            ui.toast('Game saved.');
-          } else ui.toast('Could not save!');
+          p.page('Save');
+          if (await savesMenu(ui, (rows, o) => p.choose(rows, { ...o, y: p.y }))) return { title: true };
           break;
         case 'Settings':
           await settingsMenu(p);

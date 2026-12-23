@@ -153,6 +153,10 @@ try {
   await tap('Quests');
   await shot('19-quests');
   await key('x');
+  await tap('Save');
+  await shot('20-save');
+  check(await says('Save to', 'Copy this game'), 'Save opens the slots');
+  await key('x');
   await tap('Settings');
   await shot('20-settings');
   // the close button

@@ -11,8 +11,8 @@ import { mapBodies } from '../core/world/body';
 import { findPath } from '../core/world/path';
 import { playMusic, sfx, unlockAudio } from '../core/game/audio';
 import { SCRIPTS, type Ctx } from '../core/game/scripts';
-import { game, settings, updateSettings } from '../core/game/session';
-import { addItem, autosave, hasFlag, setFlag } from '../core/game/state';
+import { game, remember, settings, updateSettings } from '../core/game/session';
+import { addItem, autosave, autosaveNews, hasFlag, isVisiting, setFlag } from '../core/game/state';
 import { markVisited } from '../core/game/teleport';
 import { isNight, nightMusic, nightRedirect, nightTide, nightTroop } from '../core/game/night';
 import { Anim, inOut, linear, outQuad } from './anim';
@@ -90,6 +90,9 @@ export class World {
   private pushed = 0;
   busy = false;
   private runs = 0;
+  /** a script is running: the game isn't saved in the middle of one */
+  private playing = false;
+  private warned = false;
   private enc = 20;
   private keys = new Set<string>();
   private joy: { id: number; ox: number; oy: number; on: boolean; dir: Dir | null } | null = null;
@@ -105,7 +108,8 @@ export class World {
   private cam = { x: 0, z: 0, zoom: 1 };
   private off: (() => void)[] = [];
 
-  constructor(public stage: Stage, public ui: UI, private onBattle: (b: BattleReq) => Promise<Result>, private onGameOver: () => void, private onEnding: () => void) {
+  constructor(public stage: Stage, public ui: UI, private onBattle: (b: BattleReq) => Promise<Result>, private onGameOver: (broken?: boolean) => void, private onEnding: () => void, private onTitle: () => void) {
+    document.addEventListener('visibilitychange', () => document.hidden && !this.playing && !this.player?.moving && this.keep());
     this.joyUi = new Joystick(ui);
     this.hud = new Hud(ui, () => void this.openMenu());
     this.mini = new Minimap(ui);
@@ -122,6 +126,7 @@ export class World {
     const st = game();
     this.active = true;
     this.busy = false;
+    this.playing = false;
     this.path = [];
     this.goal = this.shoreGoal = null;
     this.joy = null;
@@ -139,13 +144,31 @@ export class World {
     warmAround(st);
     if (o.intro) void this.runScript('intro');
     else {
-      autosave(st);
-      if (o.then) void this.runScript(o.then);
-      else {
-        const s = arrivalScript(this.map, st.flags);
-        if (s) void this.runScript(s);
-      }
+      // the save knows which scene comes now, so that Continue can play it if the app is closed before it is over
+      if (o.then) st.then = o.then;
+      if (st.then && !SCRIPTS[st.then]) st.then = undefined;
+      if (!autosave(st)) this.cantSave();
+      const s = st.then ?? arrivalScript(this.map, st.flags);
+      if (s) void this.runScript(s);
     }
+  }
+
+  /** Autosave if there is anything new. */
+  private keep() {
+    if (this.active && !autosaveNews(game())) this.cantSave();
+  }
+  private cantSave() {
+    if (this.warned || isVisiting()) return;
+    this.warned = true;
+    this.ui.toast('Autosave failed: this device has no room left.', 3000);
+  }
+
+  /** Something broke in a scene or a battle: say so and offer the saves, rather than leave a black or frozen screen. */
+  private trouble(e: unknown) {
+    console.error(e);
+    this.runs++;
+    this.active = false;
+    this.onGameOver(true);
   }
 
   leaveStage() {
@@ -604,7 +627,6 @@ export class World {
 
   update(dt: number) {
     const ms = dt * 1000;
-    game().playtime += dt;
     this.anim.tick(ms);
     const g = this.camGoal();
     const k = 1 - Math.exp(-dt * 9);
@@ -828,7 +850,9 @@ export class World {
     const t = m.triggers.find((q) => q.x === pl.x && q.y === pl.y && (!q.unless || !hasFlag(st, q.unless)) && (!q.if || hasFlag(st, q.if)));
     if (t) {
       this.stopWalk();
-      return this.runScript(t.script);
+      // Try again puts the party back on the tile it came from
+      const from = this.trail[0];
+      return this.runScript(t.script, from && !st.sailing ? { at: { x: from.x, y: from.y } } : { then: t.script });
     }
     if (m.kind === 'world' && (pl.x + pl.y) % 4 === 0) warmAround(st);
     const c = this.cell(pl.x, pl.y);
@@ -838,9 +862,14 @@ export class World {
       if (this.enc <= 0) {
         this.enc = 14 + Math.floor(Math.random() * 18);
         this.stopWalk();
-        const r = await this.battle(nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]), { tide: nightTide(st) });
-        if (r === 'lose') this.onGameOver();
-        else autosave(st);
+        remember();
+        try {
+          const r = await this.battle(nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]), { tide: nightTide(st) });
+          if (r === 'lose') this.onGameOver();
+          else this.keep();
+        } catch (e) {
+          this.trouble(e);
+        }
       }
     }
   }
@@ -855,10 +884,10 @@ export class World {
     this.busy = true;
     await this.ui.fade(true, 240);
     const st = game();
-    Object.assign(st, { map: nightRedirect(st, to), x, y, dir });
+    Object.assign(st, { map: nightRedirect(st, to), x, y, dir, then });
     // give the curtain a frame to close before the heavy work
     await new Promise((r) => setTimeout(r, 30));
-    await this.enter(then ? { then } : {});
+    await this.enter();
   }
 
   // ------------------------------------------------------------------ using things
@@ -882,7 +911,10 @@ export class World {
       const st = game();
       const key = 'chest:' + ch.id;
       if (hasFlag(st, key)) return this.ui.say("It's empty.");
+      // it is the party's before the lid is up: closing the app now must not lose it
       setFlag(st, key);
+      if (ch.gold) st.gold += ch.gold;
+      else if (ch.item) addItem(st, ch.item, ch.count ?? 1);
       sfx('chest');
       this.busy = true;
       const c = this.chests.get(ch.id)!;
@@ -890,11 +922,9 @@ export class World {
       this.dio.emitters.push(e);
       await this.anim.run(380, (k) => (c.lid.rotation.x = -1.7 * k), outQuad);
       this.busy = false;
-      if (ch.gold) {
-        st.gold += ch.gold;
-        await this.ui.say(`Found ${ch.gold} gold!`);
-      } else if (ch.item) {
-        addItem(st, ch.item, ch.count ?? 1);
+      this.keep();
+      if (ch.gold) await this.ui.say(`Found ${ch.gold} gold!`);
+      else if (ch.item) {
         await this.ui.say(`Found ${ch.count && ch.count > 1 ? ch.count + ' x ' : ''}${ITEMS[ch.item].name}!`);
       }
       this.dio.emitters.splice(this.dio.emitters.indexOf(e), 1);
@@ -912,17 +942,24 @@ export class World {
     }
   }
 
-  async runScript(id: string) {
+  async runScript(id: string, again: Parameters<typeof remember>[0] = {}) {
     const f = SCRIPTS[id];
     if (!f) return;
     this.busy = true;
+    if (!this.playing) remember(again);
+    this.playing = true;
     // a script that warps can start the next one: only the latest lets the party go at its end
     const run = ++this.runs;
     try {
       await f(this.ctx());
-    } finally {
-      if (run === this.runs) this.busy = false;
+    } catch (e) {
+      if (run === this.runs) this.trouble(e);
+      else console.error(e);
     }
+    if (run !== this.runs) return;
+    this.busy = this.playing = false;
+    if (game().then === id) game().then = undefined;
+    this.keep();
   }
 
   private async withoutHud<T>(f: () => Promise<T>): Promise<T> {
@@ -992,6 +1029,7 @@ export class World {
       flash: (c = 0xffffff) => ui.flash(c, 420),
       ending: async () => {
         await ui.fade(true, 1200);
+        this.keep(); // closing the app during the credits doesn't undo the ending
         this.onEnding();
       },
     };
@@ -1066,14 +1104,20 @@ export class World {
     if (!this.active || this.busy || this.ui.busy || this.player.moving) return;
     this.stopWalk();
     this.busy = true;
-    let warp: Awaited<ReturnType<typeof openFieldMenu>>['warp'];
+    let went: Awaited<ReturnType<typeof openFieldMenu>> = {};
     try {
-      warp = (await this.withoutHud(() => openFieldMenu(this.ui, this.map.name)))?.warp;
+      went = await this.withoutHud(() => openFieldMenu(this.ui, this.map.name));
     } finally {
       this.busy = false;
       this.refreshParty();
     }
-    if (warp) await this.warp(warp.to, warp.x, warp.y, warp.dir);
+    const { warp, title } = went;
+    if (warp) return this.warp(warp.to, warp.x, warp.y, warp.dir);
+    this.keep();
+    if (title) {
+      this.busy = true;
+      this.onTitle();
+    }
   }
 
   /** test hook */

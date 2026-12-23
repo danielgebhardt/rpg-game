@@ -4,10 +4,11 @@ import { GAME_NAME } from '../../name';
 import { COLORS, UI } from '../../ui/ui';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { applySettings, setGame } from '../session';
-import { hasSave, latestSave, loadGame, newGame, saveInfo, type SaveInfo, type Slot } from '../state';
+import { hasSave, latestSave, loadGame, newGame, savesToOffer, slotName, type SaveInfo, type Slot } from '../state';
 import { LOOK_NAME, switchLook } from '../../look';
 import { MAPS } from '../../data/maps';
 import { fmtTime } from '../../ui/fieldmenu';
+import { bringInto, saveRow } from '../../ui/saves';
 
 
 /** title menu row height: big targets for thumbs */
@@ -101,14 +102,14 @@ export class TitleScene extends Phaser.Scene {
       const bw = Math.min(W - 40, 150);
       const by = Math.min(Math.round(H * 0.6), H - (4 * BTN_ROW + 16 + 58 + 14));
       const card = this.saveCard(latestSave(), by + 4 * BTN_ROW + 10 + 6);
-      const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Look', right: LOOK_NAME['2d'] }, { label: 'Other game' }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
+      const r = await this.ui.choose([{ label: 'New Game' }, { label: save ? 'Continue' : 'Bring in a game' }, { label: 'Look', right: LOOK_NAME['2d'] }, { label: 'Other game' }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
       for (const o of card) o.destroy();
       if (r === 3) {
         this.scene.start('pick');
         return;
       }
       if (r === 0) {
-        if (save && !(await this.ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
+        if (save && !(await this.ui.ask('Start a new game? Your saved games stay. The autosave will be replaced.'))) continue;
         setGame(newGame());
         await this.prologue();
         this.scene.start('world', { intro: true });
@@ -120,6 +121,10 @@ export class TitleScene extends Phaser.Scene {
         return;
       }
       if (r === 1) {
+        if (!save) {
+          await bringInto(this.ui);
+          continue;
+        }
         const slot = await this.pickSlot();
         if (!slot) continue;
         const st = loadGame(slot);
@@ -159,18 +164,13 @@ export class TitleScene extends Phaser.Scene {
     return objs;
   }
 
-  /** Continue from the manual save, or offer the autosave when it is newer (or the only one). */
+  /** Continue: the one save there is, or a pick from all that are worth offering, the newest first. */
   private async pickSlot(): Promise<Slot | null> {
-    const man = saveInfo('manual');
-    const auto = saveInfo('auto');
-    if (!auto || (man && man.savedAt >= auto.savedAt)) return man ? 'manual' : null;
-    if (!man) return 'auto';
-    const W = this.scale.gameSize.width;
-    const H = this.scale.gameSize.height;
-    const row = (label: string, i: NonNullable<typeof man>) => ({ label, right: `${MAPS[i.map]?.name ?? ''} ${fmtTime(i.playtime)}` });
-    const w = Math.min(W - 8, 200);
-    const r = await this.ui.choose([row('Saved game', man), row('Autosave', auto)], { x: Math.round(W / 2 - w / 2), y: Math.round(H * 0.66) - 40, w, title: 'Continue from', start: 1, row: 16 });
-    return r === 0 ? 'manual' : r === 1 ? 'auto' : null;
+    const all = savesToOffer();
+    if (all.length < 2) return all[0]?.slot ?? null;
+    const w = this.ui.panelW;
+    const r = await this.ui.choose(all.map((i) => saveRow(slotName(i.slot), i, w)), { x: this.ui.panelX, w, y: Math.round(this.scale.gameSize.height * 0.5), title: 'Continue from', row: 24 });
+    return all[r]?.slot ?? null;
   }
 
   private async prologue() {

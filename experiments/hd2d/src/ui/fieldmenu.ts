@@ -17,9 +17,10 @@ import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem }
 import { quickHeal, quickHealMessage } from '../../core/game/quickheal';
 import { game, settingRows, settings, updateSettings } from '../../core/game/session';
 import { switchLook } from '../../core/look';
-import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, isVisiting, saveGame, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../../core/game/state';
+import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, isVisiting, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../../core/game/state';
 import { arrival } from '../../core/game/teleport';
 import { ICONS, STATUS_ICONS } from './icons';
+import { savesMenu } from './saves';
 import { mapPicture } from './minimap';
 import { bar, HERO, heroCard, heroRows, Screen, stat } from './screen';
 import { figure } from './sprites';
@@ -35,6 +36,8 @@ export function fmtTime(sec: number) {
 /** Where the field menu sends the party when it closes (a Teleport), if anywhere. */
 export interface FieldMenuResult {
   warp?: { to: string; x: number; y: number; dir: Dir };
+  /** back to the title screen */
+  title?: boolean;
 }
 
 const DAWN = 0xffe08a;
@@ -108,10 +111,7 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
           await questsMenu(s);
           break;
         case 'Save':
-          if (saveGame(st)) {
-            sfx('chest');
-            ui.toast('Game saved.');
-          } else ui.toast(isVisiting() ? 'A chapter visit is not saved.' : 'Could not save!');
+          if (await savesMenu(ui)) return { title: true };
           break;
         case 'Settings':
           await settingsMenu(s);

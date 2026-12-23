@@ -16,8 +16,8 @@ import { DEPTH_UI, UI } from '../../ui/ui';
 import { PartyHud } from '../../ui/partyhud';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { SCRIPTS, type Ctx } from '../scripts';
-import { game, settings } from '../session';
-import { addItem, autosave, hasFlag, setFlag } from '../state';
+import { game, settings, remember, tick } from '../session';
+import { addItem, autosave, autosaveNews, hasFlag, isVisiting, setFlag } from '../state';
 import { safeInsets } from '../platform';
 import { markVisited } from '../teleport';
 import { nightMusic, nightRedirect, nightTide, nightTroop, nightWash } from '../night';
@@ -96,6 +96,13 @@ export class WorldScene extends Phaser.Scene {
   private shipSpr?: Phaser.GameObjects.Image;
   private animTick = 0;
   private lastTime = 0;
+  /** scripts running now: the game isn't saved in the middle of one */
+  private scripts = 0;
+  /** counts the maps entered, so that what is left of a script from the last one keeps its hands off this one */
+  private visit = 0;
+  /** the party has fallen or something broke: this scene is over, and what is left of it must not be saved */
+  private over = false;
+  private warned = false;
 
   constructor() {
     super('world');
@@ -111,6 +118,9 @@ export class WorldScene extends Phaser.Scene {
     }
     // the scene object is reused when the world restarts (load, game over), so reset its state
     this.busy = false;
+    this.scripts = 0;
+    this.visit++;
+    this.over = false;
     this.moving = false;
     this.path = [];
     this.pathGoal = null;
@@ -129,20 +139,33 @@ export class WorldScene extends Phaser.Scene {
     this.lastTime = this.time.now;
     this.events.on('wake', this.onWake, this);
     this.scale.on('resize', this.onResize, this);
+    const hidden = () => document.hidden && this.scene.isActive() && !this.scripts && !this.moving && this.keep();
+    document.addEventListener('visibilitychange', hidden);
     this.events.once('shutdown', () => {
+      document.removeEventListener('visibilitychange', hidden);
       this.scale.off('resize', this.onResize, this);
       this.events.off('wake', this.onWake, this);
     });
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.world = this;
     if (data.intro) void this.runScript('intro');
     else {
-      autosave(st);
-      if (data.then) void this.runScript(data.then);
-      else {
-        const scene = arrivalScript(this.map, st.flags);
-        if (scene) void this.runScript(scene);
-      }
+      // the save knows which scene comes now, so that Continue can play it if the app is closed before it is over
+      if (data.then) st.then = data.then;
+      if (st.then && !SCRIPTS[st.then]) st.then = undefined;
+      if (!autosave(st)) this.cantSave();
+      const scene = st.then ?? arrivalScript(this.map, st.flags);
+      if (scene) void this.runScript(scene);
     }
+  }
+
+  /** Autosave if there is anything new. */
+  private keep() {
+    if (!this.over && !autosaveNews(game())) this.cantSave();
+  }
+  private cantSave() {
+    if (this.warned || isVisiting()) return;
+    this.warned = true;
+    this.ui.toast('Autosave failed: this\ndevice has no room left.', 3000);
   }
 
   private onWake() {
@@ -865,7 +888,7 @@ export class WorldScene extends Phaser.Scene {
   update(time: number) {
     const dt = time - this.lastTime;
     this.lastTime = time;
-    game().playtime += dt / 1000;
+    tick(dt);
     this.animTick += dt;
     if (this.animTick > 420) {
       this.animTick = 0;
@@ -1145,7 +1168,9 @@ export class WorldScene extends Phaser.Scene {
     if (trig) {
       this.path = [];
       this.marker.setVisible(false);
-      await this.runScript(trig.script);
+      // Try again puts the party back on the tile it came from
+      const from = this.trail[0];
+      await this.runScript(trig.script, undefined, from && !st.sailing ? { at: { x: from.x, y: from.y } } : { then: trig.script });
       return;
     }
     // random encounters
@@ -1158,9 +1183,10 @@ export class WorldScene extends Phaser.Scene {
         this.path = [];
         this.marker.setVisible(false);
         const troop = nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]);
+        remember();
         const r = await this.battle(troop, { tide: nightTide(st) });
         if (r === 'lose') this.gameOver();
-        else autosave(game());
+        else this.keep();
       }
     }
   }
@@ -1179,6 +1205,7 @@ export class WorldScene extends Phaser.Scene {
     st.x = x;
     st.y = y;
     st.dir = dir;
+    st.then = then;
     this.busy = false;
     this.scene.restart(then ? { then } : {});
   }
@@ -1232,6 +1259,7 @@ export class WorldScene extends Phaser.Scene {
         addItem(st, chest.item, chest.count ?? 1);
         await this.ui.say(`Found ${chest.count && chest.count > 1 ? chest.count + ' x ' : ''}${ITEMS[chest.item].name}!`);
       }
+      this.keep();
       return;
     }
     const sign = this.signs.get(`${tx},${ty}`);
@@ -1258,15 +1286,24 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  async runScript(id: string, npc?: NpcObj) {
+  async runScript(id: string, npc?: NpcObj, again: Parameters<typeof remember>[0] = {}) {
     const f = SCRIPTS[id];
     if (!f) return;
     this.busy = true;
+    if (!this.scripts++) remember(again);
+    const visit = this.visit;
     try {
       await f(this.ctx(npc));
-    } finally {
-      this.busy = false;
+    } catch (e) {
+      if (visit === this.visit) this.trouble(e);
+      else console.error(e);
     }
+    if (visit !== this.visit) return;
+    this.busy = false;
+    this.scripts--;
+    if (this.over || this.scripts) return;
+    if (game().then === id) game().then = undefined;
+    this.keep();
   }
 
   ctx(npc?: NpcObj): Ctx {
@@ -1351,6 +1388,7 @@ export class WorldScene extends Phaser.Scene {
           loseOk,
           lights,
           onward,
+          onError: (e: unknown) => this.trouble(e),
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;
             if (r === 'lose' && !loseOk) {
@@ -1368,8 +1406,19 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private gameOver() {
+    this.over = true;
     this.scene.stop('world');
     this.scene.start('gameover');
+  }
+
+  /** Something broke in a scene or a battle: say so and offer the saves, rather than leave a black or frozen screen. */
+  private trouble(e: unknown) {
+    console.error(e);
+    if (this.over) return;
+    this.over = true;
+    this.scene.stop('battle');
+    this.scene.stop('world');
+    this.scene.start('gameover', { broken: true });
   }
 
   private async openMenu() {
@@ -1377,14 +1426,20 @@ export class WorldScene extends Phaser.Scene {
     this.path = [];
     this.marker.setVisible(false);
     this.busy = true;
-    let warp: Awaited<ReturnType<typeof openFieldMenu>>['warp'];
+    let went: Awaited<ReturnType<typeof openFieldMenu>> = {};
     try {
-      warp = (await this.withoutHud(() => openFieldMenu(this.ui, this.map.name)))?.warp;
+      went = await this.withoutHud(() => openFieldMenu(this.ui, this.map.name));
     } finally {
       this.busy = false;
       this.refreshParty();
     }
     // Teleport: off to a town
-    if (warp) await this.warp(warp.to, warp.x, warp.y, warp.dir);
+    const { warp, title } = went;
+    if (warp) return this.warp(warp.to, warp.x, warp.y, warp.dir);
+    this.keep();
+    if (title) {
+      this.over = true;
+      this.scene.start('title', { open: true });
+    }
   }
 }
