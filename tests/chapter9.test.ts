@@ -377,7 +377,8 @@ describe('chapter 9 story', () => {
       expect(hasFlag(st, end)).toBe(true);
       expect(hasFlag(st, end === 'morvane_home' ? 'morvane_kept' : 'morvane_home')).toBe(false);
       expect(hasFlag(st, 'chapter9_done')).toBe(true);
-      expect(st.map).toBe('lastlight');
+      // and straight on into chapter 10
+      expect(st.map).toBe('brindle_vigil');
       expect(st.flags.length).toBe(new Set(st.flags).size);
     });
 

@@ -124,9 +124,9 @@
 - Boss mechanics of chapter 9 (`bossmech.ts`): `bind` (chains a hero, status `bound`), `veil` (damage taken goes by the Tide), `rewind` (takes wounds
   back unless enough lands at once), `mark` (names its target a round ahead, status `marked`), `echo` (an extra turn with the party's last skill),
   `struggle` (loses a turn to itself). Sims: `tests/chapter9.test.ts` with `CH9_GEAR`/`CH9_LOW`/`CH9_HIGH` (sim7.ts).
-- Chapter 10, Daybreak, the last one (finished, closed in play until the owner gets there: `CH10_OPEN` in `scripts10.ts` is false, tests use flag `ch10_open`;
+- Chapter 10, Daybreak, the last one (open in play: `CH10_OPEN` in `scripts10.ts`;
   `maps10.ts`, `enemies10.ts`, `items10.ts`, `skills10.ts`, `bounties10.ts`, `people10.ts` (the guests' lines, evening and morning, and `MORNING`: one new voice per town after the night), `bonds10.ts`, `songs10.ts`,
-  `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
+  `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren or Sable at Lastlight, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
   leads to `brindle_vigil`, `brindleNow` in night.ts) > `vigil_seen` > `oldwell_open` > `ribs_a/b` > `beat_thousandeyed` > four dreams `woke_<hero>` >
   `all_awake` > `beat_kinddream` > the Lungs (gills swap `breath_out` / `breath_in`, exactly one is set; each opens its own gates) > `beat_wyrm` (two fights in a row, `onward: true` skips the first fanfare) > `long_night_over` (Brindle becomes
   `brindle_dawn`, night ends) > `chapter10_done`, `game_clear`. It reads chapter 9's `morvane_home` / `morvane_kept`. Optional: `vg_supper`
@@ -161,6 +161,9 @@
   glow and arrow plus a signpost and name plate, all derived from the warps: a new map gets them for free, but needs a tree beside the
   opening for the post. Not house doors, nor the plain road (`exit`) to the world map. Thornveil Wood has a world map spot (tile `$`,
   `thornveil_seen`) and a south path back out. Checked by `tests/areaexits.test.ts`, `e2e/areaexits.ts`.
+- Doors into side rooms on dark dungeon floors (`sideDoors` in `legend.ts`: `arch` or `door` warps, once their gate is open) are lit through the gloom with an
+  arrow and the room's name (`markSideDoors` in WorldScene; HD-2D lights the doorway, `lightDoors` in `diorama.ts`). Derived from the warps, so a new door gets it
+  for free; stairs don't. Checked by `tests/sidedoors.test.ts`, `e2e/sidedoors.ts`.
 - Boss phases and wind-ups (`EnemyDef.phases`, `EnemyDef.charge` in enemies.ts; battle.ts `nextPhase`, `enemyAction`): a phase
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit

@@ -117,13 +117,13 @@ try {
   });
 
   if (part('hollow')) {
-    // closed: chapter 9's ending goes nowhere, and Brindle is Brindle
-    const before = (await st()).map;
-    await run('ch10Begin');
-    ok((await st()).map === before && !(await st()).flags.includes('ch10_start'), 'the chapter stays closed in play', 'chapter 10 is open!');
-    await ev(() => void (window as any).__rpg.world.ctx().st.flags.push('ch10_open'));
-
-    await run('ch10Begin');
+    // a save already past chapter 9's ending: Sable, in the blue tent at Lastlight, offers a ride home
+    await warp('ll_command', 5, 4, 'up');
+    await settle();
+    ok((await st()).map === 'll_command' && !(await st()).flags.includes('ch10_start'), 'nothing starts by itself', 'chapter 10 began on its own');
+    await key('z', 700);
+    await sleep(800);
+    await settle();
     await sleep(800);
     await settle();
     ok((await st()).map === 'brindle_vigil', 'the party comes home to Brindle', `on ${(await st()).map}`);

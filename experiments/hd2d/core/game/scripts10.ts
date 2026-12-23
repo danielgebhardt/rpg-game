@@ -1,7 +1,7 @@
 /**
  * Chapter 10: Daybreak, the last chapter. A first version, closed in play.
  *
- * Chapter 9's ending calls `ch10Begin` once `chapter9_done` is set; Elder Maren calls it too, for saves that were already
+ * Chapter 9's ending calls `ch10Begin` once `chapter9_done` is set; Elder Maren and Sable (`ch10Ready`) call it too, for saves that were already
  * past that ending when the chapter opened. It moves the party itself, so it does not matter where chapter 9 ends. It
  * takes for granted that Morvane has been beaten, that the Umbral Wyrm is awake, and that the party holds all five shards.
  * Chapter 9 leaves one of two flags behind: `morvane_home` (he came away with the party) or `morvane_kept` (he stayed
@@ -214,6 +214,12 @@ async function dream(c: Ctx, d: Dream) {
 
 export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the way home (called by chapter 9's ending)
+  /** Sable's tent at Lastlight: the way in for saves that were already past chapter 9 when this opened. */
+  async ch10Ready(c) {
+    if (has(c, 'ch10_start') || !ch10Open(c.st)) return;
+    if (!(await c.ask('My coach is outside, and it knows the way to Brindle. Are you ready to go home?', 'Sable'))) return;
+    await CH10.ch10Begin(c);
+  },
   async ch10Begin(c) {
     if (has(c, 'ch10_start') || !ch10Open(c.st)) return;
     flag(c, 'ch10_start');

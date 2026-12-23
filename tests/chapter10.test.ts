@@ -420,15 +420,32 @@ describe('chapter 10 story', () => {
     }
   });
 
-  it('is closed in play, and nothing of it shows until it is opened', async () => {
-    expect(CH10_OPEN).toBe(false);
-    const st = endOfCh9('morvane_home');
-    await SCRIPTS.ch10Begin(ctx(st).c);
-    await SCRIPTS.elder(ctx(st).c);
-    expect(st.map).toBe('world');
-    expect(hasFlag(st, 'ch10_start')).toBe(false);
+  it('is open in play, and shows nothing of itself until chapter 9 is over', async () => {
+    expect(CH10_OPEN).toBe(true);
+    const st = endOfCh9('met_elder', 'morvane_home');
     expect(brindleNow(st)).toBe('brindle');
     expect(questLog(st).some((q) => q.from === 'Brindle' && /vigil|lamps/i.test(q.id))).toBe(false);
+    st.flags = st.flags.filter((f) => f !== 'chapter9_done');
+    await SCRIPTS.elder(ctx(st).c);
+    await SCRIPTS.llSable(ctx(st).c);
+    expect(hasFlag(st, 'ch10_start')).toBe(false);
+  });
+
+  for (const who of ['elder', 'llSable'])
+    it(`a save already past chapter 9 can start it (${who})`, async () => {
+      const st = endOfCh9('met_elder', 'morvane_home');
+      await SCRIPTS[who](ctx(st).c);
+      expect(hasFlag(st, 'ch10_start')).toBe(true);
+      expect(st.map).toBe('brindle_vigil');
+    });
+
+  it('Sable\'s offer of a ride can be turned down', async () => {
+    const st = endOfCh9('morvane_home');
+    const { c } = ctx(st);
+    await SCRIPTS.llSable({ ...c, ask: async () => false });
+    expect(hasFlag(st, 'ch10_start')).toBe(false);
+    await SCRIPTS.llSable(c);
+    expect(st.map).toBe('brindle_vigil');
   });
 
   for (const fate of ['morvane_home', 'morvane_kept'])
