@@ -363,9 +363,10 @@ async function options(p: Pages) {
       { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
       { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
       { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
+      { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver) },
     ], { host: p.box('body fit'), start });
     if (start < 0) return;
-    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { minimap: c.minimap === false }, { view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }][start]);
+    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { minimap: c.minimap === false }, { view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }, { saver: !c.saver }][start]);
   }
 }
 

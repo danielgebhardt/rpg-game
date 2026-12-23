@@ -106,6 +106,8 @@ export class Stage {
   private fresh = 3;
   private lastT = 0;
   autoQuality = true;
+  private thrifty = false;
+  private lastDraw = 0;
 
   constructor(parent: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
@@ -164,9 +166,12 @@ export class Stage {
     this.mOut = mk(`varying vec2 vUv; uniform sampler2D tMap, tDof, tBloom; uniform float uExposure,uSat,uBloom,uVig,uTime,uAspect; uniform vec3 uShadows,uLights,uFlash; uniform float uFlashA; ${coc}
       vec3 tone(vec3 x){ x *= 0.92; return clamp((x*(2.35*x+0.10))/(x*(2.25*x+0.62)+0.12), 0.0, 1.0); }
       void main(){
-        vec3 c = texture2D(tMap, vUv).rgb; vec4 d = texture2D(tDof, vUv);
+        vec3 c = texture2D(tMap, vUv).rgb;
+        #ifndef LITE
+        vec4 d = texture2D(tDof, vUv);
         float k = smoothstep(0.03, 0.30, max(coc(vUv), d.a*0.85));
         c = mix(c, d.rgb, k);
+        #endif
         c += texture2D(tBloom, vUv).rgb * uBloom;
         vec2 q = (vUv - vec2(0.5, 0.47)); q.x *= mix(1.0, uAspect, 0.35);
         float v = 1.0 - uVig * smoothstep(0.22, 0.78, length(q));
@@ -189,13 +194,42 @@ export class Stage {
     window.addEventListener('resize', () => this.resize());
   }
 
+  /**
+   * Battery saver: about 30 frames a second, fewer pixels, no depth of field and no cast shadows (figures keep the soft
+   * one under their feet). Glow, light and colour stay.
+   */
+  get saver() {
+    return this.thrifty;
+  }
+  set saver(on: boolean) {
+    if (on === this.thrifty) return;
+    this.thrifty = on;
+    this.scale = 1;
+    if (on) this.mOut.defines = { LITE: '' };
+    else this.mOut.defines = {};
+    this.mOut.needsUpdate = true;
+    this.shadows();
+    this.resize();
+    this.settle();
+  }
+  private shadows() {
+    this.sun.castShadow = !this.thrifty && this.mood.sunPower > 0.3;
+    this.lamp.castShadow = !this.thrifty;
+  }
+  /** Is it time for another frame? Always, unless the battery saver skips this one. */
+  due(t: number) {
+    if (this.thrifty && t - this.lastDraw < 1000 / 30 - 5) return false;
+    this.lastDraw = t;
+    return true;
+  }
+
   resize() {
     this.cssW = window.innerWidth || 1;
     this.cssH = window.innerHeight || 1;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.thrifty ? 1.5 : 2.2);
     let w = this.cssW * dpr * this.scale;
     let h = this.cssH * dpr * this.scale;
-    const cap = Math.sqrt(2_300_000 / (w * h));
+    const cap = Math.sqrt((this.thrifty ? 1_100_000 : 2_300_000) / (w * h));
     if (cap < 1) {
       w *= cap;
       h *= cap;
@@ -207,7 +241,7 @@ export class Stage {
     Object.assign(this.renderer.domElement.style, { width: '100%', height: '100%', display: 'block' });
     for (const t of [this.rt, this.half, this.dof, ...this.mips, ...this.ups]) t?.dispose();
     const type = THREE.HalfFloatType;
-    this.rt = new THREE.WebGLRenderTarget(w, h, { type, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+    this.rt = new THREE.WebGLRenderTarget(w, h, { type, samples: this.thrifty ? 2 : 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     const hw = Math.ceil(w / 2);
     const hh = Math.ceil(h / 2);
     this.half = new THREE.WebGLRenderTarget(hw, hh, { type, depthBuffer: false });
@@ -230,7 +264,7 @@ export class Stage {
     this.mood = m;
     this.sun.color.setHex(m.sun);
     this.sun.intensity = m.sunPower;
-    this.sun.castShadow = m.sunPower > 0.3;
+    this.shadows();
     this.hemi.color.setHex(m.sky);
     this.hemi.groundColor.setHex(m.ground);
     this.hemi.intensity = m.ambient;
@@ -379,11 +413,14 @@ export class Stage {
       u.uBlur.value = this.blur;
       u.uSkyBlur.value = this.skyBlur;
     }
-    this.pass(this.mPre, this.half);
-    this.mDof.uniforms.tMap.value = this.half.texture;
-    this.mDof.uniforms.uPx.value.set(1 / this.half.width, 1 / this.half.height).multiplyScalar(this.half.height / 700);
-    this.pass(this.mDof, this.dof);
-    let src: THREE.WebGLRenderTarget = this.dof;
+    let src: THREE.WebGLRenderTarget = this.rt;
+    if (!this.thrifty) {
+      this.pass(this.mPre, this.half);
+      this.mDof.uniforms.tMap.value = this.half.texture;
+      this.mDof.uniforms.uPx.value.set(1 / this.half.width, 1 / this.half.height).multiplyScalar(this.half.height / 700);
+      this.pass(this.mDof, this.dof);
+      src = this.dof;
+    }
     this.mips.forEach((mip, i) => {
       const u = this.mDown.uniforms;
       u.tMap.value = src.texture;
@@ -420,17 +457,17 @@ export class Stage {
     this.frames++;
     if (this.frames < 90) return;
     this.slow = lerp(this.slow, dt * 1000, 0.04);
-    if (this.slow > 24 && this.scale > 0.55 && U.uTime.value - this.lastT > 3) {
+    if (this.slow > (this.thrifty ? 44 : 24) && this.scale > 0.55 && U.uTime.value - this.lastT > 3) {
       this.scale = Math.max(0.55, this.scale * 0.85);
       this.lastT = U.uTime.value;
-      this.slow = 16;
+      this.slow = this.thrifty ? 33 : 16;
       this.resize();
     }
   }
   /** skip timing after a pause or a load */
   settle() {
     this.frames = 0;
-    this.slow = 16;
+    this.slow = this.thrifty ? 33 : 16;
     this.fresh = 3;
   }
 }
