@@ -1,0 +1,47 @@
+/** Chapter 8, the main road: the coach to the Vesper Vale, Vesperholt room by room, the clock, the plot and the sanctum. */
+import { CH8_GEAR, FLAGS8 } from './states';
+import { play } from './late';
+await play('ch8', async ({ D, ok, has, shot }) => {
+  await D(`await D.begin({ map: 'cu_forge', x: 5, y: 5, level: 38, flags: ${JSON.stringify(FLAGS8)}, gear: ${JSON.stringify(CH8_GEAR)} })`);
+  await D('await D.use(5, 3)');
+  await has('ch8_start', 'vale_seen');
+  await shot('vale');
+  await D('await D.go(37, 12); await D.go(15, 4); await D.use(5, 3)');
+  await has('candle_met', 'met_ansel');
+  await D('await D.warp("vesper_vale", 18, 4); await D.use(18, 2); await D.go(18, 0)');
+  await has('manor_open', 'grounds_seen');
+  await D('await D.use(9, 15); await D.use(29, 17)');
+  await has('garden_a', 'garden_b');
+  await shot('garden');
+  await D('await D.go(16, 4); await D.go(13, 8)');
+  await has('hall_seen', 'beat_wray');
+  await D('await D.go(13, 2); await D.go(14, 8)');
+  await has('beat_duet');
+  await D('await D.go(28, 3)');
+  // a candle out of turn puts them all out
+  await D('await D.use(9, 3); await D.use(4, 3)');
+  ok(await D('return !D.has("candle_sun") && !D.has("candle_bell") && !D.tile(9, 3).includes("Lit")'), `out of turn: ${await D('return D.tile(9, 3)')}`);
+  await D('await D.use(9, 3); await D.use(25, 3)');
+  ok(await D('return D.tile(9, 3).includes("Lit") && D.tile(25, 3).includes("Lit")'), `candles burn: ${await D('return D.tile(9, 3)')}`);
+  await shot('candles');
+  await D('await D.use(4, 3); await D.use(20, 3)');
+  await has('nursery_open');
+  await D('await D.go(14, 2); await D.use(5, 2)');
+  await has('nursery_seen', 'lyra_truth');
+  await D('await D.warp("manor_upper", 23, 11); await D.go(26, 11); await D.go(15, 5)');
+  await has('library_seen', 'beat_codex');
+  await D('await D.use(8, 3)');
+  await has('read_journal');
+  await D('await D.go(26, 3); await D.warp("manor_hall", 10, 4); D.picks = ["Midnight"]; await D.use(10, 2)');
+  ok(await D('return !D.has("clock_set")'), 'midnight does nothing');
+  await D('D.picks = ["Ten past four"]; await D.use(10, 2)');
+  await has('clock_set');
+  await D('await D.warp("manor_grounds", 28, 9); await D.use(27, 7); await D.go(28, 7); await D.use(15, 6)');
+  await has('plot_open', 'plot_seen', 'aldric_grave');
+  await D('await D.go(10, 0); await D.use(23, 3); await D.go(14, 2)');
+  await D('await D.use(3, 3); await D.use(17, 11); await D.go(26, 3)');
+  await has('sanct_a', 'sanct_b', 'sanct_c');
+  await D('await D.go(12, 6)');
+  await has('beat_shadow', 'chapter8_done');
+  await shot('end');
+});

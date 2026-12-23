@@ -461,6 +461,7 @@ async function settingsMenu(s: Screen) {
         { label: 'Sound', right: on(c.sound) },
         { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
         { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
+        { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
       ],
       { host: s.box('body fit'), start },
     );
@@ -470,5 +471,6 @@ async function settingsMenu(s: Screen) {
     if (r === 1) updateSettings({ sound: !c.sound });
     if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
     if (r === 3) updateSettings({ partyBar: !c.partyBar });
+    if (r === 4) updateSettings({ minimap: c.minimap === false });
   }
 }

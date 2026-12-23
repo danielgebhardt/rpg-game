@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)('playwright') as typeof impo
 
 const [out, ...shots] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-const server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+const server = await preview({ build: { outDir: process.env.OUT ?? 'dist' }, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 const url = server.resolvedUrls!.local[0];
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const dpr = Number(process.env.DPR ?? 1.5);
@@ -64,8 +64,9 @@ for (const s of shots) {
     continue;
   }
   const info = await page.evaluate(
-    async ([map, x, y, flags, party, z]) => {
+    async ([map, x, y, flags, party, z, b]) => {
       const zoom = +z;
+      const big = b === '1';
       const h = (window as any).__hd;
       h.stop();
       h.stage.autoQuality = false;
@@ -81,6 +82,7 @@ for (const s of shots) {
       // a couple of steps, so the others stand behind the leader
       (window as any).__noEnc = true;
       if (st.party.length > 1) for (const d of ['down', 'left', 'left', 'up', 'right', 'down', 'right'].slice(0, st.party.length * 2 - 1)) if (h.world.tryStep(d)) for (let i = 0; i < 5; i++) h.world.update(0.05), await new Promise((r) => setTimeout(r, 0));
+      if (big) h.world.mini.big = true, document.querySelector('.minimap')!.classList.add('big'), h.world.update(0.05), h.world.anim.tick(500);
       h.ui.closeAll();
       for (let i = 0; i < 12; i++) h.world.update(0.05);
       h.world.dio.tick(1);
@@ -88,7 +90,7 @@ for (const s of shots) {
       const r = h.stage.renderer.info.render;
       return { built: Math.round(built), calls: r.calls, tris: r.triangles };
     },
-    [map, x, y, flags, party, process.env.ZOOM ?? '1'],
+    [map, x, y, flags, party, process.env.ZOOM ?? '1', process.env.BIG ?? ''],
   );
   await page.waitForTimeout(500);
   await page.evaluate(() => (window as any).__hd.frame(0.016));

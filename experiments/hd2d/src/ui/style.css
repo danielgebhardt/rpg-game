@@ -217,7 +217,7 @@
 @keyframes ui-flash { from { opacity: 0.9; } to { opacity: 0; } }
 #ui .toasts { position: absolute; left: 0; right: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; }
 #ui .toast { padding: 11px 24px 12px; max-width: 460px; text-align: center; white-space: pre-line; animation: ui-rise 170ms ease-out; }
-#ui .place { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; animation: ui-place 3400ms ease both; background: radial-gradient(closest-side, rgba(6, 5, 14, 0.55), rgba(6, 5, 14, 0.3) 55%, transparent); padding: 34px 20px; }
+#ui .place { position: absolute; margin-top: 84px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; animation: ui-place 3400ms ease both; background: radial-gradient(closest-side, rgba(6, 5, 14, 0.55), rgba(6, 5, 14, 0.3) 55%, transparent); padding: 34px 20px; }
 #ui .place-name { font: 700 30px/1.15 Cinzel, serif; letter-spacing: 0.08em; text-align: center; color: var(--gold-hi); text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85), 0 0 22px rgba(0, 0, 0, 0.8); }
 #ui .place-rule { position: relative; width: min(250px, 66vw); height: 9px; background: linear-gradient(90deg, transparent, var(--gold) 30%, transparent 46%, transparent 54%, var(--gold) 70%, transparent) 50% / 100% 1px no-repeat; }
 #ui .place-rule::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; background: var(--gold-hi); transform: rotate(45deg); }
@@ -361,3 +361,9 @@
   #ui .say-text { height: calc(3 * 1.36em); }
   #ui .catch.place-right { padding-bottom: calc(146px + var(--sb)); }
 }
+
+/* the map in the corner */
+#ui .minimap { position: absolute; top: calc(66px + var(--st)); right: calc(8px + var(--sr)); padding: 5px; border: 1px solid rgba(232, 200, 130, 0.45); border-radius: 8px; background: rgba(10, 10, 22, 0.34); line-height: 0; pointer-events: auto; opacity: 0.82; transition: opacity 160ms; cursor: pointer; }
+#ui .minimap.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+#ui .minimap.big { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); background: rgba(10, 10, 22, 0.62); opacity: 0.96; }
+#ui.paged .minimap { visibility: hidden; }

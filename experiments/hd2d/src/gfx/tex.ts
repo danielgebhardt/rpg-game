@@ -355,6 +355,13 @@ const MAKE: Record<string, () => Pix> = {
   lumberFloor: () => planks([0x4a3220, 0x6a4a2e, 0x84603c, 0x9e764a, 0xb48c5a], 111, 12, 96),
   clay: () => plaster([0x5e3422, 0x7c4830, 0x985e40, 0xb27650, 0xca9066], 109),
   cloth: () => plaster([0xa03030, 0xb84040, 0xcc5450, 0xdc6c62], 110),
+  leather: () => plaster([0x3a2418, 0x55361f, 0x6e4828, 0x875c34, 0x9c7042], 114),
+  panes: () => paint(64, 64, 1.4, (x, y) => {
+    const [u, v] = [x % 32, y % 32];
+    if (u < 3 || v < 3) return [u === 0 || v === 0 ? 0x2c3a34 : 0x50645a, 1];
+    const d = (u * 2 + v + (x >> 5) * 9) % 40;
+    return [d < 5 ? 0xd8f4ec : d < 9 ? 0xa8d4d0 : v > 20 ? 0x6a9c98 : 0x7eb0ac, 0.3];
+  }),
   linen: () => plaster([0xb8b0a0, 0xd0c8b8, 0xe4decf, 0xf4f0e4], 112),
   blue: () => plaster([0x28406e, 0x34548a, 0x446aa4, 0x5a84bc], 113),
   books: () => paint(128, 64, 1.2, (x, y) => {

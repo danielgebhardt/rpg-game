@@ -9,7 +9,7 @@ Published at `/rpg-game/experiments/hd2d/` by `scripts/experiments.ts`.
   field, bloom, colour grade). `src/art/` draws the figures and monsters. `src/ui/` is the HTML interface.
 - `src/world.ts` is exploring, `src/battle.ts` fights (`src/arena.ts` the places they happen, `src/fx.ts` the magic), `src/title.ts` the title.
 - `npm run dev`, `npm run build`. `npx tsx tools/shot.ts <dir> brindle:12:16@name ...` photographs any map, title or battle
-  from the built page; `npx tsx tools/ch1.ts` plays chapter 1 through.
+  from the built page; `npx tsx tools/ch<N>.ts` (ch1 to ch9c) play each chapter through its main story steps.
 
 ## Credits
 
