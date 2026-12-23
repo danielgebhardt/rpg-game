@@ -89,7 +89,7 @@ export function tree(c: Ctx3, kind: string, x: number, z: number, size: number, 
   const y = c.h(x, z);
   const { g } = c;
   const bark = W(t.bark);
-  const lf = t.leaf.length ? W(t.leaf[Math.floor(r() * t.leaf.length)], { cut: true, wind: 'leaf' }) : null;
+  const lf = t.leaf.length ? W(t.leaf[Math.floor(r() * t.leaf.length)], { cut: true, wind: 'leaf', ...(t.tint !== undefined && { color: t.tint }) }) : null;
   if (t.kind === 'pine') {
     const H = size * (2.7 + r() * 0.8);
     g.lathe(bark, x, y - 0.1, z, [[0.13 * size, 0], [0.09 * size, H * 0.3], [0.04, H * 0.8]], 6);

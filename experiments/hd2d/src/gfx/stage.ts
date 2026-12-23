@@ -30,6 +30,8 @@ export interface Mood {
   wind: number;
   /** a lamp the party carries */
   lantern: number;
+  /** night lies east of this column, softly over about two tiles */
+  nightX?: number;
 }
 
 export const DAY: Mood = {
@@ -232,6 +234,7 @@ export class Stage {
     this.scene.fog = new THREE.Fog(m.fog, 10, 60);
     U.uCloud.value = m.cloud;
     U.uWind.value = m.wind;
+    U.uNightX.value = m.nightX ?? 1e6;
     this.lamp.intensity = m.lantern;
     this.lamp.visible = m.lantern > 0;
     const u = this.mOut.uniforms;
