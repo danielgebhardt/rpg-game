@@ -16,6 +16,9 @@
 - `npm test`, `npm run build`, `npm run e2e` (`e2e/play.ts --shots` saves screenshots to `e2e/shots/`).
   The e2e scripts use `/opt/pw-browsers/chromium` or `PW_CHROMIUM` when present.
 - CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
+- Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
+  `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
+  ignores that path. They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
 
 ## Code map
 - `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).
@@ -161,6 +164,17 @@
   unswapped game plays as before. Capstone perks are `Perk` in shards.ts, applied in battle.ts (`hasPerk`). The Shards
   card previews each hero's version under "Attune to...". Checked by `tests/resonance.test.ts` (each hero's version vs the
   shard as it was, in boss sims) and `e2e/resonance.ts`. A new shard needs a `resonance` entry for all four heroes.
+
+## The second game: Dawnshard II, The Long Noon (`src/noon/`)
+- The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
+- Its own page, `/rpg-game/experiments/long-noon/` (`experiments/long-noon/` is only the page and its build; the code is in `src/noon/`), until the
+  owner has finished the first game. Then `src/main.ts` can open `PickScene`. Until then change nothing the first game uses: `dist/` without
+  `experiments/` must build the same with and without `src/noon/` changes. It borrows engine, `ui/ui.ts`, audio and BootScene.
+- `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure; `art/` and `scenes/` draw. Keep them apart: the look may change engine.
+- The Dial (`rules/battle.ts`): `current` = whose turn, `act` plays it and returns events, `forecast(b, n, plan)` = the strip, also as a preview of a
+  move. Shade belongs to turn numbers (`shadeAt`: 3 of every 8, `cover` overrides); acting there sets the unit's `lit` until it acts again.
+- Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
+- Checks: `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts` (after `npm run build` and `npx tsx scripts/experiments.ts`).
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

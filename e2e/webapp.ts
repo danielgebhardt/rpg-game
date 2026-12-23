@@ -9,6 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { serve, sleep } from './lib.ts';
 
+const probe = path.join('dist', 'experiments', 'e2e-probe');
+fs.mkdirSync(probe, { recursive: true });
+fs.writeFileSync(path.join(probe, 'index.html'), '<!doctype html><title>probe</title>');
+fs.writeFileSync(path.join(probe, 'asset.txt'), 'probe');
 const { url, close } = await serve();
 const exe = process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium';
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'webapp-'));
@@ -38,6 +42,17 @@ try {
   const controlled = await page.evaluate(() => !!navigator.serviceWorker.controller);
   if (!controlled) fail('service worker is not controlling the page');
   else console.log('ok: service worker in control');
+  // a look experiment (scripts/experiments.ts) goes straight to the network and stays out of the game's cache
+  const cached = () => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)))).flat());
+  const before = await cached();
+  if (before.some((u) => u.includes('/experiments/'))) fail('experiments are precached');
+  await page.goto(new URL('experiments/e2e-probe/', url).href);
+  if ((await page.title()) !== 'probe') fail('the service worker answered for an experiment');
+  await page.evaluate(() => fetch('asset.txt').then((r) => r.text()));
+  if ((await cached()).length !== before.length) fail('an experiment got into the cache');
+  else console.log('ok: experiments are left alone');
+  await page.goto(url);
+  await booted();
   await ctx.setOffline(true);
   await page.reload();
   await booted();
@@ -47,4 +62,5 @@ try {
 } finally {
   await ctx.close();
   close();
+  fs.rmSync(probe, { recursive: true, force: true });
 }
