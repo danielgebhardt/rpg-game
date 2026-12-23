@@ -10,6 +10,7 @@ import { BOUNTIES6 } from './bounties6';
 import { BOUNTIES7 } from './bounties7';
 import { BOUNTIES8 } from './bounties8';
 import { BOUNTIES9 } from './bounties9';
+import { BOUNTIES10 } from './bounties10';
 
 export interface Bounty {
   id: string;
@@ -89,6 +90,7 @@ export const BOUNTIES: Bounty[] = [
   ...BOUNTIES7,
   ...BOUNTIES8,
   ...BOUNTIES9,
+  ...BOUNTIES10,
 ];
 
 /** The script of each board on a map, and the board it opens. */
@@ -101,6 +103,7 @@ const BOARD_SCRIPTS: Record<string, string> = {
   culletBoard: 'cullet',
   candleBoard: 'candlemere',
   lastlightBoard: 'lastlight',
+  vigilBoard: 'brindle',
 };
 
 /** Where the bounty boards stand on a map. */

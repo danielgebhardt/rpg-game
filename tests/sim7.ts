@@ -29,6 +29,10 @@ export interface Setup {
   /** the hero quests of chapter 7 are done */
   heart?: boolean;
   tide?: number;
+  /** Kael and Tobin have worked out that only light keeps this foe's wounds open */
+  light?: boolean;
+  /** the last battle: towns that light their lamps */
+  lights?: string[];
   sloppy?: boolean;
   /** keep Ward (or Frost Ward) up at all times, or never cast it (default: Ward every fifth round) */
   ward?: 'always' | 'never' | 'frost';
@@ -95,7 +99,7 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
   const t = target.idx;
   const charging = foes.find((e) => e.charging);
   const cancel = charging?.charge?.cancel?.element;
-  const low = (f: number) => b.heroes.find((h) => h.hp > 0 && h.hp < h.mhp * f);
+  const low = (f: number) => b.heroes.find((h) => h.hp > 0 && !h.inside && h.hp < h.mhp * f);
   let healed = false;
   let raised = false;
   let cured = false;
@@ -111,7 +115,7 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
   };
   let broken = false;
   const acts = b.heroes.map((u, i): Action | undefined => {
-    if (u.hp <= 0 || u.status.bound) return undefined;
+    if (u.hp <= 0 || u.status.bound || u.inside) return undefined;
     const phys = u.id === 'kael' || u.id === 'vex';
     // support first
     const dead = b.heroes.find((h) => h.hp <= 0);
@@ -120,6 +124,15 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
       const a = (u.id === 'tobin' ? sk(b, st, i, 'purify', doomed.idx) : null) ?? (u.id !== 'kael' ? item('antidote', doomed.idx) : null);
       if (a) {
         cured = b.heroes.filter((h) => h.hp > 0 && h.status.doom).length < 2;
+        return a;
+      }
+    }
+    // wake sleepers a boss would feed on
+    const sleeper = smart && boss?.m?.def.feast ? b.heroes.find((h) => h.hp > 0 && h.status.sleep) : undefined;
+    if (sleeper && !cured && !u.status.sleep) {
+      const a = u.id === 'tobin' ? sk(b, st, i, 'purify', sleeper.idx) : u.id === 'vex' ? item('antidote', sleeper.idx) : null;
+      if (a) {
+        cured = true;
         return a;
       }
     }
@@ -170,13 +183,18 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
     if (smart && target.stance === 'blades' && phys) return { kind: 'defend' };
     if (smart && target.stance === 'mirror' && !phys) return u.id === 'tobin' ? (sk(b, st, i, 'mend') ?? { kind: 'defend' }) : { kind: 'defend' };
     const group = foes.length > 1;
+    // wounds that only stay open for light: Kael and Tobin keep it coming
+    if (smart && o.light && target.m?.def.regrow?.stop === 'holy' && (u.id === 'kael' || u.id === 'tobin')) {
+      const a = sk(b, st, i, u.id === 'kael' ? 'dawnblade' : 'smite', t) ?? item('hiether', i);
+      if (a) return a;
+    }
     if (u.id === 'kael') {
       const best = target.weak.includes('ice') ? sk(b, st, i, 'glacierbreak', t) ?? sk(b, st, i, 'rimecut', t) : null;
       return best ?? (group && !twins.length ? sk(b, st, i, 'cleave', t) : null) ?? (u.mp >= 12 && !target.resist.includes('holy') ? sk(b, st, i, 'dawnblade', t) : null) ?? sk(b, st, i, 'power', t) ?? { kind: 'attack', target: t };
     }
     if (u.id === 'vex') return sk(b, st, i, 'thousandcuts', t) ?? (u.mp >= 5 ? sk(b, st, i, 'twinfang', t) : null) ?? { kind: 'attack', target: t };
     if (u.id === 'tobin') {
-      if (boss && (o.ward ? o.ward !== 'never' && !u.status.defUp && !u.status.frostUp : b.round % 5 === 1)) {
+      if (boss && !(smart && boss.m?.def.borrow) && (o.ward ? o.ward !== 'never' && !u.status.defUp && !u.status.frostUp : b.round % 5 === 1)) {
         const a = sk(b, st, i, o.ward === 'frost' ? 'frostward' : 'shield');
         if (a) return a;
       }
@@ -214,7 +232,7 @@ export function fight7(troop: string, n: number, o: Setup) {
   let hp = 0;
   for (let seed = 1; seed <= n; seed++) {
     const st = party7(o);
-    const b = startBattle(st, troop, rng(seed), { tide: o.tide ?? -60 });
+    const b = startBattle(st, troop, rng(seed), { tide: o.tide ?? -60, lights: o.lights });
     let r = 0;
     while (!b.over && r++ < 60) round7(b, st, o);
     if (b.over === 'win') wins++;

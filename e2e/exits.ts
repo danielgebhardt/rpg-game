@@ -67,6 +67,12 @@ try {
   });
   ok(CASES.length >= 10, `${CASES.length} dungeons and rooms have a marked way out`, `only ${CASES.length} maps have a marked way out`);
   for (const { map, x, y, dir, groups, to } of CASES) {
+    // the houses of chapter 10's Brindle only open onto it while that chapter runs
+    await page.evaluate((on) => {
+      const s = (window as any).__rpg.world.ctx().st;
+      s.flags = s.flags.filter((f: string) => f !== 'ch10_start' && f !== 'vigil_seen');
+      if (on) s.flags.push('ch10_start', 'vigil_seen');
+    }, map.startsWith('vg_'));
     await warp(map, x, y, dir);
     await settle();
     await shot(`exit-${map}`);

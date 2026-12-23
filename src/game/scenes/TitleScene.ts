@@ -3,7 +3,7 @@ import { FONT, FONT_BIG, textWidth } from '../../engine/textures';
 import { GAME_NAME } from '../../name';
 import { COLORS, UI } from '../../ui/ui';
 import { playMusic, sfx, unlockAudio } from '../audio';
-import { applySettings, game, setGame } from '../session';
+import { applySettings, setGame } from '../session';
 import { hasSave, latestSave, loadGame, newGame, saveInfo, type SaveInfo, type Slot } from '../state';
 import { MAPS } from '../../data/maps';
 import { fmtTime } from '../../ui/fieldmenu';
@@ -27,7 +27,7 @@ export class TitleScene extends Phaser.Scene {
     super('title');
   }
 
-  create(data: { ending?: boolean }) {
+  create() {
     this.ui = new UI(this);
     applySettings();
     const W = this.scale.gameSize.width;
@@ -74,10 +74,6 @@ export class TitleScene extends Phaser.Scene {
     this.add.bitmapText(Math.round(W / 2), Math.round(H * 0.16) + 26, FONT, 'A tale of Aldmere').setOrigin(0.5, 0).setTint(0xc8b8e8);
     this.add.bitmapText(4, H - 12, FONT, `v${__APP_VERSION__}`).setTint(0x5a5a7a);
 
-    if (data.ending) {
-      void this.ending();
-      return;
-    }
     const tap = this.add.bitmapText(Math.round(W / 2), Math.round(H * 0.7), FONT, 'Tap to start').setOrigin(0.5, 0);
     this.tweens.add({ targets: tap, alpha: 0.2, yoyo: true, repeat: -1, duration: 700 });
     const start = () => {
@@ -181,13 +177,5 @@ export class TitleScene extends Phaser.Scene {
     sfx('bolt');
     await new Promise((res) => this.time.delayedCall(700, res));
     void textWidth;
-  }
-
-  private async ending() {
-    playMusic('title');
-    await new Promise((res) => this.time.delayedCall(800, res));
-    await this.ui.say('The Dawnshard shines again over Aldmere. Thank you for playing!');
-    this.scene.restart({});
-    void game;
   }
 }

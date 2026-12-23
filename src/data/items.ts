@@ -6,6 +6,7 @@ import { ITEMS6, SHOPS6 } from './items6';
 import { ITEMS7, SHOPS7 } from './items7';
 import { ITEMS8, SHOPS8 } from './items8';
 import { ITEMS9, SHOPS9 } from './items9';
+import { ITEMS10, SHOPS10 } from './items10';
 
 export type ItemKind = 'use' | 'weapon' | 'armor' | 'accessory' | 'key';
 
@@ -130,7 +131,7 @@ const list: Item[] = [
   key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
-export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5, ...ITEMS6, ...ITEMS7, ...ITEMS8, ...ITEMS9].map((i) => [i.id, i]));
+export const ITEMS: Record<string, Item> = Object.fromEntries([...list, ...ITEMS5, ...ITEMS6, ...ITEMS7, ...ITEMS8, ...ITEMS9, ...ITEMS10].map((i) => [i.id, i]));
 
 export const SHOPS: Record<string, string[]> = {
   brindleItems: ['herb', 'antidote', 'ether', 'smokeball'],
@@ -146,4 +147,5 @@ export const SHOPS: Record<string, string[]> = {
   ...SHOPS7,
   ...SHOPS8,
   ...SHOPS9,
+  ...SHOPS10,
 };

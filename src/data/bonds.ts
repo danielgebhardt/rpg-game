@@ -5,6 +5,7 @@
  */
 import { TALKS8 } from './bonds8';
 import { TALKS9 } from './bonds9';
+import { TALKS10 } from './bonds10';
 import { hasFlag, type GameState } from '../game/state';
 import { SKILLS, type Skill } from './skills';
 
@@ -221,6 +222,7 @@ export const TALKS: BondTalk[] = [
   },
   ...TALKS8,
   ...TALKS9,
+  ...TALKS10,
 ];
 
 /** Talks the party can have right now: both heroes present, story far enough along, earlier ranks done. */

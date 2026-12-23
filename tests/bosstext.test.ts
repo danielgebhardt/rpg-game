@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { monsterArt } from '../src/art/monsters';
 import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { runRound, startBattle, type Battle, type Ev } from '../src/game/battle';
+import { BOUNTIES10 } from '../src/data/bounties10';
 import { BOUNTIES9 } from '../src/data/bounties9';
 import { SKILLS, shiftTint } from '../src/data/skills';
 import { readMs } from '../src/game/readtime';
@@ -26,6 +27,8 @@ const lines = Object.values(ENEMIES).flatMap((e) => [
   ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.ward?.text, m?.regrow?.text, m?.regrow?.stopText, m?.barrier?.text, m?.barrier?.breakText, m?.barrier?.lastText, m?.adapt?.text,
     // and chapter 9's
     m?.bind?.freeText, m?.veil?.dusk.text, m?.veil?.twilight.text, m?.veil?.dawn.text, m?.rewind?.text, m?.rewind?.back, m?.rewind?.jam, m?.struggle?.text, m?.bind?.text, m?.mark?.text, m?.echo?.text]),
+  // and chapter 10's
+  ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.eyes?.stare, m?.eyes?.shut, m?.feast?.text, m?.borrow?.text, m?.nightfall?.text, m?.swallow?.text, m?.swallow?.freeText]),
 ]).filter((t): t is string => !!t);
 
 describe('boss messages', () => {
@@ -63,7 +66,8 @@ describe('boss messages', () => {
 });
 
 /** From Morvane's Shadow on, the lines before a fight are clues to what the foe does; working out the answer is the player's. */
-const CLUES_ONLY = new Set(['boss_shadow', 'boss_chainwarden', 'boss_lampeater', 'boss_silver', 'boss_stoppedhour', 'boss_keepermorvane', 'boss_riderblack', 'boss_answerer']);
+const CLUES_ONLY = new Set(['boss_shadow', 'boss_chainwarden', 'boss_lampeater', 'boss_silver', 'boss_stoppedhour', 'boss_keepermorvane', 'boss_riderblack', 'boss_answerer',
+  'boss_thousandeyed', 'boss_kinddream', 'boss_umbralwyrm', 'boss_wyrmunbound', 'boss_firstfour', 'boss_goodneighbour', 'bounty_gulpjaw', 'bounty_tallyman', 'bounty_unlitrider']);
 const ANSWER = /\b(guard up|defend|hit it|hitting|swings? at|nobody swings|get used to|holy|lightning|healer|healing|all we have|at once|goes last|bring the dawn|toward the dawn)\b/i;
 
 /** The hints belong just before the fight: every boss with a trick to it gets one there. */
@@ -94,12 +98,20 @@ describe('hints before the battle', () => {
     ['lastKeeper', 'boss_keepermorvane', /points his sword[\s\S]*the night comes round him[\s\S]*he will fight it/i],
     ['riderBlack', 'boss_riderblack', /watch the lance/i],
     ['answerer', 'boss_answerer', /only does it with words/i],
+    ['thousandEyed', 'boss_thousandeyed', /every one that's open/i],
+    ['kindDream', 'boss_kinddream', /nobody yawn/i],
+    ['theWyrm', 'boss_umbralwyrm', /touches the bottom/i],
+    ['firstFour', 'boss_firstfour', /how still he stands[\s\S]*burning in the witch/i],
+    ['goodNeighbour', 'boss_goodneighbour', /five coats[\s\S]*only got one glove/i],
+    ['huntGulpjaw', 'bounty_gulpjaw', /don't think it chews/i],
+    ['huntTallyman', 'bounty_tallyman', /three little ticks/i],
+    ['huntRider', 'bounty_unlitrider', /closing up while/i],
   ];
   for (const [script, troop, hint] of hints)
     it(script, async () => {
       const st = newGame();
       st.party = ['kael', 'lyra', 'tobin', 'vex'].map((id) => newHero(id, 25));
-      st.flags.push('bounty:magpie', 'bounty:gaffersfolly', 'bounty:oldbellows');
+      st.flags.push('bounty:magpie', 'bounty:gaffersfolly', 'bounty:oldbellows', 'bounty:gulpjaw', 'bounty:tallyman', 'bounty:unlitrider');
       let said = '';
       let before = '';
       const c = new Proxy({ st, say: async (t: string) => void (said += t + '\n'), ask: async (t: string) => ((said += t + '\n'), true), battle: async (t: string) => ((before = `${t}\n${said}`), 'lose') } as Record<string, unknown>, {
@@ -153,8 +165,22 @@ describe('a foe whose weak spot moves changes colour', () => {
 });
 
 describe('the answer is left to the player', () => {
-  it('chapter 9 bounty notices say what the foe does, not what beats it', () => {
-    for (const b of BOUNTIES9) expect(b.blurb, b.id).not.toMatch(/\b(ice|fire|holy|light|lightning|guard up|knocks)\b/i);
+  it('nor do the lines before the second half of the last battle give it away', async () => {
+    const st = newGame();
+    st.party = ['kael', 'lyra', 'tobin', 'vex'].map((id) => newHero(id, 40));
+    const fights: string[] = [];
+    let said = '';
+    const c = new Proxy({ st, say: async (t: string) => void (said += t + '\n'), ask: async () => true, battle: async (t: string) => (fights.push(t), fights.length === 1 ? ((said = ''), 'win') : 'lose') } as Record<string, unknown>, {
+      get: (o, k: string) => o[k] ?? (() => undefined),
+    }) as unknown as Ctx;
+    await SCRIPTS.theWyrm(c);
+    expect(fights).toEqual(['boss_umbralwyrm', 'boss_wyrmunbound']);
+    expect(said).toMatch(/how the stars lean/i);
+    expect(said).not.toMatch(ANSWER);
+  });
+
+  it('the last bounty notices say what the foe does, not what beats it', () => {
+    for (const b of [...BOUNTIES9, ...BOUNTIES10]) expect(b.blurb, b.id).not.toMatch(/\b(ice|fire|holy|light|lightning|guard up|knocks|purify)\b/i);
   });
 
   it('Morvane\'s Shadow never names the element it has learned', () => {

@@ -70,7 +70,7 @@ try {
   await ev(() => {
     const s = (window as any).__rpg.world.ctx().st;
     for (const p of ['lyra-tobin', 'kael-vex', 'tobin-vex', 'lyra-vex', 'kael-tobin']) s.flags.push(`bond:${p}:3`);
-    void (window as any).__rpg.world.battle('t1', undefined, 100);
+    void (window as any).__rpg.world.battle('t1', { tide: 100 });
   });
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
   await sleep(1800);

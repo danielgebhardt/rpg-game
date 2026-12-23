@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { pauseAudioWhenHidden } from './game/audio';
 import { BattleScene } from './game/scenes/BattleScene';
 import { BootScene } from './game/scenes/BootScene';
+import { CreditsScene } from './game/scenes/CreditsScene';
 import { GameOverScene } from './game/scenes/GameOverScene';
 import { TitleScene } from './game/scenes/TitleScene';
 import { WorldScene } from './game/scenes/WorldScene';
@@ -34,7 +35,7 @@ function boot() {
     scale: { mode: Phaser.Scale.NONE, zoom: m.S / m.dpr },
     input: { activePointers: 2 },
     banner: false,
-    scene: [BootScene, TitleScene, WorldScene, BattleScene, GameOverScene],
+    scene: [BootScene, TitleScene, WorldScene, BattleScene, GameOverScene, CreditsScene],
     callbacks: {
       preBoot: (g) => g.registry.set('pxPerCss', m.dpr / m.S),
     },

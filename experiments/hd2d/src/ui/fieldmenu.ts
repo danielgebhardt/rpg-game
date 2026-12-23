@@ -10,7 +10,7 @@ import { sfx } from '../../core/game/audio';
 import { questLog, questTag } from '../../core/game/quests';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../../core/game/quickheal';
 import { game, settings, updateSettings } from '../../core/game/session';
-import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, saveGame, shardHolder, shardsAtHand, shardSp, statsWith, type Hero } from '../../core/game/state';
+import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, saveGame, shardHolder, shardsAtHand, shardSp, statsWith, xpLeft, type Hero } from '../../core/game/state';
 import { arrival, teleportBlock, teleportTowns } from '../../core/game/teleport';
 import { ICONS, type IconName } from './icons';
 import { bar, heroRows, Screen, stat } from './screen';
@@ -429,7 +429,7 @@ async function statusMenu(s: Screen, who = -1) {
   p.append(g);
   const xp = p.appendChild(h('div', 'stat'));
   xp.style.cssText = 'grid-template-columns:auto 1fr;margin-bottom:14px';
-  xp.append(h('span', '', 'Next level'), h('i', '', `${xpToNext(m.level) - m.xp} XP`), bar(m.xp, xpToNext(m.level), 'mp'));
+  xp.append(h('span', '', 'Next level'), h('i', '', xpLeft(st, m)), bar(Math.min(m.xp, xpToNext(m.level)), xpToNext(m.level), 'mp'));
   const dl = p.appendChild(h('dl'));
   const line = (k: string, v: string) => dl.append(h('dt', '', k), h('dd', '', v));
   const gear = (id?: string) => (id ? ITEMS[id].name : 'None');

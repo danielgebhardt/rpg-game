@@ -276,11 +276,11 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const o = this.cells[y][x].obj;
-        if (o === 'crystal' || o === 'lamp' || o === 'torch' || o === 'candleLit' || o === 'biglampLit') {
+        if (o === 'crystal' || o === 'lamp' || o === 'torch' || o === 'candleLit' || o === 'biglampLit' || o === 'heartstone' || o === 'dreamdoor') {
           const gl = this.add
             .image(x * T + 8, y * T + 6, 'glow')
             .setBlendMode(Phaser.BlendModes.ADD)
-            .setTint(o === 'crystal' ? 0x60c8ff : 0xffa040)
+            .setTint(o === 'crystal' ? 0x60c8ff : o === 'heartstone' ? 0xb050ff : o === 'dreamdoor' ? 0xffd0e8 : 0xffa040)
             .setAlpha(m.dark ? 0.9 : 0.5)
             .setScale(o === 'crystal' ? 1.6 : o === 'biglampLit' ? 2.4 : 1.1)
             .setDepth(501);
@@ -291,6 +291,12 @@ export class WorldScene extends Phaser.Scene {
     }
     this.exitMarks = this.exits.map((g) => this.markExit(g));
     this.areaLabels = areas.map((a) => this.labelArea(a));
+    for (const k of m.marks ?? []) {
+      if (k.showIf && !hasFlag(st, k.showIf)) continue;
+      const a: AreaExit = { dir: k.dir, cells: [{ x: k.x, y: k.y }], to: k.to };
+      this.exitMarks.push(this.markExit(a));
+      this.areaLabels.push(this.labelArea(a));
+    }
     this.sideDoorMarks = [];
     this.markSideDoors();
     if (m.kind === 'world') this.addClouds(W, H);
@@ -1149,7 +1155,7 @@ export class WorldScene extends Phaser.Scene {
         this.path = [];
         this.marker.setVisible(false);
         const troop = nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]);
-        const r = await this.battle(troop, undefined, nightTide(st));
+        const r = await this.battle(troop, { tide: nightTide(st) });
         if (r === 'lose') this.gameOver();
         else autosave(game());
       }
@@ -1272,7 +1278,7 @@ export class WorldScene extends Phaser.Scene {
           await this.fade(false, 500);
         }),
       battle: async (troop, o) => {
-        const r = await this.battle(troop, o?.music, o?.tide, o?.loseOk);
+        const r = await this.battle(troop, o);
         if (r === 'lose' && !o?.loseOk) this.gameOver();
         // the script goes on: keep the party still through any pause in it (runScript lets go at the end)
         else this.busy = true;
@@ -1310,7 +1316,7 @@ export class WorldScene extends Phaser.Scene {
       flash: (c = 0xffffff) => this.cameras.main.flash(400, (c >> 16) & 255, (c >> 8) & 255, c & 255),
       ending: async () => {
         await this.fade(true, 1200);
-        this.scene.start('title', { ending: true });
+        this.scene.start('credits');
       },
     };
     void npc;
@@ -1318,7 +1324,8 @@ export class WorldScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ battle + menu
 
-  battle(troop: string, music?: string, tide?: number, loseOk?: boolean): Promise<'win' | 'lose' | 'escape'> {
+  battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<'win' | 'lose' | 'escape'> {
+    const { music, tide, loseOk, lights, onward } = o;
     return new Promise((resolve) => {
       this.busy = true;
       sfx('encounter');
@@ -1335,6 +1342,8 @@ export class WorldScene extends Phaser.Scene {
           music,
           tide,
           loseOk,
+          lights,
+          onward,
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;
             if (r === 'lose' && !loseOk) {

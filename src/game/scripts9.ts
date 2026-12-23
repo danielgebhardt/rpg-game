@@ -217,6 +217,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
   async llSable(c) {
     if (has(c, 'chapter9_done')) {
       await c.say(has(c, 'morvane_home') ? 'He asked me for a blanket this morning. Eleven years, and it is the first order he has given me that was his.' : 'I still listen at the door, you know. It is very quiet. I think he would like that.', 'Sable');
+      if (SCRIPTS.ch10Ready) await SCRIPTS.ch10Ready(c);
       return;
     }
     if (!has(c, 'gatehouse_key')) {

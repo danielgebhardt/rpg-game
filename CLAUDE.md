@@ -124,6 +124,21 @@
 - Boss mechanics of chapter 9 (`bossmech.ts`): `bind` (chains a hero, status `bound`), `veil` (damage taken goes by the Tide), `rewind` (takes wounds
   back unless enough lands at once), `mark` (names its target a round ahead, status `marked`), `echo` (an extra turn with the party's last skill),
   `struggle` (loses a turn to itself). Sims: `tests/chapter9.test.ts` with `CH9_GEAR`/`CH9_LOW`/`CH9_HIGH` (sim7.ts).
+- Chapter 10, Daybreak, the last one (open in play: `CH10_OPEN` in `scripts10.ts`;
+  `maps10.ts`, `enemies10.ts`, `items10.ts`, `skills10.ts`, `bounties10.ts`, `people10.ts` (the guests' lines, evening and morning, and `MORNING`: one new voice per town after the night), `bonds10.ts`, `songs10.ts`,
+  `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren or Sable at Lastlight, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
+  leads to `brindle_vigil`, `brindleNow` in night.ts) > `vigil_seen` > `oldwell_open` > `ribs_a/b` > `beat_thousandeyed` > four dreams `woke_<hero>` >
+  `all_awake` > `beat_kinddream` > the Lungs (gills swap `breath_out` / `breath_in`, exactly one is set; each opens its own gates) > `beat_wyrm` (two fights in a row, `onward: true` skips the first fanfare) > `long_night_over` (Brindle becomes
+  `brindle_dawn`, night ends) > `chapter10_done`, `game_clear`. It reads chapter 9's `morvane_home` / `morvane_kept`. Optional: `vg_supper`
+  (40,000 gold), `vg_oil` (60,000), Tam's sister (`pim_quest` > `beat_neighbour` > `pim_found` > `pim_reward`) in Old Brindle (Brindle's rows mirrored, `oldbrindle`),
+  the First Four, three bounties on Brindle's board.
+- Level cap: `levelCap(st)` in state.ts, 40 until `ch10_start`, then 50 (`gainXp` takes it; a hero at the cap keeps at most one level's worth of XP). Chapter 10's bosses are tuned for the
+  level each is met at, 42 to 46.
+- Credits: `src/game/credits.ts` (pure, `creditLines` from the save) rolled by `scenes/CreditsScene.ts` (`c.ending()`), then play goes on.
+- Boss mechanics of chapter 10 (bossmech.ts): `eyes` (blows shut them, open ones burn), `feast` (heals off sleepers), `borrow` (takes the heroes' Ward, Frost Ward and attack boosts for itself), `nightfall` (drags the Tide to
+  Dusk, then strikes), `swallow` (a hero is `inside`, out of reach until it takes enough damage), and `Battle.lights` (towns light their lamps for
+  the party, `townLights`: five always, more for side quests done). `EnemyDef.giant` draws a boss at double size. `MapDef.marks`: an arrow and
+  name plate over a way in that isn't a warp (the well).
 - Monsters standing on a map (`look: 'mon:<id>'`) fill the tiles their sprite covers (`src/world/body.ts` `mapBodies`): solid and tappable all over,
   except doors, triggers, arrival tiles and any tile that would cut the map in two. Checked by `tests/body.test.ts`, `e2e/bigmonsters.ts`.
 - Tapped walks go round people who stroll about (`wander`): `findWalk` in `src/world/path.ts`, looked at again before each step (`wayClear`);

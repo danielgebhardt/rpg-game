@@ -41,7 +41,7 @@ try {
     (window as any).__noEnc = true;
     const s = r.world.ctx().st;
     s.party = ['kael', 'lyra', 'tobin', 'vex'].map((id: string) => r.newHero(id, 37));
-    s.flags.push('met_elder', 'tut_bounty', 'cinder_met', 'met_greyfen', 'long_night', 'siege_seen', 'lantern_met', 'hearth_met', 'tidewell_met', 'cullet_met', 'candle_met', 'chapter8_done', 'ch9_start');
+    s.flags.push('met_elder', 'tut_bounty', 'cinder_met', 'met_greyfen', 'long_night', 'siege_seen', 'lantern_met', 'hearth_met', 'tidewell_met', 'cullet_met', 'candle_met', 'chapter8_done', 'ch9_start', 'ch10_start', 'vigil_seen');
   });
   for (const m of Object.values(MAPS))
     for (const b of boardsOf(m)) {

@@ -18,13 +18,13 @@ import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
 import { heroArts, skillFor } from '../../data/bonds';
 import { game } from '../session';
-import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../state';
+import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, levelCap, setFlag } from '../state';
 
 /** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
 const CMD_ROW = 20;
 const LIST_ROW = 18;
 
-type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'dusk';
+type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'dusk' | 'hollow' | 'dream';
 
 interface BattleData {
   troop: string;
@@ -35,6 +35,10 @@ interface BattleData {
   onDone: (r: 'win' | 'lose' | 'escape') => void;
   /** a story fight meant to be lost: no game-over music, everyone gets back up */
   loseOk?: boolean;
+  /** the last battle: towns that light their lamps for the party */
+  lights?: string[];
+  /** the story goes straight on after a win: no fanfare, no XP or gold */
+  onward?: boolean;
 }
 
 interface View {
@@ -74,10 +78,14 @@ export class BattleScene extends Phaser.Scene {
   private infoF!: Phaser.GameObjects.BitmapText;
   /** the skill each hero last picked, so the list opens on it */
   private lastSkill: Record<string, string> = {};
+  /** heroes a boss has swallowed, as the player has seen it so far */
+  private gone: boolean[] = [];
   private fieldH = 300;
   private panelY = 0;
   private prevMusic: string | null = null;
   private activeHero = -1;
+  /** towns whose lamps burn along the horizon so far (the last battle) */
+  private townLights = 0;
   /** Auto battle until a tap stops it: 'attack' = plain attacks, 'allout' = the most damage, whatever the MP */
   private auto: false | 'attack' | 'allout' = false;
   /** a boss's move name stays up until this time */
@@ -146,11 +154,13 @@ export class BattleScene extends Phaser.Scene {
     this.heroViews = [];
     this.enemyViews = [];
     this.statusRows = [];
+    this.gone = [];
     this.activeHero = -1;
     this.data0 = data;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
-    this.b = startBattle(game(), data.troop, Math.random, { tide: data.tide });
+    this.b = startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights });
+    this.townLights = 0;
     this.prevMusic = currentMusic();
     playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
     const W = this.scale.gameSize.width;
@@ -191,6 +201,8 @@ export class BattleScene extends Phaser.Scene {
       manor: { sky: [0x140a14, 0x4a2430], far: 0x2c141e, ground: [0x6a4430, 0x34201a], mid: 0x1e100e },
       crypt: { sky: [0x080a12, 0x2a3040], far: 0x161a24, ground: [0x4a5060, 0x242832], mid: 0x12141c },
       dusk: { sky: [0x06040c, 0x402048], far: 0x1c1028, ground: [0x3c3450, 0x161020], mid: 0x0a0610 },
+      hollow: { sky: [0x05030c, 0x2c1240], far: 0x1a0c28, ground: [0x4a3a58, 0x1c1228], mid: 0x120a1c },
+      dream: { sky: [0x2a2858, 0xe0a8b8], far: 0x8a78b0, ground: [0xb8a8d0, 0x6a5a90], mid: 0x5a4a80 },
     };
     const p = pal[bg];
     const horizon = Math.floor(H * 0.5);
@@ -199,11 +211,14 @@ export class BattleScene extends Phaser.Scene {
     // far silhouettes
     g.fillStyle(p.far, 1);
     const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror' || bg === 'manor' || bg === 'crypt' || bg === 'dusk') {
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror' || bg === 'manor' || bg === 'crypt' || bg === 'dusk' || bg === 'hollow') {
       // pillars / stalactites
       for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
         const w = 10 + rnd.between(0, 8);
-        if (bg === 'cave') {
+        if (bg === 'hollow') {
+          // the Wyrm's ribs, curving up out of sight
+          for (let y = 0; y < horizon; y += 2) g.fillRect(x + Math.round(Math.sin((y / horizon) * Math.PI) * 12), y, Math.max(3, w - Math.round((y / horizon) * 6)), 2);
+        } else if (bg === 'cave') {
           g.fillTriangle(x, 0, x + w, 0, x + w / 2, 30 + rnd.between(0, 40));
         } else if (bg === 'mine') {
           // timber props holding up the roof
@@ -247,7 +262,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillRect(0, Math.floor(y), W, 1);
     }
     // ambient particles
-    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'vale' ? 0xffb860 : bg === 'manor' ? 0xffd890 : bg === 'crypt' ? 0x90c0ff : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' || bg === 'dusk' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'vale' ? 0xffb860 : bg === 'manor' ? 0xffd890 : bg === 'crypt' ? 0x90c0ff : bg === 'hollow' ? 0xa060ff : bg === 'dream' ? 0xffe8f8 : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' || bg === 'dusk' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
     if (bg !== 'field' && bg !== 'tower') {
       for (let i = 0; i < 14; i++) {
         const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);
@@ -304,7 +319,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemyViews = es.map((e, i) => {
       const key = this.lookKey(e, e.shift && shiftTint(e.shift.cycle[0]));
       const tex = this.textures.get(key).getSourceImage() as HTMLCanvasElement;
-      const scale = Math.max(1, Math.min(2, Math.floor((Math.min(150, W * 0.5) / tex.width) * 2) / 2));
+      const scale = e.enemy?.giant ? 2 : Math.max(1, Math.min(2, Math.floor((Math.min(150, W * 0.5) / tex.width) * 2) / 2));
       let x = areaX;
       let y = midY;
       if (n === 2) {
@@ -322,6 +337,8 @@ export class BattleScene extends Phaser.Scene {
       }
       const spr = this.add.image(Math.round(x), Math.round(y), key).setOrigin(0.5, 1).setScale(scale).setDepth(y);
       if (e.enemy?.boss && !e.enemy.twin && n < 4) spr.setPosition(Math.round(areaX), Math.round(midY + 30));
+      // a giant reaches as far as the party, and may go off the edge of the screen behind it
+      if (e.enemy?.giant) spr.setPosition(Math.round(Math.min(areaX, W * 0.72 - tex.width)), Math.round(midY + 56));
       if (e.reserve) {
         const k = es.filter((o, j) => j < i && o.reserve).length;
         const ry = Math.round(midY + 62 - (k >> 1) * 96);
@@ -849,7 +866,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private pickHero(dead: boolean): Promise<number> {
-    const list = this.b.heroes.filter((h) => (dead ? h.hp <= 0 : h.hp > 0)).map((h) => h.idx);
+    const list = this.b.heroes.filter((h) => (dead ? h.hp <= 0 : h.hp > 0 && !h.inside)).map((h) => h.idx);
     return this.pickFrom(list, this.heroViews, 'left');
   }
 
@@ -1029,6 +1046,12 @@ export class BattleScene extends Phaser.Scene {
           break;
         case 'learn':
           this.learn(e.idx, e.element);
+          break;
+        case 'swallow':
+          await this.swallowAnim(e);
+          break;
+        case 'light':
+          this.lightTown();
           break;
         case 'escape':
           if (e.foe) {
@@ -1301,6 +1324,39 @@ export class BattleScene extends Phaser.Scene {
     this.refreshPanel();
   }
 
+  /** A hero is drawn into a boss's jaws, or thrown clear of them. */
+  private async swallowAnim(e: Extract<Ev, { t: 'swallow' }>) {
+    const v = this.heroViews[e.idx];
+    const at = this.center('enemy', e.by);
+    this.tweens.killTweensOf(v.spr);
+    sfx(e.on ? 'dark' : 'holy');
+    this.cameras.main.shake(220, 0.01);
+    if (e.on) await new Promise<void>((r) => this.tweens.add({ targets: v.spr, x: at.x, y: at.y + 10, scale: 0.4, alpha: 0, duration: 420, ease: 'Quad.in', onComplete: () => r() }));
+    else {
+      const down = this.shownHp('hero', e.idx) <= 0;
+      (v.spr as Phaser.GameObjects.Sprite).setFrame(down ? 4 : 0);
+      await new Promise<void>((r) => this.tweens.add({ targets: v.spr, x: v.homeX, y: v.homeY, scale: v.scale, alpha: 1, duration: 360, ease: 'Quad.out', onComplete: () => r() }));
+    }
+    this.gone[e.idx] = e.on;
+    this.statusIcons('hero', e.idx);
+    this.statusIcons('enemy', e.by);
+    this.refreshPanel();
+  }
+
+  /** Another town's lamps come on along the horizon. */
+  private lightTown() {
+    const W = this.scale.gameSize.width;
+    const n = this.townLights++;
+    // outward from the middle, so the row stays even however many there are
+    const x = Math.round(W / 2 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (W / 12));
+    // in an arc over the foe, like lamps on a hill seen from the bottom of the well
+    const y = Math.round(this.fieldH * 0.27 + Math.ceil(n / 2) ** 2 * 1.2);
+    sfx('holy');
+    const halo = this.add.image(x, y, 'glow').setTint(0xffc860).setBlendMode(Phaser.BlendModes.ADD).setDepth(-60).setScale(0.1).setAlpha(0.9);
+    this.tweens.add({ targets: halo, scale: 0.8, duration: 600, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: halo, alpha: 0.55, yoyo: true, repeat: -1, duration: 1100 }) });
+    for (const dx of [-5, -1, 3]) this.add.rectangle(x + dx, y - (dx === -1 ? 3 : 1), 2, 2, 0xfff0b0).setDepth(-59);
+  }
+
   /** A helper steps in, or a fallen twin gets back up. */
   private async joinAnim(idx: number, hp: number) {
     const v = this.enemyViews[idx];
@@ -1346,9 +1402,12 @@ export class BattleScene extends Phaser.Scene {
     // chapter 9: a clock running backward, an echo about to answer
     if (u.m?.rewind) keys.unshift('rewind');
     if (u.m?.echo) keys.unshift('echo');
-    const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror' || k === 'rewind' || k === 'echo';
-    const count = (x: number, y: number, scale: number, depth: number) =>
-      v.counts.push(this.add.bitmapText(x, y, FONT, `${st.doom}`).setOrigin(1, 0.5).setScale(scale).setTint(COLORS.gold).setDepth(depth));
+    // chapter 10: how many eyes are open, and someone in its jaws
+    if (u.m?.eyes) keys.unshift('eyes');
+    if (u.m?.gulp) keys.unshift('swallow');
+    const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror' || k === 'rewind' || k === 'echo' || k === 'swallow';
+    const count = (x: number, y: number, scale: number, depth: number, n = st.doom) =>
+      v.counts.push(this.add.bitmapText(x, y, FONT, `${n}`).setOrigin(1, 0.5).setScale(scale).setTint(COLORS.gold).setDepth(depth));
     const top = v.homeY - v.spr.height * v.scale;
     if (side === 'enemy') {
       // a centred row over the monster's head
@@ -1361,11 +1420,13 @@ export class BattleScene extends Phaser.Scene {
         else if (big(k)) this.tweens.add({ targets: ic, alpha: 0.6, yoyo: true, repeat: -1, duration: 420 });
         v.icons.push(ic);
         if (k === 'doom') count(ic.x - 10, y, 2, 961);
+        if (k === 'eyes') count(ic.x - 10, y, 2, 961, u.m!.eyes);
       });
       return;
     }
     // heroes stand one above the other, so theirs go down the side facing the foe (over the head they'd sit on
     // the next hero's feet), and again under the name in the party window
+    if (this.gone[idx]) keys.splice(0, keys.length, 'inside');
     const perCol = v.scale >= 3 ? 3 : 2;
     const row = this.statusRows[idx];
     let px = row.name.x;
@@ -1373,7 +1434,7 @@ export class BattleScene extends Phaser.Scene {
     if (!under) px += row.name.width + 3;
     keys.forEach((k, j) => {
       // one column is all that fits before the foe; the window lists the rest
-      if (j < perCol) {
+      if (j < perCol && k !== 'inside') {
         const x = v.homeX - 30;
         const y = v.homeY - (perCol - j - 0.5) * ICON_STEP;
         v.icons.push(this.add.image(x, y, `st_${k}`).setScale(2).setDepth(960));
@@ -1397,7 +1458,10 @@ export class BattleScene extends Phaser.Scene {
     const st = game();
     syncHeroes(this.b);
     const r = this.b.over!;
-    if (r === 'win') {
+    if (r === 'win' && this.data0.onward) {
+      takeStolen().forEach((d) => addItem(st, d, 1));
+      await this.wait(900);
+    } else if (r === 'win') {
       playMusic('victory');
       this.heroViews.forEach((v, i) => {
         if (this.b.heroes[i].hp <= 0) return;
@@ -1409,7 +1473,7 @@ export class BattleScene extends Phaser.Scene {
       st.gold += rw.gold;
       await this.ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
       const lv: string[] = [];
-      for (const h of st.party) lv.push(...gainXp(h, rw.xp));
+      for (const h of st.party) lv.push(...gainXp(h, rw.xp, levelCap(st)));
       for (const m of lv) {
         sfx('levelup');
         await this.ui.say(m);

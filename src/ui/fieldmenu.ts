@@ -1,13 +1,13 @@
 /** The menu opened from the map: items, skills, equipment, status, save, settings. */
 import Phaser from 'phaser';
-import { CLASSES, xpToNext } from '../data/classes';
+import { CLASSES } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { SKILLS, type Skill } from '../data/skills';
 import { skillFacts } from '../data/skillinfo';
 import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
-import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
+import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
 import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
 import { questLog, questTag } from '../game/quests';
@@ -548,7 +548,7 @@ async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
     '',
     `HP ${h.hp}/${s.hp}   MP ${h.mp}/${s.mp}`,
     `ATK ${s.atk}  DEF ${s.def}  MAG ${s.mag}  SPD ${s.spd}`,
-    `Next level: ${xpToNext(h.level) - h.xp} XP`,
+    `Next level: ${xpLeft(st, h)}`,
     '',
     `Weapon:    ${h.equip.weapon ? ITEMS[h.equip.weapon].name : '-'}`,
     `Armor:     ${h.equip.armor ? ITEMS[h.equip.armor].name : '-'}`,

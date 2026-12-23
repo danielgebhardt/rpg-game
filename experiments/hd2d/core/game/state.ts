@@ -2,7 +2,7 @@
  * The saved game: party, inventory, gold, story flags and where the party stands.
  * Pure TS (no Phaser) so the rules can be unit-tested.
  */
-import { CLASSES, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats } from '../data/classes';
+import { CLASSES, EARLY_MAX, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { Dir } from '../data/maps';
@@ -210,12 +210,23 @@ export function migrate(st: GameState): GameState {
   return st;
 }
 
-/** Adds experience; returns the level-ups as messages (new level and any new skills). */
-export function gainXp(h: Hero, xp: number): string[] {
+/** The highest level a hero can reach at this point of the story: chapter 10 lifts it. */
+export const levelCap = (st: GameState) => (hasFlag(st, 'ch10_start') ? MAX_LEVEL : EARLY_MAX);
+
+/** XP to the next level as the menus show it: none at the cap. */
+export const xpLeft = (st: GameState, h: Hero): string => (h.level >= levelCap(st) ? 'highest for now' : `${xpToNext(h.level) - h.xp} XP`);
+
+/**
+ * Adds experience; returns the level-ups as messages (new level and any new skills). A hero at the cap keeps at most
+ * enough for one more level, so a higher cap never brings several at once.
+ */
+export function gainXp(h: Hero, xp: number, cap = EARLY_MAX): string[] {
   const msgs: string[] = [];
   if (h.hp <= 0) return msgs;
+  // XP saved up at an earlier cap, before this fight, counts for one level at most
+  h.xp = Math.min(h.xp, xpToNext(h.level));
   h.xp += xp;
-  while (h.level < MAX_LEVEL && h.xp >= xpToNext(h.level)) {
+  while (h.level < cap && h.xp >= xpToNext(h.level)) {
     h.xp -= xpToNext(h.level);
     const before = heroStats(h);
     const oldSkills = heroSkills(h);
@@ -227,6 +238,7 @@ export function gainXp(h: Hero, xp: number): string[] {
     msgs.push(`${cls.hero} reached level ${h.level}!`);
     for (const s of heroSkills(h)) if (!oldSkills.includes(s)) msgs.push(`${cls.hero} learned ${SKILLS[s]?.name ?? s}!`);
   }
+  if (h.level >= cap) h.xp = Math.min(h.xp, xpToNext(h.level));
   return msgs;
 }
 
