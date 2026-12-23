@@ -1,4 +1,5 @@
 /** Ready-made starts for every chapter, so the later areas can be looked at without playing up to them. */
+import { CH10_OPEN } from '../core/game/scripts10';
 import { MAPS } from '../core/data/maps';
 import { addItem, attune, healAll, newGame, newHero, raiseShards, setFlag, type GameState } from '../core/game/state';
 
@@ -23,7 +24,7 @@ interface Start {
 
 const ALL = ['kael', 'lyra', 'tobin', 'vex'];
 
-export const CHAPTERS: Start[] = [
+const EVERY: Start[] = [
   { name: 'Brindle', flags: '', at: ['kael_house', 4, 3, 'down'] },
   {
     name: 'Port Wyn', party: ['kael', 'lyra'], level: 5, gold: 600,
@@ -73,7 +74,15 @@ export const CHAPTERS: Start[] = [
     gear: { kael: ['keepersteel', 'wardenplate'], lyra: ['vesperstaff', 'duskweave'], tobin: ['saintsbell_mace', 'duskweave'], vex: ['nightneedle', 'valewalker'] },
     shards: { shard1: 1150, shard2: 1100, shard3: 1050, shard4: 1000, shard5: 1050 }, bag: { megatonic: 15, hiether: 12, elixir: 4, plume: 9, salve: 6 }, at: ['lastlight', 14, 19, 'up'],
   },
+  {
+    name: 'Daybreak', party: ALL, level: 39, gold: 60000,
+    flags: 'ch9_start gatehouse_key causeway_seen gatehouse_open iron_seen iron_a iron_b beat_chainwarden lamp_a lamp_b lamp_c lamp_d beat_lampeater silver_a silver_b silver_c beat_silver watch_open watch_seen beat_stoppedhour beat_morvane morvane_home chapter9_done',
+    gear: { kael: ['allyblade', 'allyplate'], lyra: ['watchstaff', 'watchrobe'], tobin: ['campmace', 'watchrobe'], vex: ['scoutknife', 'scoutcoat'] },
+    shards: { shard1: 1400, shard2: 1400, shard3: 1350, shard4: 1300, shard5: 1350 }, bag: { megatonic: 18, hiether: 14, elixir: 6, plume: 10, salve: 6 }, at: ['lastlight', 14, 19, 'up'], then: 'ch10Begin',
+  },
 ];
+/** The last one is listed once the main game has opened it. */
+export const CHAPTERS = CH10_OPEN ? EVERY : EVERY.slice(0, 9);
 
 /** Who carries which shard when there are enough to go round. */
 const HOLDER: Record<string, string> = { shard1: 'kael', shard2: 'vex', shard3: 'tobin', shard5: 'lyra' };

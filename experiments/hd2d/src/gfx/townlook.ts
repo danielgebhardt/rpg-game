@@ -1011,6 +1011,36 @@ export const LOOKS: Record<string, Look> = {
     },
   },
 
+  // chapter 10: the last evening, and the morning after it
+  brindle_vigil: {
+    dress: (d) => {
+      const hues = glassLamps();
+      // lanterns over the green and along both roads, everyone's own colours between them
+      strung(d, [12.2, 3.1, 7.4], [21.4, 3.2, 8.6], 11, 0.5, hues);
+      strung(d, [1.6, 3.0, 13.4], [11.4, 3.1, 12.8], 11, 0.5, hues);
+      strung(d, [18.2, 3.1, 12.4], [26.4, 3.1, 15.8], 9, 0.5, hues);
+      strung(d, [3.6, 2.9, 7.2], [12.4, 3.1, 7.2], 9, 0.45, hues);
+      for (const [x, z] of [[12.3, 7.3], [21.5, 8.6], [11.5, 12.7], [18.1, 12.3]]) limb(d.g, W('timber'), [x, 0, z], [x, 3.25, z], 0.07, 0.05, 5);
+      [[1.4, 7.4, 0x3a6488], [26.6, 6.4, 0x58b0a8], [1.4, 14.2, 0xb86048], [26.6, 17.4, 0x8a5080], [9.3, 1.3, 0xe8c050], [14.6, 1.4, 0xa8483c]].forEach(([x, z, hex]) => pennant(d.c, x, d.c.h(x, z), z, 3.1, hex, 1.0));
+      life(d, [{ kind: 'moth', at: [16.6, 1.4, 10.2], r: 0.8, n: 5 }, { kind: 'moth', at: [11.5, 1.2, 15.4], r: 0.9, n: 5 }]);
+    },
+  },
+  brindle_dawn: {
+    day: { sun: 0xffb060, sunPower: 4.2, sunFrom: [0.85, 0.36, 0.3], sky: 0xb0b0f0, ground: 0x8a6a5a, ambient: 1.05, fog: 0xf4c8a0, back: 0xf0b890, exposure: 1.05, bloom: 0.62 },
+    air: () => [['petals', 1.2], ['motes', 1.2]],
+    dress: (d) => {
+      [[1.4, 7.4, 0x3a6488], [26.6, 6.4, 0x58b0a8], [1.4, 14.2, 0xb86048], [26.6, 17.4, 0x8a5080], [9.3, 1.3, 0xe8c050], [14.6, 1.4, 0xa8483c]].forEach(([x, z, hex]) => pennant(d.c, x, d.c.h(x, z), z, 3.1, hex, 1.0));
+      d.group.add(mist(-1, 1, d.W + 1, d.H + 1, () => 0, 0xffc890, 0.12));
+      life(d, [{ kind: 'butterfly', at: [17, 0.8, 8.6], r: 2.4, n: 6 }, { kind: 'butterfly', at: [5, 0.8, 8], r: 2, n: 5 }, { kind: 'swallow', at: [14, 5.4, 6], r: 7, n: 9 }]);
+    },
+  },
+  oldbrindle: {
+    ground: { hollow: 'ash', sand: 'path', path: 'path', grass: 'ash' },
+    dress: (d) => {
+      d.group.add(mist(1, 1, d.W - 1, d.H - 1, () => 0, 0x8098c8, 0.2));
+    },
+  },
+
   brindle: {
     dress: (d) => {
       // chapter 1 stays as it is, but for a little more on the wing

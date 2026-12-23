@@ -17,10 +17,11 @@ const BASE: Record<string, string> = {
   grass: 'grass', grass2: 'grass2', flowers: 'grass2', path: 'path', sand: 'sand', sand2: 'sand', cave: 'cave', wood: 'wood', stone: 'stone', stoneDark: 'stoneDark', carpet: 'carpet', forest: 'forest',
   ash: 'ash', moor: 'moor', moor2: 'moor2', bog: 'bog', snow: 'snow', snow2: 'snow2', ice: 'ice', sunken: 'sunken', kiln: 'kiln', kiln2: 'kiln', slag: 'slag', forgeFloor: 'forgeFloor', glassFloor: 'glassFloor',
   vale: 'vale', vale2: 'vale2', valeflowers: 'vale2', parquet: 'parquet', crypt: 'crypt', duskFloor: 'duskFloor', dock: 'lumberFloor', lamplit: 'sand', moorwood: 'moor2', glasswood: 'kiln', lava: 'lavaRock',
+  hollow: 'hollow', wyrmscales: 'wyrmscales', dreamFloor: 'dreamFloor', starfloor: 'starfloor',
   mountain: 'mountain', ashpeak: 'ashRock', moorpeak: 'mountain', glasspeak: 'glass',
 };
 /** floors with straight edges */
-export const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor']);
+export const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor', 'wyrmscales', 'starfloor']);
 export const PEAKS = new Set(['mountain', 'ashpeak', 'moorpeak', 'glasspeak']);
 /** Set by the diorama on bridges that cross lava. */
 type Crossing = Cell & { fire?: boolean };
@@ -43,7 +44,7 @@ export interface Land {
 }
 
 /** Cells that are drawn as buildings or walls, so the ground under them is the map's own. */
-const BUILT = /^(roof|house|window|brick|cave(Top|Face)|tower(Top|Face)|keep|slate|vesper|canvas|ice(Top|Face)|sunken(Top|Face)|slag(Top|Face)|forge(Top|Face)|mirror(Top|Face)|glass(Top|Face)|manor(Top|Face)|crypt(Top|Face)|dusk(Top|Face)|void)/;
+const BUILT = /^(roof|house|window|brick|cave(Top|Face)|tower(Top|Face)|keep|slate|vesper|canvas|ice(Top|Face)|sunken(Top|Face)|slag(Top|Face)|forge(Top|Face)|mirror(Top|Face)|glass(Top|Face)|manor(Top|Face)|crypt(Top|Face)|dusk(Top|Face)|hollow(Top|Face)|dream(Top|Face)|void)/;
 export const built = (c: Cell) => BUILT.test(c.base) && !BASE[c.base];
 
 export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; obj?: string } | null, plain: string): Land {

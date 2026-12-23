@@ -292,6 +292,7 @@
 #ui .unit.active, #ui .unit.target { background: linear-gradient(90deg, rgba(222, 184, 104, 0.32), rgba(222, 184, 104, 0.05)); border-color: rgba(230, 198, 128, 0.5); }
 #ui .unit.can { border-color: rgba(230, 198, 128, 0.28); }
 #ui .unit.low .hp i { color: #ffbe5c; }
+#ui .unit.inside .face { filter: brightness(0.35) saturate(1.6) hue-rotate(40deg); }
 #ui .unit.ko b, #ui .unit.ko .hp i { color: #f08066; }
 #ui .unit.ko .face { filter: grayscale(1) brightness(0.55); }
 #ui .tools { position: absolute; left: 50%; bottom: calc(280px + var(--sb)); width: min(calc(100% - 16px), 560px); transform: translateX(-50%); display: flex; gap: 6px; pointer-events: none; }
@@ -387,3 +388,11 @@
 @keyframes cut-rush { from { background-position: 0 0, 0 0; } to { background-position: 100% 0, 0 0; } }
 @keyframes cut-from-right { from { transform: translateX(70vw); } }
 @keyframes cut-from-left { from { transform: translateX(-70vw); } }
+#ui .credits { position: absolute; inset: 0; z-index: 20; overflow: hidden; text-align: center; touch-action: none; pointer-events: auto; }
+#ui .credits .roll { position: absolute; left: 0; right: 0; top: 0; padding: 0 30px; will-change: transform; }
+#ui .credits { -webkit-mask-image: linear-gradient(#0000, #000 9%, #000 52%, #0000 62%); mask-image: linear-gradient(#0000, #000 9%, #000 52%, #0000 62%); }
+#ui .credits h1 { margin: 0; font: 700 38px/1.25 Cinzel, serif; letter-spacing: 0.08em; color: #ffe9b0; text-shadow: 0 2px 3px #000a, 0 0 26px rgba(255, 190, 90, 0.55); }
+#ui .credits h2 { margin: 0 0 4px; font: 700 20px/1.4 Cinzel, serif; color: #ffdf98; text-shadow: 0 1px 3px #000c, 0 0 12px #0008; }
+#ui .credits p { margin: 0 auto; max-width: 420px; font-size: 18px; line-height: 1.5; color: #fff; text-shadow: 0 1px 3px #000d, 0 0 10px #000a; }
+#ui .credits .the-end { position: absolute; left: 0; right: 0; top: 22%; font: 700 46px/1.2 Cinzel, serif; letter-spacing: 0.08em; color: #ffefc0; text-shadow: 0 2px 4px #0009, 0 0 34px rgba(255, 180, 80, 0.7); animation: ui-verse 1800ms ease-out both; }
+#ui .credits .hint { position: absolute; left: 0; right: 0; top: 34%; bottom: auto; color: #fff; text-shadow: 0 1px 3px #000c; }

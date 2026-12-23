@@ -1,4 +1,5 @@
-import { chapterStart } from './chapters';
+import { CHAPTERS, chapterStart } from './chapters';
+import { CreditsView } from './credits';
 import '@fontsource/cinzel/latin-700.css';
 import { pauseAudioWhenHidden, playMusic, setMusicOn, setSoundOn } from '../core/game/audio';
 import { applySettings, game, setGame } from '../core/game/session';
@@ -18,6 +19,7 @@ const stage = new Stage(document.getElementById('game')!);
 const ui = new UI();
 const title = new TitleView(stage);
 const battle = new BattleView(stage, ui);
+const credits = new CreditsView(stage, ui);
 const world: World = new World(stage, ui, (r) => battle.fight(r), () => void over(), () => void ending());
 
 async function start() {
@@ -52,9 +54,11 @@ async function over() {
   void start();
 }
 
+/** The story is over: the credits, and then the game goes on where it was. */
 async function ending() {
   world.leaveStage();
-  void start();
+  await credits.play(game());
+  await world.enter();
 }
 
 let last = 0;
@@ -64,6 +68,7 @@ function frame(dt: number) {
   if (world.active) world.update(dt);
   if (battle.on) battle.update(dt);
   if (title.on) title.update(dt);
+  if (credits.on) credits.update(dt);
   stage.render(dt);
 }
 function loop(t: number) {
@@ -76,6 +81,6 @@ function loop(t: number) {
 applySettings();
 pauseAudioWhenHidden();
 /** Hooks for the browser checks. */
-Object.assign(window, { __hd: { warmed, stage, ui, world, battle, title, game, setGame, newGame, chapterStart, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
+Object.assign(window, { __hd: { warmed, stage, ui, world, battle, title, credits, game, setGame, newGame, chapterStart, chapters: CHAPTERS.length, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
 requestAnimationFrame(loop);
 void start();
