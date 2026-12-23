@@ -80,7 +80,7 @@ try {
   await half(1);
   await page.waitForURL(NOON);
   await until('window.__rpg?.title.on');
-  await until(`document.querySelectorAll('#ui .title-menu .row').length === 4`);
+  await until(`document.querySelectorAll('#ui .title-menu .row').length === 5`);
   ok(await page.evaluate(() => /Lv 12/.test(document.querySelector('#ui .savecard')!.textContent!)), 'the bottom half opens the second game, which finds its save');
   await shot('4-second');
   await row('Other game');
@@ -96,7 +96,7 @@ try {
   await half(1);
   await page.waitForURL(NOON);
   ok(true, 'the back button leads back too, and the screen still works');
-  await until(`document.querySelectorAll('#ui .title-menu .row').length === 4`);
+  await until(`document.querySelectorAll('#ui .title-menu .row').length === 5`);
   await row('Continue');
   await until('window.__rpg.world.active');
   ok((await page.evaluate(() => (window as any).__rpg.noon().party[0].level)) === 12, 'the second game goes on from its save');
@@ -113,6 +113,8 @@ try {
   await shot('5-first-save');
   await sleep(200);
   await page.keyboard.press('ArrowDown');
+  await sleep(100);
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await scene('pick');
   ok(true, 'the first game\'s menu leads back to the choice');
@@ -126,6 +128,43 @@ try {
   await scene('world');
   ok((await page.evaluate(() => localStorage.getItem('dawnshard.save.v1'))) === S1, 'the first game goes on from its save');
   ok((await page.evaluate(() => localStorage.getItem('dawnshard2.save.v1'))) === S2, 'the second game\'s save is untouched');
+
+  // the look: a tap on its button changes it and stays here; the first game then opens in HD-2D, and leads back
+  await page.goto(url);
+  await scene('pick');
+  await sleep(300);
+  const flip = async () => { const b = await page.evaluate(() => { const r = (window as any).__rpg.pick.looks[0].hit; return { x: r.centerX, y: r.centerY }; }); await tapGame(page, b.x, b.y); await sleep(200); };
+  await flip();
+  ok((await words()).text.includes('HD-2D') && page.url() === url && (await page.evaluate(() => (window as any).__rpg.game.scene.isActive('pick'))), 'the look button changes the look and nothing else');
+  await shot('8-look');
+  await half(0);
+  await page.waitForURL(`${url}experiments/hd2d/`);
+  await until(`document.querySelectorAll('#ui .title-menu .row').length === 5`);
+  ok(await page.evaluate(() => /Lv 46/.test(document.querySelector('#ui .savecard')!.textContent!)), 'the first game opens in HD-2D with the same save');
+  await row('Other game');
+  await page.waitForURL(url);
+  await scene('pick');
+  await sleep(300);
+  await flip();
+  await half(0);
+  await scene('title');
+  ok(true, 'and back to 2D');
+
+  // one choice for both games: the second opens in 2D as well now, on this very page, and leads back
+  await page.goto(url);
+  await scene('pick');
+  await sleep(300);
+  ok(((await words()).text.match(/(?<!-)\b2D\b/g) ?? []).length === 2, `both halves say 2D: ${(await words()).text}`);
+  await shot('9-looks');
+  await half(1);
+  await scene('noontitle');
+  await until(`window.__rpg.title.ui.top === 'choose'`);
+  await shot('10-second-2d');
+  ok(page.url() === url, 'the second game opens in 2D');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await scene('pick');
+  ok(true, 'and its menu leads back');
 
   // other screens, also when the shape changes while it is up
   await page.goto(url);

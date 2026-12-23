@@ -5,7 +5,7 @@ import { buildTileset, T, TILE_COLS, type Tileset } from '../../art/tiles';
 import { CLASSES } from '../../data/classes';
 import { ENEMIES } from '../../data/enemies';
 import { PixelCanvas } from '../../engine/pixel';
-import { takeResume } from '../../look';
+import { takeResume, takeTitle } from '../../look';
 import { applySettings, setGame } from '../session';
 import { latestSave, loadGame } from '../state';
 import { addSheet, addTexture, buildFont, FONT, FONT_BIG } from '../../engine/textures';
@@ -36,13 +36,15 @@ export class BootScene extends Phaser.Scene {
     this.fxTextures();
     // switched here from HD-2D in the middle of a game: straight back to where the party stood
     const resume = takeResume();
+    const title = takeTitle();
     const last = resume === 1 ? latestSave() : null;
     const st = last && loadGame(last.slot);
     if (st) {
       applySettings();
       setGame(st);
       this.scene.start('world', {});
-    } else if (resume === 2) void import('../../noon/flat').then((m) => m.openNoon(this, true));
+    } else if (resume === 2 || title === 2) void import('../../noon/flat').then((m) => m.openNoon(this, resume === 2));
+    else if (title === 1) this.scene.start('title', { open: true });
     // test hook: the first game's checks start at its own title screen
     else this.scene.start((window as unknown as { __noPick?: boolean }).__noPick ? 'title' : 'pick');
   }

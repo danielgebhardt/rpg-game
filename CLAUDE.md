@@ -18,7 +18,7 @@
 - CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
 - Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
   `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
-  ignores that path. They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
+  ignores that path (not for `GAME_PAGES`, see "Two looks"). They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
 
 ## Code map
 - `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).
@@ -193,9 +193,22 @@
   card previews each hero's version under "Attune to...". Checked by `tests/resonance.test.ts` (each hero's version vs the
   shard as it was, in boss sims) and `e2e/resonance.ts`. A new shard needs a `resonance` entry for all four heroes.
 
+- Two looks, one game (`src/look.ts`): 2D (`src/`, Phaser) and HD-2D (`experiments/hd2d/`, its own page). One choice for both games (`dawnshard.look.v1`; `SECOND_2D` says whether the second game has a 2D
+  version), changed on the opening screen (`lookSwitch` in PickScene), in either title menu, or in Settings, which autosaves, replaces the page and carries on there (`#resume`; nothing happens if the
+  save fails). Both read the same saves and settings: `experiments/hd2d/core/` only re-exports `src/` (never put code there), so a new item, map or flag is in both looks at once, but needs drawing in
+  both. HD-2D's Chapters are visits: `setVisiting` keeps them out of the saves. HD-2D's own old saves (`ds-hd2d.*`) are offered once (`oldsave.ts`) and never deleted.
+  Checked by `tests/look.test.ts`, `e2e/looks.ts`, `e2e/pick.ts`.
+- Battery saver (setting `saver`, HD-2D in both games): `Stage.saver` and `Stage.due` in `experiments/hd2d/src/gfx/stage.ts`: 30 frames a second, fewer pixels, no depth of field or cast shadows. Compare with `tools/saver.ts`.
+- `experiments/hd2d` and `experiments/long-noon` are real parts of the site (`GAME_PAGES` in `scripts/lib/webapp.ts`): both must build or nothing is deployed, and both are stored for offline play.
+
 ## The second game: Dawnshard II, The Long Noon (`src/noon/`)
 - The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
-- It is drawn in HD-2D (the owner's pick). Story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
+- It has two looks with the same saves (`src/look.ts`): HD-2D (the owner's pick, its default) and the original 2D (easier on the battery), below. A new map, person, foe, charm or rule has to be drawn in both.
+- 2D: Phaser scenes in `src/noon/flat/`, on the main page, loaded only when opened (`openNoon` in `index.ts`, from PickScene and BootScene). `roam.ts` (walking, scene `noonroam`), `dial.ts` (a battle, `noondial`), `title.ts` (`noontitle`),
+  `menus.ts`, `places.ts` (`dress`: a map's cells as drawn, `washOf`: the light, `FILL`), `tiles.ts` (`SKINS`: a skin's own tiles, by the first game's tile names), `scenery.ts` (the few big things), `backdrop.ts` (battlegrounds, baked to one picture), `tex.ts`.
+  A change to `experiments/long-noon/src/{roam,dial,ui/menus}.ts` usually belongs in its namesake here too. Checks: `tests/noonflat.test.ts` (a tile for every cell, a letter for every word), `--2d` on any `e2e/noon*.ts` (hooks in `e2e/noonflat.ts`),
+  `e2e/noonlook.ts` (switching), `e2e/flatshot.ts` (pictures of maps, fights and menus, no build needed).
+- HD-2D: story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
   from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts) and must not edit it.
 - Its own page, `/rpg-game/experiments/long-noon/`, until the owner has finished the first game. Until then change nothing the first game uses: `dist/` without
   `experiments/` must build the same with and without `src/noon/` changes.

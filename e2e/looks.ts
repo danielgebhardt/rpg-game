@@ -157,14 +157,14 @@ parts.titles = async () => {
   await yes2d(p);
   await p.waitForURL(/experiments\/hd2d\/$/, { timeout: 20000 });
   await p.waitForFunction(() => (window as any).__hd);
-  await sleep(1500);
-  await p.keyboard.press('z');
   await p.locator('.title-menu .row').first().waitFor({ timeout: 30000 });
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'looks-title-hd.png') });
   ok((await p.locator('.savecard').textContent())?.includes('Lv 46'), "HD-2D's title shows the same save");
   await row(p, 'Look');
   await answer(p);
   await p.waitForURL((u) => !u.pathname.includes('experiments'), { timeout: 30000 });
+  await p.waitForFunction(() => (window as any).__rpg?.title?.ui.top === 'choose', null, { timeout: 30000 });
+  ok(true, 'back at the 2D title, menu open');
   ok((await store(p, MAN)) === m0 && (await store(p, AUTO)) === a0, 'switching at the title writes no save');
   ok(!errors.length, `titles: no page errors ${errors}`);
   await done();
@@ -177,8 +177,6 @@ parts.old = async () => {
     const saves = { [MAN]: JSON.stringify(GAMES.sea), [AUTO]: JSON.stringify(GAMES.hurt), 'ds-hd2d.save.v1': JSON.stringify({ ...old, playtime: 99999 }) };
     const { page: p, errors, done } = await open(saves, HD);
     await p.waitForFunction(() => (window as any).__hd);
-    await sleep(1500);
-    await p.keyboard.press('z');
     const r = p.locator('.list:not(.stale) .row', { hasText: pick });
     for (let i = 0; i < 40 && !(await r.count()); i++) (await sleep(300), (await r.count()) || (await p.keyboard.press('z')));
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'looks-old.png') });
@@ -193,8 +191,6 @@ parts.old = async () => {
     ok((await store(p, 'ds-hd2d.save.v1')) === saves['ds-hd2d.save.v1'], 'the old HD-2D save is still there');
     await p.reload();
     await p.waitForFunction(() => (window as any).__hd);
-    await sleep(1500);
-    await p.keyboard.press('z');
     await p.locator('.title-menu .row').first().waitFor({ timeout: 30000 });
     ok(true, 'and it does not ask again');
     ok(!errors.length, `old: no page errors ${errors}`);
@@ -206,8 +202,6 @@ parts.visit = async () => {
   const { page: p, errors, done } = await open({ [MAN]: GAMES.over, [AUTO]: GAMES.over }, HD);
   const was = [await store(p, MAN), await store(p, AUTO)];
   await p.waitForFunction(() => (window as any).__hd);
-  await sleep(1500);
-  await p.keyboard.press('z');
   await row(p, 'Chapters');
   await row(p, 'Port Wyn');
   await answer(p);

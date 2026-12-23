@@ -15,12 +15,9 @@ export type TitleChoice = { kind: 'new' } | { kind: 'load'; slot: Slot } | { kin
 export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
   const t = ui.root.appendChild(h('div', 'title'));
   t.append(h('h1', 'logo', 'DAWNSHARD'), h('div', 'place-rule'), h('p', 'tagline', 'A tale of Aldmere'), h('div', 'version', version));
-  const tap = t.appendChild(h('div', 'tapstart', 'Tap to start'));
   try {
-    await ui.waitTap();
-    unlockAudio();
+    // it opens from the game's own title or opening screen, so the menu is up at once; the first touch starts the music
     playMusic('title');
-    tap.remove();
     await settleOld(ui);
     for (;;) {
       const save = hasSave();
@@ -28,8 +25,15 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
       const host = menu.appendChild(h('div', 'panel'));
       const info = latestSave();
       if (info) menu.append(saveCard(info));
-      const r = await ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Chapters' }, { label: 'Look', right: LOOK_NAME.hd2d }], { host, cancel: false, start: save ? 1 : 0 });
+      const r = await ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Chapters' }, { label: 'Look', right: LOOK_NAME.hd2d }, { label: 'Other game' }], { host, cancel: false, start: save ? 1 : 0 });
       menu.remove();
+      unlockAudio();
+      if (r === 4) {
+        // the opening screen is on the main page, two folders up
+        await ui.fade(true, 250);
+        location.assign('../../');
+        return new Promise(() => {});
+      }
       if (r === 0) {
         if (save && !(await ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
         return { kind: 'new' };

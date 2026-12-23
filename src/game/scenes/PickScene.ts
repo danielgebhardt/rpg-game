@@ -3,7 +3,7 @@ import { characterFrames } from '../../art/chars';
 import { MAPS } from '../../data/maps';
 import { PixelCanvas } from '../../engine/pixel';
 import { addSheet, addTexture, FONT, FONT_BIG } from '../../engine/textures';
-import { getLook, lookUrl } from '../../look';
+import { getLook, LOOK_NAME, lookUrl, otherLook, setLook, type GameNo } from '../../look';
 import { GAME_NAME } from '../../name';
 import { HERO_IDS, HEROES } from '../../noon/data/heroes';
 import { latest } from '../../noon/save';
@@ -23,6 +23,8 @@ export class PickScene extends Phaser.Scene {
   private gone = false;
   private labels: Phaser.GameObjects.BitmapText[] = [];
   private cursors: Phaser.GameObjects.Image[] = [];
+  /** the switch between 2D and HD-2D in each half: where a tap changes it, and what it says */
+  private looks: { game: GameNo; hit: Phaser.Geom.Rectangle; now: Phaser.GameObjects.BitmapText }[] = [];
 
   constructor() {
     super('pick');
@@ -33,6 +35,7 @@ export class PickScene extends Phaser.Scene {
     this.gone = false;
     this.labels = [];
     this.cursors = [];
+    this.looks = [];
     for (const id of HERO_IDS) if (!this.textures.exists(`ch_n_${id}`)) addSheet(this, `ch_n_${id}`, characterFrames(HEROES[id].look));
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
@@ -45,9 +48,12 @@ export class PickScene extends Phaser.Scene {
     this.words(0, W, mid, GAME_NAME.toUpperCase(), 'A tale of Aldmere', COLORS.gold, 0xc8b8e8);
     this.card(0, W, mid, one ? one.party.map((p) => p.id) : ['kael', 'lyra', 'tobin', 'vex'], one ? 'Continue' : 'New Game', one ? (MAPS[one.map]?.name ?? '') : '', one?.party[0]?.level);
 
+    this.lookSwitch(1, W, 0, mid);
+
     this.day(W, mid, H - mid);
     this.words(mid, W, H - mid, `${GAME_NAME.toUpperCase()} II`, 'The Long Noon', 0xfff8e0, 0xffffff);
     const where = this.card(mid, W, H - mid, two ? two.party.map((u) => `n_${u.id}`) : HERO_IDS.map((id) => `n_${id}`), two ? 'Continue' : 'New Game', '', two?.party[0]?.level);
+    this.lookSwitch(2, W, mid, H - mid);
     // the second game's maps are only needed for this one name, so they load after the screen is up
     if (two) void import('../../noon/data/world').then((m) => where.active && where.setText(m.NOON_MAPS[two.map]?.name.split(':')[0] ?? ''), () => {});
 
@@ -57,13 +63,18 @@ export class PickScene extends Phaser.Scene {
     this.add.bitmapText(4, 4, FONT, `v${__APP_VERSION__}`).setTint(0x5a5a7a);
 
     this.mark();
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.go(p.y < mid ? 0 : 1));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const l = this.looks.find((q) => q.hit.contains(p.x, p.y));
+      if (l) this.flip(l.game);
+      else this.go(p.y < mid ? 0 : 1);
+    });
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         this.sel = e.key === 'ArrowUp' ? 0 : 1;
         sfx('cursor');
         this.mark();
-      } else if (['Enter', ' ', 'z', 'Z'].includes(e.key)) this.go(this.sel);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.flip(this.sel === 0 ? 1 : 2);
+      else if (['Enter', ' ', 'z', 'Z'].includes(e.key)) this.go(this.sel);
     });
 
     // another screen shape: draw it again. Coming back from the second game's page can bring this one back as it was left.
@@ -104,6 +115,29 @@ export class PickScene extends Phaser.Scene {
       // not stored, and no network to fetch it from
       this.scene.restart();
     }
+  }
+
+  /** Which look a game opens in: a small button in its half's right-hand corner, by the crystal or the sun. Left out where there's no room. */
+  private lookSwitch(game: GameNo, W: number, top: number, h: number) {
+    const at = this.gap(top, h);
+    const [w, tall] = [50, 32];
+    if (at.size < tall + 4) return;
+    const x = W - w - 8;
+    const y = Math.round(at.y - tall / 2);
+    drawWindow(this.add.graphics().setDepth(1), x, y, w, tall);
+    this.add.bitmapText(Math.round(x + w / 2), y + 4, FONT, 'Look').setOrigin(0.5, 0).setTint(COLORS.dim).setDepth(1);
+    const now = this.add.bitmapText(Math.round(x + w / 2), y + 17, FONT, LOOK_NAME[getLook(game)]).setOrigin(0.5, 0).setTint(COLORS.gold).setDepth(1);
+    // a little past its frame, for thumbs
+    this.looks.push({ game, hit: new Phaser.Geom.Rectangle(x - 6, y - 6, w + 14, tall + 12), now });
+  }
+
+  /** The games share one choice, so both buttons follow. */
+  private flip(game: GameNo) {
+    if (this.gone || !this.looks.length) return;
+    unlockAudio();
+    setLook(otherLook(getLook(game)));
+    for (const l of this.looks) l.now.setText(LOOK_NAME[getLook(l.game)]);
+    sfx('cursor');
   }
 
   private words(y: number, W: number, h: number, name: string, line: string, c1: number, c2: number) {
