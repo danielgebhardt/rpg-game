@@ -83,7 +83,7 @@ export const ENEMIES9: EnemyDef[] = [
       { below: 0.4, text: 'The horse goes down. He gets up alone.', power: 1.1, moves: [['attack', 2], ['duskblade', 1], ['blackarc', 2]], stance: { kind: 'blades', every: 4, blades: 'He plants the lance and waits.' } },
     ], steal: 'elixir' }),
   e({ id: 'answerer', name: 'The Answerer', art: 'answerer', tint: 0x2a6a70, hp: 13500, atk: 216, def: 48, mag: 156, spd: 30, xp: 12000, gold: 9000, weak: ['fire'], resist: ['ice', 'dark'], tide: -8, moves: [['wellwater', 2], ['whisperdown', 2], ['attack', 1]], boss: true,
-    mech: { echo: { text: 'The well says it back: "%..."' } },
+    mech: { echo: { text: 'The well echoes: "%..."' } },
     phases: [
       { below: 0.5, text: 'More voices join in. One of them is yours.', power: 1.1, charge: { skill: 'wellrise', every: 5, text: 'Far below, the water starts to climb...' } },
     ], steal: 'elixir' }),

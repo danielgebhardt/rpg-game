@@ -195,7 +195,7 @@ describe('chapter 9 bosses each play differently', () => {
   it('the Answerer gives back the last skill it heard', () => {
     const { st, b, foe } = lab('boss_answerer');
     const fire: Action[] = [{ kind: 'defend' }, { kind: 'skill', skill: 'fire', target: 0 }, { kind: 'defend' }, { kind: 'defend' }];
-    expect(msgs(runRound(b, st, fire))).toContain(`The well says it back: "${SKILLS.fire.name}..."`);
+    expect(msgs(runRound(b, st, fire))).toContain(`The well echoes: "${SKILLS.fire.name}..."`);
     expect(foe.m!.echo).toBe('fire');
     runRound(b, st, DEF);
     expect(foe.m!.echo).toBeUndefined();
