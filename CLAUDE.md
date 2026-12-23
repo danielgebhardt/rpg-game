@@ -72,6 +72,8 @@
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
   Map & travel in the field menu, which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
+- After a win one card tells it all (`winResults` in `src/game/results.ts` gives the XP, gold and finds and says what changed; drawn by `showResults` in `src/ui/results.ts` and HD-2D's `ui/results.ts`).
+  Checked by `tests/results.test.ts`, `e2e/results.ts` (`--shots`, `--size=640x300`), HD-2D's `tools/sideshots.ts` (`won`).
 - Battle Auto (everyone attacks until a tap), All out (the same with the hardest-hitting skills, whatever the MP; pure picker
   `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last
   round's actions, fixed up) buttons show at the start of a round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).

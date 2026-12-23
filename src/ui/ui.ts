@@ -112,7 +112,7 @@ const tabsH = (t?: Tabs) => (t ? TAB_H : 0);
 
 interface Modal {
   /** what kind of window this is (tests wait for a menu before pressing keys) */
-  kind?: 'say' | 'choose' | 'hero';
+  kind?: 'say' | 'choose' | 'hero' | 'card';
   key: (k: MenuKey) => void;
   tap: (x: number, y: number) => void;
   /** a finger dragged dy logical pixels since it went down (lists scroll with it); end on release */
@@ -239,6 +239,21 @@ export class UI {
     this.pointer(false);
     const objs = this.objs.pop() ?? [];
     for (const o of objs) o.destroy();
+  }
+
+  /** Keeps a finished window up until a tap or a key. A tap meant for what was there before it doesn't close it. */
+  card(objs: Phaser.GameObjects.GameObject[], closed = () => {}): Promise<void> {
+    return new Promise((resolve) => {
+      const since = performance.now();
+      const done = () => {
+        if (performance.now() - since < 350) return;
+        closed();
+        this.pop();
+        sfx('confirm');
+        resolve();
+      };
+      this.push({ kind: 'card', key: (k) => (k === 'ok' || k === 'cancel') && done(), tap: done }, objs);
+    });
   }
 
   /** Shows a line of dialogue; resolves when the player taps through it. */

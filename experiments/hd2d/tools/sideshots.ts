@@ -46,6 +46,7 @@ const PICTURES: [string, string, string?][] = [
   ['town', `await D.warp('candlemere', 14, 11); await D.step(20)`],
   ['mapbig', `await D.warp('candlemere', 14, 11); document.querySelector('.minimap').click(); await D.step(12)`, `document.querySelector('.minimap').click()`],
   ['firecall', `await D.warp('vesper_vale', 5, 15); await D.step(20)`],
+  ['won', `for (const h of __hd.game().party.slice(0, 3)) h.xp = 1e6; void __hd.world.battle('t1'); while (!__hd.battle.on || !__hd.battle.b) await D.step(2); for (const e of __hd.battle.b.enemies) { e.hp = 1; e.enemy.drop = ['hiether', 1]; } while (!document.querySelector('.results')) { __hd.ui.key('ok'); await D.step(4); } await new Promise((r) => setTimeout(r, 900))`, `await new Promise((r) => setTimeout(r, 400)); __hd.ui.key('ok'); await D.settle()`],
   ['cave', `await D.warp('mine3', 14, 9); await D.go(14, 13); await D.step(20)`],
   ['cavebig', `document.querySelector('.minimap').click(); await D.step(12)`, `document.querySelector('.minimap').click()`],
   ['world', `await D.warp('world', 13, 14); await D.step(20)`],

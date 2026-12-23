@@ -11,9 +11,10 @@ import { artPartner, canAct, canUseSkill, rewards, runRound, startBattle, syncHe
 import { allOutActs } from '../core/game/allout';
 import { mechBrace } from '../core/game/bossmech';
 import { LABEL_MS, readMs } from '../core/game/readtime';
-import { spForXp } from '../core/data/shards';
 import { game } from '../core/game/session';
-import { addItem, gainShardSp, gainXp, hasFlag, levelCap, setFlag } from '../core/game/state';
+import { anyLevel, winResults } from '../core/game/results';
+import { addItem, hasFlag, setFlag } from '../core/game/state';
+import { showResults } from './ui/results';
 import { isNight } from '../core/game/night';
 import { Anim, inOut, linear, outBack, outQuad } from './anim';
 import { arena, CX, CZ, type Bg } from './arena';
@@ -1194,23 +1195,14 @@ export class BattleView {
       this.cam.gx = 0.9;
       this.cam.gz = 0.72;
       const rw = rewards(this.b);
-      st.gold += rw.gold;
-      await ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
-      const lv: string[] = [];
-      for (const h of st.party) lv.push(...gainXp(h, rw.xp, levelCap(st)));
-      for (const m of lv) {
-        sfx('levelup');
-        this.heroes.forEach((v, i) => this.b.heroes[i].hp > 0 && m.includes(this.b.heroes[i].name) && this.fx.emit(40, { x: v.x, y: 0.3, z: v.z }, 0xffe080, { spread: { x: 0.5, y: 0.2, z: 0.3 }, up: 3, life: 1000, size: 0.2, shape: 1 }));
-        await ui.say(m);
+      const won = winResults(st, { ...rw, drops: [...rw.drops, ...takeStolen()] });
+      await this.wait(450);
+      if (anyLevel(won)) sfx('levelup');
+      for (const h of won.heroes) {
+        const v = h.up ? this.heroes[this.b.heroes.findIndex((u) => u.name === h.name && u.hp > 0)] : undefined;
+        if (v) this.fx.emit(40, { x: v.x, y: 0.3, z: v.z }, 0xffe080, { spread: { x: 0.5, y: 0.2, z: 0.3 }, up: 3, life: 1000, size: 0.2, shape: 1 });
       }
-      for (const m of gainShardSp(st, spForXp(rw.xp))) {
-        sfx('holy');
-        await ui.say(m);
-      }
-      for (const d of [...rw.drops, ...takeStolen()]) {
-        addItem(st, d, 1);
-        await ui.say(`Found ${ITEMS[d].name}!`);
-      }
+      await showResults(ui, won);
     } else if (r === 'lose') {
       if (!req.loseOk) playMusic('gameover');
       await this.wait(600);

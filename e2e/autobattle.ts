@@ -21,6 +21,8 @@ const key = async (k: string, ms = 260) => {
   await sleep(ms);
 };
 const battleOn = () => ev(() => (window as any).__rpg.game.scene.isActive('battle'));
+/** still fighting: the card after a win isn't up yet */
+const fightOn = () => ev(() => { const r = (window as any).__rpg.game.scene; return r.isActive('battle') && r.getScene('battle').ui?.top !== 'card'; });
 /** wait until the battle asks for a command */
 const waitCommand = async () => {
   for (let i = 0; i < 100; i++) {
@@ -64,7 +66,7 @@ try {
   const a = await rect('autoRect');
   await tapGame(page, a.x + a.w / 2, a.y + a.h / 2);
   let rounds = 0;
-  for (let i = 0; i < 200 && (await battleOn()); i++) {
+  for (let i = 0; i < 200 && (await fightOn()); i++) {
     await sleep(200);
     rounds = await ev(() => (window as any).__rpg.game.scene.getScene('battle').b?.round ?? 0);
   }
@@ -85,7 +87,7 @@ try {
   // f1 is two slimes: Auto ends it; then heal everyone in the field
   const a1 = await rect('autoRect');
   await tapGame(page, a1.x + a1.w / 2, a1.y + a1.h / 2);
-  for (let i = 0; i < 200 && (await battleOn()); i++) await sleep(200);
+  for (let i = 0; i < 200 && (await fightOn()); i++) await sleep(200);
   for (let i = 0; i < 20 && (await battleOn()); i++) await key('z', 300);
   await ev(() => { const r = (window as any).__rpg; r.healAll(r.world.ctx().st); });
   await ev(() => void (window as any).__rpg.world.battle('t3'));
@@ -124,7 +126,7 @@ try {
   await waitCommand();
   const a2 = await rect('autoRect');
   await tapGame(page, a2.x + a2.w / 2, a2.y + a2.h / 2);
-  for (let i = 0; i < 200 && (await battleOn()); i++) await sleep(200);
+  for (let i = 0; i < 200 && (await fightOn()); i++) await sleep(200);
   for (let i = 0; i < 20 && (await battleOn()); i++) await key('z', 300);
 
   // ---- All out: strong skills with no more input, a tap stops it, and it can finish the fight
@@ -177,7 +179,7 @@ try {
   await ev(() => { for (const e of (window as any).__rpg.game.scene.getScene('battle').b.enemies) e.hp = Math.min(e.hp, 60); });
   const o2 = await rect('allOutRect');
   await tapGame(page, o2.x + o2.w / 2, o2.y + o2.h / 2);
-  for (let i = 0; i < 200 && (await battleOn()); i++) await sleep(200);
+  for (let i = 0; i < 200 && (await fightOn()); i++) await sleep(200);
   for (let i = 0; i < 20 && (await battleOn()); i++) await key('z', 300);
   ok(await ev(() => (window as any).__rpg.game.scene.isActive('world')), 'All out finished the battle', 'All out did not finish the battle');
 

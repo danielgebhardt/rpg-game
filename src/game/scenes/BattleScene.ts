@@ -15,10 +15,11 @@ import { artPartner, canAct, canUseSkill, rewards, runRound, skillCost, startBat
 import { allOutActs } from '../allout';
 import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
-import { spForXp } from '../../data/shards';
 import { heroArts, skillFor } from '../../data/bonds';
 import { game, tick } from '../session';
-import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, levelCap, setFlag } from '../state';
+import { addItem, hasFlag, heroSkills, setFlag } from '../state';
+import { anyLevel, winResults } from '../results';
+import { showResults } from '../../ui/results';
 
 /** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
 const CMD_ROW = 20;
@@ -1475,22 +1476,10 @@ export class BattleScene extends Phaser.Scene {
         this.tweens.add({ targets: spr, y: v.homeY - 6, yoyo: true, repeat: 3, duration: 180 });
       });
       const rw = rewards(this.b);
-      st.gold += rw.gold;
-      await this.ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
-      const lv: string[] = [];
-      for (const h of st.party) lv.push(...gainXp(h, rw.xp, levelCap(st)));
-      for (const m of lv) {
-        sfx('levelup');
-        await this.ui.say(m);
-      }
-      for (const m of gainShardSp(st, spForXp(rw.xp))) {
-        sfx('holy');
-        await this.ui.say(m);
-      }
-      for (const d of [...rw.drops, ...takeStolen()]) {
-        addItem(st, d, 1);
-        await this.ui.say(`Found ${ITEMS[d].name}!`);
-      }
+      const won = winResults(st, { ...rw, drops: [...rw.drops, ...takeStolen()] });
+      await this.wait(450);
+      if (anyLevel(won)) sfx('levelup');
+      await showResults(this.ui, won);
     } else if (r === 'lose' && this.data0.loseOk) {
       await this.wait(600);
     } else if (r === 'lose') {
