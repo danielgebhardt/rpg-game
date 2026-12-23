@@ -80,7 +80,7 @@ try {
   await settle();
 
   // a battle that opens at Dawn: Sunburst is usable and spends the Tide
-  await ev(() => void (window as any).__rpg.world.battle('c6', undefined, 60));
+  await ev(() => void (window as any).__rpg.world.battle('c6', { tide: 60 }));
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('battle'), null, { timeout: 5000 });
   await sleep(1800);
   await shot('tide-02-dawn');

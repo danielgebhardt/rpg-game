@@ -145,7 +145,7 @@ try {
   ok(await has('bond:kael-lyra:1'), 'Kael and Lyra talked at the campfire', 'no bond');
 
   // Dawnbreaker in a real battle: Kael uses it at Dawn, Lyra's turn goes to the assist
-  await ev(() => void (window as any).__rpg.world.battle('h3', undefined, 90));
+  await ev(() => void (window as any).__rpg.world.battle('h3', { tide: 90 }));
   await waitBattle();
   await sleep(1800);
   const mp0 = await ev(() => (window as any).__rpg.battle.b.heroes.slice(0, 2).map((u: any) => u.mp) as number[]);
