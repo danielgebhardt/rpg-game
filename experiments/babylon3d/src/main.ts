@@ -5,7 +5,7 @@ import { applySettings, game, setGame } from '@game/game/session';
 import { actors } from './actors';
 import { advance, clock, onTick } from './clock';
 import { camera, engine, focus, frame, loop, scene, setMood, startLoop, V } from './engine';
-import { chapterStart } from './jump';
+import { chapterScript, chapterStart } from './jump';
 import { titleScreen } from './ui/title';
 import { ui } from './ui/ui';
 import { MAPS } from '@game/data/maps';
@@ -73,7 +73,7 @@ async function title() {
   if (pick.kind === 'continue') setGame(loadGame(pick.slot) ?? newGame());
   else if (pick.kind === 'new') setGame(newGame());
   else setGame(chapterStart(pick.chapter));
-  await world.start(pick.kind === 'new' || (pick.kind === 'jump' && pick.chapter === 1) ? { intro: true } : {});
+  await world.start(pick.kind === 'new' || (pick.kind === 'jump' && pick.chapter === 1) ? { intro: true } : pick.kind === 'jump' ? { then: chapterScript(pick.chapter) } : {});
 }
 
 async function gameOver() {
