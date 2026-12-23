@@ -323,5 +323,27 @@ export function areaExits(map: MapDef, flags: Set<string>): AreaExit[] {
   return out;
 }
 
+/** A door on a dark floor into a side room, and the name of the room behind it. */
+export interface SideDoor {
+  x: number;
+  y: number;
+  /** the map behind it */
+  to: string;
+}
+
+/**
+ * Doors in the walls of dark dungeon floors (not stairs), once nothing bars the way up to them. The gloom swallows
+ * a doorway, so these are lit, marked with an arrow and named.
+ */
+export function sideDoors(map: MapDef, flags: Set<string>): SideDoor[] {
+  if (!map.dark || map.kind === 'world' || map.kind === 'town' || map.kind === 'interior') return [];
+  return map.warps
+    .filter((w) => (!w.showIf || flags.has(w.showIf)) && /^(arch|door)$/.test(cellAt(map, w.x, w.y, flags).obj ?? '') && !cellAt(map, w.x, w.y + 1, flags).solid)
+    .map((w) => ({ x: w.x, y: w.y, to: w.to }));
+}
+
+/** What a side room is called on its door: its own name without the dungeon's ("Duskhold: The Lamp Store"). */
+export const roomName = (map: MapDef) => map.name.replace(/^.*: /, '').replace(/^The /, '');
+
 /** What a signpost calls a map: its name without the floor or time of day ("Siegeworks: Outer Yard"). */
 export const areaName = (map: MapDef) => (map.kind === 'world' ? 'World map' : map.name.split(/[:,]/)[0]);

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { MapDef } from '../../core/data/maps';
 import { boardsOf } from '../../core/data/bounties';
-import { areaExits, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitGroup } from '../../core/world/legend';
+import { areaExits, cellAt, exitGroups, fillerFor, sideDoors, type AreaExit, type Cell, type ExitGroup } from '../../core/world/legend';
 import { Geo, mat } from './geo';
 import { hash2, vnoise } from './noise';
 import { buildGround, buildWater, built, isWater, makeLand, PAD, PEAKS, type Land } from './ground';
@@ -94,6 +94,9 @@ export class Diorama {
   arrows: { o: THREE.Object3D; dx: number; dz: number; x: number; z: number }[] = [];
 
   boards: { x: number; y: number; board: string; o: THREE.Object3D; y0: number }[] = [];
+
+  /** lit doors into side rooms */
+  doors: { x: number; y: number }[] = [];
 
   map: MapDef;
   /** what this place has of its own (townlook.ts) */
@@ -225,6 +228,7 @@ export class Diorama {
     if (map.kind === 'town' && skin.filler !== null) this.surround(c, W, H, filler?.obj ?? 'tree');
     if (map.kind === 'cave' && !map.theme) this.caveLife(c, W, H);
     this.edge(c);
+    this.lightDoors(c, flags);
     look?.dress?.({ c, g: geo, map, cells: this.cells, W, H, night: c.night, group: this.group, flags });
 
     geo.build(this.group);
@@ -393,6 +397,22 @@ export class Diorama {
     }
   }
 
+  /** Doors into side rooms on a dark floor stand open on a lamplit room, so they show from across the floor. */
+  private lightDoors(c: Ctx3, flags: Set<string>) {
+    for (const d of sideDoors(this.map, flags)) {
+      const x = d.x + 0.5;
+      const z = d.y + 0.5;
+      const y = c.h(x, z);
+      // a plain door has no shape of its own in a dungeon wall
+      if (this.cells[d.y][d.x].obj === 'door') PROPS.arch(c, { x, z, tx: d.x, ty: d.y, seed: 0, map: this.map.id, same: () => false, open: () => false });
+      c.g.box(mat('flat', { color: 0x6a4018, emissive: 0xffa848 }), x, y, z - 0.12, 0.76, 1.9, 0.06);
+      c.glow(x, y + 1.1, z + 0.2, 2.6, 0xffb050, 0.4);
+      this.group.add(pool(x, y, z + 0.9, 2.6, 3, 0xffc070, 0.45));
+      this.emitters.push({ x, y: y + 1.2, z: z + 0.8, color: 0xffb860, power: 12, range: 6, flicker: 0.08 });
+      this.doors.push({ x: d.x, y: d.y });
+    }
+  }
+
   private markExits() {
     const sh = new THREE.Shape();
     // an arrow with a shaft: a bare chevron, blurred, reads as a heart
@@ -404,7 +424,8 @@ export class Diorama {
     sh.lineTo(-0.09, 0);
     sh.lineTo(-0.24, 0);
     const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
-    for (const e of this.exits) {
+    // (a side door's arrow lies on the floor in front of it)
+    for (const e of [...this.exits, ...this.doors.map((d): ExitGroup => ({ dir: 'up', cells: [{ x: d.x, y: d.y + 1 }] }))]) {
       const [dx, dy] = STEP[e.dir];
       const x = e.cells.reduce((a, k) => a + k.x, 0) / e.cells.length + 0.5;
       const z = e.cells.reduce((a, k) => a + k.y, 0) / e.cells.length + 0.5;
