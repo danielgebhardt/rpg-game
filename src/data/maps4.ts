@@ -427,7 +427,7 @@ export const MAPS4: Record<string, MapDef> = {
     music: 'greyfen',
     battleBg: 'moor',
     exit: { to: 'greyfen', tx: 17, ty: 5 },
-    npcs: [{ id: 'reeve', x: 5, y: 3, look: 'elder', dir: 'down', talk: 'reeve', hideIf: 'ch9_start' }],
+    npcs: [{ id: 'reeve', x: 5, y: 3, look: 'alder', dir: 'down', talk: 'reeve', hideIf: 'ch9_start' }],
     chests: [{ id: 'g_hall', x: 10, y: 3, item: 'megatonic', count: 2 }],
   }),
   greyfen_shop: room({
@@ -451,7 +451,7 @@ export const MAPS4: Record<string, MapDef> = {
     music: 'greyfen',
     battleBg: 'moor',
     exit: { to: 'greyfen', tx: 21, ty: 11 },
-    npcs: [{ id: 'maud', x: 5, y: 3, look: 'oldwoman', dir: 'down', talk: 'maud' }],
+    npcs: [{ id: 'maud', x: 5, y: 3, look: 'maud', dir: 'down', talk: 'maud' }],
   }),
   // ------------------------------------------------------------------ Gullsnest Cove (Vex's quest)
   cove1: room({

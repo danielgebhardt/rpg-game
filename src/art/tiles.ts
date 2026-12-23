@@ -1170,6 +1170,26 @@ def('campfire', (p, f) => {
   p.ellipse(8, 12 - h / 2 + 1, 2, h / 3, 0xffd050);
   p.px(8, 12 - h, 0xffd050);
 }, 2);
+// the Dawnshard at the end of the story: no bigger than a lamp, on a hook
+def('hooklamp', (p, f) => {
+  p.rect(3, 1, 2, 14, 0x6a4424);
+  p.rect(3, 1, 1, 14, 0x8a5a34);
+  p.rect(4, 1, 8, 2, 0x6a4424);
+  p.rect(4, 1, 8, 1, 0x8a5a34);
+  p.rect(11, 3, 1, 2, 0x4a4a54);
+  p.poly(
+    [
+      [11.5, 4],
+      [15, 8],
+      [11.5, 13],
+      [8, 8],
+    ],
+    (x, y) => (x + y < 18 ? 0xfffbe0 : x < 12 ? 0xffd860 : 0xff9ac0),
+  );
+  p.outline(0x4a2a14);
+  p.px(f % 2 ? 10 : 11, 7, 0xffffff);
+  p.px(f % 2 ? 14 : 8, f % 2 ? 4 : 12, 0xfff4b0);
+}, 2);
 def('blackglass', (p) => {
   p.poly(
     [

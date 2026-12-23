@@ -317,7 +317,7 @@ export const MAPS6: Record<string, MapDef> = {
     kind: 'town',
     theme: 'snow',
     rows: HEARTHWICK,
-    music: 'frostmarch',
+    music: 'hearthwick',
     battleBg: 'snow',
     warps: [
       { x: 0, y: 9, to: 'frostmarch', tx: 34, ty: 10, dir: 'left' },
@@ -346,23 +346,23 @@ export const MAPS6: Record<string, MapDef> = {
       { x: 21, y: 8, script: 'hearthBoard' },
     ],
   },
-  hw_inn: room('hw_inn', 'The Horn and Hearth', INN, 'hearthwick', [4, 4], 'frostmarch', 'snow', [
+  hw_inn: room('hw_inn', 'The Horn and Hearth', INN, 'hearthwick', [4, 4], 'hearthwick', 'snow', [
     { id: 'hearthInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'hearthInn' },
     { id: 'hwTrapper', x: 8, y: 6, look: 'oldman', dir: 'left', talk: 'hwTrapper' },
   ]),
-  hw_hall: room('hw_hall', 'The Thane\'s Longhouse', HALL, 'hearthwick', [15, 4], 'frostmarch', 'snow', [{ id: 'thane', x: 5, y: 3, look: 'king', dir: 'down', talk: 'thane', hideIf: 'ch10_start' }], [
+  hw_hall: room('hw_hall', 'The Thane\'s Longhouse', HALL, 'hearthwick', [15, 4], 'hearthwick', 'snow', [{ id: 'thane', x: 5, y: 3, look: 'brynja', dir: 'down', talk: 'thane', hideIf: 'ch10_start' }], [
     { id: 'hw_hall_chest', x: 10, y: 3, item: 'ether', count: 3 },
   ]),
-  hw_house: room('hw_house', 'Sigrun\'s House', HOUSE, 'hearthwick', [23, 4], 'frostmarch', 'snow', [{ id: 'sigrun', x: 5, y: 3, look: 'oldwoman', dir: 'down', talk: 'sigrun' }]),
-  hw_shop: room('hw_shop', 'Furs & Flasks', SHOP, 'hearthwick', [4, 13], 'frostmarch', 'snow', [{ id: 'hearthGrocer', x: 2, y: 3, look: 'merchant', dir: 'down', talk: 'hearthGrocer' }]),
-  hw_smith: room('hw_smith', 'Ice-Forge', SHOP, 'hearthwick', [22, 13], 'frostmarch', 'snow', [{ id: 'hearthSmith', x: 2, y: 3, look: 'man', dir: 'down', talk: 'hearthSmith' }]),
+  hw_house: room('hw_house', 'Sigrun\'s House', HOUSE, 'hearthwick', [23, 4], 'hearthwick', 'snow', [{ id: 'sigrun', x: 5, y: 3, look: 'sigrun', dir: 'down', talk: 'sigrun' }]),
+  hw_shop: room('hw_shop', 'Furs & Flasks', SHOP, 'hearthwick', [4, 13], 'hearthwick', 'snow', [{ id: 'hearthGrocer', x: 2, y: 3, look: 'merchant', dir: 'down', talk: 'hearthGrocer' }]),
+  hw_smith: room('hw_smith', 'Ice-Forge', SHOP, 'hearthwick', [22, 13], 'hearthwick', 'snow', [{ id: 'hearthSmith', x: 2, y: 3, look: 'man', dir: 'down', talk: 'hearthSmith' }]),
   rime1: {
     id: 'rime1',
     name: 'Rimeglass Vault: Antechamber',
     kind: 'cave',
     theme: 'ice',
     rows: RIME1,
-    music: 'frostmarch',
+    music: 'rimeglass',
     battleBg: 'snow',
     exit: { to: 'frostmarch', tx: 18, ty: 1 },
     warps: [{ x: 12, y: 2, to: 'rime2', tx: 5, ty: 9, dir: 'down' }],
@@ -388,7 +388,7 @@ export const MAPS6: Record<string, MapDef> = {
     kind: 'cave',
     theme: 'ice',
     rows: RIME2,
-    music: 'frostmarch',
+    music: 'rimeglass',
     battleBg: 'snow',
     dark: true,
     warps: [
@@ -421,7 +421,7 @@ export const MAPS6: Record<string, MapDef> = {
     kind: 'cave',
     theme: 'ice',
     rows: RIME3,
-    music: 'frostmarch',
+    music: 'rimeglass',
     battleBg: 'snow',
     warps: [{ x: 10, y: 9, to: 'rime2', tx: 22, ty: 4, dir: 'down' }],
     npcs: [{ id: 'rimehorn', x: 10, y: 4, look: 'mon:rimehorn', talk: 'rimehorn', hideIf: 'beat_rimehorn' }],
@@ -438,7 +438,7 @@ export const MAPS6: Record<string, MapDef> = {
     kind: 'tower',
     theme: 'ice',
     rows: CHAPEL,
-    music: 'frostmarch',
+    music: 'rimeglass',
     battleBg: 'snow',
     exit: { to: 'frostmarch', tx: 4, ty: 1 },
     warps: [],
@@ -486,7 +486,7 @@ export const MAPS6: Record<string, MapDef> = {
     { id: 'tideInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'tideInn' },
     { id: 'twOldSalt', x: 8, y: 6, look: 'oldman', dir: 'left', talk: 'twOldSalt' },
   ]),
-  tw_hall: room('tw_hall', 'Archivist\'s House', HALL, 'tidewell', [15, 4], 'tidewell', 'field', [{ id: 'pell', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'pell', hideIf: 'ch10_start' }], [
+  tw_hall: room('tw_hall', 'Archivist\'s House', HALL, 'tidewell', [15, 4], 'tidewell', 'field', [{ id: 'pell', x: 5, y: 3, look: 'pell', dir: 'down', talk: 'pell', hideIf: 'ch10_start' }], [
     { id: 'tw_hall_chest', x: 10, y: 3, item: 'ether', count: 3 },
   ]),
   tw_house: room('tw_house', 'Net Loft', HOUSE, 'tidewell', [23, 4], 'tidewell', 'field', [{ id: 'marrow', x: 5, y: 3, look: 'sailor', dir: 'down', talk: 'marrow' }]),
