@@ -75,6 +75,8 @@ export class Stage {
   sharp = 3.2;
   soft = 11;
   blur = 1;
+  /** how much of the blur reaches the bare sky (0 keeps stars as points) */
+  skyBlur = 1;
   shakeT = 0;
   shakeAmp = 0;
   emitters: Emitter[] = [];
@@ -133,10 +135,10 @@ export class Stage {
     }
     const mk = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
       new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-    const cam = { uNear: { value: 1 }, uFar: { value: 140 }, uFocusD: { value: 20 }, uSharp: { value: 3 }, uSoft: { value: 10 }, uBlur: { value: 1 } };
-    const coc = `uniform sampler2D tDepth; uniform float uNear,uFar,uFocusD,uSharp,uSoft,uBlur;
+    const cam = { uNear: { value: 1 }, uFar: { value: 140 }, uFocusD: { value: 20 }, uSharp: { value: 3 }, uSoft: { value: 10 }, uBlur: { value: 1 }, uSkyBlur: { value: 1 } };
+    const coc = `uniform sampler2D tDepth; uniform float uNear,uFar,uFocusD,uSharp,uSoft,uBlur,uSkyBlur;
       float viewZ(vec2 uv){ float d = texture2D(tDepth, uv).x; return (uNear*uFar)/(uFar - d*(uFar-uNear)); }
-      float coc(vec2 uv){ float z = viewZ(uv) - uFocusD; float a = max(0.0, abs(z) - uSharp*(z<0.0?0.8:1.0)); return clamp(a/(uSoft*(z<0.0?0.62:1.0)),0.0,1.0)*uBlur; }`;
+      float coc(vec2 uv){ float z = viewZ(uv) - uFocusD; float a = max(0.0, abs(z) - uSharp*(z<0.0?0.8:1.0)); return clamp(a/(uSoft*(z<0.0?0.62:1.0)),0.0,1.0)*uBlur*(texture2D(tDepth, uv).x >= 1.0 ? uSkyBlur : 1.0); }`;
     this.mPre = mk(`varying vec2 vUv; uniform sampler2D tMap; ${coc}
       void main(){ vec3 c = min(texture2D(tMap, vUv).rgb, vec3(12.0)); gl_FragColor = vec4(c, coc(vUv)); }`, { tMap: { value: null }, tDepth: { value: null }, ...cam });
     this.mDof = mk(`varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uPx;
@@ -373,6 +375,7 @@ export class Stage {
       u.uSharp.value = this.sharp;
       u.uSoft.value = this.soft;
       u.uBlur.value = this.blur;
+      u.uSkyBlur.value = this.skyBlur;
     }
     this.pass(this.mPre, this.half);
     this.mDof.uniforms.tMap.value = this.half.texture;

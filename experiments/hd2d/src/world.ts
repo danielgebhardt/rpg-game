@@ -1035,6 +1035,7 @@ export class World {
     s.soft = m.kind === 'world' ? 9 : 12;
     s.shadowSpan = m.kind === 'world' ? 12 : 13;
     s.blur = 1;
+    s.skyBlur = m.kind === 'world' ? 0 : 1;
     s.yaw = 0;
     U.uFadeR.value = m.kind === 'world' ? 1.1 : 1.5;
   }

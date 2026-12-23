@@ -7,7 +7,7 @@ import { hash2, vnoise } from './noise';
 import { buildGround, buildWater, built, isWater, makeLand, PAD, PEAKS, type Land } from './ground';
 import { buildWalls, findHouses, glowcap, house, WALL_STYLE } from './build';
 import { bush, fallback, PROPS, tree, TREES, tuft, type At, type Ctx3 } from './props';
-import { Glows, litTiles, pool, shaft, smoke, weather, type Weather } from './air';
+import { Glows, litTiles, pool, shaft, sky, smoke, weather, type Weather } from './air';
 import { DAY, type Emitter, type Mood } from './stage';
 import { ICONS } from './icons';
 import type { Skin } from './skin';
@@ -160,6 +160,7 @@ export class Diorama {
     };
     const ground = buildGround(land, map, occ);
     this.group.add(ground);
+    if (map.kind === 'world') this.group.add(sky(this.mood.fog, night ? 0x060a1c : 0x6fa4cc, night));
     if (land.water) this.group.add(buildWater(land, map, 'water', this.mood.sky));
     if (this.cells.some((r) => r.some((k) => k.base === 'lamplit'))) this.group.add(litTiles((x, y) => this.cells[y]?.[x]?.base === 'lamplit', W, H, (x, z) => c.h(x, z)));
     if (land.lava) {

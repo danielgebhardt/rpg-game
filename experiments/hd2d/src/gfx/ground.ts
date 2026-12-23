@@ -138,6 +138,9 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
   return { W, H, at, plain, height, water: wf.any, lava: lf.any };
 }
 
+/** The last ground painted. When a gate opens on the same map, only the squares around it are painted again. */
+let last: { key: string; names: string[]; cellTex: Int16Array; occG: Float32Array; dark: Float32Array; ids: Int16Array; hgt: Float32Array; rgb: Uint8Array<ArrayBuffer>; nrm: Uint8Array<ArrayBuffer> } | null = null;
+
 /** Paint the ground picture and build its mesh. `shade` darkens under things (0..1 per tile, sampled smoothly). */
 export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number) => number): THREE.Mesh {
   const big = (land.W + PAD * 2) * (land.H + PAD * 2) > 2600;
@@ -146,8 +149,10 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const ph = land.H + PAD * 2;
   const tw = pw * S;
   const th = ph * S;
-  const names: string[] = [];
-  const list: Pix[] = [];
+  const key = [map.id, map.kind, map.theme, land.plain, land.water, tw, th, JSON.stringify(land.paint ?? 0)].join();
+  const old = last?.key === key ? last : null;
+  const names: string[] = old ? [...old.names] : [];
+  const list: Pix[] = names.map((n) => pix(n));
   const idOf = (n: string) => {
     let i = names.indexOf(n);
     if (i < 0) {
@@ -188,9 +193,23 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const bed = names.indexOf('bed');
   const rock = names.map((n) => n === 'mountain' || n === 'lavaRock' || n === 'glass');
   const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : map.kind === 'cave' && !map.theme && !/^(grotto|cove)/.test(map.id) ? 'mountain' : 'sand') : -1;
-  const rgb = new Uint8Array(tw * th * 4);
-  const hgt = new Float32Array(tw * th);
-  const ids = new Int16Array(tw * th);
+  // the squares to paint: everything, or what changed since last time and a margin round it
+  let [x0, y0, x1, y1] = [0, 0, tw, th];
+  if (old) {
+    let [a0, b0, a1, b1] = [pw, ph, -1, -1];
+    for (let y = 0; y < ph; y++)
+      for (let x = 0; x < pw; x++) {
+        const i = y * pw + x;
+        if (cellTex[i] === old.cellTex[i] && occG[i] === old.occG[i] && dark[i] === old.dark[i]) continue;
+        [a0, b0, a1, b1] = [Math.min(a0, x), Math.min(b0, y), Math.max(a1, x), Math.max(b1, y)];
+      }
+    // peaks are coloured by their height, which reaches further
+    const by = map.kind === 'world' ? 7 : 2;
+    [x0, y0, x1, y1] = a1 < 0 ? [0, 0, 0, 0] : [Math.max(0, a0 - by) * S, Math.max(0, b0 - by) * S, Math.min(pw, a1 + by + 1) * S, Math.min(ph, b1 + by + 1) * S];
+  }
+  const rgb = old?.rgb ?? new Uint8Array(tw * th * 4);
+  const hgt = old?.hgt ?? new Float32Array(tw * th);
+  const ids = old?.ids ?? new Int16Array(tw * th);
   // warp the tile borders: a coarse wobble plus fine raggedness, looked up from small tables for speed
   const N = 256;
   const wob = new Float32Array(N * N);
@@ -204,9 +223,9 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const organic = names.map((n) => /^(grass|forest|moor|vale|snow|ash|kiln|sand)/.test(n));
   const tone = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) tone[y * N + x] = clamp((fbm(x / 16, y / 16, 3, 123, 16) - 0.5) * 1.7 + 0.5);
-  for (let y = 0; y < th; y++) {
+  for (let y = y0; y < y1; y++) {
     const cy = Math.floor(y / S);
-    for (let x = 0; x < tw; x++) {
+    for (let x = x0; x < x1; x++) {
       const cx = Math.floor(x / S);
       let id = cellTex[cy * pw + cx];
       const q = (Math.floor(y * k32) % N) * N + (Math.floor(x * k32) % N);
@@ -219,8 +238,8 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
       ids[y * tw + x] = id;
     }
   }
-  for (let y = 0; y < th; y++) {
-    for (let x = 0; x < tw; x++) {
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
       const o = y * tw + x;
       let id = ids[o];
       // a beach between grass and water
@@ -243,14 +262,14 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
       // soft shade beside walls, trees and houses
       const gx = clamp(x / S - 0.5, 0, pw - 1.001);
       const gy = clamp(y / S - 0.5, 0, ph - 1.001);
-      const x0 = Math.floor(gx);
-      const y0 = Math.floor(gy);
-      const fx = gx - x0;
-      const fy = gy - y0;
-      const a = occG[y0 * pw + x0] * (1 - fx) * (1 - fy) + occG[y0 * pw + x0 + 1] * fx * (1 - fy) + occG[(y0 + 1) * pw + x0] * (1 - fx) * fy + occG[(y0 + 1) * pw + x0 + 1] * fx * fy;
+      const gx0 = Math.floor(gx);
+      const gy0 = Math.floor(gy);
+      const fx = gx - gx0;
+      const fy = gy - gy0;
+      const a = occG[gy0 * pw + gx0] * (1 - fx) * (1 - fy) + occG[gy0 * pw + gx0 + 1] * fx * (1 - fy) + occG[(gy0 + 1) * pw + gx0] * (1 - fx) * fy + occG[(gy0 + 1) * pw + gx0 + 1] * fx * fy;
       m *= 1 - a * 0.5;
       if (inside) {
-        const d = dark[y0 * pw + x0] * (1 - fx) * (1 - fy) + dark[y0 * pw + x0 + 1] * fx * (1 - fy) + dark[(y0 + 1) * pw + x0] * (1 - fx) * fy + dark[(y0 + 1) * pw + x0 + 1] * fx * fy;
+        const d = dark[gy0 * pw + gx0] * (1 - fx) * (1 - fy) + dark[gy0 * pw + gx0 + 1] * fx * (1 - fy) + dark[(gy0 + 1) * pw + gx0] * (1 - fx) * fy + dark[(gy0 + 1) * pw + gx0 + 1] * fx * fy;
         m *= Math.max(0, 1 - d * 1.2);
       }
       // meadows drift between cool and sunburnt
@@ -269,18 +288,18 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   }
   // snow and bare rock by height on peaks
   if (rock.some(Boolean) && map.kind === 'world') {
-    for (let y = 0; y < th; y += 1)
-      for (let x = 0; x < tw; x += 1) {
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
         const o = y * tw + x;
         if (names[ids[o]] !== 'mountain') continue;
         const wx = x / S - PAD;
         const wz = y / S - PAD;
-        if ((x & 3) === 0 && (y & 3) === 0) {
+        if ((x & 1) === 0 && (y & 1) === 0) {
           const h = land.height(wx, wz) + (hash2(x, y, 6) - 0.5) * 0.3 + (vnoise(wx * 1.7, wz * 1.7, 61) - 0.5) * 1.1;
           const c = h > 2.75 ? 1 : h < 0.7 ? 2 : 0;
           if (c)
-            for (let j = 0; j < 4; j++)
-              for (let i = 0; i < 4; i++) {
+            for (let j = 0; j < 2; j++)
+              for (let i = 0; i < 2; i++) {
                 const q = Math.min(th - 1, y + j) * tw + Math.min(tw - 1, x + i);
                 const v = c === 1 ? [226, 236, 248] : [92, 116, 56];
                 const t = c === 1 ? 0.85 : 0.5;
@@ -312,7 +331,9 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
     }
     g.setIndex(keep);
   }
-  const m = new THREE.MeshLambertMaterial({ map: dataTex(rgb, tw, th, true, false), normalMap: dataTex(normals(hgt, tw, th, 1, false), tw, th, false, false) });
+  const nrm = normals(hgt, tw, th, 1, false, old ? { out: old.nrm, x0, y0, x1, y1 } : undefined);
+  last = { key, names, cellTex, occG, dark, ids, hgt, rgb, nrm };
+  const m = new THREE.MeshLambertMaterial({ map: dataTex(rgb, tw, th, true, false), normalMap: dataTex(nrm, tw, th, false, false) });
   patch(m);
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;

@@ -188,6 +188,33 @@ export class Kit {
     else this.glow(x, y0 + 0.2, z + 0.2, w * 2.2, tint, 0.16);
   }
 
+  /** A thin waterfall down a rock face: strands of white water that spread at each ledge, and foam where it lands. */
+  cascade(x: number, z: number, w: number, h: number, tint: number, seed = 0) {
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uTide: TIDE, uC: { value: new THREE.Color(tint) } },
+      vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `varying vec2 vP; uniform float uTime; uniform vec3 uC; ${NOISE} ${TIDED}
+        void main(){ vec2 p = floor(vP*22.0)/22.0; float s = ${seed.toFixed(1)}; float k = 1.0 - p.y/${h.toFixed(2)};
+          float ledge = floor(k*3.0); float fall = fract(k*3.0);
+          float half_ = ${(w / 2).toFixed(2)}*(0.34 + 0.17*ledge + 0.2*sqrt(fall)); float mid = (n1(vec2(ledge*3.7+s, s))-0.5)*0.3;
+          float x = p.x - mid; float t = uTime*2.6;
+          float ragged = (n1(vec2(p.y*4.0+t*1.4, s+sign(x)*3.0))-0.5)*0.16;
+          float body = 1.0 - smoothstep(half_*0.55, half_, abs(x)+ragged);
+          float a = n1(vec2(p.x*17.0+s, p.y*0.8+t)); float b = n1(vec2(p.x*9.0-s, p.y*1.6+t*1.5));
+          float strand = smoothstep(0.42, 0.8, a*0.65+b*0.45);
+          float foam = max(smoothstep(0.2,0.0,fall)*step(0.5,ledge), smoothstep(0.1,0.0,p.y/${h.toFixed(2)}))*n1(p*vec2(9.0,7.0)+vec2(0.0,t*1.2));
+          float al = clamp(body*(0.16+0.8*strand)+foam*body*1.1, 0.0, 0.95); al = floor(al*6.0+0.5)/6.0;
+          vec3 c = mix(uC*0.42, uC*0.5+vec3(0.5), clamp(strand*0.8+foam, 0.0, 1.0));
+          gl_FragColor = vec4(tided(c), al*smoothstep(0.0,0.05,k)); }`,
+    });
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), m);
+    o.position.set(x, 0, z);
+    o.rotation.x = -0.07;
+    o.renderOrder = 2;
+    this.add(o);
+    this.glow(x, 0.15, z + 0.3, w * 1.5, tint, 0.16);
+  }
+
   shaft(x: number, y: number, z: number, w: number, dx: number, color: number, a: number, dz = 0.28) {
     this.add(shaft(x, y, z, w, y, dx, dz, color, a));
   }

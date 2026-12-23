@@ -439,15 +439,16 @@ export const hasPix = (name: string) => name in MAKE;
 export const definePix = (name: string, f: () => Pix) => (MAKE[name] = f);
 export { paint, pick, planks, blocks, shingles, rocky, plaster, grassy, dirt, cobble, grain, carpet, sandy };
 
-/** Normal map bytes from a height field (wrapping). */
-export function normals(h: Float32Array, w: number, hh: number, bump: number, wrap = true): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(w * hh * 4);
+/** Normal map bytes from a height field (wrapping). `part` redoes one rectangle of an earlier result. */
+export function normals(h: Float32Array, w: number, hh: number, bump: number, wrap = true, part?: { out: Uint8Array<ArrayBuffer>; x0: number; y0: number; x1: number; y1: number }): Uint8Array<ArrayBuffer> {
+  const out = part?.out ?? new Uint8Array(w * hh * 4);
+  const { x0, y0, x1, y1 } = part ?? { x0: 0, y0: 0, x1: w, y1: hh };
   const X = wrap ? (x: number) => (x + w) % w : (x: number) => clamp(x, 0, w - 1);
   const Y = wrap ? (y: number) => (y + hh) % hh : (y: number) => clamp(y, 0, hh - 1);
-  for (let y = 0; y < hh; y++) {
+  for (let y = y0; y < y1; y++) {
     const u = Y(y - 1) * w;
     const d = Y(y + 1) * w;
-    for (let x = 0; x < w; x++) {
+    for (let x = x0; x < x1; x++) {
       const dx = (h[y * w + X(x - 1)] - h[y * w + X(x + 1)]) * bump;
       const dy = (h[u + x] - h[d + x]) * bump;
       const l = 1 / Math.sqrt(dx * dx + dy * dy + 1);
