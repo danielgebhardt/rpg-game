@@ -173,7 +173,7 @@ export class World {
     let from: At = pl;
     this.trail = [];
     for (const w of this.party.slice(1)) {
-      const at = [[-dx, -dy], [dy, dx], [-dy, -dx]].map(([x, y]) => ({ x: from.x + x, y: from.y + y })).find((c) => !this.blocked(c.x, c.y) && !this.warpAt(c.x, c.y) && this.map.rows[c.y][c.x] !== 'X' && !used.some((u) => u.x === c.x && u.y === c.y));
+      const at = [[-dx, -dy], [dy, dx], [-dy, -dx]].map(([x, y]) => ({ x: from.x + x, y: from.y + y })).find((c) => !this.blocked(c.x, c.y) && !this.warpAt(c.x, c.y) && !used.some((u) => u.x === c.x && u.y === c.y));
       if (!at) break;
       Object.assign(w, { x: at.x, y: at.y, fx: at.x, fy: at.y });
       this.face(w, from.x > at.x ? 'right' : from.x < at.x ? 'left' : from.y > at.y ? 'down' : 'up');
@@ -1035,7 +1035,7 @@ export class World {
     sfx('encounter');
     document.querySelectorAll('.banner').forEach((e) => e.remove());
     const pl = this.player;
-    const bg = this.map.zones?.find((z) => z.battleBg && pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1)?.battleBg ?? (this.map.kind === 'world' ? this.worldBg() : this.map.battleBg);
+    const bg = this.map.zones?.find((z) => z.battleBg && pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1)?.battleBg ?? (this.map.kind === 'world' ? this.worldBg() : this.map.theme === 'ice' ? 'ice' : this.map.battleBg);
     this.live = false;
     this.hud.setShown(false);
     this.root.setEnabled(false);
