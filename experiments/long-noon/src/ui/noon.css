@@ -41,24 +41,14 @@
 #ui .notes .soft { color: #c3b38f; }
 #ui .notes .key { color: var(--gold-hi); }
 
-/* the opening screen: two games, one above the other */
-#ui .pick { position: absolute; inset: 0; display: flex; flex-direction: column; animation: ui-in 700ms ease-out; pointer-events: auto; }
-#ui .half { position: relative; flex: 1; min-height: 0; display: flex !important; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; padding: 5vh 16px 3vh !important; }
-#ui .half.first { flex: 0 0 38%; padding-top: calc(4vh + var(--st)) !important; background: radial-gradient(60% 50% at 50% 55%, rgba(255, 190, 90, 0.28), transparent), linear-gradient(180deg, #070918, #2a1a4a) !important; border-bottom: 1px solid var(--gold) !important; }
-#ui .half.second { padding-bottom: calc(3vh + var(--sb)) !important; }
-#ui .half .logo { font-size: clamp(30px, 9.4vw, 66px); }
-#ui .half .tagline { text-align: center; }
-#ui .half.second .logo { background-image: linear-gradient(180deg, #ffffff 15%, #fff0b8 45%, #ee9a34 66%, #ffe49a 90%); }
-#ui .half .savecard { width: min(100%, 340px); }
-#ui .half .go { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--gold-faint); text-align: center; font: 700 18px/1.2 Cinzel, serif; letter-spacing: 0.06em; color: var(--gold-hi); }
-#ui .half .savecard .where { border: 0; padding: 0; }
-#ui .half .version { left: auto; right: 10px; }
+/* the title screen */
+#ui .title.noon { padding-top: calc(8vh + var(--st)); }
+#ui .title.noon .logo { font-size: clamp(30px, 9.4vw, 66px); background-image: linear-gradient(180deg, #ffffff 15%, #fff0b8 45%, #ee9a34 66%, #ffe49a 90%); }
+#ui .title.noon .tagline { color: #fff; font-weight: 700; text-shadow: 0 1px 2px #5a2c10, 0 0 8px rgba(90, 44, 16, 0.75), 0 0 18px rgba(90, 44, 16, 0.6); }
+#ui .title.noon .title-menu .list .row { min-height: 50px; }
 @media (max-height: 560px) {
-  #ui .pick { flex-direction: row; }
-  #ui .half.first { flex: 1; border-bottom: 0 !important; }
-  #ui .half .savecard { display: block; }
-  #ui .half .logo { font-size: clamp(24px, 5.2vw, 52px); white-space: nowrap; }
-  #ui .half { padding: 3vh 12px 2vh !important; }
+  #ui .title.noon { padding-top: calc(3vh + var(--st)); }
+  #ui .title.noon .title-menu .list .row { min-height: 38px; }
   #ui .turn { height: 36px; }
   #ui .turns { width: min(calc(100% - 150px), 560px); }
   #ui .dial .deck { height: 238px; display: flex; justify-content: space-between; left: calc(6px + var(--sl)); right: calc(6px + var(--sr)); width: auto; max-width: none; transform: none; margin: 0; pointer-events: none; }

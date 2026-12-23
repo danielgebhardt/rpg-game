@@ -108,7 +108,7 @@ export class Roam {
   // ------------------------------------------------------------------ entering a map
 
   /** Sets up the map the save says the party is on. */
-  async enter(o: { then?: string } = {}) {
+  async enter() {
     const st = noon();
     this.active = true;
     this.visit++;
@@ -139,7 +139,7 @@ export class Roam {
       void this.ui.fade(false, 420);
       this.ui.place(this.map.name.split(':')[0]);
     }
-    const script = o.then ?? (first ? 'intro' : this.map.arrive?.find((a) => (!a.unless || !has(st, a.unless)) && (!a.if || has(st, a.if)))?.script);
+    const script = st.then ?? (first ? 'intro' : this.map.arrive?.find((a) => (!a.unless || !has(st, a.unless)) && (!a.if || has(st, a.if)))?.script);
     if (script) void this.run(script);
   }
 
@@ -744,8 +744,13 @@ export class Roam {
   private async beaten(b: Beast) {
     if (b.spot.flag) set(noon(), b.spot.flag);
     this.refresh();
+    const then = b.spot.then;
+    noon().then = then;
     save(noon(), 'auto');
-    if (b.spot.then) await SCRIPTS[b.spot.then](this.ctx());
+    if (then) {
+      await SCRIPTS[then](this.ctx());
+      this.over(then);
+    }
   }
 
   // ------------------------------------------------------------------ battles
@@ -911,6 +916,13 @@ export class Roam {
     this.busy = false;
   }
 
+  /** A scene that a save would have played again has been seen to its end. */
+  private over(id: string): boolean {
+    if (noon().then !== id) return false;
+    noon().then = undefined;
+    return true;
+  }
+
   async run(id: string) {
     const f = SCRIPTS[id];
     if (!f) return;
@@ -921,7 +933,7 @@ export class Roam {
     try {
       await f(this.ctx());
       // whatever the story has just got through needn't be sat through twice
-      if (visit === this.visit && noon().flags.length !== known) save(noon(), 'auto');
+      if (visit === this.visit && (this.over(id) || noon().flags.length !== known)) save(noon(), 'auto');
       if (id !== 'campfire' && talksFor(noon()).some((t) => !talks.includes(talkFlag(t)))) this.ui.toast('Somebody would like a talk by the campfire.');
     } finally {
       if (visit === this.visit) this.busy = false;
@@ -931,10 +943,10 @@ export class Roam {
   async warp(map: string, x: number, y: number, dir: Dir, then?: string): Promise<void> {
     this.busy = true;
     await this.ui.fade(true, 240);
-    Object.assign(noon(), { map, x, y, dir });
+    Object.assign(noon(), { map, x, y, dir, then });
     // give the curtain a frame to close before the heavy work
     await new Promise((r) => setTimeout(r, 30));
-    void this.enter({ then });
+    void this.enter();
     // whatever was running stops here: what comes next is the `then` script or the new map's arrival
     return new Promise(() => {});
   }

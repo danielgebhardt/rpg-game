@@ -1,5 +1,5 @@
 /**
- * Dawnshard II: The Long Noon, in HD-2D. Its own page for now, so the first game is untouched. Rules, data, story and
+ * Dawnshard II: The Long Noon, in HD-2D. Its own page, opened from the first game's opening screen (src/game/scenes/PickScene.ts). Rules, data, story and
  * saves are src/noon/; the renderer, windows and sounds are the first game's HD-2D version (experiments/hd2d).
  */
 import { currentMusic, pauseAudioWhenHidden } from '../../hd2d/core/game/audio';
@@ -9,6 +9,7 @@ import { DAY, Stage } from '../../hd2d/src/gfx/stage';
 import { UI } from '../../hd2d/src/ui/ui';
 import { CALLING_IDS } from '../../../src/noon/data/callings';
 import { newGame, newHero, rest, trialState } from '../../../src/noon/rules/state';
+import { takeResume } from '../../../src/look';
 import { latest } from '../../../src/noon/save';
 import { noon, setNoon } from '../../../src/noon/session';
 import { NOON_MAPS } from '../../../src/noon/data/world';
@@ -28,6 +29,12 @@ const battle = new DialView(stage, ui);
 const world: Roam = new Roam(stage, ui, (r) => battle.fight(r), () => void again(true), () => void again(false));
 
 async function start(lost = false) {
+  // switched here from the 2D look in the middle of a game: straight back to where the party stood
+  const at = takeResume() === 2 ? latest() : null;
+  if (at) {
+    setNoon(at);
+    return world.enter();
+  }
   title.open();
   void ui.fade(false, 700);
   for (;;) {

@@ -91,7 +91,7 @@ export class RoamScene extends Phaser.Scene {
 
   create(data: RoamData) {
     const st = noon();
-    if (data.map) Object.assign(st, { map: data.map, x: data.x ?? st.x, y: data.y ?? st.y, dir: data.dir ?? st.dir });
+    if (data.map) Object.assign(st, { map: data.map, x: data.x ?? st.x, y: data.y ?? st.y, dir: data.dir ?? st.dir, then: data.then });
     // Phaser reuses this object on every map change
     Object.assign(this, { busy: false, moving: false, path: [], goal: null, aim: null, joy: null, hudOff: 0, band: [], trail: [], people: [], beasts: [], dark: undefined, tick: 0, props: [], builtFor: '', curtain: undefined });
     this.visit++;
@@ -125,7 +125,7 @@ export class RoamScene extends Phaser.Scene {
       this.cameras.main.fadeIn(300, 0, 0, 0);
       save(st, 'auto');
     }
-    const scene = data.then ?? (first ? 'intro' : this.map.arrive?.find((a) => (!a.unless || !has(st, a.unless)) && (!a.if || has(st, a.if)))?.script);
+    const scene = st.then ?? (first ? 'intro' : this.map.arrive?.find((a) => (!a.unless || !has(st, a.unless)) && (!a.if || has(st, a.if)))?.script);
     if (scene) void this.run(scene);
   }
 
@@ -791,8 +791,13 @@ export class RoamScene extends Phaser.Scene {
   private async beaten(b: Beast) {
     if (b.spot.flag) set(noon(), b.spot.flag);
     this.refresh();
+    const then = b.spot.then;
+    noon().then = then;
     save(noon(), 'auto');
-    if (b.spot.then) await SCRIPTS[b.spot.then](this.ctx());
+    if (then) {
+      await SCRIPTS[then](this.ctx());
+      this.over(then);
+    }
   }
 
   // ------------------------------------------------------------------ battles
@@ -940,6 +945,13 @@ export class RoamScene extends Phaser.Scene {
     this.busy = false;
   }
 
+  /** A scene that a save would have played again has been seen to its end. */
+  private over(id: string): boolean {
+    if (noon().then !== id) return false;
+    noon().then = undefined;
+    return true;
+  }
+
   async run(id: string) {
     const f = SCRIPTS[id];
     if (!f) return;
@@ -951,7 +963,7 @@ export class RoamScene extends Phaser.Scene {
       await f(this.ctx());
       if (visit !== this.visit) return;
       // whatever the story has just got through needn't be sat through twice
-      if (noon().flags.length !== known) save(noon(), 'auto');
+      if (this.over(id) || noon().flags.length !== known) save(noon(), 'auto');
       if (id !== 'campfire' && talksFor(noon()).some((t) => !talks.includes(talkFlag(t)))) this.ui.toast('Somebody would like a talk by the campfire.');
     } finally {
       if (visit === this.visit) this.busy = false;

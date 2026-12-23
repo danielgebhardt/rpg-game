@@ -7,14 +7,11 @@ export type Look = '2d' | 'hd2d';
 export type GameNo = 1 | 2;
 
 const KEY = 'dawnshard.look.v1';
-/** The second game's 2D version is not in the build yet: turn this on with it. */
-export const SECOND_2D: boolean = false;
 /** Added to a page's address to go straight into the newest autosave instead of the title. */
 const RESUME: Record<GameNo, string> = { 1: '#resume', 2: '#resume2' };
 
 /** The look a game opens in: the player's choice, or the one each game started out with. */
 export function getLook(game: GameNo): Look {
-  if (game === 2 && !SECOND_2D) return 'hd2d';
   let l: string | null = null;
   try {
     l = localStorage.getItem(KEY);

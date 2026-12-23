@@ -12,6 +12,7 @@ import { HEROES, type Stats } from '../../../../src/noon/data/heroes';
 import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../../../../src/noon/data/items';
 import { SKILLS, skillFacts, type Skill } from '../../../../src/noon/data/skills';
 import { addItem, carry, equip, has, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
+import { LOOK_NAME, switchLook } from '../../../../src/look';
 import { save } from '../../../../src/noon/save';
 import { noon } from '../../../../src/noon/session';
 import { questLog } from '../../../../src/noon/story/quests';
@@ -351,6 +352,15 @@ const VIEWS: [string, number][] = [['Close', 0.85], ['Normal', 1], ['Far', 1.25]
 /** The named view closest to a pinched one. */
 const near = (v = 1) => VIEWS.reduce((b, o, k) => (Math.abs(o[1] - v) < Math.abs(VIEWS[b][1] - v) ? k : b), 0);
 
+/** On in the original 2D look, from this very spot. */
+async function toFlat(ui: UI) {
+  if (!(await ui.ask('Switch to the original 2D look? The game autosaves and carries on from this spot. 2D uses less battery.'))) return;
+  if (!save(noon(), 'auto')) return ui.toast('Could not save, so nothing was switched.');
+  switchLook(2, '2d', true);
+  // the page is on its way out
+  await new Promise(() => {});
+}
+
 async function options(p: Pages) {
   const on = (b: boolean) => (b ? 'On' : 'Off');
   for (let start = 0; ; ) {
@@ -364,8 +374,13 @@ async function options(p: Pages) {
       { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
       { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
       { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver) },
+      { label: 'Look', sub: 'Carry on from here in the original 2D', right: LOOK_NAME.hd2d },
     ], { host: p.box('body fit'), start });
     if (start < 0) return;
+    if (start === 7) {
+      await toFlat(p.ui);
+      continue;
+    }
     updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { minimap: c.minimap === false }, { view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }, { saver: !c.saver }][start]);
   }
 }

@@ -90,7 +90,7 @@ export class NoonTitle extends Phaser.Scene {
         if (await this.trials(0)) return;
       } else if (r === 'Look') {
         if (await ui.ask('Switch to HD-2D? It has the same saved games. It looks richer, but uses more battery.')) return switchLook(2, 'hd2d', false);
-      } else if (r === 'Other game') return this.leave(() => this.scene.start('title'));
+      } else if (r === 'Other game') return this.leave(() => this.scene.start('pick'));
       else if (!mine || (await ui.ask('Start again from the beginning? Your autosave will be replaced. A game you saved yourself stays until you save over it.'))) {
         setNoon(newGame());
         return this.leave(() => this.scene.start('noonroam', {}));

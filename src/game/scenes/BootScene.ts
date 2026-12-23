@@ -12,7 +12,7 @@ import { addSheet, addTexture, buildFont, FONT, FONT_BIG } from '../../engine/te
 
 export let TILESET: Tileset;
 
-/** Draws every texture in code, then opens the title screen. */
+/** Draws every texture in code, then the opening screen that picks a game. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -35,13 +35,16 @@ export class BootScene extends Phaser.Scene {
     this.uiTextures();
     this.fxTextures();
     // switched here from HD-2D in the middle of a game: straight back to where the party stood
-    const last = takeResume() === 1 ? latestSave() : null;
+    const resume = takeResume();
+    const last = resume === 1 ? latestSave() : null;
     const st = last && loadGame(last.slot);
     if (st) {
       applySettings();
       setGame(st);
       this.scene.start('world', {});
-    } else this.scene.start('title');
+    } else if (resume === 2) void import('../../noon/flat').then((m) => m.openNoon(this, true));
+    // test hook: the first game's checks start at its own title screen
+    else this.scene.start((window as unknown as { __noPick?: boolean }).__noPick ? 'title' : 'pick');
   }
 
   private uiTextures() {
