@@ -31,7 +31,7 @@ export interface NoonMap extends Omit<MapDef, 'npcs'> {
   /** the backdrop of its battles, when its kind doesn't say enough */
   bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night';
   /** how its tiles are drawn (art/tiles.ts) */
-  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace';
+  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream';
   /** ships and rafts: open water all round */
   sea?: boolean;
   /** columns where it is always night */

@@ -1,5 +1,5 @@
 /** Callings: what a hero does for a living. Each hero has a main one and borrows a second one's skills. */
-export type CallingId = 'warrior' | 'mage' | 'cleric' | 'thief' | 'lancer' | 'bellringer' | 'shadewright' | 'sunwright' | 'beekeeper' | 'understudy';
+export type CallingId = 'warrior' | 'mage' | 'cleric' | 'thief' | 'lancer' | 'bellringer' | 'shadewright' | 'sunwright' | 'beekeeper' | 'understudy' | 'steward';
 
 export interface Calling {
   id: CallingId;
@@ -25,5 +25,6 @@ export const CALLINGS: Record<CallingId, Calling> = {
   sunwright: { id: 'sunwright', name: 'Sunwright', desc: 'Clears the shade away, and burns whoever was in it.', weapon: 'staff', mul: { hp: 1, mp: 1.15, atk: 0.85, mag: 1.2, def: 0.95, mdef: 1.1, spd: 1 }, learns: steps('beam', 'burnoff', 'glare', 'daystar', 'sunlance', 'zenith') },
   beekeeper: { id: 'beekeeper', name: 'Beekeeper', desc: 'Honey for friends. Something else for everybody else.', weapon: 'staff', mul: { hp: 1.05, mp: 1.1, atk: 1, mag: 1.1, def: 1, mdef: 1.05, spd: 1.05 }, learns: steps('beesting', 'honeycomb', 'smokepot', 'waxguard', 'swarm', 'royaljelly') },
   understudy: { id: 'understudy', name: 'Understudy', desc: 'Has watched everybody else very closely.', weapon: 'dagger', mul: { hp: 1, mp: 1.15, atk: 1.05, mag: 1.05, def: 1, mdef: 1, spd: 1.1 }, learns: steps('cue', 'sayagain', 'doubleact', 'prompt', 'stagefright', 'curtain') },
+  steward: { id: 'steward', name: 'Steward', desc: 'Sees that everyone is looked after, and that some people leave.', weapon: 'mace', mul: { hp: 1.05, mp: 1.15, atk: 1, mag: 1.15, def: 1.05, mdef: 1.1, spd: 1 }, learns: steps('aperitif', 'showout', 'nightcap', 'silverservice', 'candlelit', 'lastorders') },
 };
 export const CALLING_IDS = Object.keys(CALLINGS) as CallingId[];

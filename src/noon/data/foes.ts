@@ -54,6 +54,14 @@ export interface Foe {
   copies?: number;
   /** after each of its turns the line of everyone else's turns runs the other way */
   backward?: boolean;
+  /** after each of its turns whoever was next in line goes behind everybody */
+  precedence?: boolean;
+  /** its single blows land on whoever acted last */
+  vain?: boolean;
+  /** a blow of the same kind (weapon or magic) as the last one to land on it does only this share */
+  fussy?: number;
+  /** each of its turns adds a turn of shade to every eight; when it is all shade it does this, and begins again. Light shortens it. */
+  lengthens?: string;
   /** each time it is hurt its next turn comes this much sooner */
   startles?: number;
   /** grows stronger by this much each of its turns */
@@ -229,6 +237,34 @@ export const FOES: Record<string, Foe> = {
     charge: { skill: 'f_totality', every: 6, text: 'The ring round the Sun\'s Shadow closes.' },
     phases: [{ below: 0.5, text: 'The Sun\'s Shadow looks up, for the first time.', moves: ['f_corona', 'f_blindspot', 'f_backhand', 'f_flicker'], power: 1.1, shadeLen: 5 }],
   },
+  // chapter 7
+  footman: { id: 'footman', level: 23, name: 'Empty Livery', hp: 570, atk: 206, mag: 100, def: 58, mdef: 44, spd: 16, weak: ['bolt'], resist: ['light'], moves: ['attack', 'f_tray', 'f_bowlow'], xp: 160, gold: 142 },
+  hedgehound: { id: 'hedgehound', level: 23, name: 'Clipped Hound', hp: 510, atk: 196, mag: 80, def: 48, mdef: 46, spd: 22, weak: ['fire'], resist: ['bolt'], moves: ['attack', 'f_shears', 'f_pounce'], xp: 158, gold: 136 },
+  candelabra: { id: 'candelabra', level: 23, name: 'Candelabra', hp: 500, atk: 110, mag: 212, def: 50, mdef: 56, spd: 17, weak: ['ice', 'dark'], resist: ['fire', 'light'], moves: ['f_threeflames', 'f_glint', 'f_wax'], xp: 164, gold: 150 },
+  gloves: { id: 'gloves', level: 24, name: 'White Gloves', hp: 490, atk: 212, mag: 140, def: 46, mdef: 52, spd: 24, weak: ['fire', 'dark'], moves: ['f_tut', 'attack', 'f_nip'], xp: 168, gold: 158 },
+  bump: { id: 'bump', level: 24, name: 'Bump in the Night', hp: 760, atk: 232, mag: 90, def: 56, mdef: 46, spd: 13, weak: ['light', 'bolt'], resist: ['dark'], moves: ['f_bump', 'attack', 'f_clamp'], xp: 186, gold: 150 },
+  draught: { id: 'draught', level: 24, name: 'Draught', hp: 520, atk: 120, mag: 224, def: 40, mdef: 58, spd: 21, weak: ['fire', 'light'], resist: ['ice'], moves: ['f_chill', 'f_underdoor', 'f_chill'], xp: 184, gold: 146 },
+  underbed: { id: 'underbed', level: 24, name: 'Something Under the Bed', hp: 640, atk: 226, mag: 180, def: 50, mdef: 50, spd: 18, weak: ['light'], resist: ['dark'], moves: ['f_ankle', 'attack', 'f_flicker'], xp: 188, gold: 152 },
+  majordomo: {
+    id: 'majordomo', level: 24, name: 'The Majordomo', hp: 4700, atk: 296, mag: 220, def: 60, mdef: 54, spd: 16, weak: ['bolt', 'dark'], resist: ['light'], boss: true, precedence: true, xp: 1740, gold: 1500,
+    moves: ['f_announce', 'f_cane', 'f_tray', 'attack'],
+    phases: [{ below: 0.5, text: 'The Majordomo consults his list, and turns over the page.', moves: ['f_announce', 'f_cane', 'f_dismissed', 'f_tut'], power: 1.12 }],
+  },
+  peacock: {
+    id: 'peacock', level: 24, name: 'The Imperial Peacock', hp: 4300, atk: 300, mag: 250, def: 50, mdef: 50, spd: 18, weak: ['ice', 'dark'], resist: ['light', 'fire'], boss: true, vain: true, xp: 1620, gold: 0,
+    moves: ['f_peck', 'f_scream', 'f_spurs', 'attack'],
+    phases: [{ below: 0.45, text: 'The Peacock opens its tail. All of the eyes are looking.', moves: ['f_peck', 'f_scream', 'f_hundredeyes', 'f_spurs'], power: 1.1 }],
+  },
+  hedgelion: {
+    id: 'hedgelion', level: 25, name: 'The Hedge Lion', hp: 4300, atk: 290, mag: 170, def: 52, mdef: 52, spd: 16, weak: ['fire'], boss: true, fussy: 0.35, xp: 1740, gold: 0,
+    moves: ['f_mane', 'f_maul', 'f_shears', 'attack'],
+    phases: [{ below: 0.4, text: 'The Hedge Lion shakes off its shape, and is only teeth and leaves.', moves: ['f_mane', 'f_maul', 'f_thorns', 'f_shears'], power: 1.12 }],
+  },
+  firstnight: {
+    id: 'firstnight', level: 26, name: 'The Night She Remembers', hp: 5900, atk: 290, mag: 286, def: 58, mdef: 58, spd: 15, weak: ['light', 'fire'], resist: ['dark', 'ice'], boss: true, lengthens: 'f_nodawn', xp: 2400, gold: 2400,
+    moves: ['f_chill', 'f_reach', 'f_wolfhour', 'attack'],
+    phases: [{ below: 0.45, text: 'Somewhere inside it, a very long way off, somebody is calling a name.', moves: ['f_reach', 'f_wolfhour', 'f_flicker', 'f_ankle'], power: 1.1 }],
+  },
   gnomon: {
     id: 'gnomon', level: 12, name: 'The Gnomon', hp: 1700, atk: 62, mag: 58, def: 40, mdef: 34, spd: 17, weak: ['dark'], resist: ['light', 'fire'], boss: true, xp: 260, gold: 300,
     moves: ['f_slam', 'f_sweep', 'attack', 'f_wind'],
@@ -258,6 +294,9 @@ export const TROOPS: Record<string, string[]> = {
   queenbee: ['drone', 'queenbee', 'drone'], magpie: ['magpie'], lanternfly: ['lanternfly'], everbloom: ['everbloom'],
   blot3: ['blot', 'blot', 'blot'], boot3: ['boot', 'boot', 'boot'], stilt2: ['stiltcap', 'newt', 'stiltcap'], newt3: ['newt', 'newt', 'newt'], bootblot: ['boot', 'blot', 'boot'], stiltnewt: ['newt', 'stiltcap', 'newt'], coat2: ['emptycoat', 'boot', 'emptycoat'], candle3: ['coldcandle', 'coldcandle', 'coldcandle'], coatcandle: ['emptycoat', 'coldcandle', 'emptycoat'], candleblot: ['coldcandle', 'blot', 'coldcandle'],
   snuffer: ['snuffer'], inkwell: ['inkwell'], understudy: ['understudy'], sunshade: ['sunshade'],
+  livery3: ['footman', 'footman', 'footman'], hound3: ['hedgehound', 'hedgehound', 'hedgehound'], houndlivery: ['hedgehound', 'footman', 'hedgehound'], candlelivery: ['candelabra', 'footman', 'candelabra'], glove3: ['gloves', 'gloves', 'gloves'], glovecandle: ['gloves', 'candelabra', 'gloves'],
+  bump2: ['bump', 'bump'], draught3: ['draught', 'draught', 'draught'], bumpdraught: ['bump', 'draught', 'draught'], underbed2: ['underbed', 'underbed'], underdraught: ['underbed', 'draught', 'underbed'],
+  majordomo: ['majordomo'], peacock: ['peacock'], hedgelion: ['hedgelion'], firstnight: ['firstnight'],
   oldpinch: ['oldpinch'], wickmoth: ['wickmoth'],
 };
 

@@ -113,6 +113,24 @@ hard('n:nadirbrick', () => blocks([0x14122a, 0x221f42, 0x302c5a, 0x403b74, 0x565
 hard('n:nadirtop', () => blocks([0x0c0a1c, 0x161430, 0x201d42, 0x2c2856], 259, 64, 64, 1));
 hard('n:nadirtile', () => blocks([0x1c1a38, 0x2c294e, 0x3a3664, 0x4a457a, 0x5e5892, 0x867eb8], 260, 32, 32, 0.9));
 hard('n:duskwood', () => planks([0x2a2444, 0x3a325a, 0x4a4070, 0x5c5086, 0x70649c], 265, 32, 128));
+definePix('n:hedgeface', () => paint(128, 128, 2, (x, y) => {
+  // small leaves in clumps, darker toward the ground
+  const v = fbm(x / 5, y / 4, 2, 271, 26) * 0.6 + fbm(x / 22, y / 26, 2, 272, 6) * 0.5;
+  return [pick([0x14281a, 0x1e3a20, 0x2c5228, 0x3e6a2e, 0x568638, 0x78a648], v * 1.05 - (y / 128) * 0.12, x, y), v];
+}));
+definePix('n:gravel', () => sandy([0xa08858, 0xbca470, 0xd0b884, 0xdec898, 0xecdcb4], 274, 0.3));
+hard('n:nightboards', () => planks([0x1c1a34, 0x2a2648, 0x38325a, 0x48406c, 0x5a5080, 0x7a6c9c], 273, 32, 128));
+/** nursery wallpaper: a moon and some stars, over and over */
+hard('n:nightpaper', () => paint(64, 64, 0.2, (x, y) => {
+  const base = x % 16 < 7 ? 0x2c3164 : 0x262a58;
+  if (y > 57) return [y === 58 ? 0x6a609a : 0x4a4272, 0];
+  for (const [a, b] of [[12, 14], [44, 46]]) if (Math.hypot(x - a, y - b) < 5.4 && Math.hypot(x - a - 3, y - b + 1) > 4.6) return [0xc8c4e8, 0];
+  for (const [a, b] of [[40, 10], [54, 24], [26, 32], [8, 44], [24, 56], [58, 50]]) {
+    const d = Math.abs(x - a) + Math.abs(y - b);
+    if (d < 2) return [d ? 0x8a88c0 : 0xf0e8c0, 0];
+  }
+  return [base, 0];
+}));
 definePix('n:roofPlum', () => shingles([0x20102e, 0x321c46, 0x482a60, 0x5e3a7a, 0x785094, 0x966cb0], 254));
 definePix('n:duskwash', () => plaster([0x48466c, 0x585680, 0x6a6894, 0x7e7ca8, 0x9492ba], 255));
 definePix('n:leafCap', () => leafCluster(48, [0x34184e, 0x4c266c, 0x68388c, 0x8450a8, 0xa470c4, 0xcc9ce4], 256, 80, 6, 4));
