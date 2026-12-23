@@ -2,7 +2,7 @@ class_name WorldView
 extends Node3D
 ## A map as a pop-up book spread: paper ground, folded houses, cards for trees, and the paper people walking on it.
 
-const TILT := 47.0
+const TILT := 45.0
 var map := {}
 var ground: MeshInstance3D
 var ground_mat: ShaderMaterial
@@ -26,6 +26,7 @@ var arrows: Array = []
 var char_scale := 1.0
 var smoke: Array = []
 var motes: GPUParticles3D
+var clouds: Array = []
 
 func _ready() -> void:
 	var we := WorldEnvironment.new()
@@ -33,8 +34,6 @@ func _ready() -> void:
 	add_child(we)
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.6
 	env.glow_enabled = true
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.06
@@ -49,8 +48,8 @@ func _ready() -> void:
 	sun.shadow_opacity = 0.82
 	add_child(sun)
 	add_child(cam)
-	cam.near = 2.0
-	cam.far = 70.0
+	cam.near = 6.0
+	cam.far = 90.0
 	add_child(props_root)
 	marker = MeshInstance3D.new()
 	marker.rotation_degrees.x = -90
@@ -109,6 +108,7 @@ func build(m: Dictionary, tr: Dictionary) -> void:
 	smoke.clear()
 	lantern = null
 	motes = null
+	clouds.clear()
 	if ground:
 		ground.queue_free()
 	char_scale = 0.72 if m.kind == "world" else 1.0
@@ -124,6 +124,8 @@ func build(m: Dictionary, tr: Dictionary) -> void:
 		_add_walker({"k": "ship", "look": "ship", "x": m.ship.x, "y": m.ship.y, "dir": "right", "visible": true})
 	_exits()
 	_mood()
+	if m.kind == "world" and not m.night:
+		_clouds()
 	marker.visible = false
 	marker.mesh = QuadMesh.new()
 	marker.mesh.size = Vector2(0.95, 0.6)
@@ -272,13 +274,33 @@ func _lamp(id: String, at: Vector3) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = d[0]
 	l.omni_range = d[2] * (1.25 if strong else 0.8)
-	l.light_energy = 2.4 if strong else 0.9
+	l.light_energy = 1.3 if strong else 0.45
 	l.omni_attenuation = 1.3
 	l.position = at + Vector3(0, d[1] + 0.35, 0.35)
 	l.set_meta("e", l.light_energy)
 	l.visible = false
 	props_root.add_child(l)
 	lamps.append(l)
+
+## Clouds that are only seen by the shadows they draw across the land.
+func _clouds() -> void:
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = Art.ui("puff", 1.0)
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for i in 4:
+		var c := Node3D.new()
+		for k in 4:
+			var q := MeshInstance3D.new()
+			var p := PlaneMesh.new()
+			p.size = Vector2(1.8 + k % 2, 1.4 + (k % 3) * 0.4)
+			q.mesh = p
+			q.material_override = mt
+			q.position = Vector3(k * 1.0 - 1.5, 0, (k % 2) * 0.5)
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			c.add_child(q)
+		props_root.add_child(c)
+		clouds.append([c, Vector2(i * 6.5, i * 5.3 + (i % 2) * 7.0)])
 
 func _puffs(at: Vector3) -> void:
 	var g := GPUParticles3D.new()
@@ -566,7 +588,7 @@ func _exits() -> void:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.92, 0.7)
 		l.omni_range = 3.4
-		l.light_energy = 1.8 if map.dark else 0.5
+		l.light_energy = 0.9 if map.dark else 0.25
 		l.position = c + D[g.dir] * 0.6 + Vector3(0, 1.0, 0)
 		l.set_meta("e", l.light_energy)
 		l.visible = false
@@ -594,17 +616,17 @@ func _exits() -> void:
 # ------------------------------------------------------------------ light
 
 const MOODS := {
-	"day": [Color("bcd9c8"), Color("fff0cf"), 1.25, Color("8f8fc4"), 0.62],
-	"night": [Color("141a3a"), Color("8fa4ff"), 0.5, Color("3b3f86"), 0.72],
-	"room": [Color("1c1420"), Color("ffdfae"), 1.05, Color("8a6f8c"), 0.6],
-	"dark": [Color("0a0d18"), Color("6f9fd0"), 0.22, Color("2c4460"), 0.62],
-	"cave": [Color("12262c"), Color("bfe6e0"), 0.75, Color("4c7a86"), 0.7],
-	"stone": [Color("171428"), Color("e6d6ff"), 0.9, Color("665c94"), 0.7],
-	"ash": [Color("4a2c2c"), Color("ffcf9c"), 1.05, Color("7a5464"), 0.62], "camp": [Color("1a1430"), Color("ffc890"), 0.6, Color("51477e"), 0.7],
-	"moor": [Color("4c4a5c"), Color("e8d8c8"), 0.9, Color("6d6890"), 0.68], "snow": [Color("a9bcd8"), Color("fff3e4"), 1.05, Color("8fa2d0"), 0.72], "ice": [Color("16304a"), Color("d8f0ff"), 0.85, Color("5c86b8"), 0.75],
-	"coast": [Color("b8dbe0"), Color("fff0d0"), 1.2, Color("88a4c8"), 0.65], "sunken": [Color("0a2a30"), Color("a8f0e0"), 0.6, Color("2f7078"), 0.8],
-	"kiln": [Color("6a4048"), Color("ffd0a0"), 1.1, Color("8a6484"), 0.62], "slag": [Color("20100f"), Color("ffa870"), 0.55, Color("6a3440"), 0.7], "forge": [Color("1c1012"), Color("ffc090"), 0.8, Color("6c4450"), 0.65], "mirror": [Color("14202e"), Color("e0f2ff"), 0.9, Color("5a7898"), 0.75],
-	"vale": [Color("5a4860"), Color("ffcf90"), 1.05, Color("7c6494"), 0.62], "manor": [Color("180c14"), Color("ffcf9a"), 0.75, Color("64405c"), 0.65], "crypt": [Color("0a0d18"), Color("b0c8ff"), 0.6, Color("3c4c78"), 0.75], "dusk": [Color("0e0a1c"), Color("c8a8ff"), 0.7, Color("4a3a80"), 0.75],
+	"day": [Color("bcd9c8"), Color("fff0cf"), 0.7, Color("8f8fc4"), 0.53],
+	"night": [Color("141a3a"), Color("8fa4ff"), 0.28, Color("3b3f86"), 0.62],
+	"room": [Color("1c1420"), Color("ffdfae"), 0.59, Color("8a6f8c"), 0.52],
+	"dark": [Color("0b1020"), Color("7fb0dc"), 0.2, Color("44688a"), 0.72],
+	"cave": [Color("12262c"), Color("bfe6e0"), 0.42, Color("4c7a86"), 0.6],
+	"stone": [Color("171428"), Color("e6d6ff"), 0.5, Color("665c94"), 0.6],
+	"ash": [Color("4a2c2c"), Color("ffcf9c"), 0.59, Color("7a5464"), 0.53], "camp": [Color("1a1430"), Color("ffc890"), 0.34, Color("51477e"), 0.6],
+	"moor": [Color("4c4a5c"), Color("e8d8c8"), 0.5, Color("6d6890"), 0.58], "snow": [Color("a9bcd8"), Color("fff3e4"), 0.59, Color("8fa2d0"), 0.62], "ice": [Color("16304a"), Color("d8f0ff"), 0.48, Color("5c86b8"), 0.65],
+	"coast": [Color("b8dbe0"), Color("fff0d0"), 0.67, Color("88a4c8"), 0.56], "sunken": [Color("0a2a30"), Color("a8f0e0"), 0.34, Color("2f7078"), 0.69],
+	"kiln": [Color("6a4048"), Color("ffd0a0"), 0.62, Color("8a6484"), 0.53], "slag": [Color("20100f"), Color("ffa870"), 0.31, Color("6a3440"), 0.6], "forge": [Color("1c1012"), Color("ffc090"), 0.45, Color("6c4450"), 0.56], "mirror": [Color("14202e"), Color("e0f2ff"), 0.5, Color("5a7898"), 0.65],
+	"vale": [Color("5a4860"), Color("ffcf90"), 0.59, Color("7c6494"), 0.53], "manor": [Color("180c14"), Color("ffcf9a"), 0.42, Color("64405c"), 0.56], "crypt": [Color("0a0d18"), Color("b0c8ff"), 0.34, Color("3c4c78"), 0.65], "dusk": [Color("0e0a1c"), Color("c8a8ff"), 0.39, Color("4a3a80"), 0.65],
 }
 
 func mood_name() -> String:
@@ -634,20 +656,18 @@ func _mood() -> void:
 	env.fog_enabled = map.kind != "interior"
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = m[0]
-	env.fog_depth_begin = 24.0
-	env.fog_depth_end = 42.0
 	env.fog_density = 0.85 if not map.dark else 1.0
 	env.fog_sky_affect = 0.0
 	if map.dark:
 		lantern = OmniLight3D.new()
 		lantern.light_color = Color(1.0, 0.78, 0.48)
-		lantern.light_energy = 3.4
+		lantern.light_energy = 1.0
 		lantern.omni_range = 7.5
 		lantern.omni_attenuation = 1.1
 		lantern.shadow_enabled = true
 		lantern.shadow_bias = 0.06
 		lantern.shadow_blur = 1.5
-		lantern.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+		lantern.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 		props_root.add_child(lantern)
 	# drifting motes: petals by day, sparks underground
 	motes = GPUParticles3D.new()
@@ -738,12 +758,15 @@ func _place_cam() -> void:
 		f.x = clampf(f.x, minf(half - pad, map.w / 2.0), maxf(map.w - half + pad, map.w / 2.0))
 	if portrait:
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
-		cam.fov = 26.0
+		cam.fov = 19.0
 	else:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		cam.fov = 34.0
+		cam.fov = 26.0
 		half = 5.2
 	var dist := half / tan(deg_to_rad(cam.fov / 2.0)) / zoom
+	env.fog_depth_begin = dist + 7.0
+	env.fog_depth_end = dist + 22.0
+	sun.directional_shadow_max_distance = dist + 14.0
 	var tilt := deg_to_rad(TILT)
 	var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.12
 	var look := f + Vector3(0, 0.7, -0.35)
@@ -768,10 +791,15 @@ func _process(dt: float) -> void:
 		if mv > 0.0:
 			w.moving = mv - dt
 		w.p.walking = lerpf(w.p.walking, 1.0 if mv > 0.0 else 0.0, 1.0 - exp(-dt * 16.0))
-		# people near the top of the page fold away with the scenery
+		var cv: Vector3 = focus + Vector3(0, 17, 17) - w.p.position
+		w.p.lean.rotation.x = -maxf(0.0, atan2(cv.y, Vector2(cv.x, cv.z).length()) - 0.5) * 0.55
+	for c: Array in clouds:
+		# they come round again, always near the reader
+		var o: Vector2 = c[1] + Vector2(time * 0.45, time * 0.08)
+		c[0].position = Vector3(focus.x + fposmod(o.x - focus.x, 26.0) - 13.0, 4.5, focus.z + fposmod(o.y - focus.z, 21.0) - 9.0)
 	if lantern:
 		lantern.position = lp + Vector3(0.25, 1.9, 0.75)
-		lantern.light_energy = 3.4 + sin(time * 9.0) * 0.12 + sin(time * 5.3) * 0.15
+		lantern.light_energy = 1.0 + sin(time * 9.0) * 0.05 + sin(time * 5.3) * 0.06
 	if motes:
 		motes.position = focus + Vector3(0, 2.0, -1.0)
 	# only the nearest lights burn: phones can't do dozens

@@ -11,6 +11,7 @@ var _mats := {}
 var _meshes := {}
 var _ui := {}
 var clock := 0
+var _clear: Shader
 var paper_noise: ImageTexture
 var card_shader: Shader = preload("res://shaders/card.gdshader")
 var prop_shader: Shader = preload("res://shaders/prop.gdshader")
@@ -165,9 +166,13 @@ func prop_mat(key: String) -> ShaderMaterial:
 		_mats[key] = mt
 	return _mats[key]
 
-func card_mat(key: String) -> ShaderMaterial:
+## `clear`: takes no shadows itself (thin layers so close together would darken each other).
+func card_mat(key: String, clear := false) -> ShaderMaterial:
 	var mt := ShaderMaterial.new()
-	mt.shader = card_shader
+	if clear and _clear == null:
+		_clear = Shader.new()
+		_clear.code = card_shader.code.replace("alpha_to_coverage;", "alpha_to_coverage, shadows_disabled;")
+	mt.shader = _clear if clear else card_shader
 	mt.set_shader_parameter("tex", _tex.get(key))
 	return mt
 

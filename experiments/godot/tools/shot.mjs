@@ -1,6 +1,6 @@
 // Plays the built game in a phone-sized Chromium and takes pictures.
 //   node tools/shot.mjs out/ "wait 3; shot a; req debug.warp {\"map\":\"brindle\"}; wait 4; tap 200 400; shot b"
-// Commands: wait s | shot name | req method json | tap x y | drag x y dx dy s | key Name | next n (taps through n lines) | eval js | until js (max 60 s)
+// Commands: wait s | shot name | req method json | tap x y | drag x y dx dy s | key Name | next n (taps through n lines) | go x y [s] | eval js | until js (max 60 s)
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import http from 'node:http';
@@ -35,6 +35,22 @@ for (const c of script.split(';').map((s) => s.trim()).filter(Boolean)) {
     else if (k === 'drag') { await page.mouse.move(+a[0], +a[1]); await page.mouse.down(); await page.mouse.move(+a[0] + +a[2] / 2, +a[1] + +a[3] / 2); await page.mouse.move(+a[0] + +a[2], +a[1] + +a[3]); await page.waitForTimeout(a[4] * 1000); await page.mouse.up(); }
     else if (k === 'key') await page.keyboard.press(a[0], { delay: 100 });
     else if (k === 'next') for (let i = 0; i < +a[0]; i++) { await page.mouse.click(W / 2, H * 0.4, { delay: 100 }); await page.waitForTimeout(350); }
+    else if (k === 'go') { // go x y [max s]: walk to a tile (through talk, choices and fights) until there, or on another map
+      const st = () => page.evaluate(() => ({ s: JSON.parse(DS.req('state', '{}')), ask: globalThis.DSAsk ?? '' }));
+      const from = (await st()).s, t = Date.now(); let sent = 0;
+      for (;;) {
+        const { s, ask } = await st();
+        if (Date.now() - t > (a[2] ?? 50) * 1000) { console.log('! go timed out at', s.map, s.x, s.y, ask); break; }
+        if (ask === 'say') await page.mouse.click(W / 2, H * 0.3, { delay: 60 });
+        else if (ask === 'choose') { await page.mouse.click(W * 0.62, H * 0.725, { delay: 60 }); await page.waitForTimeout(400); }
+        else if (!s.busy && !s.walking) {
+          if (sent && (s.map !== from.map || (s.x === +a[0] && s.y === +a[1]) || sent > 3)) break;
+          sent++; await page.evaluate(([x, y]) => DS.req('tap', JSON.stringify({ x, y })), [+a[0], +a[1]]);
+        }
+        await page.waitForTimeout(250);
+      }
+      const e = (await st()).s; console.log('go', a.slice(0, 2).join(','), '>', e.map, e.x, e.y, ((Date.now() - t) / 1000).toFixed(0) + 's');
+    }
     else if (k === 'eval') console.log(JSON.stringify(await page.evaluate(a.join(' '))));
     else if (k === 'until') await page.waitForFunction(a.join(' '), null, { timeout: 60000 });
     else console.log('? ' + c);

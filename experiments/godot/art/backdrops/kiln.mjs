@@ -6,7 +6,7 @@ const G = [['#4fb7b4', '#a8ecdf'], ['#6a8fd6', '#bcd6ff'], ['#e58aa0', '#ffd0cc'
 const pane = (x, y, ang, l, k) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(ang)})">${pl([[0, 0], [l * 0.35, -l * 0.26], [l, 0], [l * 0.42, l * 0.26]], k[0], 'fill-opacity="0.85"')}${pl([[0, 0], [l * 0.35, -l * 0.26], [l, 0]], k[1], 'fill-opacity="0.6"')}</g>`;
 const crown = (x, y, l, seed) => { const r = rnd(seed); return range(11, (i) => pane(x, y, -205 + i * 23, l * (0.75 + r() * 0.4), G[(r() * 4) | 0])); };
 const spots = [[126, 470, 116, 5], [210, 560, 78, 7], [60, 580, 80, 9], [886, 460, 116, 11], [800, 570, 74, 13], [952, 580, 80, 15]];
-export default { id: 'kiln', w: 1000, h: 900, ground: 880, scale: 1.2, parts: [
+export default { id: 'kiln', w: 1000, h: 900, ground: 880, scale: 1, parts: [
   { name: 'sky', z: -3, svg: rect('#6a4a86') + rings(520, 430, [[570, '#8f5a8c'], [450, '#c06e84'], [340, '#e58f74'], [240, '#f6b46e'], [150, '#fdd894']]) },
   { name: 'cloud', z: -2.7, anim: 'float', pivot: [300, 260], svg: p(cloud(140, 260, 300, 66, 6, 5), '#d8848c') + p(cloud(650, 190, 280, 60, 6, 9), '#c8788c') + p(cloud(690, 198, 190, 38, 5, 11), '#f0a88c') },
   { name: 'far', z: -2.4, svg: p('M-30 640H1030V940H-30Z', '#8a6a9c') + p('M190 670L330 540L410 420L452 340Q520 356 588 340L640 440L710 540L840 670Z', '#7a4a6c') + p('M526 352Q560 350 588 340L640 440L710 540L840 670H620L580 520Z', '#643c60') + p('M452 340Q520 324 588 340Q520 358 452 340Z', '#4a2a4c') + g(ln('M410 470L440 560M480 440L470 540M600 470L630 560', '#94607c', 5)) + p(hill(a), '#a86a6c') + p(scallop((x) => a(x) + 20, 46, 12, 5), '#bc7e70') },

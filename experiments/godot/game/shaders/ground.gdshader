@@ -6,7 +6,7 @@ uniform float rise = 1.0;
 varying vec3 wp;
 varying vec3 wn;
 varying flat float pat;
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return c; }
 float line(float v, float w) { float f = abs(fract(v) - 0.5); return smoothstep(0.5 - w, 0.5 - w * 0.3, f); }
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void vertex() {
@@ -66,7 +66,7 @@ void fragment() {
 	} else if (p == 11) { // canvas
 		dark = 0.35 * line(q.x * 1.0, 0.02) + 0.12 * line(q.y * 9.0, 0.2);
 	} else if (p == 12) { // grass card: soft patches
-		float n = texture(noise, q * 0.035).r; c *= 0.94 + 0.13 * smoothstep(0.45, 0.55, n);
+		float n = texture(noise, q * 0.035).r; c *= 0.955 + 0.045 * smoothstep(0.4, 0.44, n) + 0.045 * smoothstep(0.52, 0.56, n);
 	} else if (p == 13) light = 0.25;
 	c *= 1.0 - 0.42 * dark;
 	c = mix(c, vec3(1.0, 0.95, 0.84), 0.45 * light);

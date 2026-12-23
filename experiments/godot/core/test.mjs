@@ -199,6 +199,37 @@ function reach(m) {
 }
 
 const tests = {
+  async 'people in the way'() {
+    const p = new Player();
+    p.req('noEnc', { on: true });
+    p.req('chapter', { n: 2 });
+    await p.settle();
+    p.req('debug.warp', { map: 'brindle' });
+    await p.settle();
+    const roamer = p.map.npcs.find((n) => n.visible && n.id !== 'smith');
+    const start = { x: p.me.x, y: p.me.y };
+    // the farthest walkable tile straight-ish up the road
+    let goal = null;
+    for (let y = 1; y < start.y - 4 && !goal; y++) if (p.map.solid[y * p.map.w + start.x] === '0' && !p.map.npcs.some((n) => n.x === start.x && n.y === y)) goal = { x: start.x, y };
+    ok(goal, 'somewhere to go');
+    let blocks = 0;
+    p.req('tap', goal);
+    let last = `${p.me.x},${p.me.y}`;
+    for (let i = 0; i < 600; i++) {
+      await p.tick(33);
+      const at = `${p.me.x},${p.me.y}`;
+      // each time they have gone two steps, somebody steps right in front of them
+      if (at !== last && ++blocks <= 12 && blocks % 2 === 0) {
+        const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[p.me.dir];
+        const q = { x: p.me.x + v[0] * 2, y: p.me.y + v[1] * 2 };
+        if (p.map.solid[q.y * p.map.w + q.x] === '0' && !(q.x === goal.x && q.y === goal.y)) p.req('debug.npc', { id: roamer.id, ...q });
+      }
+      last = at;
+      if (p.idle() && i > 20) break;
+    }
+    ok(blocks > 6 && p.me.x === goal.x && p.me.y === goal.y, `walks round people to where the tap was (${p.me.x},${p.me.y} for ${goal.x},${goal.y})`);
+    ok((await p.talk(roamer.id)).length, 'and still finds the one it was sent to');
+  },
   async 'chapter 1'() {
     const p = new Player();
     ok(p.req('title').save === null, 'no save to begin with');

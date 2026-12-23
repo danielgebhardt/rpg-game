@@ -6,7 +6,7 @@ uniform vec3 deep = vec3(0.13, 0.4, 0.6);
 uniform vec3 pale = vec3(0.42, 0.76, 0.86);
 uniform float glow = 0.0;
 varying vec3 wp;
-vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin(vec3 c) { return c; }
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 q = wp.xz;

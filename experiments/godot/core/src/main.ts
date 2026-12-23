@@ -122,6 +122,8 @@ const REQ: Record<string, (a: Args) => unknown> = {
     void world().warp(a.map, at.x, at.y, (a.dir ?? 'down') as Dir, a.then);
     return true;
   },
+  /** puts somebody on a tile, to stand in the way (tests) */
+  'debug.npc': (a) => { const n = world().npcs.find((v) => v.def.id === a.id); if (n) { n.x = a.x; n.y = a.y; emit({ t: 'npcs', npcs: world().npcViews() }); } return !!n; },
   'debug.battle': (a) => (void world().fight(a.troop, a), true),
   'debug.script': (a) => (void world().runScript(a.id), true),
   'debug.talk': (a) => {

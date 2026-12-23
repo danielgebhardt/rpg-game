@@ -21,7 +21,7 @@ const nearB = line([740, 770, 815, 842, 852, 856, 852, 845, 820, 780, 750]);
 const stripes = (f, x0, x1, c, n, dy) => g(...Array.from({ length: n }, (_, i) => { const o = 16 + i * dy, k = i * 14; let d = ''; for (let x = x0 - k; x <= x1 + k; x += 15) d += `${d ? 'L' : 'M'}${x} ${f1(f(x) + o)}`; for (let x = x1 + k; x >= x0 - k; x -= 15) d += `L${x} ${f1(f(x) + o + dy * 0.42 * Math.max(0, Math.sin(((x - x0 + k) / (x1 - x0 + 2 * k)) * 3.14)))}`; return p(d + 'Z', c); }));
 
 export default {
-  id: 'field', w: 1000, h: 900, ground: 880, scale: 1.3,
+  id: 'field', w: 1000, h: 900, ground: 880, scale: 1,
   parts: [
     { name: 'sky', z: -3, svg: '<rect x="-30" y="-30" width="1060" height="960" fill="#6fa9cf"/>' + ring(610, '#8abdd6', 3) + ring(500, '#a5d0da', 5) + ring(400, '#c3e0d9', 7) + ring(306, '#e0ead0', 9) + ring(222, '#f6ebc0', 11) + ring(146, '#fde0a0', 13) },
     { name: 'sun', z: -2.92, pivot: [610, 330], anim: 'spin', glow: 0.35, svg: p(burst(610, 330, 20, 118, 88, 3, 0.05), '#f9c76c') + `<circle cx="610" cy="330" r="74" fill="#ffe9ad"/>` },

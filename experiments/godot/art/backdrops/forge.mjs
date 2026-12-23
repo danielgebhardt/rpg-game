@@ -2,7 +2,7 @@
 import { line, hill, scallop, fringe, pines, cloud, clump, leaves, house, sideHouse, burst, p, g, rnd, f1, limb, star, flame, ln, el, rc, pl, range, rect, rings, mir, wing, wings, arch, wall, floor, stones, pillar, motes, chain, peak } from './_late.mjs';
 const gear = (x, y, R, n, c, c2) => { let d = ''; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, w = 6.2832 / n; const P = (t, r) => `${f1(x + Math.cos(a + t * w) * r)} ${f1(y + Math.sin(a + t * w) * r)}`; d += `${i ? 'L' : 'M'}${P(0, R)}L${P(0.1, R * 1.16)}L${P(0.42, R * 1.16)}L${P(0.52, R)}L${P(0.76, R)}`; } let h = ''; for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.2832, q = R * 0.55, r = R * 0.17; h += `M${f1(x + Math.cos(a) * q + r)} ${f1(y + Math.sin(a) * q)}a${r} ${r} 0 1 0 ${-2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0Z`; } return `<path fill-rule="evenodd" d="${d}Z${h}" fill="${c}"/>` + el(x, y, R * 0.3, R * 0.3, c2) + el(x, y, R * 0.12, R * 0.12, c); };
 const cx = 500;
-export default { id: 'forge', w: 1000, h: 900, ground: 880, scale: 1.2, parts: [
+export default { id: 'forge', w: 1000, h: 900, ground: 880, scale: 1, parts: [
   { name: 'sky', z: -3, svg: rect('#4a2638') + rings(cx, 480, [[470, '#5e2f3e'], [370, '#7a3a42']]) + stones(-20, -10, 1040, 700, 13, 12, '#54293c', 4, 0.3) },
   { name: 'gearsL', z: -2.7, anim: 'spin', pivot: [250, 300], svg: gear(250, 300, 128, 16, '#8a5a48', '#b8863f') },
   { name: 'gearsR', z: -2.72, anim: 'spin', pivot: [770, 260], svg: gear(770, 260, 150, 18, '#70485a', '#a87850') },

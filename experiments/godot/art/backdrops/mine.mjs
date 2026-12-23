@@ -5,7 +5,7 @@ const prop = (l, r, t, b, w, c) => p(`M${l - w * 0.6} ${b}L${l} ${t}H${l + w}L${
 const gem = (x, y, h, a, k) => `<g transform="rotate(${a} ${x} ${y})">${pl([[x - h * 0.17, y], [x - h * 0.17, y - h * 0.72], [x, y - h], [x + h * 0.17, y - h * 0.66], [x + h * 0.15, y]], k[0])}${pl([[x - h * 0.17, y], [x - h * 0.17, y - h * 0.72], [x, y - h], [x - h * 0.02, y]], k[1])}</g>`;
 const K = ['#3f8fc4', '#a6e2f4'], D = ['#3a5fa8', '#7fb0e8'];
 const bot = line([720, 764, 806, 834, 846, 850, 846, 834, 806, 760, 716]);
-export default { id: 'mine', w: 1000, h: 900, ground: 880, scale: 1.2, parts: [
+export default { id: 'mine', w: 1000, h: 900, ground: 880, scale: 1, parts: [
   { name: 'sky', z: -3, svg: rect('#1e1a34') + hole(520, 520, 130, 150, 3, '#2b2744') + hole(520, 510, 200, 220, 5, '#3a3454') },
   { name: 'far', z: -2.4, svg: hole(520, 510, 280, 290, 7, '#4a4264') + prop(376, 660, 420, 700, 22, ['#5c4048', '#70504e', '#9a7a64']) + p('M-30 690H1030V940H-30Z', '#574c6a') },
   { name: 'farlamp', z: -2.3, glow: 1, anim: 'flicker', pivot: [518, 450], svg: p('M515 412H521V460H515Z', '#3a3450') + star(518, 474, 34, 17, 10, '#f0a04a') + el(518, 474, 13, 17, '#ffd27a') },

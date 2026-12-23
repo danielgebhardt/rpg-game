@@ -25,7 +25,7 @@ const midF = line([700, 712, 735, 760, 772, 776, 770, 752, 730, 715, 700]);
 const nearF = line([720, 768, 810, 836, 846, 850, 846, 834, 806, 764, 716]);
 const vine = (x, y, h, c, seed) => { const r = rnd(seed); let s = `<path d="M${x} ${y}Q${x + 12} ${y + h * 0.5} ${x - 2} ${y + h}" stroke="${c}" stroke-width="4" fill="none"/>`; for (let i = 1; i < h / 20; i++) { const t = (i * 20) / h, vx = x + 24 * t * (1 - t), q = i % 2 ? 1 : -1; s += `<path transform="translate(${f1(vx)} ${f1(y + h * t)}) rotate(${f1(q > 0 ? 28 + r() * 20 : 152 - r() * 20)})" d="M0 0Q9 -9 22 0Q9 9 0 0Z" fill="${c}"/>`; } return g(s); };
 export default {
-  id: 'cave', w: 1000, h: 900, ground: 880, scale: 1.3,
+  id: 'cave', w: 1000, h: 900, ground: 880, scale: 1,
   parts: [
     { name: 'sky', z: -3, svg: '<rect x="-30" y="-30" width="1060" height="960" fill="#bfeadb"/>' + holed(520, 400, 236, 296, 3, '#93d3c8') + holed(520, 410, 316, 350, 5, '#69b6b4') + holed(515, 420, 402, 392, 7, '#4a989f') },
     { name: 'shaft', z: -2.85, plain: true, glow: 0.5, svg: g(p('M470 -20H610L760 900H330Z', '#fff3c4', 'opacity=".42"')) + g(p('M505 -20H580L670 900H430Z', '#fffbe0', 'opacity=".46"')) },

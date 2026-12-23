@@ -302,12 +302,14 @@ export function terrain(m: TMap) {
     ash: [['ashbone', 0.06], ['cinder', 0.08], ['pebbles', 0.06]], moor: [['moortuft', 0.3], ['pebbles', 0.05]], moor2: [['moortuft', 0.5]], bog: [['reeds', 0.35]], snow: [['snowtuft', 0.14]], snow2: [['snowtuft', 0.2]], ice: [['icicle', 0.03]],
     sunken: [['seaweed', 0.12], ['shellbit', 0.06]], vale: [['valeleaf', 0.3], ['leafpile', 0.05]], vale2: [['valeleaf', 0.4]], valeflowers: [['flower2', 0.5], ['flower4', 0.6]], kiln: [['glassshard', 0.07], ['pebbles', 0.08]], kiln2: [['glassshard', 0.1]], slag: [['cinder', 0.12]], crypt: [['bonepile', 0.05], ['waxstub', 0.05]], duskFloor: [['glassshard', 0.03], ['waxstub', 0.02]], stoneDark: [['bonepile', 0.03]], stone: [['pebbles', 0.04]], glassFloor: [['glassshard', 0.06]],
   };
-  const dm = world ? 0.45 : 1;
+  const dm = world ? 0.7 : 1;
   for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
     const inside = x >= 0 && y >= 0 && x < W && y < H, k = ext(x, y);
     if (world && !inside) continue;
     if (HOUSE.has(k) || (inside && m.obj[y * W + x]) || occupied.has(`${x},${y}`)) continue;
     const l = DECO[k];
+    // a lone tree here and there keeps the plains from being bare
+    if (world && (k === 'grass' || k === 'grass2') && hash(x, y, 110) < 0.11) props.push({ id: hash(x, y, 111) < 0.3 ? 'wpine' : hash(x, y, 112) < 0.5 ? 'wtree1' : 'wtree2', x: x + (hash(x, y, 113) < 0.5 ? 0.12 : 0.88), z: y + 0.12, s: 0.42 + hash(x, y, 114) * 0.16, flip: hash(x, y, 115) < 0.5, deco: true });
     if (l) l.forEach(([id, p], i) => {
       if (hash(x, y, 20 + i) > p * dm) return;
       const c = Math.floor(hash(x, y, 30 + i) * 4), nearWall = (q: number) => 0.18 + hash(x, y, q + i) * 0.16;

@@ -76,6 +76,10 @@ export class World {
   private endStep: (() => void) | null = null;
   path: Pt[] = [];
   private pathGoal: Pt | null = null;
+  /** whoever the tap was on: they may have walked on by the time the party gets there */
+  private chase: Npc | null = null;
+  /** when somebody first stood in a gap with no way round (0: nobody does) */
+  private stuck = 0;
   private shoreGoal: Pt | null = null;
   private marked = false;
   private hold: Dir | null = null;
@@ -193,7 +197,7 @@ export class World {
     };
   }
 
-  private npcViews() {
+  npcViews() {
     return this.npcs.map((n) => {
       const look = lookId(n.def.look);
       return {
@@ -419,7 +423,9 @@ export class World {
     let best: Pt[] | null = null;
     // walk around doors on the way, unless that is where the tap was or there is no other way
     const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    for (const ok of [around, this.passable]) {
+    // people in the way are an obstacle like any other; only when they leave no way through does the path cross one (they may move on)
+    const free = (x: number, y: number) => around(x, y) && !this.npcAt(x, y);
+    for (const ok of [free, around, this.passable]) {
       for (const g of goals) {
         const p = findPath(start, g, ok, this.W, this.H, 2500); // the phone game stops at 400, but shows less of the map
         if (p && (!best || p.length < best.length)) best = p;
@@ -434,6 +440,8 @@ export class World {
     const last = best[best.length - 1] ?? start;
     const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
     this.pathGoal = target ? touch : null;
+    this.chase = target ? (this.npcAt(tx, ty) ?? null) : null;
+    this.stuck = 0;
     if (shore) this.shoreGoal = landings.get(`${last.x},${last.y}`) ?? { x: tx, y: ty };
     this.mark(best.length ? last : null);
     return true;
@@ -460,17 +468,24 @@ export class World {
     }
     const pl = this.player;
     if (this.path.length) {
-      const next = this.path.shift()!;
-      let goes = this.tryStep(toward(next.x - pl.x, next.y - pl.y));
-      if (!goes && this.path.length) {
-        // somebody wandered into the way: go round them, if there is a way round
-        const round = findPath({ x: pl.x, y: pl.y }, this.path[this.path.length - 1], (x, y) => this.passable(x, y) && !this.npcAt(x, y), this.W, this.H, 2500);
+      const end = this.path[this.path.length - 1];
+      let next = this.path[0];
+      if (this.npcAt(next.x, next.y)) {
+        // somebody wandered into the way: go round them, or wait a little for them to move on
+        const round = findPath({ x: pl.x, y: pl.y }, end, (x, y) => this.passable(x, y) && !this.npcAt(x, y), this.W, this.H, 2500);
         if (round?.length) {
           this.path = round;
-          const n = this.path.shift()!;
-          goes = this.tryStep(toward(n.x - pl.x, n.y - pl.y));
+          next = round[0];
+        } else {
+          if (this.path.length === 1 && !this.pathGoal) return this.halt(); // they stand on the very spot
+          this.stuck ||= clock();
+          if (clock() - this.stuck < 4000) return;
+          return this.halt();
         }
       }
+      this.stuck = 0;
+      this.path.shift();
+      const goes = this.tryStep(toward(next.x - pl.x, next.y - pl.y));
       if (!goes) this.halt();
       if (!this.path.length) this.mark(null);
       return;
@@ -484,6 +499,12 @@ export class World {
     if (this.pathGoal) {
       const g = this.pathGoal;
       this.pathGoal = null;
+      const who = this.chase;
+      this.chase = null;
+      if (who && !who.body && (who.x !== g.x || who.y !== g.y) && this.npcAt(who.x, who.y) === who) {
+        this.tap(who.x, who.y); // they have moved on: after them
+        return;
+      }
       const dx = g.x - pl.x;
       const dy = g.y - pl.y;
       const over = ((Math.abs(dx) === 2 && dy === 0) || (Math.abs(dy) === 2 && dx === 0)) && this.cells[pl.y + dy / 2]?.[pl.x + dx / 2]?.obj === 'counter';

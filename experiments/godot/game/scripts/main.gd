@@ -137,6 +137,8 @@ func _choose(e: Dictionary) -> void:
 	Core.reply(e.id, await ui.choose(e.options, _s(e, "title"), {"cancel": true}))
 
 func _load_map(e: Dictionary) -> void:
+	while battle != null:
+		await get_tree().process_frame
 	mode = "world"
 	ui.shade.color.a = 1.0
 	var tr := Core.terrain(e.map)
@@ -152,6 +154,9 @@ func _load_map(e: Dictionary) -> void:
 	world.visible = true
 	ui.hud.visible = true
 	ui.set_party(e.map.party)
+	var st: Variant = Core.ask("m.settings")
+	if st is Dictionary and st.has("textSpeed"):
+		ui.text_speed = int(st.textSpeed)
 	Art.tidy()
 	await get_tree().process_frame
 	await get_tree().process_frame

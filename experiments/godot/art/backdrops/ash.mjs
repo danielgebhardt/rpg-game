@@ -2,7 +2,7 @@
 import { line, hill, scallop, fringe, pines, cloud, clump, leaves, house, sideHouse, burst, p, g, rnd, f1, limb, star, flame, ln, el, rc, pl, range, rect, rings, mir, wing, wings, arch, wall, floor, stones, pillar, motes, chain, peak } from './_late.mjs';
 const f1a = line([640, 610, 590, 600, 625, 640, 620, 600, 580, 590, 620]), f2 = line([700, 680, 690, 715, 735, 740, 730, 700, 680, 690, 710]), f3 = line([730, 770, 810, 836, 846, 850, 846, 834, 806, 768, 726]);
 const dead = (x, y, s, c, m = 1) => p(limb([[x, y], [x - 6 * m * s, y - 90 * s], [x + 12 * m * s, y - 180 * s], [x - 4 * m * s, y - 290 * s]], 38 * s, 4), c) + p(limb([[x + 6 * m * s, y - 140 * s], [x + 60 * m * s, y - 200 * s], [x + 70 * m * s, y - 270 * s]], 16 * s, 3), c) + p(limb([[x + 2 * m * s, y - 190 * s], [x - 56 * m * s, y - 240 * s], [x - 84 * m * s, y - 300 * s]], 14 * s, 3), c) + p(limb([[x + 52 * m * s, y - 194 * s], [x + 104 * m * s, y - 210 * s]], 9 * s, 2), c);
-export default { id: 'ash', w: 1000, h: 900, ground: 880, scale: 1.2, parts: [
+export default { id: 'ash', w: 1000, h: 900, ground: 880, scale: 1, parts: [
   { name: 'sky', z: -3, svg: rect('#5a3550') + rings(520, 400, [[540, '#7d4256'], [430, '#a9544f'], [320, '#d0704a'], [220, '#eb9850'], [130, '#f8c46c']]) },
   { name: 'smoke', z: -2.7, anim: 'float', pivot: [520, 200], svg: p(clump(560, 226, 90, 58, 13, 4, 0.08), '#6b4458') + p(clump(660, 150, 130, 72, 15, 6, 0.08), '#5a3a52') + p(clump(810, 84, 170, 78, 17, 8, 0.08), '#4b3250') + p(clump(640, 160, 78, 40, 12, 9, 0.08), '#7d5262') },
   { name: 'far', z: -2.4, svg: p(peakD(), '#5c3a50') + p('M520 268L596 268L640 372L700 470L840 640H560L600 470Z', '#4a2f48') + p(hill(f1a), '#75485a') + p(hill((x) => f1a(x) + 30), '#855462') },

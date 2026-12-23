@@ -15,7 +15,7 @@ const toad = (x, y, s) => p(`M${x - 6 * s} ${y + 8}Q${x - 3 * s} ${y - 16 * s} $
 const F1 = line([620, 610, 625, 640, 650, 645, 640, 628, 615, 610, 622]), F2 = line([690, 696, 716, 742, 756, 760, 752, 735, 712, 694, 688]), F3 = line([735, 772, 812, 838, 848, 852, 846, 832, 804, 766, 730]);
 const holed = (cx, cy, rx, ry, seed, fill) => `<path fill-rule="evenodd" d="M-30 -30H1030V930H-30Z${clump(cx, cy, rx, ry, 21, seed, 0.05)}" fill="${fill}"/>`;
 export default {
-  id: 'forest', w: 1000, h: 900, ground: 880, scale: 1.3,
+  id: 'forest', w: 1000, h: 900, ground: 880, scale: 1,
   parts: [
     { name: 'sky', z: -3, svg: '<rect x="-30" y="-30" width="1060" height="960" fill="#fff2c4"/>' + holed(470, 430, 170, 200, 3, '#f2ebb8') + holed(475, 440, 270, 290, 5, '#d9e3b0') + holed(480, 450, 372, 372, 7, '#b9d6ac')
       + [[90, 640, 30], [196, 640, 22], [292, 640, 26], [386, 640, 16], [566, 640, 18], [660, 640, 28], [770, 640, 22], [866, 640, 32], [955, 640, 24]].map(([x, y, w]) => trunk(x, y, w, ['#a3c8a4', '#bcd9ae'], (500 - x) * -0.03)).join('') },

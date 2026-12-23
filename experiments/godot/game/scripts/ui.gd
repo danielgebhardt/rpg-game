@@ -211,6 +211,7 @@ func say(text: String, who := "", look := "") -> void:
 		await get_tree().process_frame
 	l.visible_characters = -1
 	tapped[0] = false
+	Core.hint("say")
 	var a := TextureRect.new()
 	a.texture = Art.ui("arrowDown", 0.5)
 	b.add_child(a)
@@ -220,6 +221,7 @@ func say(text: String, who := "", look := "") -> void:
 		t += get_process_delta_time()
 		a.position = p.position + p.size - Vector2(74, 48 - sin(t * 6.0) * 5.0)
 		await get_tree().process_frame
+	Core.hint("")
 	Core.sfx("cursor")
 	b.queue_free()
 
@@ -324,8 +326,13 @@ func toast(t: String, hold := 1.6) -> void:
 	tw.tween_callback(r.queue_free)
 
 ## The name of a place, on a ribbon that unrolls.
+var _place: Control
 func place_name(t: String) -> void:
+	if is_instance_valid(_place):
+		_place.queue_free()
 	var r := ribbon(t, 44)
+	_place = r
+	r.position.y = -400
 	hud.add_child(r)
 	await get_tree().process_frame
 	if not is_instance_valid(r):

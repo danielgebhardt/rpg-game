@@ -1,7 +1,7 @@
 // An open gallery high in the Windspire: arches, cloud tops and the sea far below.
 import { line, hill, scallop, fringe, pines, cloud, clump, leaves, house, sideHouse, burst, p, g, rnd, f1, limb, star, flame, ln, el, rc, pl, range, rect, rings, mir, wing, wings, arch, wall, floor, stones, pillar, motes, chain, peak } from './_late.mjs';
 const pen = (x, y, s, c) => p(`M${x} ${y}C${x + 40 * s} ${y - 14} ${x + 70 * s} ${y + 22} ${x + 130 * s} ${y + 2}L${x + 108 * s} ${y + 18}L${x + 126 * s} ${y + 34}C${x + 76 * s} ${y + 50} ${x + 40 * s} ${y + 18} ${x} ${y + 30}Z`, c);
-export default { id: 'tower', w: 1000, h: 900, ground: 880, scale: 1.2, parts: [
+export default { id: 'tower', w: 1000, h: 900, ground: 880, scale: 1, parts: [
   { name: 'sky', z: -3, svg: rect('#5f93c4') + rings(500, 380, [[520, '#7fb0d4'], [400, '#a2cbe0'], [290, '#c8e2e4'], [190, '#eceed8']]) + p(burst(430, 330, 18, 92, 70, 3, 0.05), '#f6d592') + el(430, 330, 58, 58, '#fff0c4') + p('M-30 650H1030V940H-30Z', '#4f8fae') + g(range(16, (i) => ln(`M${30 + (i * 167) % 960} ${668 + (i * 37) % 90}q16 -7 34 0`, '#a2d0d8', 3))) },
   { name: 'cloudA', z: -2.75, anim: 'float', pivot: [300, 300], svg: p(cloud(180, 330, 330, 90, 6, 5), '#dbe9ec') + p(cloud(230, 340, 220, 58, 5, 8), '#fff6e6') + p(cloud(600, 220, 250, 70, 5, 12), '#e6eff0') },
   { name: 'far', z: -2.4, svg: p('M596 690L604 470L590 466L590 440H604V452H614V440H628V452H638V440H654V466L640 470L650 690Z', '#7488b0') + p('M586 442L622 372L658 442Z', '#5d6a9a') + p(cloud(-30, 720, 420, 130, 7, 21), '#d2e2ea') + p(cloud(380, 760, 660, 150, 9, 25), '#dfeaee') + p(cloud(60, 790, 560, 110, 8, 29), '#f4f1e8') },

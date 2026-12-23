@@ -4,7 +4,7 @@ const a = line([610, 590, 560, 510, 470, 460, 490, 540, 580, 600, 610]), a2 = li
 const L = ['#9c4a34', '#c4662f', '#de8c36', '#efb14a', '#ffe08c'];
 const tree = (x, y, s, sd, m) => p(limb([[x, y + 30], [x - 10 * m * s, y - 110 * s], [x + 8 * m * s, y - 220 * s], [x, y - 330 * s]], 58 * s, 14 * s), '#4e3038') + p(limb([[x, y - 180 * s], [x + 50 * m * s, y - 240 * s], [x + 90 * m * s, y - 280 * s]], 20 * s, 8 * s), '#4e3038') + p(limb([[x + 6 * m * s, y + 20], [x + 2 * m * s, y - 110 * s], [x + 16 * m * s, y - 220 * s]], 16 * s, 5 * s), '#7a4c44') + p(clump(x, y - 380 * s, 170 * s, 140 * s, 22, sd), L[0]) + p(clump(x + 100 * m * s, y - 310 * s, 88 * s, 62 * s, 16, sd + 1), L[1]) + p(clump(x - 66 * s, y - 350 * s, 92 * s, 74 * s, 16, sd + 2), L[1]) + p(clump(x + 20 * s, y - 420 * s, 118 * s, 84 * s, 19, sd + 3), L[2]) + p(clump(x - 10 * s, y - 450 * s, 72 * s, 46 * s, 14, sd + 4), L[3]) + g(leaves(x, y - 400 * s, 140 * s, 100 * s, 30, sd + 5, L[3], 18 * s), leaves(x - 8 * s, y - 450 * s, 66 * s, 40 * s, 12, sd + 6, L[4], 18 * s));
 const M = '#4c4272', N = '#3b335e';
-export default { id: 'vale', w: 1000, h: 900, ground: 880, scale: 1.2, parts: [
+export default { id: 'vale', w: 1000, h: 900, ground: 880, scale: 1, parts: [
   { name: 'sky', z: -3, svg: rect('#7f7ab0') + rings(470, 400, [[570, '#a58cb4'], [460, '#d0a0a8'], [350, '#eebc98'], [250, '#f8d49a'], [160, '#fde8b8']]) + el(470, 380, 100, 100, '#fff4d6') },
   { name: 'cloud', z: -2.75, anim: 'float', pivot: [500, 250], svg: p(cloud(120, 280, 280, 56, 6, 5), '#c898b0') + p(cloud(640, 220, 300, 60, 6, 9), '#b890b8') + p(cloud(690, 230, 190, 36, 5, 11), '#e8b4a8') },
   { name: 'far', z: -2.4, svg: p(hill(a2), '#a07c9c') + p(hill(a), '#80698e')

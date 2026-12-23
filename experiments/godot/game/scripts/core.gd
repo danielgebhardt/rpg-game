@@ -74,3 +74,7 @@ func insets() -> Vector4:
 	var s: String = _net.insets()
 	var p := s.split(",")
 	return Vector4(float(p[0]), float(p[1]), float(p[2]), float(p[3]))
+
+## Tells the test tools what the game is waiting for ('choose', 'say' or nothing).
+func hint(what: String) -> void:
+	JavaScriptBridge.eval("globalThis.DSAsk=%s" % JSON.stringify(what))
