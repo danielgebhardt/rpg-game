@@ -1,6 +1,6 @@
 /**
  * Shops on a phone: one tap on an item only shows it (who it suits, and whether you can afford it);
- * tapping it again asks before buying gear. Usage: npm run build && npx tsx e2e/shop.ts [--shots]
+ * tapping it again asks before buying gear. The Sell list has a tab per kind of item and stays where it was after a sale. Usage: npm run build && npx tsx e2e/shop.ts [--shots]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,6 +53,43 @@ try {
   await sleep(500);
   if ((await gold()) !== g0 - 120) fail(`confirming did not buy (gold ${await gold()})`);
   else console.log('ok: confirming buys it, then offers to equip');
+  // selling: a bag full of old gear, in tabs, and the list stays put after each sale
+  for (let i = 0; i < 10 && (await page.evaluate(() => (window as any).__rpg.world.ui.busy)); i++) { await page.keyboard.press('x'); await sleep(300); }
+  // 22 weapons and one kind of herb
+  const weapons = ['shortsword', 'bronzesword', 'steelsword', 'runeblade', 'oakstaff', 'ashstaff', 'moonstaff', 'club', 'ironmace', 'holymace', 'knife', 'dirk', 'fang', 'mithrilsword', 'sorcstaff', 'runemace', 'nightfang', 'duskbane', 'lanternstaff', 'morningstar', 'moonfang', 'frostbrand'];
+  await page.evaluate((ids) => { (window as any).__rpg.world.ctx().st.inv = Object.fromEntries([['herb', 3], ...ids.map((i) => [i, 1])]); }, weapons);
+  const inv = () => page.evaluate(() => Object.keys((window as any).__rpg.world.ctx().st.inv));
+  await page.evaluate(() => void (window as any).__rpg.world.runScript('smith'));
+  for (let i = 0; i < 10 && (await top()) !== 'choose'; i++) { await page.keyboard.press('z'); await sleep(300); }
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('z');
+  await sleep(400);
+  await shot('shop-03-sell-items');
+  const panelW = await page.evaluate(() => (window as any).__rpg.world.ui.panelW as number);
+  await tapGame(page, ui.x + panelW * 0.375, 42); // the Weapons tab
+  await sleep(400);
+  // a page down (rows 10 to 18 of the list show), then the same spot on the screen is sold three times
+  const listY = 32 + 20 + 6;
+  await tapGame(page, ui.x + 60, listY + 9 * 16 + 2);
+  await sleep(300);
+  const spot = () => tapGame(page, ui.x + 40, listY + 3 * 16 + 8);
+  await spot();
+  await sleep(300);
+  await shot('shop-04-sell-weapons');
+  const sold: string[] = [];
+  for (let n = 0; n < 3; n++) {
+    const before = await inv();
+    await spot();
+    await sleep(400);
+    await page.keyboard.press('z'); // Sell for ... G
+    await sleep(400);
+    const after = await inv();
+    sold.push(...before.filter((i) => !after.includes(i)));
+  }
+  await shot('shop-05-sold-three');
+  // neighbours, if the list stayed where it was
+  if (sold.join() !== weapons.slice(12, 15).join()) fail(`the list moved between sales: sold ${sold}, wanted ${weapons.slice(12, 15)}`);
+  else console.log('ok: the sell list has tabs and stays put after a sale');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } catch (e) {
   fail(String(e));

@@ -169,7 +169,11 @@ Object.assign(D, {
     }
     if (buys.length) { await D.step(2); await D.row(buys[0][0]); await back(); }
     if (sell) {
-      await D.pick('Sell', sell);
+      await D.pick('Sell');
+      const shown = () => [...document.querySelectorAll('.screen .row-label')].some((e) => e.textContent.includes(sell));
+      while (!document.querySelector('.screen .tabs')) await D.step(1);
+      for (let i = 0; i < 4 && !shown(); i++) { document.querySelectorAll('.screen .tab')[i].click(); await D.step(3); }
+      await D.pick(sell);
       const g = st.gold; (await D.row('Sell for')).click();
       for (let i = 0; i < 60 && st.gold === g; i++) await D.step(1);
       got = st.gold - g; if (got <= 0) throw new Error('sold for nothing');
