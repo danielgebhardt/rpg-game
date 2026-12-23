@@ -126,7 +126,7 @@ function face(look: string): Promise<string | null> {
   if (!portraits.on || !portraitModule) return Promise.resolve(null);
   let p = faces.get(look);
   if (!p) {
-    p = portraitModule().then((m) => m.portrait(look, 192)).catch(() => null);
+    p = portraitModule().then((m) => m.portrait(look, 192)).catch((e) => (console.error('portrait', look, e), null));
     faces.set(look, p);
   }
   return p;

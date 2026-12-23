@@ -32,7 +32,7 @@ for (const s of steps.split(' ').filter(Boolean)) {
   else if (s.startsWith('s:')) await shot(s.slice(2));
   else if (s.startsWith('key:')) { await p.keyboard.press(s.slice(4)); await pass(60); }
   else if (s.startsWith('click:')) { await p.click(s.slice(6).replaceAll('_', ' ')); await pass(100); }
-  else if (s.startsWith('js:')) console.log(JSON.stringify(await p.evaluate(s.slice(3))));
+  else if (s.startsWith('js:')) console.log(JSON.stringify(await p.evaluate(s.slice(3).replaceAll('~', ' '))));
   else if (s.startsWith('tap:') || s.startsWith('go:')) {
     const [x, y] = s.split(':')[1].split(',').map(Number);
     await p.evaluate(([x, y]: number[]) => (window as any).__rpg.world.tapTile(x, y), [x, y]);

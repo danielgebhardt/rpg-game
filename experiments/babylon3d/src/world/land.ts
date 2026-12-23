@@ -196,7 +196,9 @@ export function buildLand(o: LandIn, parent: B.TransformNode): Land {
     shore.update();
     shore.wrapU = shore.wrapV = B.Texture.CLAMP_ADDRESSMODE;
     const wm = liquidMat(style.liquid as Liquid, shore, [x0 - 0.5, -(y0 - 0.5), w, h]);
-    const plane = B.MeshBuilder.CreateGround('liquid', { width: w, height: h }, scene);
+    // the open sea runs on past the edge of the world
+    const far = o.peaks ? 40 : 0;
+    const plane = B.MeshBuilder.CreateGround('liquid', { width: w + far, height: h + far }, scene);
     plane.position.set(x0 - 0.5 + w / 2, lava ? -0.12 : -0.16, -(y0 - 0.5 + h / 2));
     plane.material = wm;
     plane.parent = root;
