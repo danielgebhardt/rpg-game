@@ -6,6 +6,7 @@ import * as boss3 from './art/boss3';
 import * as boss4 from './art/boss4';
 import * as boss5 from './art/boss5';
 import * as boss6 from './art/boss6';
+import * as boss7 from './art/boss7';
 
 const { oldpinch, wickmoth, gnomon, bosun, mooneel, longsleep, doldrum } = boss1;
-export const SCULPTED: Record<string, () => Drawn> = { oldpinch, wickmoth, gnomon, bosun, mooneel, longsleep, doldrum, ...boss2, ...boss3, ...boss4, ...boss5, ...boss6 };
+export const SCULPTED: Record<string, () => Drawn> = { oldpinch, wickmoth, gnomon, bosun, mooneel, longsleep, doldrum, ...boss2, ...boss3, ...boss4, ...boss5, ...boss6, ...boss7 };

@@ -162,6 +162,23 @@ describe('maps', () => {
       name: 'chapter 8, aboard', from: { map: 'moon1', x: 20, y: 34 }, maps: ['moon1', 'moon2', 'moon3'], within: ['moon1', 'moon2', 'moon3'],
       steps: [[['beat_lure', 'b_hare'], [at('moon1', 'moon'), at('moon2', 'moonhare'), at('moon3', 'darkmoon')], []], [['beat_lure', 'beat_dark', 'choir_up'], [at('moon1', 'moon')], []]], end: ['beat_lure', 'beat_dark'],
     },
+    {
+      name: 'chapter 9', from: { map: 'cloudroad', x: 23, y: 39 }, maps: ['cloudroad', 'loft', 'lf_shop', 'lf_inn'], within: ['cloudroad', 'loft', 'lf_shop', 'lf_inn'],
+      steps: [
+        [['ch9_start'], [at('loft', 'fettle'), 'cloudroad:41,18', 'cloudroad:23,41'], ['cloudroad:22,5', at('cloudroad', 'n_sky2')]],
+        [['ch9_start', 'met_fettle', 'b_kite', 'b_thunder'], [at('cloudroad', 'bigkite'), at('cloudroad', 'thunderhead')], ['cloudroad:22,5']],
+        [['ch9_start', 'met_fettle', 'beat_cock'], ['cloudroad:22,5', at('cloudroad', 'n_sky2')], []],
+      ],
+      end: ['ch9_start', 'met_fettle', 'beat_cock', 'ch9_done'],
+    },
+    {
+      name: 'chapter 9, the gardens', from: { map: 'garden1', x: 18, y: 31 }, maps: ['garden1', 'garden2', 'garden3'], within: ['garden1', 'garden2', 'garden3'],
+      steps: [[['met_fettle'], [at('garden3', 'weathercock')], []]], end: ['met_fettle'],
+    },
+    {
+      name: 'chapter 9, the palace', from: { map: 'noon1', x: 18, y: 29 }, maps: ['noon1', 'noon2', 'noon3'], within: ['noon1', 'noon2', 'noon3'],
+      steps: [[['beat_cock'], [at('noon3', 'likeness'), at('noon1', 'hal9')], []]], end: ['beat_cock'],
+    },
   ];
   it('every map belongs to a chapter here', () => {
     expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
@@ -193,13 +210,17 @@ describe('maps', () => {
 describe('puzzles that take several pulls', () => {
   const pulls = (from: { map: string; x: number; y: number }, map: string, id: string) => {
     const goal = NOON_MAPS[map].foes!.find((f) => f.id === id)!;
-    const way = route(['stair_open', 'beat_lure', 'b_hare'], { ...from, l: [] }, map, goal.x, goal.y);
+    const way = route(['stair_open', 'beat_lure', 'b_hare', 'beat_cock'], { ...from, l: [] }, map, goal.x, goal.y);
     return way.filter((p, i) => i && p.l.join() !== way[i - 1].l.join()).length;
   };
   it('the Drowned Stair and the Moon each want some thinking', () => {
     expect(pulls({ map: 'stair1', x: 19, y: 35 }, 'stair2', 'lamplure')).toBeGreaterThanOrEqual(6);
     expect(pulls({ map: 'moon1', x: 20, y: 34 }, 'moon3', 'darkmoon')).toBeGreaterThanOrEqual(6);
   });
+  it('so do the Gardens\' winds and the palace\'s gongs', () => {
+    expect(pulls({ map: 'garden1', x: 18, y: 31 }, 'garden3', 'weathercock')).toBeGreaterThanOrEqual(3);
+    expect(pulls({ map: 'noon1', x: 18, y: 29 }, 'noon3', 'likeness')).toBeGreaterThanOrEqual(8);
+  }, 60000);
 });
 
 describe('the quest log', () => {
@@ -234,11 +255,15 @@ describe('the quest log', () => {
       st.flags.push(f);
       expect(questLog(st)[0], f).toMatchObject({ title: 'The Back of the World', done: false });
     }
-    st.flags.push('ch8_done');
+    for (const f of ['ch8_done', 'saw_sky', 'saw_loft', 'met_fettle', 'beat_cock', 'saw_noon', 'met_hal9', 'beat_like']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Top of the Sky', done: false });
+    }
+    st.flags.push('ch9_done');
     expect(questLog(st).filter((q) => !q.side && !q.done)).toEqual([]);
   });
   it('watches only flags that something sets', () => {
-    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'chair', 'ch7', 'ch8', 'invite'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
+    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'chair', 'ch7', 'ch8', 'ch9', 'invite'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
     const used = [...readFileSync('src/noon/story/quests.ts', 'utf8').matchAll(/(?:until|from): '([^']+)'/g)].map((m) => m[1]);
     // set by name, by paying for repairs, or one of a bounty's three flags
     expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);

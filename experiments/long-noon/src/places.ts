@@ -10,7 +10,7 @@ import type { Skin } from '../../hd2d/src/gfx/skin';
 import type { Mood } from '../../hd2d/src/gfx/stage';
 import type { NoonMap } from '../../../src/noon/data/maps';
 import { airOf, DARK, moodOf } from './moods';
-import { ball } from './textures';
+import { ball, puff } from './textures';
 
 type Look = NonNullable<NoonMap['skin']>;
 const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
@@ -87,6 +87,27 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
     grows: { stone: null },
     walls: { towerFace: { side: 'n:moonrock', top: 'n:moonrock' } },
   },
+  // the top of the sky: cloud to stand on, and the world a very long way under it
+  cloud: {
+    obj: { tree: 'n:hattree', bush: 'n:puff', rock: 'n:puff' },
+    filler: null,
+    ground: { grass: 'n:cloud', grass2: 'n:cloud2', flowers: 'n:cloud2', path: 'n:cloudpath', gap: 'n:below' },
+    grows: { grass: null, grass2: null, flowers: null, path: null },
+    walls: { brickFace: { side: 'n:limewash', top: 'n:cloud', high: 1.9, rough: 0.04 }, houseFace: { side: 'n:wicker' } },
+    house: { wall: 'n:wicker', beam: 'lumber', beamH: 'lumber', roof: 'n:brollyroof', roofB: 'n:brollyroof' },
+  },
+  sky: {
+    obj: { tree: 'n:topiary', bush: 'n:hedge', pine: 'n:cypress', rock: 'n:puff' },
+    filler: null,
+    ground: { stone: 'grass', gap: 'n:below' },
+    grows: { stone: ['tuftA', 1.1], flowers: ['tuftF', 6] },
+  },
+  court: {
+    obj: { statue: 'n:courtier', table: 'n:tabletop', lever: 'n:gong', pot: 'n:topiary' },
+    ground: { stone: 'n:marble2', grass: 'n:inlay', path: 'n:goldtile' },
+    grows: { stone: null, grass: null },
+    walls: { towerFace: { side: 'n:palace', top: 'n:palacetop', high: 2.9 } },
+  },
   palace: {
     obj: { bush: 'n:hedge', tree: 'n:topiary' },
     ground: { grass: 'n:inlay', stone: 'n:palace', path: 'n:goldtile', wood: 'n:marble' },
@@ -119,6 +140,10 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
   const spans = new Set((m.shadows ?? []).map((s) => `${s.x},${s.y}`));
   const gaps = m.kind === 'cave' || m.kind === 'tower' ? gapsOf(cells) : new Set<string>();
   const glass = m.skin === 'flats';
+  const aloft = m.skin === 'cloud' || m.skin === 'sky';
+  // everything that the wind has hold of points the way that it is blowing
+  const blows = (flag: string, axis: 'x' | 'y') => (axis === 'x' ? 'WE' : 'NS')[on.has(flag) ? 1 : 0];
+  const axes = Object.fromEntries((m.rides ?? []).map((r) => [r.flag, r.axis]));
   return {
     ...look,
     sea: m.sea ? {} : undefined,
@@ -129,6 +154,11 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
       const c = cells[y][x];
       if (gaps.has(`${x},${y}`)) return { ...c, base: 'gap', solid: true };
       if (spans.has(`${x},${y}`) && !c.solid) return { ...c, base: m.span ?? 'shade' };
+      if (aloft && c.base === 'water') return { ...c, base: 'gap', solid: true };
+      const kite = m.rides?.find((r) => r.x === x && r.y === y);
+      if (kite) return { ...c, obj: `n:kite${blows(kite.flag, kite.axis)}` };
+      const turn = m.skin === 'sky' && m.levers?.find((l) => l.x === x && l.y === y);
+      if (turn) return { ...c, obj: `n:vane${blows(turn.flag, axes[turn.flag])}` };
       // the river here is a sheet of glass, and its bridges are salt
       // things standing on sand stand in sand, and a ship that floats has the sea under her
       const beach = m.skin === 'shore' && c.base === 'grass' && c.obj && (c.obj === 'cart' || cells[y][x - 1]?.base === 'sand' || cells[y][x + 1]?.base === 'sand');
@@ -148,9 +178,10 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
   const d = new Diorama(map as unknown as MapDef, new Set(flags), false, skinFor(m, flags, mood));
   d.mood = mood;
   const extra = new Geo();
-  const face = mat(m.skin === 'moon' ? 'n:moonrock' : m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.skin === 'under' ? 'n:shaderock' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
+  const face = mat(m.skin === 'cloud' ? 'n:cloud2' : m.skin === 'sky' ? 'n:ashlar' : m.skin === 'court' ? 'n:palace' : m.skin === 'moon' ? 'n:moonrock' : m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.skin === 'under' ? 'n:shaderock' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
   d.cells.forEach((r, y) =>
     r.forEach((c, x) => {
+      if (m.skin === 'cloud') billow(extra, d, x, y, c);
       if (m.skin === 'orchard') sprout(extra, d, x, y, c, m.kind === 'town');
       // the floor's edge, going down into the dark: drawn lying on the gap, which is how it looks from up here
       if (c.base !== 'gap') return;
@@ -159,7 +190,10 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
     }),
   );
   if (m.id === 'avenue' && !flags.includes('ch7_done')) palace(extra);
-  if (m.skin === 'moon') space(extra, m.rows[0].length, m.rows.length);
+  if (m.id === 'cloudroad') palace(extra);
+  if (m.skin === 'moon') space(extra, m.rows[0].length, m.rows.length, 'n:starry', 3);
+  if (m.skin === 'sky') space(extra, m.rows[0].length, m.rows.length, 'n:below', 2.2);
+  if (m.skin === 'cloud') onward(extra, d);
   if (m.id === 'darkcoast') {
     ship(d.group, extra, flags.includes('beat_lure'));
     if (!flags.includes('ch8_done')) aground(d, flags.includes('beat_dark'));
@@ -210,11 +244,32 @@ function palace(g: Geo) {
   for (const s of [-1, 1]) { cap(mid + s * 5.8, 6.6, Z - 2.2, 0.85); cap(mid + s * 11.4, 4.95, Z - 2, 1.15); cap(mid + s * 8.6, 4.95, Z - 1.4, 0.6); }
 }
 
-/** Stars all round the Moon's floors, out past the edges of the map. */
-function space(g: Geo, w: number, h: number) {
+/** Stars all round the Moon's floors, or sky round the gardens, out past the edges of the map. */
+function space(g: Geo, w: number, h: number, what: string, big: number) {
   const far = 34;
-  const m = mat('n:starry');
-  for (const [x0, z0, x1, z1] of [[-far, -far, w + far, 1.4], [-far, h - 1.4, w + far, h + far], [-far, 1.4, 1.4, h - 1.4], [w - 1.4, 1.4, w + far, h - 1.4]]) g.quad(m, [x0, 0.05, z0], [x1, 0.05, z0], [x1, 0.05, z1], [x0, 0.05, z1], { uv: [x0 / 3, z0 / 3, (x1 - x0) / 3, (z1 - z0) / 3], n: [0, 1, 0], cast: false });
+  const m = mat(what);
+  for (const [x0, z0, x1, z1] of [[-far, -far, w + far, 1.4], [-far, h - 1.4, w + far, h + far], [-far, 1.4, 1.4, h - 1.4], [w - 1.4, 1.4, w + far, h - 1.4]]) g.quad(m, [x0, 0.05, z0], [x1, 0.05, z0], [x1, 0.05, z1], [x0, 0.05, z1], { uv: [x0 / big, z0 / big, (x1 - x0) / big, (z1 - z0) / big], n: [0, 1, 0], cast: false });
+}
+
+/** The cloud banks all round, and the roads that go on into them. */
+function onward(g: Geo, d: Diorama) {
+  const w = d.cells[0].length;
+  const road = mat('n:cloudpath');
+  const h = d.cells.length;
+  const bank = (x: number, y: number, dx: number, dy: number) => {
+    if (d.cells[y][x].base !== 'gap') return;
+    for (let k = 0; k < 2; k++) puff({ g }, x + hash2(x, y, 101 + k) + dx * 0.7, k * 0.2, y + hash2(x, y, 103 + k) + dy * 0.7, 0.55 + hash2(x, y, 105 + k) * 0.6, hash2(x, y, 107 + k) < 0.45);
+  };
+  for (let x = 0; x < w; x++) for (const [y, s] of [[0, -1], [h - 1, 1]]) bank(x, y, 0, s);
+  for (let y = 0; y < h; y++) for (const [x, s] of [[0, -1], [w - 1, 1]]) bank(x, y, s, 0);
+  d.cells.forEach((r, y) => {
+    for (const [x, s] of [[0, -1], [w - 1, 1]]) {
+      if (r[x].solid) continue;
+      const [a, b] = s < 0 ? [-7, 0] : [w, w + 7];
+      g.quad(road, [a, 0.07, y], [b, 0.07, y], [b, 0.07, y + 1], [a, 0.07, y + 1], { uv: [a / 4, y / 4, 7 / 4, 1 / 4], n: [0, 1, 0], cast: false });
+      for (const q of [-1, 1]) if (d.cells[y + q]?.[x].solid) for (let k = 0; k < 7; k++) puff({ g }, (s < 0 ? -k - 0.5 : w + k + 0.5), -0.05, y + 0.5 + q * 0.7, 0.36 + hash2(k, y, 97) * 0.26, k % 2 === 0);
+    }
+  });
 }
 
 /** A solid cut to a shape and rounded at the edges. */
@@ -281,6 +336,17 @@ function aground(d: Diorama, wound: boolean) {
   for (const [x, z] of [[X - 5, Z + 5], [X, Z + 6], [X + 4, Z + 4]]) d.emitters.push({ x, y: 4, z, color: 0xb8c8ff, power: wound ? 46 : 30, range: 16, flicker: 0.01 });
 }
 
+/** Clouds have no edges to speak of: they swell up a little and then there isn't any more. */
+function billow(g: Geo, d: Diorama, x: number, y: number, c: Cell) {
+  if (c.base === 'gap' || c.base === 'path') return;
+  const r = hash2(x, y, 98);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (d.cells[y + dy]?.[x + dx]?.base !== 'gap') continue;
+    const s = 0.34 + hash2(x + dx, y + dy, 99) * 0.24;
+    puff({ g }, x + 0.5 + dx * 0.62 + (dy ? r - 0.5 : 0) * 0.5, dy > 0 ? -0.12 : 0.02, y + 0.5 + dy * 0.62 + (dx ? r - 0.5 : 0) * 0.5, s, r < 0.4);
+  }
+}
+
 /** The orchard's wood is alive: leaves along the top of it, a shelf of fungus down the side, flowers where the light gets in. */
 function sprout(g: Geo, d: Diorama, x: number, y: number, c: Cell, out: boolean) {
   const wall = c.base === 'brick' || c.base === 'brickFace' || c.base === 'caveTop' || c.base === 'caveFace';
@@ -315,6 +381,8 @@ const FIELDS: Record<Ground['bg'], Field> = {
   night: { kind: 'town', edge: 'T', rough: [[',', 0.4]], deco: [[5, 5, 'b'], [15, 5, 'l'], [6, 4, 'T'], [4, 9, 'q'], [16, 9, 'b']] },
   shore: { kind: 'town', edge: 'q', back: '~', rough: [[':', 1]], deco: [[5, 7, 'q'], [15, 6, 'k'], [16, 8, 'q'], [4, 10, 'q'], [14, 5, 'l']] },
   sea: { kind: 'interior', edge: '~', deco: [[6, 6, 'I'], [15, 6, 'k'], [14, 6, 'B'], [5, 9, 'B']], sea: true },
+  cloud: { kind: 'town', edge: 'q', back: '~', rough: [[',', 0.3]], deco: [[5, 7, 'q'], [15, 6, 'b'], [16, 8, 'q'], [4, 10, 'q']] },
+  court: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'Q'], [12, 5, 'Q'], [4, 10, 'I'], [16, 10, 'I']] },
   cave: { kind: 'cave', edge: '#', deco: [[5, 5, 'q'], [15, 5, 'q'], [4, 9, 'q'], [16, 10, 'q'], [8, 5, 'K']] },
   moon: { kind: 'tower', edge: ' ', deco: [[5, 7, 'q'], [16, 7, 'q'], [4, 11, 'q']] },
   tower: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'l'], [12, 5, 'l'], [4, 10, 'I'], [16, 10, 'I']] },

@@ -76,7 +76,7 @@ export class DialUI {
       r.shield.style.width = `${Math.min(100, (100 * v.shield) / u.mhp)}%`;
       r.hpBar.classList.toggle('low', low);
       for (const [c, on] of [['low', low], ['ko', v.hp <= 0], ['active', i === active]] as const) r.el.classList.toggle(c, on);
-      const keys = v.hp > 0 ? [...(v.guard ? ['shell'] : []), ...(['poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => v.status[k])] : [];
+      const keys = v.hp > 0 ? [...(v.guard ? ['shell'] : []), ...(['bound', 'marked', 'poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => v.status[k])] : [];
       if (keys.join() === r.icons) return;
       r.icons = keys.join();
       r.mini.innerHTML = keys.map((k) => BADGE[k]).join('');

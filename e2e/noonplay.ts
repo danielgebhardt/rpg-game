@@ -135,6 +135,26 @@ const LEVERS = new Set(Object.values(NOON_MAPS).flatMap((m) => m.levers ?? []).m
 const levers = (f: string[]) => f.filter((q) => LEVERS.has(q)).sort();
 const story = (f: string[]) => f.filter((q) => !LEVERS.has(q));
 
+/** a step that the feet can't take: over a gap, holding on to a kite */
+const flown = (a: Place, b: Place) => a.map === b.map && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 1;
+/** The kite beside `at` that goes to `to` as the wind is now. */
+const kiteTo = (at: Place, to: Place) => {
+  const k = NOON_MAPS[at.map].rides?.find((r) => Math.abs(r.x - at.x) + Math.abs(r.y - at.y) === 1 && String(at.l.includes(r.flag) ? r.on : r.off) === String([to.x, to.y]));
+  return k ? [k.x, k.y] : fail(`no kite from ${at.map} ${at.x},${at.y}`);
+};
+
+/** What to tap to take the next step that feet alone can't: the way up to it, then the lever or the kite itself. */
+function crossing(way: Place[], i: number, s: Now): number[] {
+  const at = way[i - 1];
+  if (at.x !== s.x || at.y !== s.y) return [at.x, at.y];
+  if (flown(at, way[i])) return kiteTo(at, way[i]);
+  const flag = [...way[i].l, ...at.l].find((f) => way[i].l.includes(f) !== at.l.includes(f));
+  // several levers may turn the same thing: the one beside the party is meant
+  const l = NOON_MAPS[at.map].levers?.find((q) => q.flag === flag && Math.abs(q.x - at.x) + Math.abs(q.y - at.y) === 1);
+  return l ? [l.x, l.y] : fail(`stood on a way out of ${at.map} and nothing happened`);
+}
+const crosses = (way: Place[]) => way.findIndex((p, k) => k > 0 && (p.map !== way[k - 1].map || p.l.join() !== way[k - 1].l.join() || flown(way[k - 1], p)));
+
 /** Walks up to something, through doors and past levers, then taps it. */
 export async function go(map: string, x: number, y: number) {
   for (let n = 0; n < 60; n++) {
@@ -143,7 +163,7 @@ export async function go(map: string, x: number, y: number) {
     const here: Place = { map: s.map, x: s.x, y: s.y, l: levers(s.flags) };
     const way = route(story(s.flags), here, map, x, y);
     // the next thing that taps alone can't cross: a door, or a lever to pull
-    const i = way.findIndex((p, k) => k > 0 && (p.map !== way[k - 1].map || p.l.join() !== way[k - 1].l.join()));
+    const i = crosses(way);
     if (i < 0) {
       const last = way.at(-1)!;
       if (last.x === s.x && last.y === s.y) {
@@ -156,15 +176,7 @@ export async function go(map: string, x: number, y: number) {
       }
       await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [last.x, last.y]);
     } else {
-      const at = way[i - 1];
-      let to = [at.x, at.y];
-      if (at.x === s.x && at.y === s.y) {
-        const flag = [...way[i].l, ...at.l].find((f) => way[i].l.includes(f) !== at.l.includes(f));
-        // several levers may turn the same thing: the one beside the party is meant
-        const l = NOON_MAPS[at.map].levers?.find((q) => q.flag === flag && Math.abs(q.x - at.x) + Math.abs(q.y - at.y) === 1);
-        if (!l) fail(`stood on a way out of ${at.map} and nothing happened`);
-        to = [l!.x, l!.y];
-      }
+      const to = crossing(way, i, s);
       await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), to);
     }
     await sleep(70);
@@ -206,15 +218,32 @@ export async function back() {
     await sleep(150);
   }
 }
+/** Talks to somebody who keeps a shop as well: says yes to what they ask, and looks at the shelves without buying. */
+export async function trade(map: string, id: string) {
+  const n = NOON_MAPS[map].npcs.find((q) => q.id === id)!;
+  await walkBeside(map, n.x, n.y);
+  await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [n.x, n.y]);
+  await sleep(150);
+  for (let i = 0; i < 80; i++) {
+    const s = await look();
+    if (s.top === 'say') await key('Enter');
+    else if (s.top === 'choose') {
+      if (await press('Yes')) await sleep(60);
+      else return leave();
+    } else if (s.still) return s;
+    await sleep(40);
+  }
+  return fail(`never done talking to ${id}`);
+}
 /** As `go`, without the tap at the end. */
 export async function walkBeside(map: string, x: number, y: number) {
   for (let n = 0; n < 60; n++) {
     const s = await settle();
     const way = route(story(s.flags), { map: s.map, x: s.x, y: s.y, l: levers(s.flags) }, map, x, y);
     if (way.length === 1) return;
-    const i = way.findIndex((p, k) => k > 0 && p.map !== way[k - 1].map);
-    const p = i < 0 ? way.at(-1)! : way[i - 1];
-    await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [p.x, p.y]);
+    const i = crosses(way);
+    const p = way.at(-1)!;
+    await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), i < 0 ? [p.x, p.y] : crossing(way, i, s));
     await sleep(70);
   }
 }
