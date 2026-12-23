@@ -19,6 +19,8 @@ export interface GroundKind {
   scale?: number;
   /** straight edges (floors people built) */
   hard?: boolean;
+  /** wanders far off its tiles, so that a block of them on the map doesn't look like one */
+  loose?: boolean;
   /** later ones lie over earlier ones */
   z: number;
   /** a rim around it */
@@ -294,7 +296,8 @@ function paintGround(o: LandIn, x0: number, y0: number, w: number, h: number): B
         let a: number;
         if (kind.hard) a = is(Math.floor(fx), Math.floor(fy));
         else {
-          const u = fx - 0.5, v = fy - 0.5;
+          const bend = kind.loose ? 2.4 : 0;
+          const u = fx - 0.5 + (noise(fx * 0.7, fy * 0.7, 9) - 0.5) * bend, v = fy - 0.5 + (noise(fx * 0.7, fy * 0.7, 12) - 0.5) * bend;
           const ix = Math.floor(u), iy = Math.floor(v);
           const f = lerp(lerp(is(ix, iy), is(ix + 1, iy), u - ix), lerp(is(ix, iy + 1), is(ix + 1, iy + 1), u - ix), v - iy);
           if (f <= 0) continue;

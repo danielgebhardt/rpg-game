@@ -52,7 +52,7 @@ const G = (tex: Tex, color: number, z: number, o: Partial<GroundKind> = {}): Gro
 export const KINDS: Record<string, GroundKind> = {
   water: G('sand', 0xb0a070, 0),
   lava: G('dirt', 0x4a2c28, 0),
-  bog: G('dirt', 0x585a3a, 1, { color2: 0x6a7040 }),
+  bog: G('dirt', 0x585a3a, 1, { color2: 0x6a7040, loose: true }),
   grass: G('grass', 0x84bc58, 2, { color2: 0xb0cc60, scale: 3.4 }),
   grass2: G('grass', 0x68a44c, 3, { color2: 0x8cb858, scale: 3 }),
   flowers: G('grass', 0x86c850, 3, { color2: 0xb8dc60, scale: 3 }),

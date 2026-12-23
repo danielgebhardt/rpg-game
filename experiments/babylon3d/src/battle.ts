@@ -201,7 +201,7 @@ class BattleStage {
   private place() {
     const H = this.figs.hero;
     const spots: [number, number][][] = [[], [[-0.3, -2.4]], [[-0.7, -2.3], [0.5, -2.6]], [[-1.02, -2.1], [-0.08, -2.75], [0.86, -2.2]], [[-1.22, -2], [-0.5, -2.85], [0.34, -2], [1.08, -2.8]]];
-    H.forEach((f, i) => { const [x, z] = (spots[H.length] ?? spots[4])[i] ?? [i - 1.5, -2.4]; f.home.set(x + 0.32, 0, z); });
+    H.forEach((f, i) => { const [x, z] = (spots[H.length] ?? spots[4])[i] ?? [i - 1.5, -2.4]; f.home.set(x + (H.length > 3 ? 0.2 : 0.32), 0, z); });
     const E = this.figs.enemy;
     const main = E.filter((f) => f.out);
     this.bossH = Math.max(...main.map((f) => f.a.height));
@@ -244,7 +244,7 @@ class BattleStage {
     const tall = isTall();
     const h = Math.max(0, this.bossH - 1.5);
     const n = Math.max(0, this.figs.hero.length - 2);
-    return tall ? { pos: V(0.95, 3 + h * 0.3 + n * 0.12, -8.6 - h * 0.75 - n * 0.75), at: V(0.02, 0.55 + h * 0.34, 0.9) } : { pos: V(3.1, 2.3 + h * 0.2, -7 - h * 0.6), at: V(0.25, 0.75 + h * 0.3, 0.9) };
+    return tall ? { pos: V(0.75, 3.5 + h * 0.24 + n * 0.2, -8.7 - h * 0.75 - n * 0.8), at: V(0.05, 0.45 + h * 0.35, 0.9) } : { pos: V(2.6, 3.6 + h * 0.15, -7.6 - h * 0.6), at: V(0.1, 0.1 + h * 0.34, 0.5) };
   }
   /** Close behind the hero whose turn it is, the foes beyond. */
   private shoulder(f: Fig): Shot {
@@ -252,8 +252,8 @@ class BattleStage {
     const s = f.home.x > 0.3 ? -1 : 1;
     const h = Math.max(0, this.bossH - 1.5);
     const w = this.wide();
-    const near: Shot = isTall() ? { pos: f.home.add(V(s * 0.95, 2.1 + h * 0.15, -4.6 - h * 0.7)), at: V(lerp(f.home.x, e.x, 0.6), 0.75 + h * 0.36, 1.4) } : { pos: f.home.add(V(s * 1.7, 1.75, -3.9 - h * 0.6)), at: V(lerp(f.home.x, e.x, 0.6), 0.85 + h * 0.3, 1.4) };
-    return { pos: B.Vector3.Lerp(w.pos, near.pos, 0.4), at: B.Vector3.Lerp(w.at, near.at, 0.5) };
+    const near: Shot = isTall() ? { pos: f.home.add(V(s * 0.95, 2.7 + h * 0.12, -5 - h * 0.7)), at: V(lerp(f.home.x, e.x, 0.6), 0.75 + h * 0.36, 1.4) } : { pos: f.home.add(V(s * 1.7, 2.7, -4.8 - h * 0.6)), at: V(lerp(f.home.x, e.x, 0.6), 0.85 + h * 0.3, 1.4) };
+    return { pos: B.Vector3.Lerp(w.pos, near.pos, 0.4), at: B.Vector3.Lerp(w.at, near.at, isTall() ? 0.3 : 0.4) };
   }
   /** Facing the foes, party out of the way. */
   private foes(l: Fig[] = this.live('enemy')): Shot {
