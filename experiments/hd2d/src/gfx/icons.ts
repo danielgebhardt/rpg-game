@@ -35,8 +35,65 @@ function cave(c: Ctx3, a: At, light = 0x60d0ff) {
   c.glow(a.x, y + 0.25, a.z, 1.1, light, 0.35);
 }
 
+/** Towns on the world map that look like themselves from afar, by tile. */
+const TOWNS: Record<string, Icon> = {
+  // Port Wyn: blue roofs, a jetty lamp and masts behind
+  '39,16'(c, a) {
+    hut(c, a.x - 0.5, a.z - 0.3, 0.6, 0.42, 'roofBlue');
+    hut(c, a.x + 0.5, a.z - 0.4, 0.68, 0.56, 'roofSlate');
+    hut(c, a.x + 0.02, a.z - 0.88, 0.58, 0.42, 'roofBlue');
+    const y = c.h(a.x, a.z);
+    for (const [dx, h] of [[-0.95, 1.25], [1.05, 1.45]]) {
+      limb(c.g, M('timber'), [a.x + dx, y, a.z - 0.7], [a.x + dx, y + h, a.z - 0.7], 0.035, 0.02, 5);
+      c.g.box(flat(0xe8dcc0), a.x + dx, y + h * 0.42, a.z - 0.68, 0.36, h * 0.42, 0.02);
+      c.g.box(flat(0xb84038), a.x + dx + 0.08, y + h - 0.02, a.z - 0.7, 0.16, 0.09, 0.02);
+    }
+  },
+  // Greyfen: thatch and the windmill
+  '57,27'(c, a) {
+    hut(c, a.x - 0.55, a.z - 0.25, 0.6, 0.36, 'thatch');
+    hut(c, a.x + 0.1, a.z - 0.75, 0.56, 0.36, 'thatch');
+    const [x, z] = [a.x + 0.72, a.z - 0.5];
+    const y = c.h(x, z);
+    c.g.lathe(M('lumber'), x, y - 0.05, z, [[0.3, 0], [0.2, 0.95]], 8, { uvW: 2 });
+    c.g.lathe(M('thatch'), x, y + 0.88, z, [[0.3, 0], [0.16, 0.2], [0, 0.42]], 8, { uvW: 2 });
+    for (let k = 0; k < 4; k++) {
+      const t = 0.5 + (k * Math.PI) / 2;
+      const [dx, dy] = [Math.cos(t), Math.sin(t)];
+      limb(c.g, M('timber'), [x, y + 0.9, z + 0.26], [x + dx * 0.62, y + 0.9 + dy * 0.62, z + 0.28], 0.022, 0.018, 4);
+      limb(c.g, flat(0xd8ccb0), [x + dx * 0.22 - dy * 0.06, y + 0.9 + dy * 0.22 + dx * 0.06, z + 0.28], [x + dx * 0.6 - dy * 0.06, y + 0.9 + dy * 0.6 + dx * 0.06, z + 0.28], 0.06, 0.07, 4);
+    }
+    tree(c, 'gnarl', a.x - 1.05, a.z - 0.55, 0.42, 3, 0.4);
+  },
+  // Lanternrest: mossy roofs among dark trees, and the big lantern
+  '17,9'(c, a) {
+    hut(c, a.x - 0.45, a.z - 0.25, 0.6, 0.4, 'thatch');
+    hut(c, a.x + 0.45, a.z - 0.4, 0.62, 0.46, 'roofSlate');
+    for (const [dx, dz] of [[-1, -0.5], [0, -0.95], [1.05, -0.65]]) tree(c, 'pine', a.x + dx, a.z + dz, 0.5, dx * 7 + 9, 0.45);
+    const y = c.h(a.x, a.z);
+    limb(c.g, M('timber'), [a.x, y, a.z + 0.1], [a.x, y + 0.72, a.z + 0.1], 0.03, 0.025, 5);
+    c.g.lathe(flat(0x806020, 0xffb850), a.x, y + 0.68, a.z + 0.1, [[0.05, 0], [0.12, 0.08], [0.11, 0.2], [0.04, 0.28]], 7);
+    c.glow(a.x, y + 0.82, a.z + 0.14, 1.4, 0xffa040, c.night ? 0.6 : 0.3);
+  },
+};
+/** Cullet, the glassblowers' town on the Kiln Isle: brick, one tall kiln, coloured panes. */
+const cullet: Icon = (c, a) => {
+  hut(c, a.x + 0.45, a.z - 0.25, 0.62, 0.42, 'roofSlate');
+  hut(c, a.x - 0.1, a.z - 0.85, 0.6, 0.42, 'roofSlate');
+  const [x, z] = [a.x - 0.5, a.z - 0.35];
+  const y = c.h(x, z);
+  const brick = M('brick', 0xd88a68);
+  c.g.lathe(brick, x, y - 0.05, z, [[0.4, 0], [0.36, 0.35], [0.17, 0.75], [0.13, 1.35], [0.18, 1.4]], 10, { uvW: 3 });
+  c.g.box(flat(0x602008, 0xff8830), x, y + 0.02, z + 0.37, 0.2, 0.22, 0.05);
+  c.glow(x, y + 1.42, z, 0.9, 0xff7828, 0.5);
+  c.glow(x, y + 0.15, z + 0.45, 0.8, 0xff8030, 0.4);
+  [0xe05040, 0xe8b040, 0x40b0a8, 0x6080d8].forEach((h, k) => c.g.box(flat(h, h), a.x + 0.18 + k * 0.17, y, a.z + 0.32, 0.12, 0.24 + (k % 2) * 0.08, 0.03));
+};
+
 export const ICONS: Record<string, Icon> = {
   town(c, a) {
+    const own = TOWNS[`${a.tx},${a.ty}`] ?? (a.kiln ? cullet : undefined);
+    if (own) return own(c, a);
     hut(c, a.x - 0.52, a.z - 0.3, 0.62, 0.42, 'roofRed');
     hut(c, a.x + 0.5, a.z - 0.42, 0.66, 0.5, 'roofBlue');
     hut(c, a.x + 0.02, a.z - 0.85, 0.58, 0.42, 'roofRed');
@@ -48,7 +105,8 @@ export const ICONS: Record<string, Icon> = {
     hut(c, a.x - 0.42, a.z - 0.25, 0.62, 0.36, 'thatch');
     hut(c, a.x + 0.42, a.z - 0.45, 0.58, 0.36, 'thatch');
   },
-  caveIcon: (c, a) => cave(c, a),
+  // the caldera's mouth glows red
+  caveIcon: (c, a) => cave(c, a, a.tx === 34 && a.ty === 37 ? 0xff6020 : undefined),
   coveIcon: (c, a) => cave(c, a, 0x60ffd0),
   forgeIcon: (c, a) => cave(c, a, 0xff8030),
   craterIcon: (c, a) => cave(c, a, 0xff6020),

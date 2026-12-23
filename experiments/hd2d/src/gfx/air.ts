@@ -183,3 +183,42 @@ export function litTiles(lit: (x: number, y: number) => boolean, W: number, H: n
   o.renderOrder = 3;
   return o;
 }
+
+/**
+ * The sky past the far edge of the land: haze at the horizon, drifting clouds by day, stars and a moon by night.
+ * It fills the screen behind everything, so add it once per outdoor map that can see its own horizon.
+ */
+export function sky(low: number, high: number, night: boolean): THREE.Mesh {
+  const m = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { ...U, uLow: { value: new THREE.Color(low) }, uHigh: { value: new THREE.Color(high) }, uNight: { value: night ? 1 : 0 } },
+    vertexShader: `varying vec2 vP; varying vec2 vA; uniform vec3 uFocus;
+      void main(){ vP = position.xy; vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); vec2 e = v.xy / -v.z;
+        vA = vec2(e.x + uFocus.x * 0.012, e.y); gl_Position = vec4(position.xy, 0.9999, 1.0); }`,
+    fragmentShader: `varying vec2 vP; varying vec2 vA; uniform vec3 uLow, uHigh; uniform float uNight, uTime;
+      float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+      void main(){
+        float up = smoothstep(0.35, 1.0, vP.y);
+        vec3 c = mix(uLow, uHigh, up);
+        vec2 g = floor(vA * 240.0) / 240.0; // the same chunky pixels as everything else
+        vec2 q = g * vec2(6.0, 12.0) + vec2(uTime * 0.02, 0.0);
+        float f = n(q) * 0.55 + n(q * 2.3 + 4.0) * 0.3 + n(q * 6.1 + 9.0) * 0.22;
+        float cl = smoothstep(0.5, 0.62, f) * 0.6 + smoothstep(0.62, 0.7, f) * 0.4;
+        if (uNight > 0.5) {
+          vec2 s = floor(vA * 150.0); float r = h(s + 7.0);
+          float tw = 0.65 + 0.35 * sin(uTime * (0.8 + r * 60.0) + r * 400.0);
+          vec2 d = fract(vA * 150.0) - 0.5;
+          float star = step(0.972, r) * step(max(abs(d.x), abs(d.y)), 0.22 + 0.2 * step(0.992, r));
+          c += mix(vec3(0.7, 0.85, 1.3), vec3(1.3, 1.0, 0.7), step(0.99, r)) * star * tw * (1.1 + 1.9 * step(0.992, r)) * (1.0 - cl);
+          c = mix(c, uLow * 1.5 + 0.004, cl * 0.45);
+        } else c = mix(c, vec3(0.95, 0.93, 0.9), cl * 0.75);
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+  o.frustumCulled = false;
+  o.renderOrder = -10;
+  return o;
+}

@@ -146,15 +146,10 @@ const lavafall = dear((k, b) => {
   for (const s of [-1, 1]) k.g.rock(k.m('lavaRock'), b.x + s * 0.55, 0, b.z + 0.2, 0.26, 0.24, 0.22, b.n + s, 1);
 });
 const waterfall = (tint: number) => dear((k, b) => {
-  // a cascade over ledges rather than one straight sheet
   const wet = k.m('mountain', { color: 0x8090a0 });
-  k.fall(b.x + 0.1, b.z + 0.1, 0.42, b.h * 0.5, b.h * 0.88, false, tint);
-  k.g.rock(wet, b.x + 0.05, b.h * 0.42, b.z + 0.04, 0.5, 0.16, 0.24, b.n, 1);
-  k.fall(b.x - 0.18, b.z + 0.3, 0.3, 0, b.h * 0.5, false, tint);
-  k.fall(b.x + 0.26, b.z + 0.27, 0.46, 0, b.h * 0.52, false, tint);
-  k.caustics(b.x, 0.06, b.z + 0.75, 2.2, 1.3, tint, 0.4, true);
-  k.glow(b.x, 0.25, b.z + 0.5, 1.7, tint, 0.14);
-  for (const [d, w] of [[-0.62, 0.3], [0.72, 0.34], [0.02, 0.16]]) k.g.rock(wet, b.x + d, 0, b.z + 0.28, w, w * 0.8, 0.22, b.n + d * 9, 1);
+  k.cascade(b.x, b.z + 0.34, 1.5, b.h * 0.92, tint, b.n * 1.7);
+  k.caustics(b.x, 0.06, b.z + 0.8, 2.4, 1.3, tint, 0.45, true);
+  for (const [d, w] of [[-0.74, 0.3], [0.78, 0.34], [-0.4, 0.13], [0.44, 0.15]]) k.g.rock(wet, b.x + d, 0, b.z + 0.34, w, w * 0.8, 0.22, b.n + d * 9, 1);
 });
 const ripples = (color: number) => dear((k, b) => k.caustics(b.x, b.h / 2, b.z + 0.16, 3.6, b.h * 0.95, color, 0.5));
 const props: On = (k, b) => {

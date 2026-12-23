@@ -402,7 +402,8 @@ const MAKE: Record<string, () => Pix> = {
   duskFloor: () => blocks([0x100a1a, 0x1c142a, 0x2a203c, 0x3a2e50, 0x4c3e66, 0x62527e], 144, 64, 64, 0.8),
   duskFace: () => blocks([0x0a0612, 0x161022, 0x241a34, 0x342848, 0x46385e, 0x5c4c78], 145, 64, 32, 1.4),
   canvas: () => plaster([0x6a5a44, 0x847254, 0x9c8a68, 0xb4a27e, 0xc8b894], 146),
-  lavaRock: () => rocky([0x140a0a, 0x241412, 0x361e1a, 0x4a2a22], 147, 2.4, 9),
+  lavaRock: () => rocky([0x180e0e, 0x2a1a18, 0x402823, 0x583a30, 0x704e40], 147, 2.4, 9),
+  ashRock: () => rocky([0x241a1e, 0x3a2c2e, 0x52403e, 0x6a544c, 0x846a5c, 0xa08674], 148, 3, 7),
   glass: () => rocky([0x4a9a94, 0x6ab8ae, 0x8ad2c6, 0xaee6da, 0xd2f6ec], 148, 0.6, 6),
   blackglass: () => rocky([0x08060e, 0x120e1c, 0x1e182c, 0x30283e, 0x5a4c78], 149, 1.4, 5),
   leafyGround: () => grassy([0x3a3020, 0x4a4026, 0x5a502c, 0x4a5a2c, 0x5a6c32, 0x6a7c3a], [0x4a5a2c, 0x8a6a34, 0x9a5a2c], 150),
@@ -439,15 +440,16 @@ export const hasPix = (name: string) => name in MAKE;
 export const definePix = (name: string, f: () => Pix) => (MAKE[name] = f);
 export { paint, pick, planks, blocks, shingles, rocky, plaster, grassy, dirt, cobble, grain, carpet, sandy };
 
-/** Normal map bytes from a height field (wrapping). */
-export function normals(h: Float32Array, w: number, hh: number, bump: number, wrap = true): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(w * hh * 4);
+/** Normal map bytes from a height field (wrapping). `part` redoes one rectangle of an earlier result. */
+export function normals(h: Float32Array, w: number, hh: number, bump: number, wrap = true, part?: { out: Uint8Array<ArrayBuffer>; x0: number; y0: number; x1: number; y1: number }): Uint8Array<ArrayBuffer> {
+  const out = part?.out ?? new Uint8Array(w * hh * 4);
+  const { x0, y0, x1, y1 } = part ?? { x0: 0, y0: 0, x1: w, y1: hh };
   const X = wrap ? (x: number) => (x + w) % w : (x: number) => clamp(x, 0, w - 1);
   const Y = wrap ? (y: number) => (y + hh) % hh : (y: number) => clamp(y, 0, hh - 1);
-  for (let y = 0; y < hh; y++) {
+  for (let y = y0; y < y1; y++) {
     const u = Y(y - 1) * w;
     const d = Y(y + 1) * w;
-    for (let x = 0; x < w; x++) {
+    for (let x = x0; x < x1; x++) {
       const dx = (h[y * w + X(x - 1)] - h[y * w + X(x + 1)]) * bump;
       const dy = (h[u + x] - h[d + x]) * bump;
       const l = 1 / Math.sqrt(dx * dx + dy * dy + 1);
