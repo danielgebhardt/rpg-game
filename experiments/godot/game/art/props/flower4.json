@@ -1,0 +1,1 @@
+{"hash":"78f38182f065dd807bb9ada66c27f7ea","w":54,"h":46,"ground":40,"tex":[114,133],"s":1.7,"parts":[{"n":"back","z":-0.04,"pivot":[27,40],"anim":"sway","parent":"","glow":0,"rect":[4,4,70,65],"off":[6.35,8.71]},{"n":"mid","z":0.04,"pivot":[27,40],"anim":"sway","parent":"","glow":0,"rect":[4,73,89,56],"off":[1.65,-0.12]}]}

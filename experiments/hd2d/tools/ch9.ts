@@ -1,0 +1,34 @@
+/** Chapter 9, the main road: Lastlight, the causeway and the floors of the keep up to the silver hall. */
+import { CH8_GEAR, FLAGS9 } from './states';
+import { play } from './late';
+await play('ch9', async ({ D, ok, has, shot }) => {
+  await D(`await D.begin({ map: 'vesper_vale', x: 3, y: 12, level: 46, flags: ${JSON.stringify(FLAGS9)}, gear: ${JSON.stringify(CH8_GEAR)} })`);
+  await D('D.picks = ["Lastlight"]; await D.use(2, 11)');
+  await has('ch9_start');
+  await shot('camp');
+  await D('await D.go(5, 5); await D.use(5, 3); await D.use(2, 4)');
+  await has('gatehouse_key', 'scouts_quest');
+  await D('await D.go(5, 7); await D.walk("down", "down"); await D.go(14, 0); await D.go(13, 2)');
+  await has('causeway_seen');
+  await D('await D.use(13, 1); await D.go(13, 0)');
+  await has('gatehouse_open', 'iron_seen');
+  await D('await D.use(26, 2); await D.use(3, 6); await D.use(3, 12)');
+  await D('await D.go(13, 2); await D.go(12, 6)');
+  await has('iron_a', 'iron_b', 'beat_chainwarden');
+  await D('await D.go(12, 2)');
+  await shot('gloom');
+  await D('await D.use(4, 12); await D.use(15, 13); await D.use(13, 6); await D.use(26, 12); await D.use(4, 5)');
+  await has('lamp_a', 'lamp_b', 'lamp_c', 'lamp_d', 'scout_1', 'scout_2');
+  await shot('lamps');
+  await D('await D.go(25, 2); await D.go(12, 6)');
+  await has('beat_lampeater');
+  await D('await D.go(12, 2); await D.use(14, 18)');
+  ok(await D('return D.fought.includes("dkc4") && !D.has("silver_a")'), 'a false mirror');
+  await D('await D.use(21, 18); await D.go(21, 17); await D.use(7, 12); await D.go(7, 11); await D.use(24, 8); await D.use(14, 6); await D.go(13, 2)');
+  await has('silver_a', 'silver_b', 'silver_c', 'scout_3');
+  await D('await D.go(12, 7)');
+  await has('beat_silver');
+  await D('await D.go(12, 2)');
+  await has('watch_seen');
+  await shot('watch');
+});

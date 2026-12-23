@@ -1,0 +1,7 @@
+/** Every story script, by name. */
+import { CH1 } from './ch1';
+import { CH2 } from './ch2';
+import { CH3 } from './ch3';
+import type { Script } from './ctx';
+
+export const SCRIPTS: Record<string, Script> = { ...CH1, ...CH2, ...CH3 };

@@ -8,6 +8,12 @@ import { ENEMIES } from '../../core/data/enemies';
 import { HD1, type HdArt } from './mon1';
 import { HD2 } from './mon2';
 import { HD3 } from './mon3';
+import { HD4 } from './mon4';
+import { HD5 } from './mon5';
+import { HD6 } from './mon6';
+import { HD7 } from './mon7';
+import { HD8 } from './mon8';
+import { HD9 } from './mon9';
 import { enhance } from './monauto';
 
 export interface MonSprite {
@@ -18,9 +24,9 @@ export interface MonSprite {
   glow?: PixelCanvas;
 }
 
-const HD: Record<string, HdArt> = { ...HD1, ...HD2, ...HD3 };
+const HD: Record<string, HdArt> = { ...HD1, ...HD2, ...HD3, ...HD4, ...HD5, ...HD6, ...HD7, ...HD8, ...HD9 };
 /** originals drawn from the side facing left: turned to face the party like the sculpted ones */
-const FLIP = new Set(['glassstag', 'glasswyrm']);
+const FLIP = new Set<string>(['glassstag'].filter((a) => !HD[a]));
 /** A plain canvas (the sculpted ones may carry a drawing offset), mirrored if asked. */
 function plain(c: PixelCanvas | undefined, flip: boolean) {
   if (!c) return undefined;

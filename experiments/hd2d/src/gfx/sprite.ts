@@ -118,7 +118,7 @@ export class Sprite3D extends THREE.Group {
     this.mat.normalMap = s.normal;
     this.mat.normalScale.set(0.75, 0.75);
     this.mat.emissiveMap = s.glow ?? s.map;
-    if (s.glow) this.mat.emissiveIntensity = 1.6;
+    if (s.glow) this.mat.emissiveIntensity = 1.05;
     this.mat.needsUpdate = true;
     const d = this.mesh.customDepthMaterial as THREE.MeshDepthMaterial;
     d.map = s.map;

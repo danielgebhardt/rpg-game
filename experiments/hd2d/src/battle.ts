@@ -176,11 +176,11 @@ export class BattleView {
 
   private placeHeroes() {
     const hs = this.b.heroes;
-    const step = hs.length > 3 ? 1.75 : 1.95;
+    const step = hs.length > 3 ? 2.35 : 2.2;
     this.heroes = hs.map((h, i) => {
       const { sheet } = fighter(h.id);
       const spr = new Sprite3D(sheet, { self: 0.2, blob: 1.1 });
-      const v = this.view(spr, CX + 2.55 + (i % 2) * 0.55, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
+      const v = this.view(spr, CX + 2.45 + (i % 2) * 0.7, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
       v.tall = 2.1;
       v.wide = 1.4;
       if (h.hp <= 0) v.pose = 'ko';
@@ -803,7 +803,7 @@ export class BattleView {
         this.ui.flash(0xfffce0, 110);
         vs.forEach((v, i) => {
           for (let k = 0; k < 3; k++) void F.quad('bolt', { x: pts[i].x + (k - 1) * 0.3, y: 3.6, z: pts[i].z + 0.3 }, 2.6, 7.4, k ? 0xffd040 : 0xa0d0ff, 300 + k * 60);
-          F.glow({ ...pts[i], y: 0.6 }, 0xfff0a0, size(v) * 1.8, 420);
+          F.glow({ ...pts[i], y: 0.6 }, 0xc0a050, size(v) * 1.5, 420);
           F.emit(30, { ...foot(v), y: 0.2 }, 0xfff080, { v: 4, up: 1.6, g: 8, life: 480, size: 0.07, glow: 4 });
         });
         this.stage.shake(0.12, 260);
