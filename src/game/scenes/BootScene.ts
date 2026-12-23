@@ -9,7 +9,7 @@ import { addSheet, addTexture, buildFont, FONT, FONT_BIG } from '../../engine/te
 
 export let TILESET: Tileset;
 
-/** Draws every texture in code, then opens the title screen. */
+/** Draws every texture in code, then the opening screen that picks a game. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -31,7 +31,8 @@ export class BootScene extends Phaser.Scene {
 
     this.uiTextures();
     this.fxTextures();
-    this.scene.start('title');
+    // test hook: the first game's checks start at its own title screen
+    this.scene.start((window as unknown as { __noPick?: boolean }).__noPick ? 'title' : 'pick');
   }
 
   private uiTextures() {

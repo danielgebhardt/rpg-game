@@ -25,13 +25,15 @@ export function serve(prefix = '/rpg-game/'): Promise<{ url: string; close: () =
   );
 }
 
-export async function phone(): Promise<{ browser: Browser; page: Page; errors: string[] }> {
+/** `pick`: start at the opening screen that picks a game, instead of at the first game's title. */
+export async function phone(pick = false): Promise<{ browser: Browser; page: Page; errors: string[] }> {
   const exe = process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium';
   const browser = await chromium.launch({
     ...(fs.existsSync(exe) ? { executablePath: exe } : {}),
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true });
+  if (!pick) await ctx.addInitScript('window.__noPick = true');
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

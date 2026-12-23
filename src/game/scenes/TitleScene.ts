@@ -27,7 +27,8 @@ export class TitleScene extends Phaser.Scene {
     super('title');
   }
 
-  create() {
+  /** `open`: picked on the opening screen, so that tap counts as the one to start */
+  create(data: { open?: boolean } = {}) {
     this.ui = new UI(this);
     applySettings();
     const W = this.scale.gameSize.width;
@@ -82,8 +83,11 @@ export class TitleScene extends Phaser.Scene {
       tap.destroy();
       void this.menu();
     };
-    this.input.once('pointerup', start);
-    this.input.keyboard?.once('keydown', start);
+    if (data.open) start();
+    else {
+      this.input.once('pointerup', start);
+      this.input.keyboard?.once('keydown', start);
+    }
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.title = this;
   }
 
@@ -94,10 +98,14 @@ export class TitleScene extends Phaser.Scene {
       const save = hasSave();
       // big buttons for thumbs; under them, a snapshot of the save Continue loads
       const bw = Math.min(W - 40, 150);
-      const by = Math.round(H * 0.6);
-      const card = this.saveCard(latestSave(), by + 2 * BTN_ROW + 10 + 6);
-      const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
+      const by = Math.min(Math.round(H * 0.6), H - (3 * BTN_ROW + 16 + 58 + 14));
+      const card = this.saveCard(latestSave(), by + 3 * BTN_ROW + 10 + 6);
+      const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Other game' }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
       for (const o of card) o.destroy();
+      if (r === 2) {
+        this.scene.start('pick');
+        return;
+      }
       if (r === 0) {
         if (save && !(await this.ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
         setGame(newGame());
