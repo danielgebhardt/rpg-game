@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { MapDef } from '../../core/data/maps';
 import { Kit } from '../arenakit';
 import type { Diorama } from './diorama';
+import { lay, openings, type Lay } from './floors';
 import type { V3 } from './geo';
 import { built, isLava, isWater } from './ground';
 import { fbm, hash2, rng } from './noise';
@@ -56,6 +57,10 @@ interface Theme {
   edges?: [number, Along][];
   /** a moulding along the top of built walls */
   trim?: string;
+  /** laid on the largest open pieces of floor, turn by turn */
+  floor?: Lay[];
+  /** glowing mushrooms along cave walls: how likely per tile, and their colours */
+  caps?: [number, number[]];
 }
 
 // ------------------------------------------------------------------ things on walls
@@ -272,20 +277,24 @@ const THEMES: Record<string, Theme> = {
     mood: caveMood({ sun: 0xb8e8ff, sky: 0x4a9ab8, ground: 0x3a4a48, ambient: 1.6 }), deep: [0x04202c, 0x1e6c7c],
     walls: [ripples(0x70f0e8), teeth('caveFace'), waterfall(0x80e0f0), vines('leafC')], step: 3.2,
     edges: [[0.2, grow('tuftMoss')], [0.14, rubble('mountain')], [0.06, shard(0x50e0ff)]],
+    caps: [0.24, [0x40ffd0, 0x58c8ff]],
   },
   moon: {
     mood: caveMood({ sun: 0xc8d4ff, sky: 0x6a7ac8, ground: 0x3a3450, ambient: 1.6 }), deep: [0x0a0c28, 0x3a4a8c],
     walls: [cluster(0x90b0ff, 7, 1.4), waterfall(0xb0c8ff), teeth('caveFace'), cluster(0xc0a0ff)], step: 3,
     edges: [[0.25, grow('tuftF', 0.42)], [0.12, shard(0xa0b8ff)]],
+    caps: [0.2, [0x70a8ff, 0x90f0ff]],
   },
   mine: {
     mood: caveMood({ sun: 0xc0b0e0, sky: 0x7a7098, ground: 0x5a4030, ambient: 1.35, sunPower: 1.4 }), deep: [0x0c0a14, 0x3a3038],
     walls: [props, hanging(), cluster(0x60d0f0, 4, 0.8), props, teeth('caveFace')], step: 2.8,
     edges: [[0.22, rubble('mountain', 1.2)], [0.05, bones], [0.05, shard(0x60d0f0)]],
+    caps: [0.07, [0x58c8ff]],
   },
   gloam: {
     mood: caveMood({ sun: 0xc8a0ff, sky: 0x6a4a98, ground: 0x3a2848, ambient: 1.5 }), deep: [0x0c0418, 0x4a2468],
     walls: [cluster(0xb070ff, 5, 1.2), roots, teeth('caveFace')], step: 2.8, edges: [[0.18, shard(0xb070ff)], [0.12, bones]],
+    caps: [0.16, [0xb070ff, 0x7080ff]],
   },
   caldera: {
     mood: { ...LIT, sun: 0xffd0b0, sky: 0x8a78b0, ground: 0x6a3a38, ambient: 1.5, lantern: 7 }, deep: [0x1c0608, 0x9c3410],
@@ -296,20 +305,24 @@ const THEMES: Record<string, Theme> = {
     walls: [lavafall, pipes, teeth('lavaRock'), hanging(0xff9040), chains], step: 3, edges: [[0.18, vents], [0.22, rubble('lavaRock', 1.2)]],
   },
   forge: {
-    mood: { ...LIT, sun: 0xffe0c0, sky: 0x9088b8, ground: 0x5a3840, ambient: 1.45, lantern: 7 }, deep: [0x140808, 0x7c3010],
+    mood: { ...LIT, sun: 0xfff0e0, sky: 0x9aa4e0, ground: 0x5a3840, ambient: 1.85, lantern: 8 }, deep: [0x140808, 0x7c3010],
     walls: [grate, pipes, gears, chains], step: 2.7, trim: 'metal', edges: [[0.14, rubble('brick')], [0.1, jars]],
+    floor: [{ kind: 'grille', hues: [0x4a4852, 0xff8a30] }, { kind: 'medal', hues: [0x8a7468, 0xd8a050, 0x4a3c40], points: 8 }],
   },
   barrow: {
     mood: { ...LIT, sun: 0xc0d8d8, sky: 0x6a9a98, ground: 0x4a4038, ambient: 1.35, lantern: 11, fog: 0x0a1818, back: 0x030808 }, deep: [0x04100e, 0x1c5048],
     walls: [niche(skull), roots, shield(0x3a6a5a), niche(urn), torch(0xffa050)], step: 2.3, trim: 'keepFace', edges: [[0.1, bones], [0.12, wax(0x90ffd8)], [0.18, rubble('stone')], [0.12, jars]],
+    floor: [{ kind: 'medal', hues: [0x788078, 0x9cc0a8, 0x3c5048], points: 4 }],
   },
   siege: {
     mood: { ...LIT, sun: 0xe0d0e8, sky: 0x86789a, ground: 0x544048, ambient: 1.6, lantern: 9 }, deep: [0x0c0614, 0x4c2650],
     walls: [banner(0x8a2438, 0xe8b040), torch(0xff9848), shield(0x6a2a40), chains, torch(0xff9848)], step: 2.5, trim: 'keepFace', edges: [[0.18, rubble('keepFace')], [0.05, bones]],
+    floor: [{ kind: 'medal', hues: [0x7c6c80, 0xa83c48, 0x4a3a50], points: 4 }],
   },
   tower: {
     mood: { ...LIT, sun: 0xfff0d8, sky: 0xa8c4e8, ground: 0x6a6458, ambient: 1.3, sunPower: 2.2, lantern: 3, back: 0x6a90b8, fog: 0x88a8c8 }, deep: [0x5a88b8, 0xe4eef8],
     walls: [lancet(0xc8e4ff, 0.3), banner(0x2c5a94, 0xf0d060), vines('leafC'), lancet(0xc8e4ff, 0.3), banner(0x2c5a94, 0xf0d060)], step: 2.4, trim: 'stone', edges: [[0.2, grow('tuftA', 0.32)], [0.14, rubble('stone')]],
+    floor: [{ kind: 'medal', hues: [0xc4bca8, 0x4a78b0, 0xb89850], points: 8 }],
   },
   lighthouse: {
     mood: { ...LIT, sun: 0xb8d8e8, sky: 0x6aa0b8, ground: 0x4a5450, ambient: 1.4, lantern: 9, back: 0x0c2838, fog: 0x18404c }, deep: [0x0c3040, 0x4c94a4],
@@ -326,6 +339,7 @@ const THEMES: Record<string, Theme> = {
   sunken: {
     mood: { ...LIT, sun: 0xe0f0e0, sky: 0x6a9ab8, ground: 0x4a5058, ambient: 1.35, lantern: 9 }, deep: [0x042024, 0x1c7c78],
     walls: [lancet(0x60e8d0, 0.26), ripples(0x70f0e0), books, vines('leafC'), lancet(0x60e8d0, 0.26)], step: 2.6, trim: 'sunkenFace', edges: [[0.12, grow('coral', 0.5)], [0.2, grow('tuftMoss')], [0.1, papers], [0.1, rubble('sunkenFace')]],
+    floor: [{ kind: 'medal', hues: [0x7ab8a8, 0xd8c078, 0x2c6470], points: 6 }],
   },
   well: {
     mood: { ...LIT, sun: 0xe0f0e0, sky: 0x6a9ab8, ground: 0x4a5058, ambient: 1.35, lantern: 9 }, deep: [0x02181c, 0x186a68],
@@ -334,6 +348,7 @@ const THEMES: Record<string, Theme> = {
   mirror: {
     mood: { ...LIT, sun: 0xe8ecff, sky: 0x90a8dc, ground: 0x5a6088, ambient: 1.05, sunPower: 1.6, lantern: 5, exposure: 1.08 }, deep: [0x101c3c, 0x7088c8],
     walls: [mirror(0xb8a8f0), cluster(0xb0d0ff, 5, 1.1), mirror(0x90d8e8), lancet(0xd0d8ff, 0.2)], step: 2.6, trim: 'mirrorFace', edges: [[0.16, shard(0xc0d0ff)]],
+    floor: [{ kind: 'medal', hues: [0xa8b8e0, 0xe8ecff, 0x5a70b8], points: 6 }],
   },
   quiet: {
     mood: { ...LIT, sun: 0xf0f0ff, sky: 0x98a8c8, ground: 0x5a6078, ambient: 1.2, lantern: 6 }, deep: [0x182440, 0x8494bc],
@@ -342,14 +357,44 @@ const THEMES: Record<string, Theme> = {
   manor: {
     mood: { ...LIT, sun: 0xffe0c8, sky: 0xa890a8, ground: 0x5a4440, ambient: 1.25, lantern: 9 }, deep: [0x140810, 0x583048],
     walls: [picture, sconce(0xffb860), curtains(0x7a1c34, 0x8aa0e8), sconce(0xffb860), picture], step: 1.9, edges: [[0.08, jars], [0.05, papers]],
+    floor: [{ kind: 'rug', hues: [0x6a1c34, 0x24305c, 0xc89a50] }, { kind: 'rug', hues: [0x24465a, 0x6a2438, 0xd0b070] }, { kind: 'rug', hues: [0x3c5038, 0x5c2c24, 0xc8a868] }],
   },
   crypt: {
     mood: { ...LIT, sun: 0xc8d4ff, sky: 0x7080b8, ground: 0x3a3a50, ambient: 1.35, lantern: 9 }, deep: [0x060a1c, 0x2c3c78],
     walls: [niche(bust), torch(0x80b0ff, 8), lancet(0x90a8ff, 0.26), banner(0x2c3a78, 0xd0d8ff), niche(skull)], step: 2.4, trim: 'cryptFace', centre: rose(0x7080ff, 0xc090ff, 0x80d0ff, 0xffd890), edges: [[0.14, wax(0xa0c0ff)], [0.18, rubble('cryptFace')], [0.05, bones]],
+    floor: [{ kind: 'medal', hues: [0x7880a8, 0xb0b8e8, 0x3c4478], points: 10 }],
   },
   dusk: {
     mood: { ...LIT, sun: 0xf0e0e8, sky: 0x8c84a8, ground: 0x5a4a50, ambient: 1.65, lantern: 9 }, deep: [0x0a0418, 0x4a2a78],
     walls: [lancet(0xc080ff, 0.28), banner(0x4a2a88, 0xe8c060), sconce(0xffb868), lancet(0xc080ff, 0.28), chains], step: 2.4, trim: 'duskFace', edges: [[0.14, rubble('duskFace')], [0.05, wax(0xffb868)]],
+    floor: [{ kind: 'medal', hues: [0x80749c, 0xc0a060, 0x44346c], points: 8 }, { kind: 'rug', hues: [0x3c2468, 0x641c40, 0xc8a050] }],
+  },
+  // Duskhold, floor by floor: iron, lamps, silver, clocks, and the throne
+  duskIron: {
+    mood: { ...LIT, sun: 0xe8f0ff, sky: 0x7c9cc0, ground: 0x4a4a58, ambient: 1.7, lantern: 9 }, deep: [0x04080f, 0x2c4a6c],
+    walls: [chains, shield(0x4a5a78), torch(0xff9848), grate, chains, banner(0x2c3c5c, 0xc0c8d8)], step: 2.5, trim: 'duskFace', edges: [[0.16, rubble('duskFace')], [0.06, bones]],
+    floor: [{ kind: 'grille', hues: [0x4a4c58, 0xff8a40] }, { kind: 'medal', hues: [0x788094, 0xa8b4c8, 0x343c50], points: 4 }],
+  },
+  duskLamp: {
+    mood: { ...LIT, sun: 0xfff0d0, sky: 0xa88c80, ground: 0x5a4038, ambient: 1.5, lantern: 9 }, deep: [0x100804, 0x6c4418],
+    walls: [sconce(0xffb868), banner(0x6a3c1c, 0xf0c868), hanging(0xffb050), lancet(0xffc070, 0.24), sconce(0xffb868)], step: 2.3, trim: 'duskFace', edges: [[0.14, rubble('duskFace')], [0.12, wax(0xffb050)]],
+    floor: [{ kind: 'rug', hues: [0x6a3018, 0x2c2440, 0xd8a850] }, { kind: 'medal', hues: [0x8a7884, 0xe0a850, 0x503850], points: 12 }],
+  },
+  duskSilver: {
+    mood: { ...LIT, sun: 0xf0f4ff, sky: 0x98a8dc, ground: 0x50506c, ambient: 1.6, lantern: 9 }, deep: [0x080c1c, 0x5c6ca8],
+    // no mirrors: telling the real ones apart is the floor's puzzle
+    walls: [curtains(0x3c4c80, 0xb8c8ff), lancet(0xb8c8ff, 0.26), banner(0x3c4878, 0xe0e8ff), sconce(0xe8e0ff)], step: 2.4, trim: 'duskFace', edges: [[0.14, rubble('duskFace')], [0.12, shard(0xc0d0ff)]],
+    floor: [{ kind: 'medal', hues: [0x8c90b8, 0xd8e0ff, 0x444c80], points: 6 }, { kind: 'rug', hues: [0x2c3868, 0x5c6494, 0xd0d8f0] }],
+  },
+  duskHour: {
+    mood: { ...LIT, sun: 0xf0ffe8, sky: 0x84a898, ground: 0x4c4c44, ambient: 1.55, lantern: 9 }, deep: [0x04100c, 0x2c6450],
+    walls: [gears, lancet(0x90f0c0, 0.24), sconce(0xffc878), pipes, banner(0x1c4c40, 0xe0c060), gears], step: 2.4, trim: 'duskFace', edges: [[0.14, rubble('duskFace')], [0.08, wax(0xffc878)]],
+    floor: [{ kind: 'medal', hues: [0x7c8c88, 0xd8b050, 0x2c5048], points: 12 }, { kind: 'rug', hues: [0x1c4840, 0x4a2c48, 0xd0a850] }],
+  },
+  duskCrown: {
+    mood: { ...LIT, sun: 0xffe8e8, sky: 0xb07c98, ground: 0x5c3c48, ambient: 1.6, lantern: 9 }, deep: [0x140410, 0x781c44],
+    walls: [lancet(0xff6080, 0.28), banner(0x8a1c38, 0xf0c860), sconce(0xffb868), curtains(0x6a1430, 0xc070ff), banner(0x8a1c38, 0xf0c860)], step: 2.3, trim: 'duskFace', edges: [[0.12, rubble('duskFace')], [0.08, wax(0xffb868)], [0.04, papers]],
+    floor: [{ kind: 'rug', hues: [0x7a1830, 0x2c1c48, 0xe0b050] }, { kind: 'medal', hues: [0x8c7890, 0xe0a850, 0x641c3c], points: 8 }],
   },
   /** where the player looks for what is wrong: nothing here may be asked about */
   bare: { mood: { ...LIT, ambient: 1.3, lantern: 9 }, deep: [0x0a0418, 0x3a2260] },
@@ -361,6 +406,8 @@ function themeOf(map: MapDef): Theme {
   const pick = (): string => {
     if (id === 'dk4n') return 'bare';
     if (id === 'deep2') return 'gloam';
+    const dk = /^dk([1-6])/.exec(id)?.[1];
+    if (dk) return { 1: 'duskIron', 2: 'duskLamp', 3: 'duskSilver', 4: 'duskHour' }[dk] ?? 'duskCrown';
     if (/^moon/.test(id)) return 'moon';
     if (/^(grotto|cove)/.test(id)) return 'grotto';
     if (/^(mine|deep)/.test(id)) return 'mine';
@@ -377,6 +424,7 @@ function themeOf(map: MapDef): Theme {
   return THEMES[pick()];
 }
 export const roomMood = (map: MapDef) => themeOf(map).mood;
+export const caveCaps = (map: MapDef) => themeOf(map).caps;
 
 // ------------------------------------------------------------------ putting it up
 
@@ -462,6 +510,23 @@ export function dressDungeon(d: Diorama, flags: Set<string>, height: (x: number,
           r -= p;
         }
       }
+  }
+  if (t.floor) {
+    const spots = openings(W, H, (x, y) => {
+      const c = cells[y][x];
+      return floor(x, y) && !c.solid && !c.obj && !taken.has(`${x},${y}`) && !isWater(c) && !isLava(c) && !/^(bridge|dock|carpet|lamplit)/.test(c.base);
+    }, 5);
+    let medals = 0;
+    spots.forEach((s, i) => {
+      const what = t.floor![i % t.floor!.length];
+      // a second one is an echo, a third is wallpaper
+      if (what.kind === 'medal' && medals++ > 1) return;
+      // round things are square, rugs lie the long way; either leaves a strip of floor all round
+      const round = Math.min(s.w - 0.6, s.h - 0.6, 5);
+      const [w, h] = what.kind === 'medal' ? [round, round] : what.kind === 'grille' ? [Math.min(3, s.w - 1), Math.min(2, s.h - 1)] : [Math.min(s.w - 1, 6), Math.min(s.h - 1, 3.5)];
+      k.add(lay(what, s.x + (s.w - w) / 2, s.y + (s.h - h) / 2, w, h, i * 7 + s.x + 3));
+      if (what.kind === 'grille') k.lamp(s.x + s.w / 2, 0.5, s.y + s.h / 2, what.hues[1], 7, 6, 0.15), k.glow(s.x + s.w / 2, 0.25, s.y + s.h / 2, 3, what.hues[1], 0.2);
+    });
   }
   k.add(depths(W, H, t.deep));
   k.done();
