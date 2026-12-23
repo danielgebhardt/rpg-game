@@ -33,7 +33,14 @@ export const CH2: Record<string, Script> = {
   },
   bramWheel: async (c) => {
     if (has(c.st, 'ch2_done')) {
-      await c.say('We\'re riding at anchor. That cutter has gone to fetch somebody more important. They always do.', 'Bram');
+      await c.say('We\'re riding at anchor. That cutter\'s gone, but a rowing boat\'s come alongside. There\'s somebody on deck, trying to look like nobody.', 'Bram');
+      if (has(c.st, 'ch3_start')) {
+        const r = await c.choose(['The Old Harbour', 'Halfway', 'Port Wyn', 'Stay aboard'], 'Sail to');
+        if (r === 0) return c.warp('oldharbour', 17, 30, 'up');
+        if (r === 1) return c.warp('halfway', 16, 26, 'up');
+        if (r === 2) return c.warp('portwyn', 22, 26, 'up');
+        return;
+      }
       const r = await c.choose(['Halfway', 'Port Wyn', 'Stay aboard'], 'Sail back to');
       if (r === 0) return c.warp('halfway', 16, 26, 'up');
       if (r === 1) return c.warp('portwyn', 22, 26, 'up');
@@ -350,6 +357,7 @@ export const CH2: Record<string, Script> = {
     set(c.st, 'ch2_done');
     c.sfx('inn');
     await c.say('End of chapter 2. Bram, at the wheel, will sail back to Halfway or Port Wyn if anything is left undone.');
+    c.refresh();
   },
 };
 

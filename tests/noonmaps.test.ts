@@ -56,7 +56,7 @@ describe('maps', () => {
   type Step = [flags: string[], reach: string[], not: string[]];
   const DAY1 = ['started', 'met_tobin'];
   const DAY2 = ['ch1_done', 'smudge', 'storm', 'landed'];
-  const CHAPTERS: { name: string; from: { map: string; x: number; y: number }; maps: string[]; steps: Step[]; end: string[] }[] = [
+  const CHAPTERS: { name: string; from: { map: string; x: number; y: number }; maps: string[]; steps: Step[]; end: string[]; within?: string[] }[] = [
     {
       name: 'chapter 1', from: { map: 'pw_home', x: 7, y: 5 }, maps: ['portwyn', 'pw_home', 'pw_chapel', 'pw_store', 'pw_inn', 'headland', 'tidestair', 'light1', 'light2', 'light3'],
       steps: [
@@ -81,14 +81,31 @@ describe('maps', () => {
       ],
       end: [...DAY2, 'met_halfway', 'beat_doldrum'],
     },
+    {
+      name: 'chapter 3', from: { map: 'oldharbour', x: 17, y: 30 },
+      maps: ['oldharbour', 'solenne', 'sol_clock', 'sol_shop', 'sol_lio', 'sol_guard', 'cistern1', 'cistern2'],
+      within: ['oldharbour', 'solenne', 'sol_clock', 'sol_shop', 'sol_lio', 'sol_guard', 'cistern1', 'cistern2'],
+      steps: [
+        [['ch3_start'], [at('oldharbour', 'teo'), at('oldharbour', 'halla'), at('oldharbour', 'bram3'), 'oldharbour:21,14', at('solenne', 'juno'), at('solenne', 'doorguard'), at('sol_lio', 'lio')], ['meridian1:16,26']],
+        [['ch3_start', 'lio_quest', 'b_drain', 'b_taxman'], [at('cistern1', 'lioshade'), at('cistern2', 'drain'), at('solenne', 'taxman')], []],
+        [['ch3_start', 'north_open', 'beat_aurel'], ['oldharbour:18,2', 'solenne:21,8'], []],
+        // repairs must not wall anybody in
+        [['ch3_start', 'north_open', 'beat_aurel', 'hb_kitchen', 'hb_forge', 'hb_clock', 'ch3_done', 'pen_done'], [at('oldharbour', 'pim4'), at('oldharbour', 'halla2'), at('oldharbour', 'ysolt3'), at('oldharbour', 'pen3')], []],
+      ],
+      end: ['ch3_start', 'north_open', 'beat_aurel', 'beat_engine', 'lio_quest'],
+    },
+    {
+      name: 'chapter 3, indoors', from: { map: 'meridian1', x: 16, y: 27 }, maps: ['meridian1', 'meridian2', 'meridian3'], within: ['meridian1', 'meridian2', 'meridian3'],
+      steps: [[['beat_aurel'], [at('meridian3', 'engine'), at('meridian3', 'ysolt'), at('meridian2', 'clerk')], []]], end: ['beat_aurel', 'beat_engine'],
+    },
   ];
   it('every map belongs to a chapter here', () => {
     expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
   });
-  describe.each(CHAPTERS)('$name', ({ from, maps: ids, steps, end }) => {
+  describe.each(CHAPTERS)('$name', ({ from, maps: ids, steps, end, within }) => {
     it('opens up in the order the story tells it', () => {
       for (const [flags, want, not] of steps) {
-        const r = explore(flags, from);
+        const r = explore(flags, from, undefined, within);
         expect(missing(r, want), flags.at(-1)).toEqual([]);
         expect(not.filter((n) => r.touched.has(n)), flags.at(-1)).toEqual([]);
         expect(r.stuck, `${flags.at(-1)}: stuck`).toEqual([]);
@@ -96,14 +113,14 @@ describe('maps', () => {
       }
     });
     it('has every chest, person and lever in reach by the end', () => {
-      const r = explore(end, from);
+      const r = explore(end, from, undefined, within);
       const f = new Set(end);
       const want = ids.map((i) => NOON_MAPS[i]).flatMap((m) => [...m.chests, ...(m.levers ?? []), ...m.npcs.filter((n) => on(n, f)), ...(m.objects ?? []).filter((o) => !o.emptyIf)].map((o) => `${m.id}:${o.x},${o.y}`));
       expect(missing(r, want)).toEqual([]);
     });
   });
-  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
-    const seen = [...explore(flags, from).seen.values()].filter((s) => s.map === goal);
+  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
+    const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
     expect(seen.length).toBeGreaterThan(0);
     expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);
   });
@@ -117,13 +134,17 @@ describe('the quest log', () => {
       st.flags.push(f);
       expect(questLog(st)[0], f).toMatchObject({ done: false, side: false });
     }
-    st.flags.push('ch2_done');
-    expect(questLog(st)[0].done).toBe(true);
+    for (const f of ['ch2_done', 'ch3_start', 'saw_harbour', 'teo_joined', 'saw_shop', 'juno_city', 'beat_aurel', 'beat_engine']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The City of Noon', done: false });
+    }
+    st.flags.push('ch3_done');
+    expect(questLog(st).filter((q) => !q.side && !q.done)).toEqual([]);
   });
   it('watches only flags that something sets', () => {
-    const src = ['ch1', 'ch2'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
+    const src = ['ch1', 'ch2', 'ch3'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
     const used = [...readFileSync('src/noon/story/quests.ts', 'utf8').matchAll(/(?:until|from): '([^']+)'/g)].map((m) => m[1]);
-    // set by name, or one of a bounty's three flags
-    expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);
+    // set by name, by paying for repairs, or one of a bounty's three flags
+    expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);
   });
 });

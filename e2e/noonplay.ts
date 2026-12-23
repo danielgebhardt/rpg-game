@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NOON_MAPS } from '../src/noon/data/world';
+import { ITEMS } from '../src/noon/data/items';
+import type { NoonState } from '../src/noon/rules/state';
 import { route, type Place } from '../tests/noonwalk';
 import { phone, serve, sleep, tapGame } from './lib';
 
@@ -65,7 +67,7 @@ export async function settle(ms = 120_000): Promise<Now> {
       await page.evaluate(() => {
         const b = (window as any).__rpg.battle?.b;
         for (const h of b?.over ? [] : b?.heroes ?? []) if (h.hp > 0 && h.hp < h.mhp * 0.4 && b.inv.tonic > 0) {
-          h.hp = Math.min(h.mhp, h.hp + 40);
+          h.hp = Math.min(h.mhp, h.hp + Math.max(40, h.mhp * 0.4));
           if (!--b.inv.tonic) delete b.inv.tonic;
         }
       });
@@ -217,6 +219,38 @@ export async function rest(map: string, x: number, y: number) {
   return s;
 }
 
+/** Buys and wears the best there is, as a player with this much gold would, and stocks up: All out plays far worse than a person. */
+const score = Object.fromEntries(Object.values(ITEMS).filter((i) => i.stats).map((i) => [i.id, [i.kind, i.stats!.atk ?? 0, i.stats!.mag ?? 0, (i.stats!.def ?? 0) * 2 + (i.stats!.mdef ?? 0), (i.stats!.def ?? 0) + (i.stats!.mdef ?? 0) * 2]]));
+export const wear = (buy: Record<string, number> = {}) => page.evaluate(([score, buy]) => {
+  const st = (window as any).__rpg.noon();
+  for (const [id, cost] of Object.entries(buy)) if (st.gold >= cost) {
+    st.gold -= cost;
+    st.inv[id] = (st.inv[id] ?? 0) + 1;
+  }
+  st.inv.tonic = 20;
+  for (const h of st.party) for (const slot of ['weapon', 'armor']) {
+    // Maris and Juno swing, Smudge and Teo cast
+    const swings = h.id === 'maris' || h.id === 'juno';
+    const k = slot === 'weapon' ? (swings ? 1 : 2) : swings ? 3 : 4;
+    for (const id of Object.keys(st.inv)) if (score[id]?.[0] === slot && score[id][k] > (score[h.gear[slot]]?.[k] ?? -1)) {
+      if (h.gear[slot]) st.inv[h.gear[slot]] = (st.inv[h.gear[slot]] ?? 0) + 1;
+      if (!--st.inv[id]) delete st.inv[id];
+      h.gear[slot] = id;
+    }
+  }
+}, [score, buy] as [Record<string, (string | number)[]>, Record<string, number>]);
+/** Opens the page with this save in the autosave slot, and continues it. */
+export async function continueFrom(st: NoonState) {
+  await page.addInitScript(`if (!localStorage.getItem('dawnshard2.autosave.v1')) localStorage.setItem('dawnshard2.autosave.v1', ${JSON.stringify(JSON.stringify({ ...st, savedAt: 1 }))})`);
+  await page.goto(`${srv.url}experiments/long-noon/`);
+  await until(`window.__rpg?.game?.scene?.isActive('title')`, 'opening screen');
+  await sleep(500);
+  const h = await page.evaluate(() => (window as any).__rpg.game.scale.gameSize.height);
+  await tapGame(page, 100, h * 0.9);
+  await sleep(400);
+  await key('Enter');
+  await until(`window.__rpg.game.scene.isActive('roam')`, 'Continue');
+}
 /** Ends a run: the failure, if there was one, with a picture and the state of play. */
 export async function finish(run: () => Promise<void>) {
   try {

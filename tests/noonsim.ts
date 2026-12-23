@@ -39,6 +39,12 @@ export function choose(b: Battle, u: Unit, sharp: boolean): Action {
     }
     // the moth goes for whoever is in the sun: step into the shade when it's one turn away
     if (b.foes.some((f) => f.foe!.moth && f.hp > 0) && !inShade(b) && shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
+    // a clock about to strike: be in the shade when it does
+    const strike = b.foes.find((f) => f.hp > 0 && f.foe!.tolls)?.foe!.tolls!.every;
+    if (strike && strike - (b.turn % strike) <= 5 && !inShade(b)) {
+      if (shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
+      if (has('parasol') && !shadeAt(b, b.turn + 2)) return cast('parasol');
+    }
     // this one puts to sleep whoever is in the shade
     if (b.foes.some((f) => f.foe!.drowse) && inShade(b) && !shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
     if (b.boss && has('ward') && !u.status.defUp) return cast('ward');
@@ -49,12 +55,16 @@ export function choose(b: Battle, u: Unit, sharp: boolean): Action {
 export function fight(st: NoonState, troop: string, seed: number, sharp: boolean) {
   const b = startBattle(st, troop, seeded(seed));
   let n = 0;
+  /** the party's HP at its worst moment, and how often somebody fell: healers hide how close it was by the end */
+  let low = 1;
+  let falls = 0;
+  const share = () => b.heroes.reduce((s, h) => s + h.hp, 0) / b.heroes.reduce((s, h) => s + h.mhp, 0);
   while (!b.over && n++ < 600) {
     const u = current(b);
-    act(b, u.side === 'hero' && canAct(u) ? choose(b, u, sharp) : undefined);
+    falls += act(b, u.side === 'hero' && canAct(u) ? choose(b, u, sharp) : undefined).filter((e) => e.t === 'ko' && e.side === 'hero').length;
+    low = Math.min(low, share());
   }
-  const hp = b.heroes.reduce((s, h) => s + h.hp, 0) / b.heroes.reduce((s, h) => s + h.mhp, 0);
-  return { result: b.over, turns: b.turn, hp, steps: n };
+  return { result: b.over, turns: b.turn, hp: share(), low, falls, steps: n };
 }
 /** Chapter 1 as a player might meet it: the party with this much behind it, gear bought on the way. */
 export function ch1(level: number, who: ('maris' | 'smudge')[], cp: number, gear: Record<string, Hero['gear']>, teach?: (st: NoonState) => void): NoonState {
@@ -71,5 +81,5 @@ export function many(make: () => NoonState, troop: string, sharp: boolean, n = 6
   const rs = Array.from({ length: n }, (_, i) => fight(make(), troop, i + 1, sharp));
   const won = rs.filter((r) => r.result === 'win');
   const mean = (f: (r: (typeof rs)[0]) => number) => won.reduce((s, r) => s + f(r), 0) / Math.max(1, won.length);
-  return { wins: won.length, hp: mean((r) => r.hp), turns: mean((r) => r.turns), stuck: rs.filter((r) => !r.result).length };
+  return { wins: won.length, hp: mean((r) => r.hp), low: mean((r) => r.low), falls: mean((r) => r.falls), turns: mean((r) => r.turns), stuck: rs.filter((r) => !r.result).length };
 }

@@ -56,6 +56,8 @@ export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
   skillsUsed: number;
   /** the Stopped Watch has done its work for this battle */
   spared?: boolean;
+  /** the Receipt has paid for a blow already */
+  paid?: boolean;
 }
 export interface Battle {
   heroes: Unit[];
@@ -242,6 +244,7 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
   if (light(t) === 'sun') d *= SUN_HURT;
   if (t.status.defUp) d *= WARD;
   if (t.guard) d *= GUARD;
+  if (t.foe?.guarded && b.foes.some((f) => f !== t && alive(f))) d *= t.foe.guarded;
   const sear = SEARING[sk.id];
   if (sear) d *= sear[light(t) === 'sun' ? 0 : 1];
   return d;
@@ -250,6 +253,13 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
 const ATTACK: Skill = { id: 'attack', name: '', mp: 0, target: 'enemy', kind: 'phys', power: 1, fx: 'attack' as Skill['fx'], desc: '' };
 
 function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean; weak?: boolean; resist?: boolean } = {}) {
+  const owed = charm(t, 'receipt');
+  if (owed && !t.paid) {
+    t.paid = true;
+    amount = Math.round(amount * (1 - owed));
+    evs.push({ t: 'msg', text: `${t.name} shows the Receipt.` });
+    if (!amount) return;
+  }
   if (t.shield) {
     const taken = Math.min(t.shield, amount);
     t.shield -= taken;
@@ -340,8 +350,10 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
           const crit = sk.kind === 'phys' && b.rand() < 0.06;
           const d = (expected(b, u, t, sk) / (sk.hits ?? 1)) * (0.92 + b.rand() * 0.16) * (crit ? 1.5 : 1);
           const a = affinity(t, sk.element);
+          const before = t.hp;
           hurt(b, t, Math.max(1, Math.round(d)), evs, { crit, weak: a.weak, resist: a.resist });
           phases(t, b, evs);
+          if (sk.drain && alive(u) && before > t.hp) heal(u, (before - t.hp) * sk.drain, evs);
         }
       } else if (sk.kind === 'heal') heal(t, u.mag * sk.power * (0.95 + b.rand() * 0.1) * (u.waited && u.id === 'maris' ? 1.25 : 1), evs);
       if (!landed) continue;
@@ -424,6 +436,10 @@ export function act(b: Battle, a?: Action): Ev[] {
       case 'defend':
         u.guard = true;
         evs.push({ t: 'act', ...ref(u), label: 'Defend', fx: 'defend', targets: [] });
+        if (charm(u, 'parasol')) {
+          paintShade(b, charm(u, 'parasol'));
+          evs.push({ t: 'dial' });
+        }
         time = 0.7;
         break;
       case 'run':
@@ -446,6 +462,11 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
     const lit = inShade(b) ? 'shade' : 'sun';
     if (lit !== u.lit) evs.push({ t: 'light', ...ref(u), lit });
     u.lit = lit;
+    const back = lit === 'sun' ? Math.min(charm(u, 'brasspin'), u.mmp - u.mp) : 0;
+    if (back) {
+      u.mp += back;
+      evs.push({ t: 'mp', ...ref(u), mp: u.mp });
+    }
     if (u.status.poison && !b.over) hurt(b, u, Math.max(1, Math.round(u.mhp * (u.foe?.boss ? 0.012 : 0.06))), evs);
     if (alive(u)) phases(u, b, evs);
     for (const k of Object.keys(u.status) as StatusId[]) {
@@ -458,10 +479,24 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
   delete b.cover[b.turn];
   b.turn++;
   evs.push({ t: 'dial' });
+  toll(b, evs);
   return evs;
 }
 
 // ------------------------------------------------------------------ foes
+
+/** A clock that strikes: a word of warning, then light on everyone who isn't in the shade. */
+function toll(b: Battle, evs: Ev[]) {
+  const u = b.foes.find((f) => alive(f) && f.foe!.tolls);
+  if (!u || b.over) return;
+  const { every, power, warn, text } = u.foe!.tolls!;
+  const m = b.turn % every;
+  if (m === every - 3) evs.push({ t: 'msg', text: warn });
+  if (m) return;
+  const lit = b.heroes.filter((h) => alive(h) && light(h) === 'sun');
+  evs.push({ t: 'msg', text }, { t: 'act', ...ref(u), label: SKILLS.f_toll.name, fx: SKILLS.f_toll.fx, targets: lit.map(ref) });
+  for (const h of lit) if (!b.over) hurt(b, h, Math.max(1, Math.round(expected(b, u, h, { ...SKILLS.f_toll, power }, true) * (0.94 + b.rand() * 0.12))), evs);
+}
 
 function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
   const c = u.foe!.charge;
@@ -482,6 +517,10 @@ function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
   const m = pool[Math.floor(b.rand() * pool.length)];
   u.lastMove = m;
   const sk = m === 'attack' ? ATTACK : SKILLS[m];
+  if (u.foe!.interest) {
+    u.atk *= 1 + u.foe!.interest;
+    if (u.turns && u.turns % 6 === 0) evs.push({ t: 'msg', text: `${u.name} adds the interest.` });
+  }
   const hs = b.heroes.filter(alive);
   if (u.foe!.drowse) {
     const cosy = hs.filter((h) => h.lit === 'shade' && !h.status.sleep);
