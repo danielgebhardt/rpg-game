@@ -71,7 +71,22 @@ const B: Record<string, Partial<Build>> = {
   coachman: { hair: 'short', beard: 'moustache', cape: 0x4a3018 },
   elianne: { dims: 'woman', body: 'dress', hair: 'long', fem: true, eyes: 0x8a6ab8 },
   sable9: { dims: 'woman', body: 'armor', hair: 'long', fem: true, eyes: 0x9a4ac8, cape: 0x3a1c48, prop: 'sword' },
-  marra9: { dims: 'woman', body: 'robe', hair: 'bun', fem: true, belt: 0xe0b070 },
+  marra9: { dims: 'woman', body: 'robe', hair: 'bun', fem: true, belt: 0xe0b070, mantle: true },
+  mother: { dims: 'woman', body: 'dress', hair: 'bun', fem: true, apron: 0xf4ecdc, eyes: 0x3a68b0 },
+  garrick: { hair: 'bald', beard: 'full', apron: 0x5a4434, prop: 'hammer', belt: 0x3a2a1c },
+  odile: { dims: 'woman', body: 'robe', hair: 'veil', fem: true, eyes: 0x4a6a9a, belt: 0xf0d060 },
+  bram: { hair: 'short', beard: 'full', belt: 0x7a5230, boots: 0x3a2a20 },
+  nell: { dims: 'woman', body: 'dress', hair: 'pigtails', fem: true, apron: 0xd8c08a, eyes: 0x3a7a8a },
+  hal: { dims: 'old', hair: 'bald', beard: 'short', old: true, prop: 'cane', belt: 0x4a3222 },
+  alder: { dims: 'old', body: 'robe', hair: 'swept', beard: 'full', old: true, belt: 0xe0b84a, cape: 0x2f4a40, mantle: true },
+  maud: { dims: 'old', body: 'dress', hair: 'bun', fem: true, old: true, scarf: true, eyes: 0x5a5a78 },
+  ysolde: { dims: 'woman', body: 'robe', hair: 'long', fem: true, eyes: 0x4a5ab0, belt: 0xf0c850, cape: 0x28305a, prop: 'staff' },
+  lamplighter: { hair: 'short', mantle: true, belt: 0x6a4a30, prop: 'staff' },
+  hilde: { dims: 'woman', hair: 'tied', fem: true, apron: 0x5a4434, prop: 'hammer', eyes: 0x4a7a5a },
+  fen: { dims: 'old', hair: 'short', beard: 'full', old: true, belt: 0x3a2a1c, boots: 0x3a3a40 },
+  brynja: { dims: 'woman', body: 'robe', hair: 'long', fem: true, cape: 0xe8e4dc, mantle: true, belt: 0xc8d0e0, eyes: 0x4a80b0 },
+  sigrun: { dims: 'old', body: 'dress', hair: 'pigtails', fem: true, old: true, mantle: true, prop: 'cane', eyes: 0x5a7a9a },
+  pell: { dims: 'old', body: 'robe', hair: 'bald', beard: 'short', old: true, belt: 0xe8dcb0, mantle: true },
   scout: { hair: 'short', mantle: true, belt: 0x4a3a24 },
   morvane9: { dims: 'old', body: 'robe', hair: 'long', beard: 'short' },
   ghost: { body: 'robe', hair: 'long', eyes: 0x4a80b0 },
@@ -245,7 +260,7 @@ function prop(f: Fig, b: Build, x: number, hand: number, G: number, look: Look, 
     f.dot(px + 1, 8, ramp(0xc83a3a), 2);
   } else if (b.prop === 'staff') {
     pole(11, G);
-    f.paint(ell(px + 1, 8.6, 2.6, 3), ramp(0x70c8e8), { max: 5 });
+    f.paint(ell(px + 1, 8.6, 2.6, 3), ramp(look.staff ?? 0x70c8e8), { max: 5 });
     f.px(px, 7, 0xf4ffff);
     f.dot(px - 1, 11, ramp(GOLD, 'metal'), 4);
     f.dot(px + 2, 11, ramp(GOLD, 'metal'), 3);

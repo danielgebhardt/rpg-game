@@ -333,7 +333,7 @@ export const MAPS9: Record<string, MapDef> = {
       { id: 'llAnsel', x: 19, y: 10, look: 'ansel', dir: 'left', talk: 'llAnsel', hideIf: 'ch10_start' },
       { id: 'llGuard', x: 12, y: 3, look: 'guard', dir: 'down', talk: 'llGuard' },
       { id: 'llSailor', x: 7, y: 18, look: 'sailor', wander: true, talk: 'llSailor' },
-      { id: 'llLamplighter', x: 9, y: 7, look: 'priest', wander: true, talk: 'llLamplighter' },
+      { id: 'llLamplighter', x: 9, y: 7, look: 'lamplighter', wander: true, talk: 'llLamplighter' },
       { id: 'llBoy', x: 20, y: 15, look: 'boy', wander: true, talk: 'llBoy' },
       // the lost scouts, once they are back
       { id: 'llScout1', x: 6, y: 11, look: 'scout', dir: 'left', talk: 'llScout1', showIf: 'scout_1' },
@@ -354,8 +354,8 @@ export const MAPS9: Record<string, MapDef> = {
   },
   ll_command: tent('ll_command', 'The Command Tent', HALL, [5, 5], [
     { id: 'llSable', x: 5, y: 3, look: 'sable9', dir: 'down', talk: 'llSable', hideIf: 'ch10_start' },
-    { id: 'llReeve', x: 2, y: 4, look: 'oldman', dir: 'right', talk: 'llReeve', hideIf: 'ch10_start' },
-    { id: 'llYsolde', x: 9, y: 4, look: 'priest', dir: 'left', talk: 'llYsolde', hideIf: 'ch10_start' },
+    { id: 'llReeve', x: 2, y: 4, look: 'alder', dir: 'right', talk: 'llReeve', hideIf: 'ch10_start' },
+    { id: 'llYsolde', x: 9, y: 4, look: 'ysolde', dir: 'left', talk: 'llYsolde', hideIf: 'ch10_start' },
   ]),
   ll_forge: tent('ll_forge', 'Ansa\'s Field Forge', SHOP, [22, 5], [{ id: 'llAnsa', x: 2, y: 3, look: 'ansa', dir: 'down', talk: 'llAnsa', hideIf: 'ch10_start' }]),
   ll_inn: tent('ll_inn', 'Granny Wren\'s Tent', INN, [4, 15], [

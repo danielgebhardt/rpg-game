@@ -144,6 +144,7 @@ function common(kind: MapKind, theme?: Theme): Legend {
     m: o('rib'),
     ')': { base: 'wyrmscales', solid: true },
     '+': o('heartstone'),
+    '¤': o('hooklamp'),
     '"': { base: g, obj: 'dreamdoor', solid: false },
     "'": { base: 'starfloor', solid: false },
     '`': o('membraneOut'),

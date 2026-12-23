@@ -262,6 +262,13 @@ function hats(f: Fig, cx: number, cy: number, s: number, look: Look, view: 'fron
       f.paint(cap(cx - 0.6, cy, 1.1, cx - 2.6 + w, cy + 6, 0.8), c);
       f.paint(cap(cx + 0.6, cy, 1.1, cx + 2.2 + w, cy + 5, 0.8), c, { d: -1 });
     }
+  } else if (look.hat === 'cap') {
+    // a seaman's cap: a soft crown over a band, with a small peak
+    f.paint(poly(off(cx + back, cy, s, [[-7.4, -3.4], [-8, -6.4], [-5, -9.2], [0, -9.8], [5, -9.2], [8, -6.4], [7.4, -3.4]]), 0.85, -0.3), c);
+    for (let x = -7; x < 7; x++) for (const y of [0, 1]) f.dot(cx + back + x, cy - 4 + y, c, x < -3 ? 2 : 1);
+    if (view === 'side') f.paint(cap(cx + 4, cy - 2.8, 1, cx + 9, cy - 2.2, 0.8), c, { d: -1 });
+    else if (view === 'front') f.paint(poly([[cx - 5.4, cy - 3], [cx + 5.4, cy - 3], [cx + 3.6, cy - 1.4], [cx - 3.6, cy - 1.4]], 0.8), c, { d: -1 });
+    if (view === 'front') f.px(cx - 0.5, cy - 4, 0xf0d070);
   } else if (look.hat === 'helm') {
     f.paint(poly([[cx - 7.6, cy + 1], [cx - 7.6, cy - 3], [cx - 5, cy - 8], [cx, cy - 9.4], [cx + 5, cy - 8], [cx + 7.6, cy - 3], [cx + 7.6, cy + 1], ...(view === 'back' ? ([[cx + 6, cy + 5], [cx - 6, cy + 5]] as Pt[]) : view === 'side' ? ([[cx + 5, cy - 2.4], [cx - 0.4, cy - 2.4], [cx - 0.4, cy + 4.6], [cx - 6, cy + 5]] as Pt[]) : ([[cx + 6.4, cy + 4.4], [cx + 4.8, cy + 3], [cx + 5, cy - 2.2], [cx - 5, cy - 2.2], [cx - 4.8, cy + 3], [cx - 6.4, cy + 4.4]] as Pt[]))], 0.95, -0.15), c, { max: 5 });
     const gold = ramp(0xd8a848, 'metal');

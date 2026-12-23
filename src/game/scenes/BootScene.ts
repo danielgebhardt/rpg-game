@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { battleFrames, characterFrames, LOOKS } from '../../art/chars';
-import { monsterArt } from '../../art/monsters';
+import { foeArt } from '../../art/monsters';
 import { buildTileset, T, TILE_COLS, type Tileset } from '../../art/tiles';
 import { CLASSES } from '../../data/classes';
 import { ENEMIES } from '../../data/enemies';
@@ -30,7 +30,7 @@ export class BootScene extends Phaser.Scene {
 
     for (const [k, look] of Object.entries(LOOKS)) addSheet(this, `ch_${k}`, characterFrames(look));
     for (const c of Object.values(CLASSES)) addSheet(this, `bt_${c.id}`, battleFrames(LOOKS[c.look], c.weapon));
-    for (const e of Object.values(ENEMIES)) addTexture(this, `mon_${e.id}`, monsterArt(e.art, e.tint ?? 0x888888));
+    for (const e of Object.values(ENEMIES)) addTexture(this, `mon_${e.id}`, foeArt(e));
 
     this.uiTextures();
     this.fxTextures();
