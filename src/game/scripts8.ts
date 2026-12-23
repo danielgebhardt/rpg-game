@@ -20,7 +20,8 @@ import { VALE_START } from '../data/maps8';
 import { LASTLIGHT_AT } from '../data/maps9';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
 import { chapterDone } from './chapterend';
-import { SCRIPTS, type Ctx } from './scripts';
+import { SCRIPTS } from './scriptbook';
+import type { Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);

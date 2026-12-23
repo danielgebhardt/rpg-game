@@ -34,6 +34,15 @@
   Settings `partyBar`; `ui.topInset` keeps toasts below it.
 - Quest log: field menu Quests (`src/game/quests.ts` `questLog`, pure, from flags; tested in `tests/quests.test.ts`, `e2e/quests.ts`).
   A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
+- The main story's next step: `mainStory(st)` (`src/game/mainstory.ts`, exported from quests.ts), one short line and a place per story flag. A new
+  chapter adds its steps there. The quest log and bounty notices give clues, never the answer.
+- `hasFlag` also reads `a+b` (both) and `!a` (not), for a person's `showIf`/`hideIf` in map data. Everything else on a map names one plain flag.
+- Who is where: nobody may stand in two places with the same flags. People who go to Lastlight (chapter 9) or Brindle (chapter 10) are hidden at home and
+  someone minds the house (`src/data/standins.ts`). What people say in the Long Night and the morning after is in `src/game/eras.ts`, in front of their own script
+  (`busy` = they still have business). `src/game/later.ts`: chests left in a Brindle that is gone are handed back. Campfire talks can have late versions (`or` in bonds.ts).
+  All checked by `tests/storykeeping.test.ts`, `e2e/storykeeping.ts`.
+- `SCRIPTS` lives in `src/game/scriptbook.ts` and is filled by scripts.ts. Chapter files import only types from scripts.ts (a loop there once left chapter 10 out of the HD-2D build),
+  and a script name is used once in the whole game. `chapterDone(c, n)` (`chapterend.ts`) shows the end card of a chapter.
 - Bounty boards are drawn big and lit with a "!" while there is a notice to take or a reward to claim (`buildBoards` in WorldScene; prop `bountyboard` in HD-2D,
   also on its corner map). A new board's script needs a line in `BOARD_SCRIPTS` (`src/data/bounties.ts`). The list's status words are coloured tags on the right
   (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
@@ -68,7 +77,7 @@
   Widow Maud's locket (`maud_told`), Greyfen bounty board. Chapter 5, The Long Night (a first-pass scaffold: `scripts5.ts`,
   `maps5.ts`, `enemies5.ts`, `items5.ts`, `bounties5.ts`, `src/game/night.ts`; open in play since `CH5_OPEN` in scripts5.ts
   is true; tests also use flag `ch5_open`): `innWake` calls `ch5Begin` (`ch5_start` +
-  `long_night`) > Brindle redirects to `brindle_siege` until `beat_sable` > `siege_a`, `siege_b` > `night_maren` > `sableStrike`
+  `long_night`) > Brindle redirects to `brindle_siege` until `beat_sable` > `siege_a`, `siege_b` > `night_maren` > `sableStrike` (plays on stepping out of the Elder's house)
   takes every shard (`shards_taken`, `stolen:<id>`, SP kept in `shardSp`) > Thornveil Wood (a town-kind map with zones, so it
   has encounters) > Lanternrest `lantern_met` > Siegeworks `siege_winch` > `brazier_a`, `brazier_b` > Glass Gallery `gallery_a`, `gallery_b` > `beat_sentinel` > `beat_sable` >
   `chapter5_done` (Ysolde). Optional: Wick (`wick_quest`), prisoners (`freed_prisoners`), the Drowned Lighthouse

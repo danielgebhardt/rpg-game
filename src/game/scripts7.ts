@@ -21,7 +21,8 @@ import { ITEMS } from '../data/items';
 import { ISLE, ISLE_AT } from '../data/maps7';
 import { HEARTS, SHARDS } from '../data/shards';
 import { chapterDone } from './chapterend';
-import { SCRIPTS, type Ctx } from './scripts';
+import { SCRIPTS } from './scriptbook';
+import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
 import { addItem, attune, hasFlag, healAll, raiseShards, setFlag, shardHolder, type GameState } from './state';
 

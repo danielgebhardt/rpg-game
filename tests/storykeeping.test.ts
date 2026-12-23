@@ -44,6 +44,13 @@ describe('scripts', () => {
       }
   });
 
+  it('no chapter imports more than types from scripts.ts (a loop can drop a chapter from a build)', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    for (const f of readdirSync('src/game').filter((f) => f.endsWith('.ts')))
+      expect(/^import (?!type)[^;]*from '\.\/scripts';/m.test(readFileSync(`src/game/${f}`, 'utf8')), f).toBe(false);
+    for (const [set, scripts] of Object.entries(SCRIPT_SETS)) for (const id of Object.keys(scripts)) expect(SCRIPTS[id], `${set} ${id}`).toBeTypeOf('function');
+  });
+
   it('every person, trigger, object and arrival on a map has a script, and so has every night and morning line', () => {
     for (const m of Object.values(MAPS)) {
       const used = [...m.npcs.map((n) => n.talk), ...m.triggers.map((t) => t.script), ...(m.objects ?? []).map((o) => o.script), ...(m.arrive ?? []).map((a) => a.script)];
@@ -162,8 +169,9 @@ describe('the main story line', () => {
     for (let i = 0; i <= ORDER.length; i++) {
       const s = mainStory(withFlags(...ORDER.slice(0, i)));
       expect(s.step.length).toBeGreaterThan(10);
-      expect(s.step.length, s.step).toBeLessThan(130);
+      expect(s.step.length, s.step).toBeLessThan(66); // two lines in the 2D menu
       expect(s.place.length).toBeGreaterThan(3);
+      expect(s.place.length, s.place).toBeLessThan(50);
     }
     expect(mainStory(withFlags(...ORDER)).step).toMatch(/story is told/);
   });

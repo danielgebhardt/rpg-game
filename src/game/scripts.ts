@@ -5,8 +5,7 @@
 import { CLASSES } from '../data/classes';
 import { ITEMS } from '../data/items';
 import type { Dir } from '../data/maps';
-import { addItem, attune, hasFlag, healAll, newHero, setFlag, shardHolder, type GameState } from './state';
-import { SHARDS } from '../data/shards';
+import { addItem, hasFlag, healAll, newHero, setFlag, type GameState } from './state';
 import { CH3 } from './scripts3';
 import { CH4 } from './scripts4';
 import { CH5 } from './scripts5';
@@ -18,6 +17,8 @@ import { CH10, ch10Open } from './scripts10';
 import type { Choice } from '../data/notice';
 import { chapterDone } from './chapterend';
 import { chapelRest } from './rest';
+import { attuneScene } from './attunescene';
+import { SCRIPTS } from './scriptbook';
 import { withEras } from './eras';
 import { LATER } from './later';
 
@@ -59,23 +60,6 @@ async function give(c: Ctx, item: string, n = 1) {
 }
 
 /** A new hero joins at `level`, or close to the leader's level if the party is further along. */
-/** The story hands a newly found shard to a hero, and explains Attunement the first time. */
-export async function attuneScene(c: Ctx, id: string) {
-  if (shardHolder(c.st, id)) return;
-  const def = SHARDS[id];
-  const hero = c.st.party.find((h) => h.id === def.defaultHero && !h.attuned) ?? c.st.party.find((h) => !h.attuned) ?? c.st.party[0];
-  attune(c.st, id, hero.id);
-  c.sfx('holy');
-  c.flash(0xfff0c0);
-  await c.say(`The ${def.name} glows and settles against ${CLASSES[hero.id].hero}'s heart. ${CLASSES[hero.id].hero} is now attuned to it.`, '');
-  if (!has(c, 'tut_attune')) {
-    flag(c, 'tut_attune');
-    await c.say('An attuned shard grows with its bearer. Winning battles earns Shard Points, which unlock new strengths and skills.', '');
-    await c.say('You can see a shard\'s path, or hand it to someone else, from Shards in the menu. What it has learned goes with it.', '');
-    await c.say('Each hero draws out a different skill and final gift from a shard, so it pays to try it on someone new.', '');
-  }
-}
-
 async function join(c: Ctx, id: string, level: number) {
   if (c.st.party.some((h) => h.id === id)) return;
   c.st.party.push(newHero(id, Math.max(level, (c.st.party[0]?.level ?? 1) - 1)));
@@ -449,6 +433,7 @@ const CH12: Record<string, (c: Ctx) => Promise<void>> = {
   },
 };
 
-/** Every script in the game. A name may only be used once: a second one would quietly replace the first (tests/scriptnames.test.ts). */
+/** Every script in the game. A name may only be used once: a second one would quietly replace the first (tests/storykeeping.test.ts). */
 export const SCRIPT_SETS = { CH12, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, LATER };
-export const SCRIPTS: Record<string, (c: Ctx) => Promise<void>> = withEras(Object.assign({}, ...Object.values(SCRIPT_SETS)));
+Object.assign(SCRIPTS, withEras(Object.assign({}, ...Object.values(SCRIPT_SETS))));
+export { SCRIPTS };

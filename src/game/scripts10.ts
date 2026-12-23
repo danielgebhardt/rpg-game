@@ -20,7 +20,8 @@ import { DAWN_START, VIGIL_START } from '../data/maps10';
 import { MORNING, PEOPLE10, type Guest } from '../data/people10';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
 import { chapterDone } from './chapterend';
-import { SCRIPTS, type Ctx } from './scripts';
+import { SCRIPTS } from './scriptbook';
+import type { Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
