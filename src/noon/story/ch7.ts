@@ -409,7 +409,7 @@ export const CH7: Record<string, Script> = {
     await c.say('For a while nobody can say anything at all. Then Captain Aurel, of all people, clears his throat.');
     await c.say('It can\'t be noon everywhere. That\'s only geography. If it\'s all on THIS side, then somewhere round the back of the world there\'s a coast that hasn\'t had a morning for four hundred and thirty days.', 'Captain Aurel');
     await c.say('...They\'ll have something to say to it, too.', 'Maris');
-    await c.say('End of chapter 7. The way round the back of the world is not open yet. Below Stairs still has a board, the matron may be missing somebody, and everything that you left behind you is still there. It\'s only hotter.');
+    await c.say('End of chapter 7. Bram has a ship, in the Old Harbour, and has never been asked to sail round the back of the world. Dunn\'s cart will take you there from the orchard.');
   },
 };
 

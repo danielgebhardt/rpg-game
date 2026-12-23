@@ -180,7 +180,7 @@
 - Its tools (after `npx vite build` there): `tools/shot.ts` (pictures of maps, fights, menus), `tools/foes.ts` (sculptures, no browser), `tools/cost.ts` (draw calls and triangles; keep maps under about 350k).
 - The Dial (`rules/battle.ts`): `current` = whose turn, `act` plays it and returns events, `forecast(b, n, plan)` = the strip, also as a preview of a
   move. Shade belongs to turn numbers (`shadeAt`: 3 of every 8, `cover` overrides); acting there sets the unit's `lit` until it acts again.
-- Maps: one file per chapter (`data/maps.ts`, `maps2.ts`, ...), joined in `data/world.ts` (`NOON_MAPS`); scripts in `story/chN.ts`, joined in `story/scripts.ts`; foe art in `art/foes.ts`, `foes2.ts` to `foes7.ts`. A map's `skin` (`LOOKS` in `places.ts`: gold, flats, orchard, under, garden, maze, dream, palace) gives it ground and walls of its own. `sea` maps are decks on open water, `night` marks columns
+- Maps: one file per chapter (`data/maps.ts`, `maps2.ts`, ...), joined in `data/world.ts` (`NOON_MAPS`); scripts in `story/chN.ts`, joined in `story/scripts.ts`; foe art in `art/foes.ts`, `foes2.ts` to `foes8.ts`. A map's `skin` (`LOOKS` in `places.ts`: gold, flats, orchard, under, garden, maze, dream, palace, shore, tide, moon) gives it ground and walls of its own. `sea` maps are decks on open water, `night` marks columns
   where it is always night, `bg` picks the battle backdrop, a foe's `flag`/`then` set a flag and run a script once it falls.
 - `roam.ts` walks the maps (same characters as the first game's plus `foes`, `levers`, `shadows`): foes roam, chase on sight, are caught unawares from
   behind (`edge`), and fall without a battle once outclassed (`OUTCLASS`). Levers toggle a flag; `gates` + `shadows` are the shadow bridges (`span: 'light'` or `'leaf'` draws them as beams or leaves). Interactions must hold `busy` while text is up.
@@ -188,12 +188,14 @@
 - Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Saves: `save.ts`, keys `dawnshard2.*`.
 - Charms (`data/charms.ts`, the owner's pick): about 20 in the whole game, one per hero, each a rule and never a stat boost, from side quests and bosses, never shops; ranks cost sea glass
   from side content at campfires. Coded by id in battle.ts (`charm(u, id)`). No other accessories.
-- A foe's own Dial rules are fields on `Foe` (`data/foes.ts`: `guarded`, `tolls`, `interest`, `flips`, `glare`, `startles`, `basks`, `thieves`, `lofty`, `murky`, `sips`, `copies`, `backward`, `precedence`, `vain`, `fussy`, `lengthens`), coded in battle.ts; give each boss a different one.
+- A foe's own Dial rules are fields on `Foe` (`data/foes.ts`: `guarded`, `tolls`, `interest`, `flips`, `glare`, `startles`, `basks`, `thieves`, `lofty`, `murky`, `sips`, `copies`, `backward`, `precedence`, `vain`, `fussy`, `lengthens`, `night`, `hangs`, `rouses`, `leaps`, `wanes`), coded in battle.ts; give each boss a different one.
   Anything that moves a turn must show in `forecast` too.
 - Boss balance is judged by `low` (the party's HP share at its worst moment, about 0.5-0.65) and `falls` in `tests/noonsim.ts`, not by HP at the end, which healing hides.
 - The cart between regions: `STOPS` in `story/ch4.ts`. Chapter 6's country has no stop of its own: its way in and out is a person in the orchard (`underDown`, `underUp`). Its tower's two floors (`nadir1`, `nadir2`)
   move each other's bridges (`tests/noonmaps.test.ts` walks both).
 - Chapter 7 sends the party back to people of chapters 4 to 6: `invite(c, who)` (`story/invite.ts`) goes first in their scripts. The big house on its first map is built in `places.ts` (`palace`), not from tiles.
+- Chapter 8 is reached by ship: Bram's list on the harbour dock (`bramDock3` > `sailRound`), and he waits by the ship to go back. Several levers may share one flag (`mn8`, the winches of `moon1` and `moon2`:
+  each floor's bridges are half on the flag, half off it). The ship and the big thing on the beach are built in `places.ts` (`ship`, `aground`); their tiles (`&`) draw nothing. `lures` in a battle hang over turn numbers and show on the strip.
 - An autosave is written after any script that set a flag (`run` in `roam.ts`), besides every map change and beaten foe.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays

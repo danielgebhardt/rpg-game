@@ -45,6 +45,12 @@ export function choose(b: Battle, u: Unit, sharp: boolean): Action {
       if (shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
       if (has('parasol') && !shadeAt(b, b.turn + 2)) return cast('parasol');
     }
+    // something hangs over this turn: let somebody else have it, or brace for the bite
+    if (b.lures[b.turn] !== undefined) {
+      const next = b.foes.concat(b.heroes).filter((x) => x.hp > 0 && x !== u).sort((x, y) => x.at - y.at)[0];
+      if (next?.side === 'foe' && canWait(b, u)) return { kind: 'wait' };
+      return { kind: 'defend' };
+    }
     // this one puts to sleep whoever is in the shade
     if (b.foes.some((f) => f.foe!.drowse) && inShade(b) && !shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
     if (b.boss && has('ward') && !u.status.defUp) return cast('ward');

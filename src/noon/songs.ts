@@ -128,6 +128,48 @@ export const NOON_SONGS: Record<string, Song> = {
     },
   },
   // the Undershade: the orchard's waltz heard through a floor, falling where it used to rise
+  // the back of the world: a shore with no tide, and a long way to the next light
+  noonCoast: {
+    bpm: 84,
+    loop: true,
+    parts: {
+      lead: 'd5:6 a4:2 f4:8 | g4:4 a4:4 c5:8 | a4:12 .:4 | .:8 a4:4 c5:4 | d5:6 e5:2 f5:8 | e5:4 c5:4 a4:8 | g4:4 a4:4 f4:8 | d4:12 .:4',
+      harm: 'a3:16 | c4:16 | f4:8 e4:8 | c4:16 | f4:8 a4:8 | g4:8 e4:8 | d4:8 c4:8 | a3:16',
+      bass: 'd2:8 a2:8 | c2:8 g2:8 | f2:8 c3:8 | a2:16 | a#2:8 f2:8 | c3:8 a2:8 | g2:8 a2:8 | d2:16',
+      drum: '.:12 h:4 | .:16',
+    },
+  },
+  // Owlight's own tune, for singing the sun up
+  noonOwlight: {
+    bpm: 116,
+    loop: true,
+    parts: {
+      lead: 'g4:4 c5:4 c5:4 d5:4 | e5:6 d5:2 c5:8 | f5:4 e5:4 d5:4 c5:4 | d5:12 .:4 | g4:4 c5:4 c5:4 d5:4 | e5:4 g5:4 a5:8 | g5:4 e5:4 d5:4 e5:4 | c5:12 .:4',
+      harm: 'e4:8 e4:8 | g4:8 e4:8 | a4:8 f4:8 | g4:8 b4:4 .:4 | e4:8 g4:8 | g4:8 c5:8 | b4:8 g4:8 | e4:12 .:4',
+      bass: 'c3:8 g2:8 | c3:8 a2:8 | f2:8 d3:8 | g2:8 b2:8 | c3:8 b2:8 | a2:8 f2:8 | g2:8 g2:8 | c3:8 c2:8',
+    },
+  },
+  // the Drowned Stair: bells under water
+  noonTidal: {
+    bpm: 72,
+    loop: true,
+    parts: {
+      lead: 'd5:8 .:4 a4:4 | f5:8 .:8 | e5:8 .:4 a4:4 | c5:8 .:8 | a#4:8 .:4 d5:4 | g5:8 f5:8 | e5:8 c#5:8 | d5:12 .:4',
+      harm: 'f4:16 | a4:16 | e4:16 | g4:16 | f4:16 | a#4:16 | a4:8 g4:8 | f4:16',
+      bass: 'd2:12 d3:4 | d2:16 | a2:12 a2:4 | c3:16 | g2:12 g2:4 | g2:8 a#2:8 | a2:16 | d2:12 .:4',
+      drum: '.:8 h:2 .:6 | .:16',
+    },
+  },
+  // aboard the Moon: a waltz that has been wound a little too seldom
+  noonMoon: {
+    bpm: 88,
+    loop: true,
+    parts: {
+      lead: 'e5:4 b4:4 g#4:8 | a4:4 b4:4 c#5:8 | b4:4 g#4:4 e4:8 | f#4:16 | g#4:4 b4:4 e5:8 | f#5:4 e5:4 c#5:8 | b4:4 c#5:4 a4:4 f#4:4 | e4:12 .:4',
+      harm: 'g#4:8 e4:8 | e4:8 a4:8 | e4:16 | d#4:8 b3:8 | e4:16 | a4:8 e4:8 | f#4:8 d#4:8 | b3:16',
+      bass: 'e2:4 b2:4 e3:8 | a2:4 e3:4 a3:8 | e2:4 b2:4 g#2:8 | b2:4 f#3:4 b2:8 | c#3:4 g#2:4 c#3:8 | f#2:4 c#3:4 a2:8 | b2:4 f#2:4 b2:8 | e2:12 .:4',
+    },
+  },
   noonUnder: {
     bpm: 76,
     loop: true,

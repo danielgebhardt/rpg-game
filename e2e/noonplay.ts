@@ -160,7 +160,8 @@ export async function go(map: string, x: number, y: number) {
       let to = [at.x, at.y];
       if (at.x === s.x && at.y === s.y) {
         const flag = [...way[i].l, ...at.l].find((f) => way[i].l.includes(f) !== at.l.includes(f));
-        const l = NOON_MAPS[at.map].levers?.find((q) => q.flag === flag);
+        // several levers may turn the same thing: the one beside the party is meant
+        const l = NOON_MAPS[at.map].levers?.find((q) => q.flag === flag && Math.abs(q.x - at.x) + Math.abs(q.y - at.y) === 1);
         if (!l) fail(`stood on a way out of ${at.map} and nothing happened`);
         to = [l!.x, l!.y];
       }
