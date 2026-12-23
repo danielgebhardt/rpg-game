@@ -55,9 +55,9 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
       // messages at the foot, clear of the party's HP
       ui.root.classList.add('home');
       const next = nextStep(st);
-      if (next) {
+      {
         const n = s.box('next');
-        n.append(h('b', '', 'Next'), next);
+        n.append(h('b', '', 'Next'), next.step, h('small', '', `Where: ${next.place}`));
       }
       const party = s.box('party');
       const heal = healPreview(st);

@@ -10,7 +10,7 @@ import { MAPS, type MapDef } from '../data/maps';
 import { SHARDS } from '../data/shards';
 import { SKILLS, type Element } from '../data/skills';
 import { gain, isGear, type Slot } from './gear';
-import { questLog, questTag, type QuestEntry } from './quests';
+import { mainStory, questLog, questTag, type QuestEntry, type StoryStep } from './quests';
 import { quickHeal, quickHealUnlocked } from './quickheal';
 import { allHeroes, canEquip, equip, hasFlag, heroAffinities, heroPerks, heroSkills, shardHolder, shardsAtHand, type GameState, type Hero } from './state';
 import { teleportBlock, townOf, TOWNS, visited, type TownStop } from './teleport';
@@ -223,5 +223,5 @@ export const rewards = (st: GameState) => questLog(st).filter((e) => e.state ===
 
 // ------------------------------------------------------------------ the story
 
-/** Where the main story goes next, for the top of the menu, or ''. */
-export const nextStep = (_st: GameState): string => '';
+/** Where the main story goes next, for the top of the menu. */
+export const nextStep = (st: GameState): StoryStep => mainStory(st);
