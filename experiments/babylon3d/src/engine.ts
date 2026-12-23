@@ -68,7 +68,7 @@ shadows.enableSoftTransparentShadow = false;
 const cast: B.AbstractMesh[] = [];
 shadows.getShadowMap()!.getCustomRenderList = (_, list) => {
   cast.length = 0;
-  const wide = isTall() ? 8.5 : shadowSpan;
+  const wide = isTall() ? 8.5 * (shadowSpan / baseSpan) : shadowSpan;
   const d = sun.direction;
   for (const m of list ?? []) {
     if (!m.isEnabled()) continue;
@@ -102,6 +102,14 @@ export const lamps = new Set<Lamp>();
 /** Where the action is: shadows and lamps are worked out around this point. */
 export const focus = V();
 let shadowSpan = 13;
+let baseSpan = 13;
+let baseFog: [number, number] = [30, 90];
+/** The view pulled back (or closer): shadows reach further with it, and the fog starts as much later as the camera stands back. */
+export function pullBack(zoom: number, extra: number) {
+  shadowSpan = baseSpan * Math.max(1, zoom);
+  scene.fogStart = baseFog[0] + extra;
+  scene.fogEnd = baseFog[1] + extra;
+}
 
 function placeLight() {
   sun.position.copyFrom(focus).subtractInPlace(sun.direction.normalizeToNew().scale(40));
@@ -208,9 +216,10 @@ export function setMood(m: Mood) {
   sky.specular = B.Color3.Black();
   sky.intensity = m.ambient;
   shadows.setDarkness(m.shadowDark ?? 0.25);
-  shadowSpan = m.shadowSpan ?? 13;
+  shadowSpan = baseSpan = m.shadowSpan ?? 13;
   // fog is mixed in before the picture is graded, in linear light
   scene.fogColor = hex(m.fog);
+  baseFog = [m.fogNear, m.fogFar];
   scene.fogStart = m.fogNear;
   scene.fogEnd = m.fogFar;
   scene.clearColor = hex(m.fog).toLinearSpace().toColor4(1);
