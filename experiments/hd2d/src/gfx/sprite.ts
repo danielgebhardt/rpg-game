@@ -150,6 +150,10 @@ outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_f
     this.uv.needsUpdate = true;
   }
 
+  /** raises the figure (in world units) and leaves its shadow on the ground */
+  lift(y: number) {
+    this.mesh.position.y = (-this.sheet.foot / this.sheet.ppu) * STRETCH + y / (this.scale.y || 1);
+  }
   flash(color: number, a: number) {
     this.fx.uFlash.value.setHex(color);
     this.fx.uFlashA.value = a;

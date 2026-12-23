@@ -45,6 +45,10 @@ interface View {
   phase: number;
   aura?: number;
   sink: number;
+  /** how high it hovers */
+  air: number;
+  /** squashed by a blow or a leap: 0 none */
+  squash: number;
   keys: string[];
 }
 type Shown = { hp: number; mp: number; status: Status };
@@ -52,6 +56,8 @@ type Shown = { hp: number; mp: number; status: Status };
 const FXC: Record<string, number> = { fire: 0xff7030, ice: 0x80e0ff, bolt: 0xffee60, holy: 0xfff0b0, dark: 0xa040ff, heal: 0x70ff9a, buff: 0xffc060, poison: 0xa050e0, sleep: 0x90a0ff, meteor: 0xffb050, smoke: 0xb0b0b8, steal: 0xffe080 };
 /** how steeply the camera looks down */
 const PITCH = 0.42;
+/** bodies that never touch the ground, and how high they keep */
+const FLYING: Record<string, number> = { bat: 0.42, pixie: 0.4, wisp: 0.42, harpy: 0.3, wraith: 0.2, eye: 0.34, imp: 0.18, livingdark: 0.1, magpie: 0.4, fallenspark: 0.3, codex: 0.24, lanternthief: 0.14 };
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 export class BattleView {
@@ -148,7 +154,7 @@ export class BattleView {
     spr.scale.setScalar(scale);
     this.stage.scene.add(spr);
     const sh = spr.sheet;
-    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, keys: [] };
+    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, air: 0, squash: 0, keys: [] };
   }
 
   private placeFoes() {
@@ -178,6 +184,7 @@ export class BattleView {
       x = Math.max(x, CX - (z > CZ + 1 ? 3.55 : 3.75) + half * 0.92);
       const v = this.view(spr, x, z, scale);
       if (e.reserve) (spr.visible = false), (v.gone = true);
+      v.air = FLYING[e.enemy?.art ?? ''] ?? 0;
       return v;
     });
   }
@@ -200,7 +207,7 @@ export class BattleView {
     return side === 'hero' ? this.heroes[idx] : this.foes[idx];
   }
   private mid(v: View, k = 0.5): V {
-    return { x: v.x + v.dx, y: v.tall * k, z: v.z + 0.12 };
+    return { x: v.x + v.dx, y: v.tall * k + v.air, z: v.z + 0.12 };
   }
 
   // ------------------------------------------------------------------ every frame
@@ -263,8 +270,10 @@ export class BattleView {
       const e = this.b.enemies[i];
       const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase) * 0.018;
       const charge = e.charging ? Math.sin(t / 45) * 0.02 : 0;
-      v.spr.scale.set(v.scale * (1 - a * 0.7), v.scale * (1 + a) * (1 - v.sink), v.scale);
+      const soft = e.enemy?.art === 'slime' ? 3.2 : 1;
+      v.spr.scale.set(v.scale * (1 - a * 0.7 * soft + v.squash * 0.16), v.scale * (1 + a * soft - v.squash * 0.14) * (1 - v.sink), v.scale);
       v.spr.position.set(v.x + v.dx + charge, this.dio.height(v.x, v.z), v.z);
+      if (v.air) v.spr.lift((v.air + Math.sin(t / 430 + v.phase * 3) * 0.12) * (1 - v.sink * 2.6));
       if (v.aura !== undefined && Math.random() < 0.3) this.fx.emit(1, { x: v.x, y: v.tall * 0.4, z: v.z - 0.1 }, v.aura, { spread: { x: v.wide * 0.45, y: v.tall * 0.4, z: 0.1 }, up: 0.8, v: 0.2, life: 900, size: 0.11, glow: 2.4 });
       if (e.charging && Math.random() < 0.5) this.fx.emit(1, this.mid(v, 0.4), 0xff6040, { spread: { x: v.wide * 0.6, y: v.tall * 0.5, z: 0.2 }, inward: 1.6, v: 0.1, life: 500, size: 0.1, glow: 2.6 });
     });
@@ -286,7 +295,7 @@ export class BattleView {
     const put = (side: Unit['side'], v: View, i: number) => {
       const key = `${side}${i}`;
       if (v.gone || !v.keys.length) return this.bui.icons(key, 0, 0, []);
-      const p = this.stage.project(v.x + v.dx, v.tall * (side === 'hero' ? 1.02 : 1.0) + 0.12, v.z);
+      const p = this.stage.project(v.x + v.dx, v.tall * (side === 'hero' ? 1.02 : 1.0) + v.air + 0.12, v.z);
       this.bui.icons(key, clamp(p.x, 40, this.stage.cssW - 40), Math.max(96, p.y), v.keys, this.shown[side][i]?.status.doom || undefined);
     };
     this.heroes.forEach((v, i) => put('hero', v, i));
@@ -741,7 +750,12 @@ export class BattleView {
         v.spr.flash(0, 0);
         await this.wait(60);
       }
-      if (weapon) await this.anim.run(150, (k) => (v.dx = -0.25 * Math.sin(k * Math.PI) + 0.7 * k * k), linear);
+      if (weapon) {
+        // gathers itself, then springs
+        await this.anim.run(120, (k) => ((v.squash = Math.sin(k * 1.57)), (v.dx = -0.28 * k)), outQuad);
+        await this.anim.run(110, (k) => ((v.squash = 1 - 1.7 * k), (v.dx = -0.28 + 1.25 * k * k)), linear);
+        void this.anim.run(220, (k) => (v.squash = -0.7 * (1 - k)));
+      }
       else await this.castGlow(v, FXC[e.fx] ?? 0xffffff);
     }
     const great = e.side === 'hero' ? greatOf(e.label) : undefined;
@@ -978,7 +992,8 @@ export class BattleView {
       void this.anim.run(220, (k) => {
         v.spr.flash(0xffffff, 0.85 * (1 - k * 1.6));
         v.dx = a - Math.sin(k * Math.PI * 3) * 0.13 * (1 - k);
-      }).then(() => v.spr.flash(0, 0));
+        v.squash = Math.sin(k * Math.PI) * (big ? 0.9 : 0.45);
+      }).then(() => (v.spr.flash(0, 0), (v.squash = 0)));
     }
     if (big) {
       this.stage.shake(0.13, 220);
