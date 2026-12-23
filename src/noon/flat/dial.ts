@@ -14,6 +14,7 @@ import { SKILLS, skillFacts, type Skill, type StatusId } from '../data/skills';
 import { act, ATTACK, canAct, canRun, canUse, canWait, current, duetsLeft, duetsNow, faceOf, finish, forecast, inShade, planFor, pushBy, skillCost, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../rules/battle';
 import { allOutAct, autoAct, repeatAct } from '../rules/auto';
 import type { NoonState } from '../rules/state';
+import { tick } from '../session';
 import { mix } from '../../engine/pixel';
 import { backdrop, type Ground } from './backdrop';
 import { burst, fxColor, playFx, wait } from './fx';
@@ -398,6 +399,10 @@ export class DialScene extends Phaser.Scene {
     v.spr.x = v.x - 10;
     this.arrow.setPosition(v.x - 10, v.y - v.spr.height * v.scale + 2);
     this.tweens.add({ targets: this.arrow, y: '-=3', yoyo: true, repeat: -1, duration: 260 });
+  }
+
+  update(_: number, dt: number) {
+    if (this.d.pay) tick(dt);
   }
 
   private async choose(u: Unit): Promise<Action> {

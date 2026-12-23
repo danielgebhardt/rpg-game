@@ -8,12 +8,12 @@ import { fmtTime } from '../../ui/fieldmenu';
 import { COLORS, drawWindow, UI, wrap } from '../../ui/ui';
 import { CALLING_IDS } from '../data/callings';
 import { HERO_IDS } from '../data/heroes';
-import { NOON_MAPS } from '../data/world';
 import { newGame, rest, trialState, type NoonState } from '../rules/state';
 import { latest } from '../save';
+import { afterDefeat, bringInto, NEW_GAME, pickSave, placeName } from '../savemenu';
 import { setNoon } from '../session';
 import { backdrop } from './backdrop';
-import { callingsMenu } from './menus';
+import { callingsMenu, saveWindows } from './menus';
 import { common, person } from './tex';
 
 const FIGHTS = [
@@ -73,28 +73,33 @@ export class NoonTitle extends Phaser.Scene {
 
   private async menu(data: { lost?: boolean; trial?: number }) {
     const { ui } = this;
-    if (data.lost) await ui.say('You wake up a little earlier than you meant to. Everything since your last save has yet to happen.');
+    const win = saveWindows(ui, Math.round(this.scale.gameSize.height * 0.56));
+    const play = (st: NoonState) => {
+      setNoon(st);
+      this.leave(() => this.scene.start('noonroam', {}));
+    };
+    if (data.lost) {
+      const st = await afterDefeat(win);
+      if (st) return play(st);
+    }
     if (data.trial !== undefined && (await this.trials(data.trial))) return;
     for (;;) {
       const mine = latest();
-      const opts = [...(mine ? ['Continue'] : []), 'New Game', 'Test battles', 'Look', 'Other game'];
+      const opts = [...(mine ? ['Continue'] : []), 'New Game', ...(mine ? [] : ['Bring in a game']), 'Test battles', 'Look', 'Other game'];
       const y = Math.round(this.scale.gameSize.height * 0.56);
       if (mine) this.saveCard(mine, y + opts.length * ROW + 16);
       const r = opts[await ui.choose(opts.map((label) => ({ label, right: label === 'Look' ? LOOK_NAME['2d'] : undefined })), { y, w: 150, row: ROW, cancel: false })];
       this.clear();
       if (r === 'Continue') {
-        setNoon(latest()!);
-        return this.leave(() => this.scene.start('noonroam', {}));
-      }
-      if (r === 'Test battles') {
+        const st = await pickSave(win);
+        if (st) return play(st);
+      } else if (r === 'Bring in a game') await bringInto(win);
+      else if (r === 'Test battles') {
         if (await this.trials(0)) return;
       } else if (r === 'Look') {
         if (await ui.ask('Switch to HD-2D? It has the same saved games. It looks richer, but uses more battery.')) return switchLook(2, 'hd2d', false);
       } else if (r === 'Other game') return this.leave(() => this.scene.start('pick'));
-      else if (!mine || (await ui.ask('Start again from the beginning? Your autosave will be replaced. A game you saved yourself stays until you save over it.'))) {
-        setNoon(newGame());
-        return this.leave(() => this.scene.start('noonroam', {}));
-      }
+      else if (!mine || (await ui.ask(NEW_GAME))) return play(newGame());
     }
   }
 
@@ -104,7 +109,7 @@ export class NoonTitle extends Phaser.Scene {
     const x = Math.round((W - w) / 2);
     const g = this.add.graphics();
     drawWindow(g, x, y, w, 34, 0.9);
-    this.card = [g, this.ui.text(x + 9, y + 7, NOON_MAPS[st.map].name.split(':')[0]), this.ui.text(x + 9, y + 19, `Lv${st.party[0].level}`, COLORS.gold), this.ui.text(x + w - 9, y + 19, fmtTime(st.playtime), COLORS.dim).setOrigin(1, 0)];
+    this.card = [g, this.ui.text(x + 9, y + 7, placeName(st.map)), this.ui.text(x + 9, y + 19, `Lv${st.party[0].level}`, COLORS.gold), this.ui.text(x + w - 9, y + 19, fmtTime(st.playtime), COLORS.dim).setOrigin(1, 0)];
   }
 
   private clear() {

@@ -18,19 +18,16 @@ import { Joystick } from '../../hd2d/src/ui/hud';
 import { Minimap, type MapMark } from '../../hd2d/src/ui/minimap';
 import type { UI } from '../../hd2d/src/ui/ui';
 import type { Dir } from '../../../src/data/maps';
-import { FOES, OUTCLASS, TROOPS, troopLevel } from '../../../src/noon/data/foes';
-import { HEROES } from '../../../src/noon/data/heroes';
-import { ITEMS } from '../../../src/noon/data/items';
+import { FOES, TROOPS } from '../../../src/noon/data/foes';
 import type { FoeSpot, NoonMap } from '../../../src/noon/data/maps';
-import { SKILLS } from '../../../src/noon/data/skills';
 import { NOON_MAPS } from '../../../src/noon/data/world';
-import { rewards, startBattle, type Battle } from '../../../src/noon/rules/battle';
-import { addItem, gainCp, gainXp, has, set } from '../../../src/noon/rules/state';
-import { save } from '../../../src/noon/save';
-import { noon } from '../../../src/noon/session';
+import { outclassed, pay, playScene, takeChest } from '../../../src/noon/playing';
+import { startBattle } from '../../../src/noon/rules/battle';
+import { has, set } from '../../../src/noon/rules/state';
+import { autosaveNews } from '../../../src/noon/save';
+import { noon, remember } from '../../../src/noon/session';
 import type { Ctx } from '../../../src/noon/story/ctx';
 import { SCRIPTS } from '../../../src/noon/story/scripts';
-import { talkFlag, talksFor } from '../../../src/noon/story/talks';
 import { foeSheet, person, WALK } from './cast';
 import { makeChest, OPEN, type Chest } from './chest';
 import type { DialReq, Result } from './dial';
@@ -103,6 +100,7 @@ export class Roam {
     this.marker.visible = false;
     stage.scene.add(this.marker);
     this.input();
+    document.addEventListener('visibilitychange', () => document.hidden && this.free() && !this.me.moving && this.keepGame());
   }
 
   // ------------------------------------------------------------------ entering a map
@@ -135,7 +133,7 @@ export class Roam {
     playMusic(this.map.music);
     const first = !has(st, 'started');
     if (!first) {
-      save(st, 'auto');
+      this.keepGame();
       void this.ui.fade(false, 420);
       this.ui.place(this.map.name.split(':')[0]);
     }
@@ -498,7 +496,6 @@ export class Roam {
   // ------------------------------------------------------------------ every frame
 
   update(dt: number) {
-    noon().playtime += dt;
     this.anim.tick(dt * 1000);
     const g = this.camGoal();
     const k = 1 - Math.exp(-dt * 9);
@@ -621,7 +618,8 @@ export class Roam {
     const t = this.map.triggers.find((q) => q.x === x && q.y === y && (!q.unless || !has(st, q.unless)) && (!q.if || has(st, q.if)));
     if (t) {
       this.stop();
-      await this.run(t.script);
+      // Try again puts the party back on the tile it came from
+      await this.run(t.script, this.trail[0]);
     }
   }
 
@@ -650,7 +648,7 @@ export class Roam {
       const dy = this.me.y - b.y;
       const far = Math.abs(dx) + Math.abs(dy);
       const facing = D[b.dir][0] * dx + D[b.dir][1] * dy > 0;
-      const sees = !this.outclassed(b.spot.troop) && (b.chasing ? far <= 6 : far <= 4 && (facing || far <= 1));
+      const sees = !outclassed(b.spot.troop) && (b.chasing ? far <= 6 : far <= 4 && (facing || far <= 1));
       const was = b.chasing;
       b.chasing = sees;
       if (sees && !was) {
@@ -702,18 +700,13 @@ export class Roam {
     }).then(() => e.remove());
   }
 
-  private outclassed(troop: string) {
-    const p = noon().party;
-    return p.reduce((n, h) => n + h.level, 0) / p.length >= troopLevel(troop) + OUTCLASS;
-  }
-
   /** The party and a foe touch. `edge`: it hadn't noticed. */
   private async meet(b: Beast, edge: boolean) {
     if (this.busy) return;
     this.stop();
     this.busy = true;
     try {
-      if (this.outclassed(b.spot.troop)) {
+      if (outclassed(b.spot.troop)) {
         // far beneath the party: over before it starts, and it still pays
         b.gone = true;
         sfx('hit');
@@ -722,12 +715,13 @@ export class Roam {
           b.spr.flash(0xffffff, 0.8 * (1 - k));
           b.py -= 0.02;
         }).then(() => (b.spr.visible = false));
-        const r = this.pay(startBattle(noon(), b.spot.troop));
+        const r = pay(startBattle(noon(), b.spot.troop));
         this.ui.toast([`${r.xp} XP  ${r.gold} gold`, ...r.lines].join('\n'));
         await this.anim.wait(310);
         await this.beaten(b);
         return;
       }
+      remember();
       const r = await this.fight(b.spot.troop, { edge });
       if (r === 'win') {
         b.gone = true;
@@ -746,28 +740,11 @@ export class Roam {
     this.refresh();
     const then = b.spot.then;
     noon().then = then;
-    save(noon(), 'auto');
-    if (then) {
-      await SCRIPTS[then](this.ctx());
-      this.over(then);
-    }
+    this.keepGame();
+    if (then) await this.play(then);
   }
 
   // ------------------------------------------------------------------ battles
-
-  /** Hands out what a won battle pays. */
-  private pay(b: Battle) {
-    const st = noon();
-    const { xp, gold, cp } = rewards(b);
-    st.gold += gold;
-    const lines: string[] = [];
-    for (const h of st.party) {
-      const name = HEROES[h.id].name;
-      if (gainXp(h, xp)) lines.push(`${name} is now level ${h.level}!`);
-      for (const s of gainCp(h, cp)) lines.push(`${name} learned ${SKILLS[s].name}!`);
-    }
-    return { xp, gold, cp, lines };
-  }
 
   private ground(): Ground {
     const m = this.map;
@@ -797,7 +774,7 @@ export class Roam {
     this.cam.zoom = 1;
     s.yaw = 0;
     s.soft = soft;
-    const r = await this.onBattle({ state: noon(), troop, edge: o.edge, music: o.music, ground: this.ground(), mood: this.dio.mood, pay: (b) => this.pay(b) });
+    const r = await this.onBattle({ state: noon(), troop, edge: o.edge, music: o.music, ground: this.ground(), mood: this.dio.mood, pay });
     if (r === 'lose') {
       this.onLost();
       // the story stops here
@@ -889,23 +866,22 @@ export class Roam {
     for (const w of this.band) Object.assign(w, { x: me.x, y: me.y, px: me.x, py: me.y });
     Object.assign(noon(), { x: me.x, y: me.y, dir: me.dir });
     this.busy = false;
+    this.keepGame();
     const b = this.beastAt(me.x, me.y);
     if (b && !b.spot.still) void this.meet(b, false);
   }
 
   private async openChest(chest: NoonMap['chests'][number]) {
-    const st = noon();
-    if (has(st, `chest:${chest.id}`)) return this.tell("It's empty.");
-    set(st, `chest:${chest.id}`);
-    if (chest.gold) st.gold += chest.gold;
-    if (chest.item) addItem(st, chest.item, chest.count ?? 1);
+    const found = takeChest(chest);
+    if (!found) return this.tell('It\'s empty.');
+    this.keepGame();
     sfx('chest');
     this.busy = true;
     const { lid } = this.chests.get(chest.id)!;
     const e = { x: chest.x + 0.5, y: 1, z: chest.y + 0.6, color: 0xffd070, power: 8, range: 5, w: 1 };
     this.dio.emitters.push(e);
     await this.anim.run(380, (k) => (lid.rotation.x = OPEN * k), outQuad);
-    await this.tell(chest.gold ? `Found ${chest.gold} gold!` : `Found ${(chest.count ?? 1) > 1 ? `${chest.count} x ` : ''}${ITEMS[chest.item!].name}!`);
+    await this.tell(found);
     this.dio.emitters.splice(this.dio.emitters.indexOf(e), 1);
   }
 
@@ -916,34 +892,34 @@ export class Roam {
     this.busy = false;
   }
 
-  /** A scene that a save would have played again has been seen to its end. */
-  private over(id: string): boolean {
-    if (noon().then !== id) return false;
-    noon().then = undefined;
-    return true;
+  /** Autosave if there is anything new. Says so, once, when the device won't take it. */
+  private keepGame() {
+    if (autosaveNews(noon()) || this.warned) return;
+    this.warned = true;
+    this.ui.toast('Autosave failed: this device has no room left.', 3000);
   }
+  private warned = false;
 
-  async run(id: string) {
-    const f = SCRIPTS[id];
-    if (!f) return;
+  /** `from`: where Try again puts the party, if not where it stands */
+  async run(id: string, from?: P) {
+    if (!SCRIPTS[id]) return;
     this.busy = true;
     const visit = this.visit;
-    const known = noon().flags.length;
-    const talks = talksFor(noon()).map(talkFlag);
     try {
-      await f(this.ctx());
-      // whatever the story has just got through needn't be sat through twice
-      if (visit === this.visit && (this.over(id) || noon().flags.length !== known)) save(noon(), 'auto');
-      if (id !== 'campfire' && talksFor(noon()).some((t) => !talks.includes(talkFlag(t)))) this.ui.toast('Somebody would like a talk by the campfire.');
+      await this.play(id, from);
     } finally {
       if (visit === this.visit) this.busy = false;
     }
+  }
+  private play(id: string, from?: P) {
+    const visit = this.visit;
+    return playScene(id, this.ctx(), { here: () => visit === this.visit, keep: () => this.keepGame(), from });
   }
 
   async warp(map: string, x: number, y: number, dir: Dir, then?: string): Promise<void> {
     this.busy = true;
     await this.ui.fade(true, 240);
-    Object.assign(noon(), { map, x, y, dir, then });
+    Object.assign(noon(), { map, x, y, dir, then, fought: undefined });
     // give the curtain a frame to close before the heavy work
     await new Promise((r) => setTimeout(r, 30));
     void this.enter();
@@ -968,7 +944,7 @@ export class Roam {
       ask: (t, who) => ui.ask(t, who),
       choose: (o, title) => ui.choose(o, { title }),
       shop: (id) => this.covered(() => shop(ui, id)),
-      camp: (talks) => this.covered(() => campMenu(ui, talks, () => ui.fade(true, 500), () => ui.fade(false, 500))),
+      camp: (talks) => this.covered(() => campMenu(ui, talks, () => ui.fade(true, 500), () => ui.fade(false, 500), () => this.quit())),
       battle: (t, o) => this.fight(t, o),
       refresh: () => this.refresh(),
       warp: (m, x, y, d, then) => this.warp(m, x, y, d, then),
@@ -984,15 +960,23 @@ export class Roam {
     };
   }
 
+  /** To the title from the middle of a scene, which stops there. */
+  private quit(): Promise<never> {
+    this.hudOff = 0;
+    this.onTitle();
+    return new Promise(() => {});
+  }
+
   async menu() {
     if (!this.free() || this.me.moving) return;
     this.stop();
     this.busy = true;
     try {
-      if ((await this.covered(() => fieldMenu(this.ui, this.map.name))) === 'title') this.onTitle();
+      if ((await this.covered(() => fieldMenu(this.ui, this.map.name))) === 'title') return this.onTitle();
     } finally {
       this.busy = false;
       if (this.active) this.refresh();
     }
+    if (this.active) this.keepGame();
   }
 }
