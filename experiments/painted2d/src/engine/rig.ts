@@ -152,18 +152,20 @@ export function personPose(a: Action, t: number, view: string, seed = 0): Pose {
     };
   }
   if (a === 'attack') {
-    // draw back, swing through, recover
+    // the blade goes up over the shoulder, sweeps down in front and stops there, then the arm comes back
     const back = ease(min(1, t / 0.3));
-    const hit = ease(max(0, min(1, (t - 0.3) / 0.16)));
-    const rest = ease(max(0, min(1, (t - 0.62) / 0.38)));
-    const arm = lerp(lerp(-1.7 * back, 1.25, hit), 0, rest);
-    const lean = lerp(lerp(-0.14 * back, 0.24, hit), 0, rest);
+    const hit = ease(max(0, min(1, (t - 0.3) / 0.14)));
+    const rest = ease(max(0, min(1, (t - 0.66) / 0.34)));
+    const swing = (up: number, end: number) => lerp(lerp(up * back, end, hit), 0, rest);
+    const arm = swing(-2.45, -0.8);
+    const lean = swing(-0.16, 0.24);
     return {
-      root: { x: lerp(lerp(-0.08 * back, 0.24, hit), 0, rest) },
+      root: { x: swing(-0.08, 0.26), y: swing(-0.03, 0.02) },
       torso: { rot: lean }, head: { rot: -lean * 0.5 },
-      armF: { rot: arm }, armB: { rot: -arm * 0.35 }, armR: { rot: arm }, armL: { rot: -arm * 0.3 },
-      legF: { rot: lerp(-0.42 * hit, 0, rest) }, legB: { rot: lerp(0.36 * hit, 0, rest) },
-      weapon: { rot: lerp(lerp(-0.4 * back, 0.3, hit), 0, rest) },
+      armF: { rot: arm }, armB: { rot: swing(0.5, -1.0) }, armR: { rot: arm }, armL: { rot: -arm * 0.3 },
+      legF: { rot: swing(0, -0.42) }, legB: { rot: swing(0, 0.36) },
+      // turned at the wrist, so the edge leads
+      weapon: { rot: swing(0.45, 1.75) }, weaponB: { rot: swing(0.2, 0.9) },
       cape: { bend: lerp(0.2 * back + 0.55 * hit, 0.07, rest) }, hair: { bend: lerp(0.3 * hit, 0, rest) },
     };
   }
@@ -172,7 +174,7 @@ export function personPose(a: Action, t: number, view: string, seed = 0): Pose {
     const wob = sin(t * 40) * 0.02 * up;
     return {
       root: { y: -0.05 * up }, torso: { rot: -0.08 * up }, head: { rot: -0.12 * up },
-      armF: { rot: -2.0 * up + wob }, armB: { rot: -1.5 * up - wob }, armL: { rot: 1.9 * up }, armR: { rot: -1.9 * up },
+      armF: { rot: -2.0 * up + wob }, armB: { rot: -1.5 * up - wob }, armL: { rot: 1.9 * up }, armR: { rot: -1.9 * up }, weapon: { rot: 2.15 * up },
       cape: { bend: 0.07 + 0.4 * up + wob * 3 }, hair: { bend: 0.26 * up + wob * 2 }, robe: { sx: 1 + 0.06 * up },
     };
   }
@@ -182,7 +184,7 @@ export function personPose(a: Action, t: number, view: string, seed = 0): Pose {
   }
   if (a === 'ko') {
     const k = ease(min(1, t));
-    return { root: { rot: -1.45 * k, y: -0.16 * k, x: 0.3 * k }, head: { rot: -0.2 * k }, armF: { rot: -0.7 * k }, armB: { rot: 0.5 * k }, legF: { rot: 0.16 * k }, legB: { rot: -0.1 * k }, cape: { bend: 0.05 } };
+    return { root: { rot: -1.45 * k, y: -0.16 * k, x: 0.72 * k }, head: { rot: -0.2 * k }, armF: { rot: -0.7 * k }, armB: { rot: 0.5 * k }, legF: { rot: 0.16 * k }, legB: { rot: -0.1 * k }, cape: { bend: 0.05 } };
   }
   if (a === 'defend') {
     const k = ease(min(1, t));
@@ -190,7 +192,7 @@ export function personPose(a: Action, t: number, view: string, seed = 0): Pose {
   }
   // victory: a bounce with the arm thrown up
   const j = Math.abs(sin(t * 5 + seed));
-  return { root: { y: -0.12 * j }, armF: { rot: -2.6 + 0.2 * j }, armB: { rot: -0.4 }, armR: { rot: -2.5 }, armL: { rot: 0.3 }, legF: { rot: -0.18 * j }, legB: { rot: 0.2 * j }, head: { rot: -0.1 }, cape: { bend: 0.1 + 0.2 * (1 - j) }, hair: { bend: 0.1 * j } };
+  return { root: { y: -0.12 * j }, armF: { rot: -2.6 + 0.2 * j }, weapon: { rot: 1.7 }, armB: { rot: -0.4 }, armR: { rot: -2.5 }, armL: { rot: 0.3 }, legF: { rot: -0.18 * j }, legB: { rot: 0.2 * j }, head: { rot: -0.1 }, cape: { bend: 0.1 + 0.2 * (1 - j) }, hair: { bend: 0.1 * j } };
 }
 
 /** A monster's idle motion from its atlas (or a plain breath), and simple actions on top of it. */

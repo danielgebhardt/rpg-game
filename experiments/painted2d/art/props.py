@@ -143,7 +143,7 @@ def blossoms(P, cols, size, seed=0, petals=5, centre='#ffe070'):
 def tuft(seed, cols=None, n=46, h=.3, r=.13, flowers=None):
     """a clump of grass blades that curve outward"""
     rng = np.random.default_rng(seed + 300)
-    cols = cols or [['#16492e', '#3a8a34', '#8cc444', '#dce66c'], ['#1c4a28', '#4a9434', '#a0cc48', '#ece678'], ['#145040', '#2e8a4c', '#74bc58', '#cce47c']][seed % 3]
+    cols = cols or [['#5a8a50', '#729f54', '#98ba66', '#c8d68c'], ['#628e52', '#7ea656', '#a6c068', '#d2d692'], ['#528860', '#659a5e', '#8cb672', '#bed298']][seed % 3]
     V, F, C = [], [], []
     L = np.array([lin(rgb(x)) for x in cols])
     tips = []
@@ -151,7 +151,7 @@ def tuft(seed, cols=None, n=46, h=.3, r=.13, flowers=None):
         a = rng.uniform(0, 6.28); q = r * math.sqrt(rng.random())
         b = np.array([math.cos(a) * q, math.sin(a) * q * .7, 0])
         d = np.array([math.cos(a), math.sin(a) * .7, 0]) * rng.uniform(.1, .6) * (q / r + .3) + rng.normal(size=3) * .08
-        H = h * rng.uniform(.6, 1.15); w = rng.uniform(.011, .019)
+        H = h * rng.uniform(.6, 1.15); w = rng.uniform(.013, .023)
         s = np.array([1, 0, 0]) * w
         k = len(V)
         t0 = rng.uniform(-.1, .12)
@@ -172,7 +172,7 @@ def tuft(seed, cols=None, n=46, h=.3, r=.13, flowers=None):
     return o
 
 
-def fern(seed, cols=('#123e2e', '#2a7a44', '#6ab850', '#c8e070'), L0=.42):
+def fern(seed, cols=('#245648', '#3c7c50', '#6ca45c', '#b0c880'), L0=.42):
     rng = np.random.default_rng(seed + 340)
     V, F, C = [], [], []
     for f in range(9):
@@ -193,7 +193,7 @@ def fern(seed, cols=('#123e2e', '#2a7a44', '#6ab850', '#c8e070'), L0=.42):
 
 def reed(seed):
     rng = np.random.default_rng(seed + 360)
-    o = tuft(seed + 7, ['#1c4a34', '#4a8a3c', '#9cbc4c', '#dcd878'], 26, .75, .1)
+    o = tuft(seed + 7, ['#3c6a4c', '#648c50', '#9cac60', '#ccc88c'], 26, .75, .1)
     m = Clay()
     for i in range(4):
         x = rng.uniform(-.12, .12); h = rng.uniform(.62, .85); l = rng.uniform(-.1, .1)
@@ -464,3 +464,174 @@ def rubble(seed=0, col=S1):
         a = rng.uniform(0, 6.28); q = math.sqrt(rng.random()) * .4; s = rng.uniform(.08, .19) * (1.2 - q)
         m.box((math.cos(a) * q, math.sin(a) * q * .75, s * .6 + (.42 - q) * .55), (s, s * .85, s * .8), shade(col, rng.uniform(.75, 1.15)), r=s * .25, rot=tuple(rng.uniform(-1, 1, 3)), k=.008)
     return [add_clay('r', m, 130, stone(), bump=.006, seed=seed)]
+
+
+# ------------------------------------------------------------------ village life
+def wildflowers(seed, cols, w=.42, n=26, size=.05, tall=.3):
+    """a drift of meadow flowers: leaves and stems in a soft low mound, blossoms at every height, buds between"""
+    rng = np.random.default_rng(seed + 500)
+    o = []
+    for i in range(5):
+        x, y = rng.uniform(-w, w) * .8, rng.uniform(-.16, .16)
+        for q in tuft(seed * 7 + i, n=26, h=tall * rng.uniform(.75, 1.05), r=.15):
+            q.location = (x, y, 0); o.append(q)
+    x = np.clip(rng.normal(size=n) * .5, -.9, .9) * w; y = rng.normal(size=n) * .1
+    k = np.exp(-(x / w) ** 2)
+    P = np.stack([x, y - .03, tall * (.5 + .55 * k * rng.uniform(.6, 1.1, n))], 1)
+    c = [cols[int(abs(math.sin(a * 5 + seed)) * len(cols)) % len(cols)] for a in x]
+    o += blossoms(P, c, size, seed)
+    m = Clay()
+    for i in range(12): m.ball((np.clip(rng.normal() * .5, -.8, .8) * w, -.05 + rng.normal() * .1, tall * rng.uniform(.6, 1.0)), .014, cols[i % len(cols)], k=.002)
+    return o + [add_clay('buds', m, 130)]
+
+
+def straw(P, N, seed=0, size=.15, cols=('#a8843c', '#cca44c', '#e4c674', '#f0dc9c'), t=None):
+    rng = np.random.default_rng(seed)
+    return leaves('straw', np.asarray(P, np.float32), np.asarray(N, np.float32), size, ramp(cols, np.clip((rng.random(len(P)) * .55 + .2) if t is None else t + rng.normal(size=len(P)) * .12, 0, 1)), seed, 'needle', .5)
+
+
+def haystack():
+    rng = np.random.default_rng(31)
+    m = Clay()
+    m.ball((0, 0, .30), (.50, .44, .40), '#c49c4c', k=.05); m.ball((0, 0, .66), (.33, .30, .36), '#ccA454', k=.16); m.box((0, 0, -.5), (2, 2, .5), '#c49c4c', r=0, op='cut', k=.02)
+    d = rng.normal(size=(3600, 3)); d[:, 2] = np.abs(d[:, 2]); d /= np.linalg.norm(d, axis=1, keepdims=True)
+    lo = rng.random(3600) < .6
+    P = np.where(lo[:, None], d * [.50, .44, .40] + [0, 0, .30], d * [.34, .31, .37] + [0, 0, .66])
+    fl = rng.random(3600) < .12; P[fl, 2] = rng.uniform(.0, .08, fl.sum()); P[fl, :2] *= 1.15
+    o = [add_clay('hay', m, 80), straw(P, d, 1, .16, t=.28 + .30 * (d @ SUN) + .22 * P[:, 2])]
+    f = Clay(); f.limb((.62, -.12, 0), (.36, -.22, .92), .02, .018, W2, k=.004)
+    for a in (-.06, 0, .06): f.bend([(.36, -.22, .92), (.36 + a, -.225, .99), (.33 + a, -.23, 1.14)], [.011, .009, .005], IRON, k=.006, metal=.6, rough=.4)
+    f.limb((.29, -.225, .985), (.43, -.225, .985), .012, .012, IRON, k=.005, metal=.6)
+    return o + [add_clay('fork', f, 130)]
+
+
+def signpost():
+    rng = np.random.default_rng(14)
+    B = [((0, .02, .62), (.05, .05, .64), W3), ((0, .02, 1.28), (.066, .066, .03), W4)]
+    for z, s, t, l in ((1.05, 1, .05, .30), (.80, -1, -.06, .27), (.57, 1, -.03, .22)):
+        c = shade(W2, rng.uniform(.96, 1.12))
+        B += [((s * .12, -.05, z), (l, .024, .085), c, (0, t, 0)), ((s * (.12 + l), -.05, z - s * t * l), (.06, .023, .06), c, (0, .785 + t, 0))]
+        for q, w in ((.022, l * .62), (-.028, l * .45)): B.append(((s * .10, -.078, z + q), (w, .005, .009), '#5a3826', (0, t, 0)))
+    return [boxes('s', B, wood(), .012, .04)] + tuft(5, n=26, h=.2, r=.15) + [q for q in rock(41, (.13, .1, .09), S1, None, 4, 60)]
+
+
+def beehive():
+    m = Clay()
+    for i in range(6):
+        t = i / 6; m.torus((0, 0, .56 + t * .42), .225 * math.sqrt(max(.03, 1 - (t * .98) ** 2.4)), .052, ['#d8b060', '#c89c4c'][i % 2], k=.012)
+    m.ball((0, 0, .72), (.21, .21, .28), '#c89c4c', k=.02); m.ball((0, 0, 1.03), .05, '#c08c40', k=.03)
+    m.ball((0, -.235, .62), (.055, .05, .042), '#2c1c18', op='paint', k=.012)
+    B = [((0, 0, .46), (.33, .29, .03), W2), ((0, -.02, .40), (.29, .25, .025), W3)] + [((x, y, .19), (.03, .03, .2), W1) for x in (-.24, .24) for y in (-.18, .18)]
+    b = Clay()
+    for p in ((.27, -.25, .84), (-.3, -.24, .70), (.12, -.32, .55), (-.18, -.2, 1.1)):
+        b.ball(p, (.030, .021, .021), '#e8b438', k=.001); b.ball((p[0] + .004, p[1], p[2]), (.007, .023, .023), '#3a2a24', k=.001, op='paint'); b.ball((p[0], p[1], p[2] + .022), (.014, .022, .007), '#eef2f4', k=.001)
+    o = [add_clay('hive', m, 120, clay_mat(**{**WOOD, 'streak': (2, 2, 12)})), boxes('t', B, wood(), .01, .02), add_clay('bee', b, 230)]
+    for q in wildflowers(3, ['#c890d0', '#f0e8d8', '#e8c058'], .3, 12, .042, .18):
+        q.location = (q.location.x, q.location.y - .2, 0); o.append(q)
+    return o
+
+
+def laundry():
+    """two poles and a line of washing in the breeze"""
+    B = []
+    m = Clay()
+    for x in (-.72, .72): m.limb((x, 0, 0), (x * 1.02, 0, 1.12), .032, .024, W2, k=.005); m.limb((x - .09, 0, 1.03), (x + .09, 0, 1.05), .016, .016, W1, k=.006)
+    sag = lambda x: 1.06 - .10 * (1 - (x / .72) ** 2)
+    for i in range(16):
+        a, b = -.72 + i * .09, -.72 + (i + 1) * .09; m.limb((a, 0, sag(a)), (b, 0, sag(b)), .006, .006, '#d8c8a8', k=.001)
+    o = [add_clay('p', m, 170, woodv())]
+    def cloth(x0, x1, l, col, seed, band=None, shape=None):
+        n, k = 26, 26
+        u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, k), indexing='ij')
+        w = 1 - .05 * v if shape is None else shape(u, v)
+        x = (x0 + x1) / 2 + (u - .5) * (x1 - x0) * w + .03 * v ** 2
+        z = np.array([sag(q) for q in x.ravel()]).reshape(x.shape) * (1 - v) + (sag((x0 + x1) / 2)) * v - l * v * (1 + .04 * np.sin(u * 5 + seed))
+        y = -.05 * np.sin(u * 11 + seed) * v ** .8 - .10 * v ** 1.6
+        C = np.tile(lin(rgb(col)), (n * k, 1)).reshape(n, k, 3)
+        if band: C = np.where((((v > .74) & (v < .80)) | ((v > .85) & (v < .88)))[..., None], lin(rgb(band)), C)
+        I = np.arange(n * k).reshape(n, k); F = np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 4)
+        o.append(add_mesh('c', np.stack([x, y, z], -1).reshape(-1, 3), F, C.reshape(-1, 3), .9, 0, 0, clay_mat('cloth', noise=.03, bump=.1, spec=.1)))
+        q = Clay()
+        for t in (x0 + .03, x1 - .03): q.box((t, -.012, sag(t) - .005), (.010, .014, .032), W4, r=.004, k=.001)
+        o.append(add_clay('peg', q, 60))
+    cloth(-.60, -.24, .62, '#ece6d8', 1, '#7c9cc0')
+    cloth(-.16, .18, .48, '#c8685c', 2, None, lambda u, v: .62 + .38 * (v < .34) + .16 * v)       # a tunic, sleeves out
+    cloth(.26, .40, .36, '#e4d8b8', 3); cloth(.44, .62, .52, '#8cacb8', 5, '#ece6d8')
+    b = Clay(); b.skirt(0, .19, .15, .20, '#b8905c', sy=.8, k=.01, c=(.38, -.26)); b.torus((.38, -.26, .19), .195, .022, '#a07844', sy=.8); b.ball((.38, -.26, .2), (.16, .12, .07), '#ece6d8', k=.01)
+    return o + [add_clay('bk', b, 80, clay_mat(**{**WOOD, 'streak': (4, 4, 14)}))]
+
+
+def cartwheel():
+    m = Clay()
+    m.torus((0, .06, .40), .35, .042, W2, rot=(1.571, 0, 0)); m.torus((0, .06, .40), .392, .014, IRON, rot=(1.571, 0, 0), metal=.6, rough=.5)
+    m.ball((0, .04, .40), (.085, .085, .085), W3, k=.01); m.ball((0, -.03, .40), (.042, .03, .042), IRON, metal=.6, k=.005)
+    for i in range(10): m.limb((0, .06, .40), (math.cos(i * .628) * .33, .06, .40 + math.sin(i * .628) * .33), .022, .018, W4, k=.006)
+    w = add_clay('w', m, 160, wood()); w.rotation_euler = (-.24, 0, .12)
+    m2 = Clay(); m2.limb((.30, .16, .0), (.30, .16, .62), .045, .04, W3, k=.01)
+    o = [w, add_clay('pst', m2, 60, woodv())]
+    P = [];
+    rng = np.random.default_rng(5)
+    for t in np.linspace(0, 1, 110): a = 3.5 - t * 3.0; P.append((math.cos(a) * .37 + rng.normal() * .035, -.05 + rng.normal() * .03, .40 + math.sin(a) * .37 + rng.normal() * .035))
+    P = np.array(P); o.append(leaves('ivy', P.astype(np.float32), np.tile([-.2, -.8, .6], (len(P), 1)).astype(np.float32), .085, ramp(GREENS[1], rng.uniform(.25, .75, len(P))), 3, 'leaf', .4))
+    o += blossoms(P[4::14] + [0, -.05, .01], ['#f0e8dc', '#e8a0b0'], .042, 4)
+    return o + wildflowers(8, ['#e8b04c', '#f0e8dc', '#d87870'], .34, 14, .042, .2)
+
+
+def birdbath():
+    m = Clay()
+    m.box((0, 0, .04), (.19, .17, .05), S3, r=.03); m.skirt(.08, .5, .115, .07, S1, sy=1, folds=8, depth=.008); m.torus((0, 0, .50), .08, .025, S2)
+    m.ball((0, 0, .66), (.33, .33, .15), S2, k=.03); m.box((0, 0, .86), (.5, .5, .18), S2, op='cut', k=.012, r=0); m.ball((0, 0, .72), (.275, .275, .10), S3, op='cut', k=.012)
+    w = Clay(); w.fn(lambda p: np.maximum(np.hypot(p[..., 0], p[..., 1]) - .262, np.abs(p[..., 2] - .655) - .012), (-.27, -.27, .64), (.27, .27, .67), '#5c9cb8', rough=.08, k=.004)
+    b = Clay()
+    x, y, z = .23, -.14, .75
+    b.ball((x, y, z), (.062, .042, .045), '#5c84b0', k=.01); b.ball((x - .055, y - .01, z + .045), .034, '#6c94bc', k=.015); b.ball((x - .02, y - .035, z - .015), (.04, .02, .028), '#e0a070', k=.012, op='paint')
+    b.limb((x - .083, y - .015, z + .043), (x - .105, y - .02, z + .038), .008, .002, '#c89040', k=.002); b.limb((x + .05, y + .01, z + .01), (x + .125, y + .025, z + .035), .02, .01, '#48709c', k=.012); b.ball((x - .067, y - .036, z + .054), .006, '#201820', op='paint', k=.002)
+    return [add_clay('st', m, 150, stone(), bump=.004), add_clay('w', w, 60), add_clay('b', b, 110)] + tuft(6, n=26, h=.17, r=.2)
+
+
+def scarecrow():
+    m = Clay()
+    m.limb((0, .02, 0), (0, .02, 1.0), .032, .028, W3, k=.004); m.limb((-.44, .02, .86), (.44, .02, .90), .024, .024, W1, k=.006)
+    c = Clay()
+    c.skirt(.42, .92, .20, .12, '#6c7c94', sy=.62, folds=7, depth=.018); c.limb((-.34, 0, .84), (.34, 0, .88), .062, .062, '#6c7c94', k=.05)
+    c.torus((0, 0, .60), .165, .017, '#b88c50', sy=.66); c.box((.08, -.135, .72), (.05, .02, .05), '#b86850', op='paint', k=.004, rot=(0, .2, 0)); c.box((-.10, -.15, .50), (.045, .03, .05), '#c8a060', op='paint', k=.004, rot=(0, -.2, 0))
+    c.torus((0, 0, .94), .085, .035, '#b8584c', k=.02); c.bend([(.05, -.1, .93), (.09, -.13, .84), (.08, -.14, .76)], [.032, .036, .02], '#b8584c', k=.02)
+    c.ball((0, 0, 1.08), (.125, .115, .135), '#d8b884', k=.012)
+    for x in (-.045, .045): c.ball((x, -.108, 1.10), .015, '#3a2a24', op='paint', k=.003)
+    c.bend([(-.055, -.105, 1.03), (0, -.118, 1.012), (.055, -.105, 1.03)], [.007, .008, .007], '#6a4430', op='paint', k=.003)
+    h = Clay(); h.ball((0, 0, 1.17), (.235, .215, .028), '#c09448', k=.004); h.ball((.01, 0, 1.23), (.125, .115, .115), '#c89c50', k=.03); h.bend([(.02, .0, 1.32), (.07, 0, 1.38), (.13, 0, 1.37)], [.045, .03, .012], '#c89c50', k=.04); h.torus((.005, 0, 1.195), .12, .018, '#8c4c44', k=.004)
+    rng = np.random.default_rng(2)
+    P, N = [], []
+    for sx in (-1, 1):
+        for i in range(34): P.append((sx * (.42 + rng.normal() * .02), rng.normal() * .02, .87 + rng.normal() * .03)); N.append((0, -.6, .6))
+    for i in range(60): a = rng.uniform(0, 6.28); P.append((math.cos(a) * .19, math.sin(a) * .12, .43 + rng.normal() * .02)); N.append((math.cos(a), math.sin(a), -.2))
+    return [add_clay('p', m, 120, woodv()), add_clay('c', c, 150, clay_mat('cloth', noise=.05, bump=.25, bump_scale=30, spec=.1)), add_clay('h', h, 110, clay_mat(**{**WOOD, 'streak': (3, 3, 14)})), straw(P, N, 3, .11)] + tuft(9, n=30, h=.2, r=.18)
+
+
+def woodpile():
+    rng = np.random.default_rng(12)
+    m = Clay()
+    z = .1; k = 5
+    while k:
+        for i in range(k):
+            x = (i - (k - 1) / 2) * .19 + rng.normal() * .008; r = .094 * rng.uniform(.9, 1.04)
+            m.limb((x, -.22, z), (x, .24, z), r, r, shade(W3, rng.uniform(.85, 1.15)), k=.004)
+            m.ball((x, -.315, z), (r * .86, .03, r * .86), '#d0a468', op='paint', k=.012); m.ball((x, -.318, z), (r * .4, .03, r * .4), '#b4844c', op='paint', k=.01)
+        z += .165; k -= 1
+        if z > .6: break
+    a = Clay(); a.limb((.10, -.06, .62), (.42, -.12, .95), .018, .02, W4, k=.004); a.box((.09, -.05, .60), (.075, .018, .05), '#8c94a4', r=.008, rot=(0, .75, 0), metal=.6, rough=.4, k=.004)
+    return [add_clay('l', m, 160, wood(), bump=.004), add_clay('a', a, 100)] + tuft(12, n=20, h=.15, r=.4)
+
+
+def flowercart():
+    """a little barrow left out as a flower bed"""
+    B = [((0, 0, .34), (.34, .22, .02), W3)] + [((0, y, .43), (.36, .018, .09), W2) for y in (-.22, .22)] + [((x, 0, .43), (.018, .22, .09), W1) for x in (-.35, .35)]
+    B += [((.52, y, .40), (.24, .016, .018), W4, (0, -.18, 0)) for y in (-.18, .18)] + [((.28, y, .17), (.018, .018, .17), W3) for y in (-.18, .18)]
+    m = Clay(); m.torus((-.36, 0, .19), .16, .03, W3, rot=(1.571, 0, 0))
+    for i in range(6): m.limb((-.36, 0, .19), (-.36 + math.cos(i * 1.047) * .15, 0, .19 + math.sin(i * 1.047) * .15), .014, .014, W2, k=.004)
+    m.ball((0, 0, .47), (.32, .2, .05), '#5a4034')
+    rng = np.random.default_rng(6)
+    o = [boxes('b', B, wood(), .01, .03), add_clay('w', m, 110, wood())]
+    o += foliage([((x, y, .53), r) for x, y, r in ((-.2, 0, .14), (.02, -.03, .16), (.22, .02, .13), (-.05, .1, .14))], 1600, rng, GREENS[1], .055, 4)
+    P = np.stack([rng.uniform(-.31, .31, 34), rng.uniform(-.17, .10, 34), np.zeros(34)], 1); P[:, 2] = .66 - .9 * np.abs(P[:, 0]) ** 2 * 1.2 + P[:, 1] * .3 + rng.uniform(-.02, .05, 34)
+    return o + blossoms(P, ['#e08898', '#f0e4d8', '#c8606c', '#e8c060', '#a890cc'], .05, 6)

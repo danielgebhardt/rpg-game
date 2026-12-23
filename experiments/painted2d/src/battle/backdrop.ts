@@ -31,22 +31,26 @@ interface Air {
   /** steady lights of the place: x, y of the field 0..1, radius, colour, strength */
   lamps?: [number, number, number, number, number][];
   indoor?: boolean;
+  /** pale places: the scenery is glazed with this so fighters and light stand out */
+  glaze?: number;
+  /** leave out what stands in front */
+  open?: boolean;
 }
 const air = (a: Air) => a;
 export const AIR: Record<string, Air> = {
   field: air({ sky: [0x4f8fd8, 0xffe2b0], far: 0x7f9fc4, ground: [0x9dbb5c, 0x3f6d34], ambient: 0xc6d4f0, ambientK: 0.72, sun: 0xffe6b8, sunK: 0.62, shadow: 0x2b2f6a, light: 0xffe9c0, mote: 'petal', moteColor: 0xfff2c8 }),
   forest: air({ sky: [0x27564e, 0xb8d890], far: 0x35604c, ground: [0x5d8a42, 0x1f3d22], ambient: 0xb0ccb8, ambientK: 0.78, sun: 0xf4ffc0, sunK: 0.55, shadow: 0x10343c, light: 0xf0ffc0, mote: 'leaf', moteColor: 0xc8e070 }),
   cave: air({ sky: [0x0b1226, 0x2b4a5c], far: 0x1c3040, ground: [0x42545a, 0x141c2a], ambient: 0x7f9cc8, ambientK: 0.70, sun: 0x9fd8d0, sunK: 0.35, shadow: 0x0c1238, light: 0xb8fff0, mote: 'spark', moteColor: 0x7cf0c8, indoor: true, lamps: [[0.12, 0.42, 230, 0x4fe0c0, 0.9], [0.88, 0.3, 210, 0x58a8ff, 0.8]] }),
-  tower: air({ sky: [0x3b4c78, 0xb8c4dc], far: 0x5a688c, ground: [0x9a9a92, 0x4a4c58], ambient: 0xb8c4e0, ambientK: 0.64, sun: 0xfff0d8, sunK: 0.5, shadow: 0x24305c, light: 0xfff0d8, mote: 'smoke', moteColor: 0xdce8ff, indoor: true, lamps: [[0.1, 0.36, 210, 0xffa858, 0.7], [0.9, 0.36, 210, 0xffa858, 0.7]] }),
-  ash: air({ sky: [0x3a1622, 0xe8743c], far: 0x5a2c34, ground: [0x7a6260, 0x2c2028], ambient: 0xc49a9a, ambientK: 0.6, sun: 0xffa060, sunK: 0.6, shadow: 0x2c1030, light: 0xffc088, mote: 'spark', moteColor: 0xff8a40 }),
+  tower: air({ glaze: 0xa8acc4, sky: [0x3b4c78, 0xb8c4dc], far: 0x5a688c, ground: [0x9a9a92, 0x4a4c58], ambient: 0xb8c4e0, ambientK: 0.64, sun: 0xfff0d8, sunK: 0.5, shadow: 0x24305c, light: 0xfff0d8, mote: 'smoke', moteColor: 0xdce8ff, indoor: true, lamps: [[0.1, 0.36, 210, 0xffa858, 0.7], [0.9, 0.36, 210, 0xffa858, 0.7]] }),
+  ash: air({ open: true, sky: [0x3a1622, 0xe8743c], far: 0x5a2c34, ground: [0x7a6260, 0x2c2028], ambient: 0xc49a9a, ambientK: 0.6, sun: 0xffa060, sunK: 0.6, shadow: 0x2c1030, light: 0xffc088, mote: 'spark', moteColor: 0xff8a40 }),
   keep: air({ sky: [0x140c24, 0x4c3468], far: 0x2c2042, ground: [0x564a6a, 0x1c1628], ambient: 0x9c8cc4, ambientK: 0.72, sun: 0xd0b0ff, sunK: 0.4, shadow: 0x140a34, light: 0xe8c8ff, mote: 'spark', moteColor: 0xc080ff, indoor: true, lamps: [[0.1, 0.36, 220, 0xb070ff, 0.8], [0.9, 0.36, 220, 0xb070ff, 0.8]] }),
-  moor: air({ sky: [0x232544, 0x8c7898], far: 0x44445c, ground: [0x747050, 0x2c2c2c], ambient: 0xa8a4c8, ambientK: 0.58, sun: 0xe0c8e8, sunK: 0.4, shadow: 0x1c1c48, light: 0xe8d0f0, mote: 'smoke', moteColor: 0xb0a4d0 }),
+  moor: air({ open: true, sky: [0x232544, 0x8c7898], far: 0x44445c, ground: [0x747050, 0x2c2c2c], ambient: 0xa8a4c8, ambientK: 0.58, sun: 0xe0c8e8, sunK: 0.4, shadow: 0x1c1c48, light: 0xe8d0f0, mote: 'smoke', moteColor: 0xb0a4d0 }),
   mine: air({ sky: [0x0c0e18, 0x343040], far: 0x201e2c, ground: [0x625850, 0x1e1a1c], ambient: 0x94909c, ambientK: 0.70, sun: 0xffc890, sunK: 0.42, shadow: 0x101230, light: 0xffd8a0, mote: 'smoke', moteColor: 0xb8a890, indoor: true, lamps: [[0.14, 0.38, 230, 0xffa850, 1], [0.86, 0.44, 200, 0x6cc8f0, 0.7]] }),
-  snow: air({ sky: [0x31456c, 0xc4d4ec], far: 0x9cb0d0, ground: [0xe6eef8, 0x8c9cc0], ambient: 0xc4d4f0, ambientK: 0.72, sun: 0xfff0e0, sunK: 0.42, shadow: 0x30406c, light: 0xf0f6ff, mote: 'snow', moteColor: 0xffffff }),
+  snow: air({ glaze: 0xd4dcf0, sky: [0x31456c, 0xc4d4ec], far: 0x9cb0d0, ground: [0xe6eef8, 0x8c9cc0], ambient: 0xc4d4f0, ambientK: 0.72, sun: 0xfff0e0, sunK: 0.42, shadow: 0x30406c, light: 0xf0f6ff, mote: 'snow', moteColor: 0xffffff }),
   deep: air({ sky: [0x04161c, 0x1f6468], far: 0x103c42, ground: [0x4c8078, 0x123030], ambient: 0x74b4b4, ambientK: 0.75, sun: 0x9cf0e0, sunK: 0.42, shadow: 0x062a3c, light: 0xb0fff0, mote: 'spark', moteColor: 0x80ffe0, indoor: true, lamps: [[0.2, 0.3, 260, 0x3ce0d0, 0.8]] }),
   kiln: air({ sky: [0x3c2a50, 0xf0a070], far: 0x84606c, ground: [0xd0bca0, 0x6c5850], ambient: 0xd0b8c0, ambientK: 0.66, sun: 0xffc890, sunK: 0.6, shadow: 0x34244c, light: 0xffdca8, mote: 'spark', moteColor: 0xffb060 }),
   forge: air({ sky: [0x180a0c, 0x742c14], far: 0x442018, ground: [0x82583e, 0x281614], ambient: 0xb88c80, ambientK: 0.72, sun: 0xff9850, sunK: 0.55, shadow: 0x200c24, light: 0xffc080, mote: 'spark', moteColor: 0xff9038, indoor: true, lamps: [[0.1, 0.46, 250, 0xff6a20, 1.2], [0.92, 0.4, 230, 0xff8030, 1]] }),
-  mirror: air({ sky: [0x141e3c, 0x6c98c0], far: 0x90b4d0, ground: [0x9cb4d0, 0x36486c], ambient: 0xb0c8ec, ambientK: 0.62, sun: 0xe8f4ff, sunK: 0.5, shadow: 0x1c2858, light: 0xf0faff, mote: 'spark', moteColor: 0xd8f4ff, indoor: true }),
+  mirror: air({ glaze: 0x90a6cc, sky: [0x141e3c, 0x6c98c0], far: 0x90b4d0, ground: [0x9cb4d0, 0x36486c], ambient: 0xb0c8ec, ambientK: 0.62, sun: 0xe8f4ff, sunK: 0.5, shadow: 0x1c2858, light: 0xf0faff, mote: 'spark', moteColor: 0xd8f4ff, indoor: true }),
   vale: air({ sky: [0x1c2448, 0xc08468], far: 0x54405c, ground: [0xb09448, 0x4c3820], ambient: 0xc0a8b8, ambientK: 0.6, sun: 0xffc078, sunK: 0.55, shadow: 0x241c48, light: 0xffd898, mote: 'leaf', moteColor: 0xf0a040 }),
   manor: air({ sky: [0x1c0e1c, 0x683444], far: 0x3e1e2c, ground: [0x8a5a3c, 0x2c1a18], ambient: 0xb09090, ambientK: 0.72, sun: 0xffc888, sunK: 0.46, shadow: 0x200e2c, light: 0xffdca0, mote: 'smoke', moteColor: 0xffd890, indoor: true, lamps: [[0.12, 0.34, 220, 0xffb060, 0.9], [0.88, 0.34, 220, 0xffb060, 0.9]] }),
   crypt: air({ sky: [0x0a0e1a, 0x3a4860], far: 0x202838, ground: [0x606c84, 0x202634], ambient: 0x8c9cc4, ambientK: 0.72, sun: 0xb0d0ff, sunK: 0.4, shadow: 0x0c1438, light: 0xc8e0ff, mote: 'spark', moteColor: 0x90c0ff, indoor: true, lamps: [[0.12, 0.36, 230, 0x70b0ff, 0.9], [0.88, 0.36, 230, 0x70b0ff, 0.9]] }),
@@ -171,8 +175,9 @@ export function envOf(a: Air, d: number): Env {
     sun: lean(a.sun, 0xffc668, 0x9a78ff, 0.75),
     sunK: a.sunK * (1 + dawn * (up ? 0.75 : 0.12) - dusk * 0.1),
     sunDir: [-0.55, 0.6, 0.58],
+    bloomAt: a.glaze ? 0.72 : a.indoor ? 0.5 + dawn * 0.3 : undefined,
     lights: [],
-    bloom: (up ? 0.75 : 0.42) + dawn * (up ? 0.45 : 0.1) + dusk * 0.15,
+    bloom: (up ? 0.75 : 0.42) + dawn * (up ? 0.3 : -0.06) + dusk * 0.15,
     vignette: 0.42 + dusk * 0.28 - dawn * 0.12,
     shadowTint: lean(a.shadow, 0x5a2c48, 0x1a0c58, 0.6),
     lightTint: lean(a.light, 0xffdc90, 0xc8b0ff, 0.6),

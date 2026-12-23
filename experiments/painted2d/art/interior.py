@@ -508,6 +508,83 @@ def cat(i):
     return [add_clay('m', m, 130, clay_mat('fur', noise=.08, noise_scale=20, bump=.5, bump_scale=60))]
 
 
+# ------------------------------------------------------------------ things to dress a room, shop or smithy with
+def deco_room(i):
+    r = np.random.default_rng(i + 40); m = Clay(); B = []; O = []; W, H = W2, W3
+    tuft = lambda P, cols, size=.05, sh='needle': O.append(leaves('t', np.array(P), np.tile([0, -.4, 1], (len(P), 1)), size, lin(np.array([rgb(cols[k % len(cols)]) for k in range(len(P))])), i, sh, .5))
+    if i == 0:      # round rug
+        def disc(x, y, q, z, c, n=48):
+            t = np.linspace(0, 6.283, n, endpoint=False); O.append(add_mesh('d', np.stack([x + np.cos(t) * q, y + np.sin(t) * q, t * 0 + z], 1), [tuple(range(n))], lin(rgb(c)), .9, mat=clay_mat('cloth', noise=.08, noise_scale=6, bump=.4, bump_scale=40), smooth=False))
+        for k, (q, c) in enumerate(((.82, '#7c2c40'), (.75, '#e0b868'), (.70, '#a83c4c'), (.50, '#f0dcb0'), (.46, '#34687c'), (.26, '#e0b868'), (.21, '#a83c4c'))): disc(0, .1, q, .01 + k * .003, c)
+        for k in range(12): a = k * .5236; disc(math.cos(a) * .60, .1 + math.sin(a) * .60, .055, .035, '#f0dcb0', 4); disc(math.cos(a + .26) * .36, .1 + math.sin(a + .26) * .36, .04, .036, '#f0dcb0', 16)
+        m.ball((0, .1, 0), .01, W1)
+        a = np.arange(0, 6.283, .05); tuft(np.stack([np.cos(a) * .83, .1 + np.sin(a) * .83, a * 0 + .015], 1), ['#e0b868', '#c89c50'], .09)
+    elif i == 1:    # long rug
+        B += [((0, .1, .012), (1.0, .42, .012), '#34507c'), ((0, .1, .016), (.95, .37, .012), '#e0b868'), ((0, .1, .020), (.92, .34, .012), '#9c3444')]
+        for k in range(5):
+            x = -.72 + k * .36; B += [((x, .1, .026), (.16, .16, .010), '#f0dcb0', (0, 0, .785)), ((x, .1, .030), (.115, .115, .010), '#34507c', (0, 0, .785)), ((x, .1, .034), (.05, .05, .010), '#e0b868', (0, 0, .785))]
+        for s in (-1, 1): y = np.linspace(-.31, .51, 40); tuft(np.stack([y * 0 + s * 1.03, y, y * 0 + .01], 1), ['#f0dcb0'], .10)
+        m.ball((0, .1, .0), .01, W1)
+    elif i == 2:    # weapon rack
+        B += [((s * .52, .18, .55), (.045, .06, .55), W1) for s in (-1, 1)] + [((0, .16, z), (.54, .035, .04), W3) for z in (.42, .92)] + [((s * .52, .1, .04), (.06, .2, .04), W1) for s in (-1, 1)]
+        g = dict(metal=.65, rough=.25)
+        for x, l in ((-.38, 1.0), (-.20, .86)): m.limb((x, .08, l), (x, .08, .16), .036, .008, '#c8d0dc', flat=(1, .4), **g); m.limb((x - .08, .08, l + .02), (x + .08, .08, l + .02), .02, .02, GOLD, **g); m.limb((x, .08, l + .02), (x, .08, l + .17), .021, .02, '#6c3428'); m.ball((x, .08, l + .19), .03, GOLD, **g)
+        m.limb((.02, .08, .04), (.02, .08, 1.20), .02, .02, W3); m.box((.10, .08, 1.08), (.09, .018, .12), '#a8b0c0', r=.015, taper=0, **g); m.ball((.19, .08, 1.08), (.03, .02, .15), '#dce4ec', k=.01, **g)
+        m.limb((.24, .08, .04), (.24, .08, 1.24), .017, .017, W3); m.limb((.24, .08, 1.22), (.24, .08, 1.46), .05, .003, '#c8d0dc', flat=(1, .4), **g)
+        m.ball((.42, .02, .55), (.17, .045, .20), '#a83c3c', rough=.4); m.torus((.42, .02, .55), .16, .02, '#b8c0cc', rot=(1.57, 0, 0), sy=1.15, **g); m.ball((.42, -.03, .55), .045, GOLD, **g)
+    elif i == 3:    # potion shelf
+        B += [((0, .15, .58), (.46, .02, .56), shade(W1, .75))] + [((s * .46, .06, .58), (.03, .11, .58), W2) for s in (-1, 1)] + [((0, .05, z), (.45, .11, .022), W3) for z in (.05, .42, .80)] + [((0, .05, 1.17), (.52, .14, .035), W3)]
+        cs = ['#4cc8a0', '#e8586c', '#5898e8', '#f0b040', '#b078e0', '#8cd850']
+        for z in (.07, .44, .82, 1.205):
+            x = -.40
+            while x < .33:
+                q = r.uniform(.05, .075); c = cs[r.integers(6)]; k = r.integers(3)
+                if k: m.ball((x + q, .0, z + q), q, c, rough=.08, glow=.28, k=.003); m.limb((x + q, .0, z + 1.8 * q), (x + q, .0, z + 2.8 * q), q * .36, q * .4, shade(c, 1.25), rough=.08, k=.015); m.ball((x + q, 0, z + 3.05 * q), q * .42, '#a87848', k=.002)
+                else: m.limb((x + q, .0, z + q * .7), (x + q, .0, z + q * 2.6), q * .7, q * .65, c, rough=.08, glow=.28, k=.003); m.ball((x + q, 0, z + 3.3 * q), q * .5, '#a87848', k=.002)
+                x += 2 * q + r.uniform(.02, .06)
+    elif i == 4:    # hanging herbs, on a pole
+        m.limb((-.5, .1, 1.50), (.5, .1, 1.50), .024, .024, W2); [m.limb((s * .42, .1, 1.5), (s * .42, .1, 1.72), .008, .008, '#c8b080') for s in (-1, 1)]
+        for k, (x, cs, l) in enumerate(((-.38, ['#5c8c3c', '#84b058'], .42), (-.19, ['#8c5cb0', '#b890d8', '#5c7c48'], .46), (.0, ['#d8a840', '#f0d070', '#8c8c40'], .38), (.19, ['#4c7c48', '#7ca868'], .50), (.38, ['#c85848', '#e88870', '#6c8040'], .40))):
+            m.limb((x, .08, 1.52), (x, .06, 1.40), .012, .022, '#c8b080', k=.003); n = 130; t = r.random(n) ** .7; O.append(leaves('h', np.stack([x + r.normal(size=n) * .055 * t, .06 + r.normal(size=n) * .04 * t, 1.42 - t * l], 1), np.tile([0, -1, -.2], (n, 1)), .085, lin(np.array([rgb(cs[int(j)]) for j in r.integers(0, len(cs), n)])), k, 'leaf', .5))
+    elif i == 5:    # stool
+        m.ball((0, .1, .42), (.21, .19, .045), W3, k=.004); m.torus((0, .1, .43), .12, .008, W2, op='paint', k=.006); [m.limb((math.cos(a) * .10, .1 + math.sin(a) * .09, .40), (math.cos(a) * .20, .1 + math.sin(a) * .17, .0), .030, .024, W2, k=.004) for a in (.9, 2.4, 3.9, 5.5)]; m.torus((0, .1, .17), .155, .013, W1, k=.004)
+    elif i == 6:    # chair
+        B += [((-.2 + k * .1, .1, .42), (.048, .20, .025), shade(W3, r.uniform(.9, 1.1))) for k in range(5)] + [((s * .21, y, .21), (.028, .028, .21), W2) for s in (-1, 1) for y in (-.07, .27)] + [((s * .21, .30, .68), (.028, .028, .30), W2) for s in (-1, 1)] + [((0, .30, z), (.22, .018, .04), W3) for z in (.62, .76)] + [((0, .30, .92), (.25, .025, .055), W3)]
+        m.box((0, .09, .47), (.19, .17, .035), '#a84850', r=.03); m.ball((0, .275, .92), (.04, .02, .03), GOLD, op='paint', k=.01)
+    elif i == 7:    # basket of bread and apples
+        for j in range(5): m.torus((0, .1, .05 + j * .05), .17 + .012 * j, .032, shade('#c89850', .85 + .08 * (j % 2)), k=.006, sy=.85)
+        m.ball((0, .1, .10), (.18, .15, .10), '#6c4828', k=.004); m.bend([(-.21, .1, .26), (-.17, .1, .50), (0, .1, .58), (.17, .1, .50), (.21, .1, .26)], [.022, .022], '#a87840', k=.004)
+        [m.ball((x, y, .30), .07, c, rough=.35, k=.003) for x, y, c in ((-.09, .02, '#d04038'), (.03, -.01, '#e0a038'), (.10, .10, '#c83c3c'), (-.04, .14, '#88b048'))]; m.limb((-.13, .2, .33), (.12, .22, .40), .045, .04, '#d8a058', k=.003)
+        for k in range(14): a = 3.2 + k * .23; m.limb((math.cos(a) * .19, .1 + math.sin(a) * .165, .03), (math.cos(a) * .23, .1 + math.sin(a) * .195, .27), .008, .008, '#8c5c2c', op='paint', k=.01)
+    elif i == 8:    # a cat, asleep
+        c, d, e = '#e89c50', '#b8602c', '#fbecd4'
+        m.ball((.03, .20, .13), (.26, .19, .15), c, k=.03); m.ball((.14, .12, .10), (.16, .14, .11), c, k=.05)
+        m.bend([(.28, .16, .06), (.26, -.04, .05), (.08, -.11, .05), (-.04, -.10, .05)], [.05, .05, .045, .03], d, k=.01); m.ball((-.05, -.10, .055), .038, e, k=.02)
+        m.ball((-.17, -.02, .15), (.125, .10, .105), c, k=.012); [m.limb((-.17 + a * .075, .01, .225), (-.17 + a * .095, .01, .315), .042, .008, d, k=.01) for a in (-1, 1)]
+        m.ball((-.17, -.115, .115), (.06, .03, .04), e, op='paint', k=.015); m.ball((-.17, -.118, .14), .014, '#d86878', op='paint', k=.004)
+        for a in (-1, 1): m.bend([(-.17 + a * .085, -.10, .175), (-.17 + a * .06, -.115, .162), (-.17 + a * .035, -.115, .175)], [.008, .008], '#4c2c20', op='paint')
+        for k in range(5): m.limb((-.04 + k * .06, .06, .27 - .02 * abs(k - 2)), (-.02 + k * .055, .30, .27 - .02 * abs(k - 2)), .016, .012, d, op='paint', k=.02)
+        for x in (-.03, 0, .03): m.limb((-.17 + x, -.05, .255), (-.17 + x * .8, -.09, .215), .009, .006, d, op='paint', k=.006)
+    elif i == 9:    # sacks
+        for x, y, s, c in ((-.13, .16, 1., '#c8a870'), (.16, .10, .82, '#b89058')): m.ball((x, y, .17 * s), (.19 * s, .16 * s, .19 * s), c, k=.03); m.ball((x, y, .05 * s), (.20 * s, .17 * s, .07 * s), c, k=.05); m.limb((x, y, .33 * s), (x + .01, y, .40 * s), .06 * s, .05 * s, c, k=.05); m.limb((x, y, .40 * s), (x + .01, y, .46 * s), .05 * s, .095 * s, shade(c, 1.1), k=.02); m.torus((x + .005, y, .395 * s), .058 * s, .014, '#7c4c2c', k=.003)
+        m.ball((-.13, .01, .18), (.055, .02, .055), '#7c5c34', op='paint', k=.02)
+    elif i == 10:   # broom
+        m.limb((.10, .16, 1.22), (-.06, .04, .34), .020, .022, W3); m.limb((-.055, .045, .37), (-.075, .03, .28), .05, .075, '#a87c3c', k=.01); [m.torus((-.06 - .006 * k, .043 - .004 * k, .345 - .03 * k), .056 + .006 * k, .010, '#a83c3c', rot=(.1, .2, 0), k=.002) for k in range(2)]
+        n = 170; x0 = r.normal(size=n) * .035; P0 = np.stack([-.075 + x0, .03 + r.normal(size=n) * .025, np.full(n, .31)], 1); d = np.stack([-.04 + x0 * 2.6 + r.normal(size=n) * .02, r.normal(size=n) * .04 - .03, -np.full(n, .29) * r.uniform(.88, 1.02, n)], 1); w_ = np.array([.008, 0, 0])
+        O.append(add_mesh('br', np.stack([P0 - w_, P0 + w_, P0 + d + w_ * .7, P0 + d - w_ * .7], 1).reshape(-1, 3), np.arange(4 * n).reshape(n, 4), np.repeat(lin(np.array([rgb(['#c89c4c', '#e0bc6c', '#a87c38'][k % 3]) for k in range(n)])), 4, 0), .9, mat=st.leaf_mat(), smooth=False))
+    else:           # books and candles on the floor
+        z = 0
+        for w_, d_, h, c, a in ((.19, .15, .035, '#7c3040', .1), (.17, .14, .04, '#34607c', -.18), (.16, .125, .03, '#4c7c4c', .22), (.14, .11, .035, '#c08c3c', -.05)):
+            B += [((-.12, .14, z + h), (w_, d_, h), c, (0, 0, a)), ((-.12, .132, z + h), (w_ - .012, d_, h - .012), '#f0e4c8', (0, 0, a))]; z += 2 * h
+        B += [((.20, -.02, .025), (.15, .11, .018), '#6c3c70', (0, 0, -.3)), ((.13, .0, .045), (.07, .10, .014), '#f4ead0', (0, .14, -.3)), ((.265, -.045, .045), (.07, .10, .014), '#f4ead0', (0, -.14, -.3))]
+        for x, y, h in ((.27, .26, .20), (.17, .31, .12), (.36, .30, .09)): m.ball((x, y, .01), (.055, .05, .012), '#f4e4c0', k=.01); m.limb((x, y, 0), (x, y, h), .034, .030, '#f4e6c4', k=.008); flame(m, (x, y, h + .06), .95)
+        m.limb((-.12, .14, z), (-.12, .14, z + .10), .034, .030, '#f4e6c4', k=.008); flame(m, (-.12, .14, z + .16), .95)
+    if B: O.append(boxes('b', B, woodx() if i in (6,) else clay_mat('cloth', noise=.08, noise_scale=6, bump=.4, bump_scale=40) if i in (1, 11) else wood(), .008 if i != 1 else .005, .015, i))
+    if m.ops: O.append(add_clay('m', m, 200 if i == 0 else 160, shiny() if i in (2, 3, 7) else plain()))
+    return O
+for i in range(12): D[f'deco_room_{i}'] = (deco_room, i, 'world', {})
+
+
 def build(names):
     os.makedirs(TMPD, exist_ok=True)
     for n in names:

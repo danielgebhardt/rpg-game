@@ -12,7 +12,7 @@ import { mapBodies } from '@game/world/body';
 import { areaName, type AreaExit, type ExitDir } from '@game/world/legend';
 import { findPath } from '@game/world/path';
 import { LOOKS } from '@game/art/chars';
-import type { Light, Mat, Pose, Scene } from '../engine/api';
+import type { DrawOpts, Env, Light, Mat, Pose, Scene } from '../engine/api';
 import { assets } from '../engine/assets';
 import { Ground, loadGround } from '../engine/ground';
 import { curtain } from '../engine/loading';
@@ -102,6 +102,10 @@ export class World implements Scene {
   private camSet = false;
   private zoom = 1;
   private unit = 43;
+  /** the same before zooming into a fight */
+  private base = 43;
+  private lights: Light[] = [];
+  private env: Env | null = null;
   private timers: { at: number; f: () => void }[] = [];
   private tweens: { t: number; ms: number; f: (k: number) => void; done: () => void }[] = [];
   private clock = 0;
@@ -164,17 +168,26 @@ export class World implements Scene {
     if (this.dead) return;
     this.night = nightWash(st, m);
     this.air = airOf(m, this.night);
+    this.env = null;
     this.slots = slots;
+    // let go of the last place first: nothing here may lean on its pictures
+    const keep = ['people', ...mons.flatMap((r) => (r ? [r.name.split(':')[0]] : []))];
+    assets.trim([...keep, ...want]);
+    assets.dropImages((k) => k.startsWith(`bg-${m.battleBg}/`));
+    const gaps = (window as unknown as { __missing: Set<string> }).__missing;
+    const had = new Set(gaps);
     this.build();
     // things this kind of place has no art for may be in another atlas
     for (const extra of ['outdoor', 'interior', 'cave']) {
       if (want.includes(extra) || !this.terrain.items.concat(this.terrain.flats).some((i) => !i.name.startsWith('#') && !assets.has(i.name))) continue;
-      if (await assets.atlas(extra)) this.build();
+      if (await assets.atlas(extra)) {
+        for (const n of gaps) if (!had.has(n)) gaps.delete(n);
+        this.build();
+      }
       want.push(extra);
     }
+    await this.ground.ready;
     if (this.dead) return;
-    assets.trim(['people', 'heroes', 'portraits', ...want, ...mons.flatMap((r) => (r ? [r.name.split(':')[0]] : []))]);
-    assets.dropImages((k) => k.startsWith(`bg-${m.battleBg}/`));
     this.seen = assets.version;
     // what comes next, most likely first: a fight here, then the places the doors lead to
     const foes = [...new Set((m.zones ?? []).filter((z) => st.x >= z.x0 && st.x <= z.x1 && st.y >= z.y0 && st.y <= z.y1).flatMap((z) => z.troops).flatMap((t) => TROOPS[t] ?? []))];
@@ -190,7 +203,7 @@ export class World implements Scene {
     this.player = this.walker(st.party[0].id, st.x, st.y, st.dir);
     this.player.hero = true;
     this.followers = [];
-    this.trail = [];
+    this.trail = this.behind();
     this.ship = m.kind === 'world' && st.ship ? { fx: st.ship.x, fy: st.ship.y, flip: false } : null;
     if (!this.ship) st.sailing = false;
     this.refreshParty();
@@ -225,6 +238,28 @@ export class World implements Scene {
 
   private walker(look: string, x: number, y: number, dir: Dir): Walker {
     return { look, hero: false, x, y, fx: x, fy: y, t: 1, ms: STEP_MS, dir, phase: 0, walk: 0, seed: (x * 3.1 + y * 1.7) % 6 };
+  }
+
+  /** where the others stand when the party arrives: in a line behind the leader, bending round whatever is in the way */
+  private behind(): { x: number; y: number; dir: Dir }[] {
+    const out: { x: number; y: number; dir: Dir }[] = [];
+    const at = { x: this.player.x, y: this.player.y };
+    let back = OPP[this.player.dir];
+    const taken = new Set([`${at.x},${at.y}`]);
+    while (out.length < 3) {
+      const turns: Dir[] = back === 'up' || back === 'down' ? [back, 'left', 'right'] : [back, 'down', 'up'];
+      const d = turns.find((q) => {
+        const [x, y] = [at.x + DIRS[q][0], at.y + DIRS[q][1]];
+        return !taken.has(`${x},${y}`) && !this.blocked(x, y) && !this.warpAt(x, y) && this.map.rows[y]?.[x] !== 'X';
+      });
+      if (!d) break;
+      at.x += DIRS[d][0];
+      at.y += DIRS[d][1];
+      taken.add(`${at.x},${at.y}`);
+      out.push({ ...at, dir: OPP[d] });
+      back = d;
+    }
+    return out;
   }
 
   refreshParty() {
@@ -827,6 +862,7 @@ export class World implements Scene {
     // a small room is shown whole
     const across = world ? 9.6 : this.map.kind === 'interior' && this.map.rows[0].length <= 12 ? Math.max(8, this.map.rows[0].length + 0.3) : 8.8;
     const u = Math.min(W / across, H / 8.4);
+    this.base = u;
     this.unit = u * this.zoom;
     const [px, py0] = this.pos(this.player);
     const py = py0 - 0.4;
@@ -880,7 +916,8 @@ export class World implements Scene {
     const scale = this.map.kind === 'world' ? 0.8 : 1;
 
     // ---- lights
-    const lights: Light[] = [];
+    const lights = this.lights;
+    lights.length = 0;
     const [lx, ly] = this.pos(this.player);
     const [lc, lr, lk] = this.air.lantern;
     if (lk) lights.push({ x: SX(lx), y: SY(ly - 0.75), z: u * 1.15, r: lr * u * (1 + Math.sin(t * 7) * 0.012 + Math.sin(t * 13.7) * 0.01), color: lc, k: lk * (1 + Math.sin(t * 9.1) * 0.03) });
@@ -892,9 +929,13 @@ export class World implements Scene {
       if (this.map.kind === 'town' || this.map.kind === 'world') break;
       const c = g.cells[Math.floor(g.cells.length / 2)];
       const [dx, dy] = DIRS[g.dir];
-      lights.push({ x: SX(c.x + 0.5 + dx * 0.9), y: SY((c.y + 0.5 + dy * 1.1) * TY), z: u, r: u * 3.6, color: 0xffe8b8, k: 0.9 });
+      lights.push({ x: SX(c.x + 0.5 + dx * 0.9), y: SY((c.y + 0.5 + dy * 1.1) * TY), z: u, r: u * 3.6, color: T.cutaway ? 0xffc070 : 0xffe8b8, k: T.cutaway ? 0.5 : 0.7 });
     }
-    p.begin({ ...this.air.env, lights, fade: this.fade, fadeColor: this.fadeColor });
+    const env = (this.env ??= { ...this.air.env, lights });
+    env.fade = this.fade;
+    env.fadeColor = this.fadeColor;
+    this.ground.prepare((p.W / 2 - ox) / u, (p.H / 2 - oy) / u / TY, this.base);
+    p.begin(env);
 
     // ---- the ground and what lies on it
     this.ground.draw((p.W / 2 - ox) / u, (p.H / 2 - oy) / u / TY, u);
@@ -910,8 +951,12 @@ export class World implements Scene {
     // ---- shadows
     const people = this.walkers();
     const cast = this.air.cast;
+    // only the rows in sight (things are sorted by depth)
+    const from = this.row(y0 - 1);
+    const to = this.row(y1 + 4.5);
     const slant: [number, number] = [-0.62, 0.3];
-    for (const i of T.items) {
+    for (let q = from; q < to; q++) {
+      const i = T.items[q];
       if (!vis(i, 1.4)) continue;
       if (i.foot) p.shadow(SX(i.x), SY(i.y - 0.02), i.foot * i.k * u * 1.15, i.foot * i.k * u * 0.62, cast ? 0.34 : 0.5);
       if (cast && i.cast) {
@@ -936,7 +981,7 @@ export class World implements Scene {
       const mon = (w as Npc).mon;
       if (mon) {
         const v = rigView(mon.name, 'battle');
-        list.push({ z: y + 0.05, d: () => drawRig(p, mon.name, 'battle', place(SX(x), SY(y + 0.1), u), monsterPose(v, t, w.seed), { tint: mon.tint }) });
+        list.push({ z: y + 0.05, d: () => drawRig(p, mon.name, 'battle', place(SX(x), SY(y + 0.1), u), monsterPose(v, t, w.seed), { tint: mon.tint, lit: 1, flash: cast ? 0 : 0.16, flashColor: this.air.env.shadowTint }) });
       } else list.push({ z: y + (w === this.player ? 0.004 : 0), d: () => this.person(w, place(SX(x), SY(y), u * scale), {}, w.dir === 'left') });
     }
     if (this.ship && st.ship) {
@@ -946,11 +991,23 @@ export class World implements Scene {
     }
     list.sort((a, b) => a.z - b.z);
     let n = 0;
-    for (const i of T.items) {
+    const o: DrawOpts & { sy?: number } = {};
+    for (let q = from; q < to; q++) {
+      const i = T.items[q];
       while (n < list.length && list[n].z <= i.z) list[n++].d();
       if (!vis(i)) continue;
       const k = u * i.k;
-      p.sprite(i.name, SX(i.x), SY(i.y), k, { tint: i.tint, sway: i.sway ? i.sway * (u / 43) * i.k : 0, phase: i.ph + i.x * 0.35, flipX: i.flip, sy: i.ky, flash: i.soft, flashColor: this.night ? 0x24403c : 0x6d9a34 });
+      o.tint = i.tint;
+      o.sway = i.sway ? i.sway * (u / 43) * i.k : 0;
+      o.phase = i.ph + i.x * 0.35;
+      o.flipX = i.flip;
+      o.sy = i.ky;
+      o.flash = i.soft;
+      o.flashColor = this.night ? 0x24403c : 0x6a9c44;
+      o.blur = i.blur;
+      o.cut = i.cut;
+      o.lit = i.lit;
+      p.sprite(i.name, SX(i.x), SY(i.y), k, o);
     }
     while (n < list.length) list[n++].d();
 
@@ -965,6 +1022,7 @@ export class World implements Scene {
         p.dot('spark', SX(l.x + Math.sin(l.ph * 5 + i * 2 + q * 5) * 0.14), SY(l.y - q * 0.9), u * 0.07 * (1 - q), 0xffc070, 1 - q);
       }
     }
+    if (T.cutaway || T.windows.length) this.roomLight(p, SX, SY, u, t);
     this.markExits(p, SX, SY, u, t);
     this.beams(p, u, t);
     this.sparksDraw(p, SX, SY, u, dt);
@@ -999,6 +1057,36 @@ export class World implements Scene {
     drawRig(this.p, `people:${w.look}`, view, mm, pose, { ...o, look });
   }
 
+  /** the first thing drawn at depth y or later */
+  private row(y: number) {
+    const a = this.terrain.items;
+    let lo = 0;
+    let hi = a.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (a[m].z < y) lo = m + 1;
+      else hi = m;
+    }
+    return lo;
+  }
+
+  /** evening light slanting in at the windows, and lamplight falling out on the grass */
+  private roomLight(p: PixiPainter, SX: (v: number) => number, SY: (v: number) => number, u: number, t: number) {
+    const T = this.terrain;
+    for (const w of T.windows) {
+      const k = 0.9 + 0.1 * Math.sin(t * 0.6 + w.x);
+      p.glow(SX(w.x), SY(w.y), u * 0.75, 0xffe0a8, 0.3 * k);
+      p.stamp('#shaft', SX(w.x - 0.42), SY(w.y + 1.35), u * 1.5, u * 3.3, { tint: 0xffd69a, alpha: 0.42 * k, add: true, rot: 0.3 });
+      p.glow(SX(w.x - 0.85), SY(w.y + 2.5), u * 0.85, 0xffd090, 0.34 * k, { sy: 0.55, sx: 1.1 });
+    }
+    if (!T.cutaway) return;
+    for (const x of [-0.7, T.W + 0.7]) for (const f of [0.42, 0.75]) p.glow(SX(x), SY(T.H * TY * f), u * 1.15, 0xffa850, 0.2, { sx: 0.75 });
+    for (const g of T.exits) {
+      const x = g.cells.reduce((a, c) => a + c.x, 0) / g.cells.length + 0.5;
+      if (g.dir === 'down') for (const [d, r, a] of [[0.5, 1.5, 0.34], [1.6, 2.3, 0.2]]) p.glow(SX(x), SY((T.H + d) * TY), u * r, 0xffb868, a, { sx: 0.8 });
+    }
+  }
+
   private markExits(p: PixiPainter, SX: (v: number) => number, SY: (v: number) => number, u: number, t: number) {
     const inside = this.map.kind !== 'town';
     for (const g of this.terrain.exits) {
@@ -1007,8 +1095,8 @@ export class World implements Scene {
       const cy = (g.cells.reduce((a, c) => a + c.y, 0) / g.cells.length + 0.5) * TY;
       const w = g.cells.length;
       const pulse = 0.8 + 0.2 * Math.sin(t * 2.6);
-      p.glow(SX(cx + dx * 0.7), SY(cy + dy * 0.6), u * (0.9 + w * 0.35), 0xffe8b0, (inside ? (this.map.kind === 'cave' ? 0.34 : 0.2) : 0.3) * pulse, { sx: dx ? 0.8 : 1.2, sy: dy ? 0.8 : 1.1 });
-      p.glow(SX(cx + dx * 1.8), SY(cy + dy * 1.5), u * (1.6 + w * 0.5), 0xfff0c8, (inside ? (this.map.kind === 'cave' ? 0.26 : 0.14) : 0.16) * pulse);
+      p.glow(SX(cx + dx * 0.7), SY(cy + dy * 0.6), u * (0.9 + w * 0.35), 0xffe8b0, (inside ? (this.map.kind === 'cave' ? 0.22 : 0.2) : 0.3) * pulse, { sx: dx ? 0.8 : 1.2, sy: dy ? 0.8 : 1.1 });
+      if (!this.terrain.cutaway) p.glow(SX(cx + dx * 1.8), SY(cy + dy * 1.5), u * (1.6 + w * 0.5), 0xfff0c8, (inside ? (this.map.kind === 'cave' ? 0.14 : 0.14) : 0.16) * pulse);
       // two chevrons drifting outward, dark-edged so they read on grass and on light alike
       const base = Math.atan2(dy, dx);
       for (const late of [0, 0.5]) {
@@ -1016,10 +1104,10 @@ export class World implements Scene {
         const ax = SX(cx + dx * (k * 0.9 - 0.35));
         const ay = SY(cy + dy * (k * 0.9 - 0.35));
         const al = Math.sin(k * Math.PI);
-        for (const [c, len, wide, a0] of [[0x2a1a08, 0.62, 2.1, 0.55], [0xfff2c4, 0.54, 1, 1]] as const)
+        for (const [c, len, wide, a0] of [[0x1a0e04, 0.8, 2.9, 0.8], [0xffd070, 0.7, 1.5, 1], [0xfffbe8, 0.62, 0.8, 1]] as const)
           for (const s of [1, -1]) {
             const a = base + Math.PI - s * 0.8;
-            p.stamp('#streak', ax + Math.cos(a) * u * 0.2, ay + Math.sin(a) * u * 0.2, u * len, u * 0.16 * wide, { tint: c, alpha: al * a0, add: c !== 0x2a1a08, rot: a });
+            p.stamp('#streak', ax + Math.cos(a) * u * 0.24, ay + Math.sin(a) * u * 0.24, u * len, u * 0.16 * wide, { tint: c, alpha: al * a0, add: c !== 0x1a0e04, rot: a });
           }
       }
     }
@@ -1070,6 +1158,8 @@ export class World implements Scene {
       m.y = y0 - 1 + ((((m.y - y0 + 1) % h) + h) % h);
       const X = SX(m.x);
       const Y = SY(m.y);
+      // a room's dust stays in the room
+      if (this.terrain.cutaway && (m.x < 0.3 || m.x > this.terrain.W - 0.3 || m.y < 0 || m.y > this.terrain.H * TY - 0.5)) continue;
       const tw = 0.5 + 0.5 * Math.sin(t * 2.2 + m.ph * 3);
       const z = u * m.s;
       if (k === 'pollen') p.dot('spark', X, Y, z * 0.12, 0xfff0c0, 0.5 * tw * m.life);

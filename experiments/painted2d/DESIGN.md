@@ -55,6 +55,14 @@ Battle backdrops `bg-<battleBg>.json`: `{ "w":1440, "h":1800, "horizon": <y px>,
 
 Every missing asset must have a fallback, so the game always runs: log it once (`window.__missing` Set) and draw something plain and soft.
 
+## How a place is drawn (src/world, src/engine/ground.ts)
+- `world/regions.ts` picks a map's art set: `cliff_<set>_n`, `stalag_<set>_n`, `deco_<set>_n` in `rock-<set>` (caves), `wallstone_<set>_n` (0, 1 plain; 2, 3 special), `deco_<set>_n`
+  in `stone-<set>` (towers, keeps), `wall_<set>_n` (1 = a window) and furniture in `rooms-<set>`. A plain name in these atlases beats the general one. Missing sets fall back to `cave`/`interior` art, tinted.
+- Rooms are seen cut open with the country of their town dim and blurred round them (`outdoorsOf`). Built walls show at most their depth in tiles, so their tops stay in sight.
+- The ground that stands still is painted once into a wrapping cache of 3x3 tile patches as they come into view (`Ground.prepare`); every frame only adds light, clouds and moving water.
+  Only the `ground.json` cells a map uses go to the graphics chip. `LEVEL` in ground.ts caps how bright each ground is, whatever its painting; light has a soft shoulder (`tone` in painter.ts).
+- `npx tsx e2e/grounds.ts` checks every ground of the main game's legend has a texture. `engine/quality.ts` lowers sharpness on slow phones.
+
 ## Art tools (art/)
 `sdf.py` clay modelling, `studio.py` Blender meshes, light and render, `brush.py` painting and packing (`pack(name, sprites, rigs, extra=)`), `rigs.py` jointed figures,
 `trees.py` an example. Run with `/opt/paint/v/bin/python <file>.py`, `THREADS=1` or 2. Light always comes from the upper left; keep `light()` as is unless a subject needs it.
