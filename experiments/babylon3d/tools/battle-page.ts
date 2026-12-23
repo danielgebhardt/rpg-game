@@ -1,0 +1,33 @@
+/** Dev only: one battle. /battle.html?troop=boss_mossback&bg=cave&lv=6&party=kael,lyra&hp=0.5&tide=60&sp=520&manual=1&seed=1 */
+import { SHARDS } from '@game/data/shards';
+import { game, setGame } from '@game/game/session';
+import { newGame, newHero, setFlag } from '@game/game/state';
+import type { Hero } from '@game/game/state';
+import * as clock from '../src/clock';
+import * as eng from '../src/engine';
+import { liveFx } from '../src/fx';
+import type { BattleBg } from '../src/types';
+
+const q = new URLSearchParams(location.search);
+if (q.has('seed')) Math.random = clock.rng(+q.get('seed')!);
+const st = newGame();
+const lv = +(q.get('lv') ?? 6);
+st.party = (q.get('party') ?? 'kael,lyra').split(',').map((id) => newHero(id, lv)) as typeof st.party;
+st.inv = { herb: 5, ether: 2, antidote: 2, phoenix: 1, ...st.inv };
+if (!q.has('tut')) setFlag(st, 'tut_tide');
+for (const f of (q.get('flags') ?? '').split(',').filter(Boolean)) setFlag(st, f);
+if (q.has('sp')) st.party.forEach((h: Hero, i) => { const id = Object.keys(SHARDS)[i]; if (id) h.attuned = { ...(h.attuned ?? {}), id, sp: +q.get('sp')! } as Hero['attuned']; });
+setGame(st);
+if (q.has('hp')) for (const h of st.party) h.hp = Math.ceil(h.hp * +q.get('hp')!);
+eng.loop.manual = q.has('manual');
+clock.clock.speed = +(q.get('speed') ?? 1);
+const w = window as unknown as { __rpg: Record<string, unknown>; __eng: unknown };
+w.__rpg = { game };
+w.__eng = { ...eng, ...clock, liveFx, clock: clock.clock, loop: eng.loop };
+if (q.has('manual')) eng.applyQuality('low');
+eng.startLoop();
+const { runBattle } = await import('../src/battle');
+const before = eng.scene.meshes.length;
+const r = await runBattle({ troop: q.get('troop') ?? 'boss_mossback', bg: (q.get('bg') ?? 'cave') as BattleBg, tide: q.has('tide') ? +q.get('tide')! : undefined, loseOk: q.has('loseok') });
+w.__rpg.result = r;
+w.__rpg.leak = { meshes: eng.scene.meshes.length - before, lamps: eng.lamps.size, nodes: eng.scene.transformNodes.length, groups: eng.scene.animationGroups.length, fx: liveFx() };

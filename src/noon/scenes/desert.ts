@@ -38,3 +38,51 @@ export function desertField(s: Phaser.Scene, W: number, H: number) {
   f.fillStyle(0xb87a40, 0.6);
   for (let i = 1; i < 8; i++) f.fillRect(0, Math.floor(mid + Math.pow(i / 8, 1.8) * (H - mid)), W, 1);
 }
+
+/** What stands behind a battle. */
+export type Backdrop = 'desert' | 'coast' | 'cave' | 'tower';
+export function backdrop(s: Phaser.Scene, bg: Backdrop, W: number, H: number) {
+  if (bg === 'desert') return desertField(s, W, H);
+  const mid = Math.floor(H * 0.45);
+  const g = s.add.graphics();
+  const rnd = new Phaser.Math.RandomDataGenerator([bg]);
+  if (bg === 'coast') {
+    // a morning that hasn't: stars, a grey sea, one line of light
+    g.fillGradientStyle(0x101a40, 0x101a40, 0x5a5a88, 0x5a5a88, 1).fillRect(0, 0, W, mid - 34);
+    for (let i = 0; i < 26; i++) s.add.image(rnd.between(0, W), rnd.between(50, mid - 60), 'px').setScale(0.5).setAlpha(rnd.realInRange(0.3, 0.9));
+    g.fillStyle(0xe0a878, 1).fillRect(0, mid - 36, W, 2);
+    g.fillGradientStyle(0x2a3a68, 0x2a3a68, 0x3a5a80, 0x3a5a80, 1).fillRect(0, mid - 34, W, 36);
+    g.fillStyle(0x8aa0c0, 0.6);
+    for (let i = 0; i < 18; i++) g.fillRect(rnd.between(0, W), mid - 30 + rnd.between(0, 28), rnd.between(4, 12), 1);
+    g.fillGradientStyle(0x6a8058, 0x6a8058, 0x3c5040, 0x3c5040, 1).fillRect(0, mid, W, H - mid);
+    g.fillStyle(0x2c3c34, 0.8);
+    for (let i = 0; i < 40; i++) {
+      const y = mid + Math.pow(rnd.frac(), 1.4) * (H - mid);
+      g.fillRect(rnd.between(0, W), y, 2, 4).fillRect(rnd.between(0, W), y, 1, 3);
+    }
+  } else {
+    const c = bg === 'cave' ? { top: 0x0a0c18, low: 0x26304a, far: 0x161c30, ground: [0x3e4a5e, 0x1e2636], glow: 0x60c8ff } : { top: 0x1a1620, low: 0x4a4048, far: 0x322a34, ground: [0x7a6a5c, 0x443a38], glow: 0xffd080 };
+    g.fillGradientStyle(c.top, c.top, c.low, c.low, 1).fillRect(0, 0, W, mid);
+    for (let x = -10; x < W + 20; x += rnd.between(26, 40)) {
+      const w = rnd.between(10, 20);
+      g.fillStyle(c.far, 1);
+      if (bg === 'cave') g.fillTriangle(x, 0, x + w, 0, x + w / 2, rnd.between(70, 150)).fillTriangle(x - 4, mid, x + w + 4, mid, x + w / 2, mid - rnd.between(14, 40));
+      else g.fillRect(x, 0, w, mid);
+    }
+    if (bg === 'tower') {
+      // tall windows letting in the wrong light
+      for (const x of [0.18, 0.52, 0.86]) {
+        g.fillStyle(0xfff0c0, 0.9).fillRect(Math.round(W * x) - 7, 70, 14, 60);
+        g.fillStyle(0x3a2c30, 1).fillRect(Math.round(W * x) - 1, 70, 2, 60).fillRect(Math.round(W * x) - 7, 98, 14, 2);
+        g.fillStyle(0xffe8a0, 0.12).fillPoints([[x * W - 7, 130], [x * W + 7, 130], [x * W - 20, H], [x * W - 60, H]].map(([a, b]) => new Phaser.Math.Vector2(a, b)), true);
+      }
+    }
+    g.fillGradientStyle(c.ground[0], c.ground[0], c.ground[1], c.ground[1], 1).fillRect(0, mid, W, H - mid);
+    g.fillStyle(0x000000, 0.25);
+    for (let i = 1; i < 8; i++) g.fillRect(0, Math.floor(mid + Math.pow(i / 8, 1.8) * (H - mid)), W, 1);
+    for (let i = 0; i < 12; i++) {
+      const d = s.add.image(rnd.between(0, W), rnd.between(80, H - 10), 'px').setTint(c.glow).setAlpha(0.7).setBlendMode(Phaser.BlendModes.ADD);
+      s.tweens.add({ targets: d, y: d.y - 40, alpha: 0, duration: 3000 + rnd.between(0, 3000), repeat: -1, delay: rnd.between(0, 3000) });
+    }
+  }
+}

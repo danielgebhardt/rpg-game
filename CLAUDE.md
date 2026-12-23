@@ -186,8 +186,14 @@
 - `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure; `art/` and `scenes/` draw. Keep them apart: the look may change engine.
 - The Dial (`rules/battle.ts`): `current` = whose turn, `act` plays it and returns events, `forecast(b, n, plan)` = the strip, also as a preview of a
   move. Shade belongs to turn numbers (`shadeAt`: 3 of every 8, `cover` overrides); acting there sets the unit's `lit` until it acts again.
+- `scenes/RoamScene.ts` walks the maps (`data/maps.ts`, same characters as the first game's plus `foes`, `levers`, `shadows`): foes roam, chase on sight, are caught unawares from
+  behind (`edge`), and fall without a battle once outclassed (`OUTCLASS`). Levers toggle a flag; `gates` + `shadows` are the shadow bridges. Interactions must hold `busy` while text is up.
+- Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Menus, shop, campfire, callings and charms in `ui/menus.ts`. Saves: `save.ts`, keys `dawnshard2.*`.
+- Charms (`data/charms.ts`, the owner's pick): about 20 in the whole game, one per hero, each a rule and never a stat boost, from side quests and bosses, never shops; ranks cost sea glass
+  from side content at campfires. Coded by id in battle.ts (`charm(u, id)`). No other accessories.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
-- Checks: `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts` (after `npm run build` and `npx tsx scripts/experiments.ts`).
+- Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck. `tests/noonch1.test.ts` balance per chapter. `e2e/noonch1.ts` plays the
+  chapter from New Game to its last line. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts` (after `npm run build` and `npx tsx scripts/experiments.ts`).
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

@@ -1,0 +1,24 @@
+/**
+ * Charms: a handful in the whole game, each a rule of its own rather than a few more points of something. A hero carries
+ * one. They come from side quests and bosses, never from shops, and sea glass makes one stronger at a campfire.
+ * What they do is coded by id in rules/battle.ts; `power` is the number at each rank.
+ */
+export interface Charm {
+  id: string;
+  name: string;
+  about: string;
+  /** `n` is the power at its rank */
+  rule: (n: number) => string;
+  power: [number, number, number];
+}
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+const list: Charm[] = [
+  { id: 'tinrooster', name: 'Tin Rooster', about: 'Made for a roof. Faces the dawn, wherever it has got to.', rule: (n) => `${n === 1 ? 'Your first skill' : `Your first ${n} skills`} in each battle cost${n === 1 ? 's' : ''} no MP.`, power: [1, 2, 3] },
+  { id: 'copperbell', name: 'Copper Bell', about: 'It holds a note long after it should have stopped.', rule: (n) => `Healing past full HP stays on you as a shield, up to ${pct(n)} of your HP.`, power: [0.15, 0.25, 0.4] },
+  { id: 'pinchclaw', name: 'The Smaller Claw', about: 'He had two. He says you can keep this one.', rule: (n) => `Struck while defending, you strike back at ${pct(n)} of a normal attack.`, power: [0.6, 0.9, 1.3] },
+];
+export const CHARMS: Record<string, Charm> = Object.fromEntries(list.map((c) => [c.id, c]));
+/** Sea glass to go from this rank to the next. */
+export const RANK_COST = [3, 6];
+export const MAX_RANK = 3;
