@@ -39,6 +39,8 @@ export function choose(b: Battle, u: Unit, sharp: boolean): Action {
     }
     // the moth goes for whoever is in the sun: step into the shade when it's one turn away
     if (b.foes.some((f) => f.foe!.moth && f.hp > 0) && !inShade(b) && shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
+    // this one puts to sleep whoever is in the shade
+    if (b.foes.some((f) => f.foe!.drowse) && inShade(b) && !shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
     if (b.boss && has('ward') && !u.status.defUp) return cast('ward');
   }
   return allOutAct(b, u);

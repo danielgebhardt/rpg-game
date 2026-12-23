@@ -1,11 +1,13 @@
 /** Foe sprites, one shape each, drawn in code like everything else. */
 import { PixelCanvas, darken, lighten, mix, shade3 } from '../../engine/pixel';
+import { FOE_ART2 } from './foes2';
 
 const INK = 0x1c1018;
 const SAND = 0xd8a058;
 const STONE = 0xc8a878;
 
 export const FOE_ART: Record<string, () => PixelCanvas> = {
+  ...FOE_ART2,
   // a beetle with a dune for a back and too many legs
   skitter() {
     const p = new PixelCanvas(44, 30);

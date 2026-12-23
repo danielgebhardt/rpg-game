@@ -15,24 +15,26 @@ import { areaExits, cellAt, exitGroups, fillerFor, type Cell, type ExitDir, type
 import { findPath } from '../../world/path';
 import { ITEMS } from '../data/items';
 import { HEROES } from '../data/heroes';
-import { NOON_MAPS, type FoeSpot, type NoonMap } from '../data/maps';
+import type { FoeSpot, NoonMap } from '../data/maps';
+import { NOON_MAPS } from '../data/world';
 import { OUTCLASS, TROOPS, troopLevel } from '../data/foes';
 import { SKILLS } from '../data/skills';
 import { rewards, startBattle, type Battle } from '../rules/battle';
 import { addItem, gainCp, gainXp, has, newGame, set } from '../rules/state';
 import { latest, save } from '../save';
 import { noon, setNoon } from '../session';
-import { CH1 } from '../story/ch1';
+import { SCRIPTS } from '../story/scripts';
+import { washOf } from '../story/light';
 import type { Ctx } from '../story/ctx';
 import { campMenu, fieldMenu, shop } from '../ui/menus';
 import { Strip } from '../ui/strip';
+import type { Backdrop } from './desert';
 
 const STEP = 165;
 const D: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const DIRS = Object.keys(D) as Dir[];
 const FRAME: Record<Dir, number> = { down: 0, up: 3, right: 6, left: 6 };
 const MARK = DEPTH_UI - 90;
-const NIGHT = 0x0a1040;
 type P = { x: number; y: number };
 
 interface Walker extends P { spr: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image; dir: Dir; stride: number; bias: number }
@@ -168,9 +170,27 @@ export class RoamScene extends Phaser.Scene {
     this.exits.forEach((g) => this.markExit(g));
     areas.forEach((a) => a.sign && this.plate(a.sign, a.cells[0], a.dir, NOON_MAPS[a.to].name));
     // before the sun is put right, it is night outdoors for as long as the story says
-    this.wash = this.add.rectangle(0, 0, 8000, 8000, NIGHT, 0).setScrollFactor(0).setDepth(DEPTH_UI - 100);
+    this.wash = this.add.rectangle(0, 0, 8000, 8000, 0, 0).setScrollFactor(0).setDepth(DEPTH_UI - 100);
+    if (this.map.sea) this.hulls();
+    const night = this.map.night;
+    if (night) {
+      // the line runs on past the map's edges, and is soft for a tile either side
+      const g = this.add.graphics().setDepth(DEPTH_UI - 101);
+      for (let i = 0; i < 6; i++) g.fillStyle(0x0a0c38, 0.1).fillRect(night.x * T - 12 + i * 5, -2000, 8000, 6000);
+    }
     this.refresh();
     this.camera();
+  }
+
+  /** The sides of ships, under every plank with water below it. */
+  private hulls() {
+    const g = this.add.graphics().setDepth(-9);
+    this.cells.forEach((r, y) => r.forEach((c, x) => {
+      const under = this.cells[y + 1]?.[x];
+      if (c.base === 'water' || under?.base !== 'water' || this.map.gates?.some((q) => q.x === x && q.y === y)) return;
+      g.fillStyle(0x4a2c1c, 1).fillRect(x * T, (y + 1) * T, T, 9).fillStyle(0x6e4428, 1).fillRect(x * T, (y + 1) * T, T, 2).fillStyle(0x2c1a14, 1).fillRect(x * T, (y + 1) * T + 5, T, 1);
+      g.fillStyle(0x9ac0f0, 0.5).fillRect(x * T + ((x * 5) % 7), (y + 1) * T + 10, 8, 1);
+    }));
   }
 
   private paintShadows() {
@@ -183,7 +203,7 @@ export class RoamScene extends Phaser.Scene {
   }
 
   private filler(W: number, H: number, layer: (d: number[][], depth: number, x?: number, y?: number) => unknown) {
-    const f = fillerFor(this.map.kind, this.map.theme);
+    const f = this.map.sea ? { base: 'water', obj: undefined } : fillerFor(this.map.kind, this.map.theme);
     if (!f) return;
     const pad = Math.ceil(Math.max(this.scale.gameSize.width, this.scale.gameSize.height) / T / 2) + 2;
     const g: number[][] = [];
@@ -301,8 +321,8 @@ export class RoamScene extends Phaser.Scene {
     const on = (o: { showIf?: string; hideIf?: string }) => (!o.showIf || has(st, o.showIf)) && (!o.hideIf || !has(st, o.hideIf));
     for (const n of this.people) n.shadow.setVisible(n.spr.setVisible(on(n.def)).visible);
     for (const b of this.beasts) b.shadow.setVisible(b.spr.setVisible(on(b.spot) && !b.gone).visible);
-    const outside = this.map.kind === 'town';
-    this.wash.setFillStyle(has(st, 'smudge') ? 0x6a3040 : NIGHT, !outside || has(st, 'ch1_done') ? 0 : has(st, 'smudge') ? 0.22 : 0.42);
+    const [tint, alpha] = washOf(this.map, st.flags);
+    this.wash.setFillStyle(tint, alpha);
     const want = st.party.slice(1);
     while (this.band.length > want.length) {
       const w = this.band.pop()!;
@@ -642,14 +662,13 @@ export class RoamScene extends Phaser.Scene {
         b.shadow.setVisible(false);
         const r = this.pay(startBattle(noon(), b.spot.troop));
         this.ui.toast([`${r.xp} XP  ${r.gold} G`, ...r.lines].join('\n'));
-        save(noon(), 'auto');
+        await this.beaten(b);
         return;
       }
       const r = await this.fight(b.spot.troop, { edge });
       if (r === 'win') {
         b.gone = true;
-        this.refresh();
-        save(noon(), 'auto');
+        await this.beaten(b);
       } else if (r === 'escape') {
         b.stunned = this.time.now + 4000;
         b.chasing = false;
@@ -657,6 +676,13 @@ export class RoamScene extends Phaser.Scene {
     } finally {
       this.busy = false;
     }
+  }
+
+  private async beaten(b: Beast) {
+    if (b.spot.flag) set(noon(), b.spot.flag);
+    this.refresh();
+    save(noon(), 'auto');
+    if (b.spot.then) await SCRIPTS[b.spot.then](this.ctx());
   }
 
   // ------------------------------------------------------------------ battles
@@ -675,6 +701,12 @@ export class RoamScene extends Phaser.Scene {
     return { xp, gold, cp, lines };
   }
 
+  private battleGround(): Backdrop {
+    const m = this.map;
+    if (m.night && this.me.x >= m.night.x) return 'night';
+    return m.bg ?? (m.sea ? 'sea' : m.kind === 'cave' || m.kind === 'tower' ? m.kind : 'coast');
+  }
+
   private fight(troop: string, o: { edge?: boolean; music?: string } = {}): Promise<'win' | 'lose' | 'escape'> {
     return new Promise((resolve) => {
       sfx('encounter');
@@ -688,7 +720,7 @@ export class RoamScene extends Phaser.Scene {
         this.tweens.killTweensOf(cam);
         cam.setZoom(1);
         this.scene.launch('dial', {
-          state: noon(), troop, music: o.music, edge: o.edge, bg: { cave: 'cave', tower: 'tower' }[this.map.kind as string] ?? 'coast',
+          state: noon(), troop, music: o.music, edge: o.edge, bg: this.battleGround(),
           pay: (b: Battle) => this.pay(b),
           onDone: (r: 'win' | 'lose' | 'escape') => {
             if (r === 'lose') {
@@ -759,7 +791,7 @@ export class RoamScene extends Phaser.Scene {
   }
 
   async run(id: string) {
-    const f = CH1[id];
+    const f = SCRIPTS[id];
     if (!f) return;
     this.busy = true;
     try {

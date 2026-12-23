@@ -34,6 +34,37 @@ export const NOON_SONGS: Record<string, Song> = {
       drum: 'k:4 h:4 s:4 h:2 h:2 | k:4 h:2 k:2 s:4 h:4',
     },
   },
+  // the crossing: broad water, a hand on the wheel
+  noonSea: {
+    bpm: 132,
+    loop: true,
+    parts: {
+      lead: 'c5:6 d5:2 e5:4 g5:4 | a5:6 g5:2 e5:8 | f5:4 e5:2 d5:2 c5:4 d5:4 | g4:12 .:4 | c5:6 d5:2 e5:4 g5:4 | c6:6 b5:2 a5:4 g5:4 | f5:4 a5:4 g5:4 d5:4 | c5:12 .:4',
+      harm: 'e4:8 g4:8 | c5:8 a4:8 | a4:8 f4:8 | d4:8 b3:8 | e4:8 g4:8 | e5:8 c5:8 | a4:8 b4:8 | g4:12 .:4',
+      bass: 'c3:4 g2:4 c3:4 g2:4 | a2:4 e3:4 a2:4 e3:4 | f2:4 c3:4 f2:4 a2:4 | g2:4 d3:4 g2:4 b2:4 | c3:4 g2:4 c3:4 e3:4 | a2:4 e3:4 f2:4 c3:4 | f2:4 a2:4 g2:4 b2:4 | c3:4 g2:4 c3:8',
+      drum: 'k:4 h:4 s:4 h:4 | k:4 h:2 h:2 s:4 h:2 h:2',
+    },
+  },
+  // Halfway: one tune, answered from the other side of the street in the minor
+  noonHalf: {
+    bpm: 96,
+    loop: true,
+    parts: {
+      lead: 'e5:4 g5:4 c6:4 b5:4 | a5:4 g5:4 e5:8 | d5:4 f5:4 a5:4 g5:4 | e5:12 .:4 | e5:4 g5:4 c6:4 bb5:4 | ab5:4 g5:4 eb5:8 | d5:4 f5:4 ab5:4 g5:4 | c5:12 .:4',
+      harm: 'c4:8 e4:8 | c4:8 c4:8 | f4:8 b3:8 | c4:16 | c4:8 eb4:8 | c4:8 c4:8 | f4:8 b3:8 | eb4:16',
+      bass: 'c3:4 g3:4 e3:4 g3:4 | f2:4 c3:4 c3:4 g2:4 | d3:4 a2:4 g2:4 d3:4 | c3:4 g2:4 c3:8 | c3:4 g3:4 eb3:4 g3:4 | f2:4 c3:4 c3:4 g2:4 | d3:4 ab2:4 g2:4 d3:4 | c3:4 g2:4 c3:8',
+    },
+  },
+  // the Becalmed: a shanty with the wind taken out
+  noonStill: {
+    bpm: 66,
+    loop: true,
+    parts: {
+      lead: 'a4:8 c5:4 .:4 | e5:12 .:4 | d5:6 c5:2 b4:8 | a4:12 .:4 | f5:8 e5:4 .:4 | c5:12 .:4 | b4:6 a4:2 g#4:8 | a4:12 .:4',
+      harm: 'e4:16 | a4:16 | f4:8 g#4:8 | e4:16 | a4:16 | e4:16 | e4:16 | c4:16',
+      bass: 'a2:16 | a2:8 e3:8 | d3:8 e3:8 | a2:16 | f2:16 | a2:8 e2:8 | e2:16 | a2:12 .:4',
+    },
+  },
   // under and inside the lighthouse
   noonDeep: {
     bpm: 80,

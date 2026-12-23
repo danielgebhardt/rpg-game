@@ -15,7 +15,7 @@ import { newGame } from '../rules/state';
 import { latest } from '../save';
 import { setNoon } from '../session';
 import { peopleSheets } from '../art/people';
-import { NOON_MAPS } from '../data/maps';
+import { NOON_MAPS } from '../data/world';
 import { dunes, sun } from './desert';
 
 const FIRST = ['kael', 'lyra', 'tobin', 'vex'];

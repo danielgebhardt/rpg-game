@@ -1,5 +1,6 @@
 /** Walks The Long Noon's maps on paper: where the party can get to, and how. Used by the map tests and the play-through. */
-import { NOON_MAPS, type NoonMap } from '../src/noon/data/maps';
+import type { NoonMap } from '../src/noon/data/maps';
+import { NOON_MAPS } from '../src/noon/data/world';
 import { cellAt } from '../src/world/legend';
 
 export interface Place { map: string; x: number; y: number; l: string[]; from?: string }
@@ -14,6 +15,9 @@ export function stand(m: NoonMap, x: number, y: number, f: Set<string>) {
   if (m.npcs.some((n) => n.x === x && n.y === y && !n.wander && on(n, f))) return false;
   return !m.foes?.some((b) => b.still && on(b, f) && Math.abs(b.x - x) <= 1 && (b.y === y || b.y - 1 === y));
 }
+
+/** Scripts that walk the party back a few steps, and where to. */
+const TURNS_BACK: Record<string, { x: number; y: number }> = { notYet: { x: 22, y: 3 }, notYet2: { x: 6, y: 14 } };
 
 /** Every place the party can get to with these story flags, pulling levers as it likes. */
 export function explore(story: string[], from: { map: string; x: number; y: number; l?: string[] } = { map: 'pw_home', x: 7, y: 5 }, until?: string) {
@@ -44,8 +48,9 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
       continue;
     }
     // a trigger that turns the party back
-    if (m.triggers.some((t) => t.script === 'notYet' && t.x === s.x && t.y === s.y && !f.has(t.unless!))) {
-      go('portwyn', 22, 3, s.l);
+    const no = m.triggers.find((q) => TURNS_BACK[q.script] && q.x === s.x && q.y === s.y && !f.has(q.unless!));
+    if (no) {
+      go(s.map, TURNS_BACK[no.script].x, TURNS_BACK[no.script].y, s.l);
       continue;
     }
     for (const [dx, dy] of D) {
