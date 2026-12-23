@@ -1,4 +1,5 @@
 /** Chapter 5. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { lookUp } from './ch10';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
 import { invite } from './invite';
@@ -84,10 +85,13 @@ export const CH5: Record<string, Script> = {
     }
     await c.say('Don\'t stand in her light. She\'s got enough of it, but she\'s particular.', 'Rowan');
   },
-  bedBoy: (c) => by(c, 'Corin', [
-    ['ch5_done', 'I\'m going to be ELEVEN. Teo says it\'s Thursday! I\'ve been ten for AGES.'],
-    ['honey_given', 'It tastes like a hot spoon! Look! I can shout! WENNA! I CAN SHOUT!'],
-  ], 'I\'m ten. I was going to be eleven the day after. I\'m still going to be eleven the day after.'),
+  bedBoy: async (c) => {
+    if (await lookUp(c, 'bedboy')) return;
+    return by(c, 'Corin', [
+      ['ch5_done', 'I\'m going to be ELEVEN. Teo says it\'s Thursday! I\'ve been ten for AGES.'],
+      ['honey_given', 'It tastes like a hot spoon! Look! I can shout! WENNA! I CAN SHOUT!'],
+    ], 'I\'m ten. I was going to be eleven the day after. I\'m still going to be eleven the day after.');
+  },
   bedMan: (c) => by(c, 'Old Man', [
     ['honey_given', 'I\'ve breathed all the way in! First time since the war! It goes down MILES!'],
   ], 'I owe that woman in the next bed nine thousand gold. We play for matches, but it\'s been a long game.'),

@@ -105,6 +105,10 @@ export const MAPS2: Record<string, NoonMap> = {
       { id: 'gardener', x: 4, y: 19, look: 'nw_farmer2', wander: true, talk: 'gardener' },
       { id: 'lamplighter', x: 21, y: 18, look: 'nw_lamplighter', wander: true, talk: 'lamplighter' },
       { id: 'kid', x: 18, y: 12, look: 'nw_girl', talk: 'lineKid' },
+      { id: 'noonW4', x: 16, y: 19, look: 'nw_noon', dir: 'up', talk: 'noonWalk', showIf: 'stop4', hideIf: 'saw_edge' },
+      { id: 'halW4', x: 15, y: 20, look: 'nw_halcyon', dir: 'up', talk: 'halWalk', showIf: 'stop4', hideIf: 'saw_edge' },
+      { id: 'odalys10', x: 14, y: 18, look: 'nw_odalys', dir: 'right', talk: 'odalys', showIf: 'stop4', hideIf: 'saw_edge' },
+      { id: 'benna10', x: 19, y: 18, look: 'nw_benna', dir: 'left', talk: 'benna', showIf: 'stop4', hideIf: 'saw_edge' },
     ],
     warps: [
       { x: 16, y: 0, to: 'strand', tx: 21, ty: 32, dir: 'up' }, { x: 17, y: 0, to: 'strand', tx: 22, ty: 32, dir: 'up' },

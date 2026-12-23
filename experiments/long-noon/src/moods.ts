@@ -29,11 +29,28 @@ const ROOM = mood({ sunPower: 2.5, sun: 0xffe0b0, sunFrom: [-0.45, 0.8, 0.5], sk
 const BACK = mood({ ...DARK, sun: 0x90a8f8, sunPower: 1.5, sunFrom: [0.62, 0.62, 0.42], sky: 0x4a62b8, ground: 0x343450, ambient: 1.05, fog: 0x141c3c, back: 0x0c1230, fogNear: 9, fogFar: 44, bloom: 0.95, vignette: 0.48, cloud: 0.12, wind: 0.4, lantern: 6, exposure: 1.12 });
 /** and once she is up */
 const MOONLIT: Partial<Mood> = { sun: 0xc0d0ff, sunPower: 2.3, sunFrom: [0.35, 0.8, 0.45], sky: 0x5870c8, ground: 0x40466a, ambient: 1.05, fog: 0x1c2850, back: 0x162044, lantern: 3 };
+/** the ordinary kind, that comes up by itself */
+const MORNING: Partial<Mood> = { sun: 0xffe4b0, sunPower: 3.4, sunFrom: [0.7, 0.62, 0.36], sky: 0xa8ccff, ground: 0x988a68, fog: 0xf0dcc4, back: 0xb8d0e0, ambient: 1.05, cloud: 0.4, lights: 0xfff4dc, shadows: 0xe0e0ff };
+const SUNRISE: Partial<Mood> = { sun: 0xffa870, sunPower: 4, sunFrom: [0.93, 0.26, 0.24], sky: 0xa898d8, ground: 0xa07868, fog: 0xffc8a0, back: 0xf0a890, ambient: 1.3, bloom: 0.9, shadows: 0xdcd4ff, lights: 0xffe8d0, cloud: 0.2, exposure: 1.12 };
 export function moodOf(m: NoonMap, flags: string[]): Mood {
-  return { ...lightOf(m, flags), nightX: m.night?.x };
+  return { ...lightOf(m, flags), nightX: ['stop4', 'ch10_done'].some((f) => flags.includes(f)) ? undefined : m.night?.x };
 }
 function lightOf(m: NoonMap, flags: string[]): Mood {
   const has = (f: string) => flags.includes(f);
+  const hour = m.kind === 'town' && !m.sea && ['hr_noon', 'hr_evening', 'hr_night'].find(has);
+  // the days go round again, and anybody may wait for the one that they like
+  if (has('ch10_done') && m.kind === 'town') {
+    const h: Partial<Mood> = hour === 'hr_noon' ? {} : hour === 'hr_evening' ? SUNSET : hour === 'hr_night' ? { ...MOONLIT, lantern: 6, fogFar: 44, bloom: 0.9 } : MORNING;
+    return mood({ ...NOON, cloud: 0.35, ...h });
+  }
+  if (m.id === 'darkcoast' && has('first_morning')) return mood({ ...NOON, ...SUNRISE });
+  // the walk down: lower at every stop
+  if (m.kind === 'town' && has('stop1') && !m.night && ['west', 'dusk', 'sill', 'eventide', 'solenne', 'flats', 'orchard'].some((s) => s === m.skin || s === m.id)) return mood({ ...NOON, ...(m.id === 'sill' || m.id === 'flats' ? GOLDEN : m.id === 'solenne' ? { ...SUNSET, sunFrom: [-0.93, 0.26, 0.26] } : SUNSET) });
+  if (m.id === 'halfway' && has('stop4')) return mood({ ...NOON, ...SUNSET, sun: 0xff5a40, sunFrom: [-0.96, 0.17, 0.2] });
+  if (m.skin === 'west' || m.skin === 'dusk') return mood({ ...NOON, ...THREE_OCLOCK, ...(has('colors_on') && { ...GOLDEN, sunFrom: [-0.82, 0.44, 0.36], fog: 0xf4bc84, ground: 0x9a6c48, ambient: 1.05 }), lantern: 0 });
+  if (m.skin === 'edge') return mood({ ...NOON, ...RIM, sun: 0xff8a70, sunPower: 2.8, sunFrom: [-0.96, 0.22, 0.24], ambient: 1.2, fogNear: 12, fogFar: 56, lantern: 5 });
+  if (m.skin === 'works') return mood({ ...HALL, sun: 0xffd0a0, sunFrom: [-0.6, 0.72, 0.36], sky: 0xc088a0, ground: 0x7a3848, ambient: 1.25, sunPower: 2.3, fog: 0x3a1c30, back: 0x1c0c18, fogFar: 38, bloom: 0.85, lantern: 6 });
+  if (m.skin === 'home') return mood({ ...HALL, sun: 0xb0a8e0, sunFrom: [-0.4, 0.84, 0.4], sky: 0x7870b0, ground: 0x5a3c44, ambient: 1.05, sunPower: 1.3, fog: 0x140e20, back: 0x08060e, lantern: 15, bloom: 0.9, vignette: 0.6 });
   if (m.sea) {
     const sea = mood({ ...NOON, sky: 0x98d0ff, ground: 0x4a8a98, fog: 0xc4e4ec, back: 0x88c4dc, fogNear: 10, fogFar: 60 });
     if (has('storm') && !has('landed')) return { ...sea, ...DARK, cloud: 0.9, wind: 2.4 };
@@ -71,6 +88,9 @@ function lightOf(m: NoonMap, flags: string[]): Mood {
 export function airOf(m: NoonMap, flags: string[]): [Weather, number][] {
   if (m.sea) return m.id.startsWith('becalm') ? [['motes', 0.6]] : [];
   if (m.kind === 'interior') return [['motes', 0.7]];
+  if (m.skin === 'west' || m.skin === 'dusk') return [['motes', 1.2], ['fireflies', flags.includes('colors_on') ? 0.6 : 0]];
+  if (m.skin === 'edge') return [['fireflies', 0.3], ['motes', 0.8]];
+  if (m.skin === 'works' || m.skin === 'home') return [['motes', 1.5]];
   if (m.skin === 'dream' || m.skin === 'moon') return [['motes', 1.4]];
   if (m.skin === 'cloud' || m.skin === 'sky') return [['motes', 0.8], ...(m.skin === 'sky' ? [['leaves', 0.4] as [Weather, number]] : [])];
   if (m.skin === 'court') return [['motes', 1.6]];

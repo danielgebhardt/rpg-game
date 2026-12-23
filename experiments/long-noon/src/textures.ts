@@ -214,6 +214,52 @@ hard('n:brollyroof', () => paint(128, 128, 1.2, (x, y) => {
   return [pick(ramps[c % 6], sag, x, y), sag];
 }));
 
+// ------------------------------------------------------------------ the way down
+definePix('n:latemeadow', () => grassy([0x4a5420, 0x66682a, 0x847c34, 0xa09040, 0xb8a44e, 0xccb860], [0x7a7a30, 0xc0a848, 0xe8c870, 0x9a8a3c, 0xb87a48], 311, 7500));
+definePix('n:sunroad', () => paint(256, 256, 0.7, (x, y) => {
+  // worn quite smooth, and it never altogether goes out
+  const v = fbm(x / 64, y / 12, 4, 312, 4);
+  return [pick([0xb87a34, 0xcc9040, 0xdca650, 0xecbe68, 0xf8d88c, 0xfff0b8], v * 1.25 - 0.05, x, y), v];
+}));
+definePix('n:goldsand', () => sandy([0xb88a58, 0xcca06a, 0xdcb47c, 0xe8c890, 0xf4dcac], 313, 0.4));
+definePix('n:plumwash', () => plaster([0x6a5470, 0x7c6482, 0x8e7494, 0xa088a4, 0xb49cb4], 314));
+const DYES = [[0xe8a030, 0xf8c860], [0xd85038, 0xf08058], [0x8a48a8, 0xb878d0]];
+/** boards that have had a hundred years of evenings spilled on them */
+hard('n:stainfloor', () => {
+  const p = planks([0x4a3a38, 0x64504a, 0x7c665c, 0x94806e, 0xac9a84], 315, 32, 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const v = fbm(x / 32, y / 32, 3, 316, 8);
+    if (v < 0.58) continue;
+    const c = DYES[Math.floor(fbm(x / 64, y / 64, 2, 317, 4) * 6) % 3][v > 0.66 ? 1 : 0];
+    const i = (y * 256 + x) * 3;
+    for (let k = 0; k < 3; k++) p.rgb[i + k] = p.rgb[i + k] * 0.42 + ((c >> (16 - k * 8)) & 255) * (p.rgb[0] > 1.5 ? 0.58 : 0.58 / 255);
+  }
+  return p;
+});
+hard('n:stainwall', () => blocks([0x3c2c34, 0x5a4248, 0x74585a, 0x8c7068, 0xa88c7c, 0xc4aa94], 318, 64, 32, 1.4));
+hard('n:dyelake', () => paint(256, 256, 0.2, (x, y) => {
+  const v = fbm(x / 64, y / 32, 4, 319, 4);
+  const band = Math.abs(((v * 6) % 2) - 1);
+  return [pick([0x32123c, 0x4c1c4a, 0x702a50, 0x983c4c, 0xc05840, 0xdc8840], v * 1.3 - 0.2 + band * 0.12, x, y), 0];
+}));
+hard('n:dye', () => paint(256, 256, 0.6, (x, y) => {
+  const v = fbm(x / 16, y / 64, 4, 320, 16);
+  return [pick([0xb83c30, 0xd85838, 0xf07c40, 0xf8a850, 0xffd880], v * 1.3 - 0.08, x, y), v];
+}));
+hard('n:sunboards', () => planks([0x5a3c28, 0x78543a, 0x946c4a, 0xac845e, 0xc49c74], 321, 32, 128));
+hard('n:sunpapertop', () => paint(64, 64, 0, () => [0x3a2a3c, 0]));
+/** wallpaper with little suns on */
+hard('n:sunpaper', () => paint(64, 64, 0.2, (x, y) => {
+  if (y > 54) return [y < 57 ? 0xf0d8a8 : 0x8a5c40, 0.4];
+  for (const [a, b] of [[16, 13], [48, 40]]) {
+    const d = Math.hypot(x - a, y - b);
+    if (d < 5) return [d < 3.4 ? 0xffe890 : 0xf0b848, 0.3];
+    if (d < 9 && Math.abs(((Math.atan2(y - b, x - a) / 0.7854 + 8.5) % 1) - 0.5) < 0.18) return [0xe0a840, 0.2];
+  }
+  return [x % 32 < 16 ? 0xb8788c : 0xac6c82, 0];
+}));
+hard('n:suncarpet', () => carpet([0x8a2c3c, 0xa03848, 0xb84858, 0xcc5c68], [0xd89838, 0xf0b848, 0xffe088], 322));
+
 Object.assign(TREES, {
   'n:apple': { leaf: ['n:leafApple', 'n:leafApple', 'leafB'], bark: 'bark', kind: 'round' },
   'n:cypress': { leaf: ['hedge'], bark: 'bark', kind: 'pine' },
@@ -504,6 +550,87 @@ const props: Record<string, Prop> = {
     c.g.lathe(W('metal', { color: 0xf0c050 }), a.x - 0.2, y + 0.75, a.z + 0.1, [[0.2, 0], [0.24, 0.03], [0, 0.04]], 12);
     c.g.lathe(mat('flat', { color: 0xc88038 }), a.x - 0.2, y + 0.78, a.z + 0.1, [[0.16, 0], [0.12, 0.08], [0, 0.11]], 8);
     c.g.lathe(mat('flat', { color: 0xd04838 }), a.x + 0.28, y + 0.75, a.z - 0.1, [[0.1, 0], [0.08, 0.07], [0, 0.09]], 8);
+  },
+  /** a brass wheel on a pipe: whoever turns it had better stand back */
+  'n:valve': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const iron = W('metal', { color: 0x8a5a48 });
+    const brass = W('metal', { color: 0xf0b848 });
+    c.g.lathe(iron, a.x, y, a.z, [[0.32, 0], [0.32, 0.1], [0.17, 0.14], [0.17, 0.62], [0.24, 0.66], [0.24, 0.8], [0.12, 0.84], [0.06, 1.12]], 12);
+    c.g.push(a.x, y + 1.1, a.z + 0.1, 0, 1, Math.PI / 2.6);
+    c.g.lathe(brass, 0, 0, 0, [[0.34, 0], [0.42, 0.04], [0.34, 0.1], [0.28, 0.05], [0.34, 0]], 16);
+    for (let k = 0; k < 3; k++) limb(c.g, brass, [Math.cos(k * 1.047) * -0.32, 0.05, Math.sin(k * 1.047) * -0.32], [Math.cos(k * 1.047) * 0.32, 0.05, Math.sin(k * 1.047) * 0.32], 0.035, 0.035, 5);
+    c.g.pop();
+    c.glow(a.x, y + 1.1, a.z + 0.2, 2, 0xffc070, 0.3);
+    c.emit({ x: a.x, y: y + 1.3, z: a.z + 0.5, color: 0xffb060, power: 8, range: 6, flicker: 0.03 });
+  },
+  /** the main one, that feeds the sky */
+  'n:mainvalve': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const iron = W('metal', { color: 0x8a5a48 });
+    c.g.lathe(iron, a.x, y, a.z, [[0.62, 0], [0.62, 0.3], [0.44, 0.36], [0.44, 5.5]], 14);
+    for (const h of [1.1, 2.6, 4]) c.g.lathe(W('metal', { color: 0xf0b848 }), a.x, y + h, a.z, [[0.46, 0], [0.56, 0.04], [0.56, 0.2], [0.46, 0.24]], 14);
+    c.glow(a.x, y + 1.6, a.z + 0.6, 4, 0xff9858, 0.35);
+    c.emit({ x: a.x, y: y + 2, z: a.z + 1.2, color: 0xff9858, power: 16, range: 10, flicker: 0.05 });
+  },
+  /** a vat with an evening in it */
+  'n:vat': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const [d, l] = DYES[Math.floor(hash2(a.tx, a.ty, 7) * 3)];
+    c.g.lathe(W('lumber'), a.x, y, a.z, [[0.4, 0], [0.48, 0.7], [0.48, 0.92], [0.4, 0.92], [0.38, 0.8]], 14);
+    for (const h of [0.16, 0.66]) c.g.lathe(W('metal'), a.x, y + h, a.z, [[0.43 + h * 0.08, 0], [0.45 + h * 0.08, 0.09]], 14);
+    c.g.lathe(mat('flat', { color: d, emissive: d }), a.x, y + 0.82, a.z, [[0.4, 0], [0.2, 0.03], [0, 0.03]], 14);
+    c.glow(a.x, y + 1, a.z + 0.1, 1.9, l, 0.35);
+  },
+  'n:dyebarrel': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const [d] = DYES[Math.floor(hash2(a.tx, a.ty, 8) * 3)];
+    c.g.lathe(W('lumber'), a.x, y, a.z, [[0.26, 0], [0.34, 0.36], [0.27, 0.74], [0, 0.74]], 12);
+    c.g.lathe(mat('flat', { color: d }), a.x, y + 0.5, a.z, [[0.322, 0], [0.285, 0.17], [0.272, 0.25], [0, 0.262]], 12);
+    for (let k = 0; k < 5; k++) c.g.box(mat('flat', { color: d }), a.x + Math.cos(k * 1.3) * 0.31, y + 0.3 + hash2(k, a.tx, 3) * 0.1, a.z + Math.sin(k * 1.3) * 0.31, 0.07, 0.26, 0.07);
+  },
+  /** furniture, under a dust sheet: it might be anything */
+  'n:sheeted': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const m = W('linen', { color: 0xe8e0e8 });
+    const h = 0.5 + hash2(a.tx, a.ty, 9) * 0.55;
+    c.g.box(m, a.x, y + 0.06, a.z - 0.06, 0.78, h, 0.62);
+    c.g.lathe(m, a.x + (hash2(a.tx, a.ty, 10) - 0.5) * 0.3, y + h, a.z - 0.06, [[0.3, 0], [0.24, 0.14], [0.1, 0.24], [0, 0.26]], 8);
+    for (let k = 0; k < 6; k++) c.g.lathe(m, a.x - 0.36 + k * 0.145, y, a.z + 0.24, [[0.1, 0], [0.07, 0.3], [0.03, h]], 5, { shade: k % 2 ? 0.86 : 1 });
+  },
+  /** a lamp on a tall stand, with a shade: turn it and it lights another room as well */
+  'n:roomlamp': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const brass = W('metal', { color: 0xe8b850 });
+    c.g.lathe(brass, a.x, y, a.z, [[0.26, 0], [0.24, 0.06], [0.05, 0.12], [0.04, 1.3]], 10);
+    c.g.lathe(mat('linen', { color: 0xffe0a0, emissive: 0xa86820 }), a.x, y + 1.18, a.z, [[0.36, 0], [0.18, 0.42], [0.16, 0.42]], 12);
+    limb(c.g, brass, [a.x + 0.16, y + 1.24, a.z + 0.12], [a.x + 0.17, y + 0.92, a.z + 0.14], 0.012, 0.03, 4);
+    c.glow(a.x, y + 1.35, a.z + 0.2, 3, 0xffc870, 0.5);
+    c.emit({ x: a.x, y: y + 1.5, z: a.z + 0.4, color: 0xffc070, power: 17, range: 9, flicker: 0.04 });
+  },
+  /** a doorway with the dark standing in it, shoulder to shoulder */
+  'n:darkness': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const m = mat('flat', { color: 0x07050f });
+    c.g.box(m, a.x, y, a.z, 1, 2, 0.9);
+    for (let k = 0; k < 4; k++) c.g.lathe(m, a.x - 0.4 + k * 0.27, y, a.z + 0.42 + (k % 2) * 0.06, [[0.2, 0], [0.17, 1.2], [0.1, 1.9], [0, 2.1]], 7);
+    if (hash2(a.tx, a.ty, 11) < 0.75) for (const s of [-1, 1]) c.g.box(mat('flat', { color: 0xd8d0ff, emissive: 0x8078c0 }), a.x + s * 0.09, y + 1.05 + hash2(a.tx, a.ty, 12) * 0.5, a.z + 0.62, 0.06, 0.08, 0.03);
+  },
+  /** a front door, with a mat, and a very great many bottles of milk */
+  'n:frontdoor': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const gilt = W('metal', { color: 0xf0c050 });
+    c.g.box(W('n:gilt'), a.x, y, a.z + 0.42, 1.24, 2.2, 0.12);
+    c.g.box(W('lumber', { color: 0x9ac0e8 }), a.x, y, a.z + 0.48, 0.94, 2, 0.08);
+    c.g.push(a.x, y + 1.42, a.z + 0.54, 0, 1, Math.PI / 2);
+    c.g.lathe(gilt, 0, 0, 0, [[0, 0], [0.15, 0], [0.15, 0.04], [0, 0.08]], 12);
+    c.g.pop();
+    c.g.box(gilt, a.x, y + 0.86, a.z + 0.53, 0.34, 0.09, 0.03);
+    c.g.box(W('linen', { color: 0xa87848 }), a.x, y + 0.02, a.z + 0.86, 0.9, 0.05, 0.5);
+    for (let k = 0; k < 26; k++) {
+      const s = k % 2 ? 1 : -1;
+      c.g.lathe(W('linen', { color: 0xfffdf4 }), a.x + s * (0.66 + (k % 5) * 0.17), y, a.z + 0.66 + Math.floor(k / 10) * 0.17, [[0.06, 0], [0.06, 0.18], [0.03, 0.25], [0.035, 0.3], [0, 0.3]], 6);
+    }
   },
   /** a tuft-capped mushroom, waist high */
   'n:shroom': (c, a) => {

@@ -86,6 +86,13 @@ export const MAPS8: Record<string, NoonMap> = {
       { id: 'ch4', x: 38, y: 24, look: 'nw_bolster', dir: 'right', talk: 'ebba', showIf: 'at_song', hideIf: 'saw_song' },
       { id: 'ch5', x: 38, y: 26, look: 'nw_quill', dir: 'right', talk: 'ebba', showIf: 'at_song', hideIf: 'saw_song' },
       { id: 'ch6', x: 38, y: 27, look: 'nw_fern', dir: 'right', talk: 'ebba', showIf: 'at_song', hideIf: 'saw_song' },
+      { id: 'ebba10', x: 42, y: 25, look: 'nw_ebba', dir: 'left', talk: 'ebba', showIf: 'first_morning', hideIf: 'ch10_done' },
+      { id: 'mo1', x: 41, y: 24, look: 'nw_tansy', dir: 'right', talk: 'ebba', showIf: 'first_morning', hideIf: 'ch10_done' },
+      { id: 'mo2', x: 41, y: 26, look: 'nw_sorrel', dir: 'right', talk: 'ebba', showIf: 'first_morning', hideIf: 'ch10_done' },
+      { id: 'mo3', x: 38, y: 23, look: 'nw_osk', dir: 'right', talk: 'ebba', showIf: 'first_morning', hideIf: 'ch10_done' },
+      { id: 'mo4', x: 38, y: 24, look: 'nw_bolster', dir: 'right', talk: 'ebba', showIf: 'first_morning', hideIf: 'ch10_done' },
+      { id: 'mo5', x: 38, y: 26, look: 'nw_quill', dir: 'right', talk: 'ebba', showIf: 'first_morning', hideIf: 'ch10_done' },
+      { id: 'mo6', x: 38, y: 27, look: 'nw_fern', dir: 'right', talk: 'ebba', showIf: 'first_morning', hideIf: 'ch10_done' },
     ],
     foes: [
       { id: 'c1', x: 27, y: 31, troop: 'jelly3', roam: 3 }, { id: 'c2', x: 8, y: 31, troop: 'gull3', roam: 3 }, { id: 'c3', x: 36, y: 21, troop: 'hands2', roam: 2 }, { id: 'c4', x: 25, y: 16, troop: 'jellybell', roam: 3 }, { id: 'c5', x: 6, y: 15, troop: 'gulljelly', roam: 3 },

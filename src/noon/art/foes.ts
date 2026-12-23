@@ -8,6 +8,7 @@ import { FOE_ART6 } from './foes6';
 import { FOE_ART7 } from './foes7';
 import { FOE_ART8 } from './foes8';
 import { FOE_ART9 } from './foes9';
+import { FOE_ART10 } from './foes10';
 
 const INK = 0x1c1018;
 const SAND = 0xd8a058;
@@ -21,6 +22,7 @@ export const FOE_ART: Record<string, () => PixelCanvas> = {
   ...FOE_ART6, ...FOE_ART7,
   ...FOE_ART8,
   ...FOE_ART9,
+  ...FOE_ART10,
   // a beetle with a dune for a back and too many legs
   skitter() {
     const p = new PixelCanvas(44, 30);

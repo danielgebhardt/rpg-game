@@ -108,6 +108,43 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
     grows: { stone: null, grass: null },
     walls: { towerFace: { side: 'n:palace', top: 'n:palacetop', high: 2.9 } },
   },
+  // the end of the afternoon: long grass, and a road that the sun wore smooth
+  west: {
+    obj: { bush: 'n:tallgrass', pine: 'n:cypress' },
+    filler: { base: 'grass', obj: 'tree' },
+    ground: { grass: 'n:latemeadow', grass2: 'n:latemeadow', flowers: 'n:meadow2', path: 'n:sunroad' },
+    grows: { grass: ['n:tuftHay', 1.2], grass2: ['n:tuftHay', 5], flowers: ['n:tuftPoppy', 7] },
+    walls: { brickFace: { side: 'n:stainwall', top: 'n:stainwall', high: 3.4 }, houseFace: { side: 'n:tarwash' } },
+    house: { wall: 'n:tarwash', roof: 'n:roofPlum', roofB: 'n:roofPlum' },
+  },
+  dusk: {
+    obj: { bush: 'n:tallgrass', lamp: 'n:deadlamp' },
+    filler: { base: 'grass', obj: 'tree' },
+    ground: { grass: 'n:latemeadow', grass2: 'n:latemeadow', flowers: 'n:meadow2', path: 'n:trail' },
+    grows: { grass: ['n:tuftHay', 0.7], grass2: ['n:tuftHay', 4], flowers: ['n:tuftHeath', 6] },
+    walls: { houseFace: { side: 'n:plumwash' } },
+    house: { wall: 'n:plumwash', beam: 'lumber', beamH: 'lumber', roof: 'n:roofPlum', roofB: 'n:roofSlate' },
+  },
+  // vats of evening, a long way down, and floors on legs over them
+  works: {
+    obj: { lever: 'n:valve', crystal: 'n:vat', crate: 'n:vat', barrel: 'n:dyebarrel', rock: 'n:dyebarrel', shrine: 'n:mainvalve' },
+    ground: { stone: 'n:stainfloor', gap: 'n:dyelake', path: 'n:stainfloor' },
+    grows: { stone: null },
+    walls: { towerFace: { side: 'n:stainwall', top: 'n:stainwall', high: 2.8 } },
+  },
+  edge: {
+    obj: { arch: 'n:frontdoor', bush: 'n:tallgrass', lamp: 'n:shorelamp' },
+    ground: { grass: 'n:latemeadow', path: 'n:sunroad', sand: 'n:goldsand' },
+    grows: { grass: ['n:tuftHay', 2] },
+    walls: { brickFace: { side: 'n:limewash', top: 'n:roofGold', high: 2.5 } },
+  },
+  // his own house: wallpaper with little suns on, and dust sheets
+  home: {
+    obj: { lever: 'n:roomlamp', statue: 'n:darkness', crate: 'n:sheeted', barrel: 'n:sheeted', pot: 'n:topiary', bed: 'n:sheeted', table: 'n:sheeted', shelf: 'shelf', crystal: 'n:sheeted', arch: 'n:frontdoor' },
+    ground: { stone: 'n:sunboards', carpet: 'n:suncarpet', wood: 'n:sunboards' },
+    grows: { stone: null },
+    walls: { towerFace: { side: 'n:sunpaper', top: 'n:sunpapertop', high: 2.8 } },
+  },
   palace: {
     obj: { bush: 'n:hedge', tree: 'n:topiary' },
     ground: { grass: 'n:inlay', stone: 'n:palace', path: 'n:goldtile', wood: 'n:marble' },
@@ -115,7 +152,7 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
     walls: { towerFace: { side: 'n:palace', top: 'n:palacetop', high: 2.9 }, brickFace: { side: 'n:palace', top: 'n:palacetop', high: 2.6 }, houseFace: { side: 'n:limewash', top: 'n:gilt', high: 2.4 } },
   },
 };
-const SPAN = { shade: 'n:shade', light: 'n:beam', leaf: 'n:leaf' };
+const SPAN = { shade: 'n:shade', light: 'n:beam', leaf: 'n:leaf', dye: 'n:dye' };
 
 /** Gaps in a floor: open dark, unlike the solid nothing behind a wall. Whatever empty tiles join up with a place to stand. */
 function gapsOf(cells: Cell[][]) {
@@ -149,7 +186,7 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
     sea: m.sea ? {} : undefined,
     mood,
     air: airOf(m, flags),
-    ground: { gap: 'n:gap', shade: SPAN.shade, light: SPAN.light, leaf: SPAN.leaf, ...look?.ground },
+    ground: { gap: 'n:gap', shade: SPAN.shade, light: SPAN.light, leaf: SPAN.leaf, dye: SPAN.dye, ...look?.ground },
     cells: (x, y) => {
       const c = cells[y][x];
       if (gaps.has(`${x},${y}`)) return { ...c, base: 'gap', solid: true };
@@ -178,7 +215,7 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
   const d = new Diorama(map as unknown as MapDef, new Set(flags), false, skinFor(m, flags, mood));
   d.mood = mood;
   const extra = new Geo();
-  const face = mat(m.skin === 'cloud' ? 'n:cloud2' : m.skin === 'sky' ? 'n:ashlar' : m.skin === 'court' ? 'n:palace' : m.skin === 'moon' ? 'n:moonrock' : m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.skin === 'under' ? 'n:shaderock' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
+  const face = mat(m.skin === 'works' ? 'n:stainwall' : m.skin === 'cloud' ? 'n:cloud2' : m.skin === 'sky' ? 'n:ashlar' : m.skin === 'court' ? 'n:palace' : m.skin === 'moon' ? 'n:moonrock' : m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.skin === 'under' ? 'n:shaderock' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
   d.cells.forEach((r, y) =>
     r.forEach((c, x) => {
       if (m.skin === 'cloud') billow(extra, d, x, y, c);
@@ -191,6 +228,7 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
   );
   if (m.id === 'avenue' && !flags.includes('ch7_done')) palace(extra);
   if (m.id === 'cloudroad') palace(extra);
+  if (m.id === 'edge') sunHouse(extra);
   if (m.skin === 'moon') space(extra, m.rows[0].length, m.rows.length, 'n:starry', 3);
   if (m.skin === 'sky') space(extra, m.rows[0].length, m.rows.length, 'n:below', 2.2);
   if (m.skin === 'cloud') onward(extra, d);
@@ -242,6 +280,25 @@ function palace(g: Geo) {
   g.box(dark, mid, 0, Z + 0.04, 2.1, 2.7, 0.1);
   cap(mid, 7.7, Z - 2, 1.9);
   for (const s of [-1, 1]) { cap(mid + s * 5.8, 6.6, Z - 2.2, 0.85); cap(mid + s * 11.4, 4.95, Z - 2, 1.15); cap(mid + s * 8.6, 4.95, Z - 1.4, 0.6); }
+}
+
+/** His own house, at the end of the jetty: one storey and a great deal of roof, with himself on the top of it. */
+function sunHouse(g: Geo) {
+  const [roof, trim, wall] = [mat('n:roofGold'), mat('n:gilt'), mat('n:limewash')];
+  const pane = mat('flat', { color: 0x2a2440 });
+  g.box(trim, 5.5, 2.5, 11, 9.5, 0.2, 4.4);
+  for (let i = 0; i < 9; i++) g.box(roof, 5.5, 2.7 + i * 0.2, 11 - i * 0.06, 9.3 - i * 0.62, 0.2, 4.2 - i * 0.42, { shade: 0.86 + (i % 2) * 0.12 });
+  for (const s of [-1, 1]) {
+    g.box(trim, 5.5 + s * 2.7, 0.75, 13.03, 1.3, 1.36, 0.07);
+    g.box(pane, 5.5 + s * 2.7, 0.85, 13.06, 1.06, 1.16, 0.07);
+    for (const q of [-1, 1]) g.box(wall, 5.5 + s * 2.7 + q * 0.78, 0.75, 13.08, 0.3, 1.36, 0.08);
+    g.lathe(wall, 5.5 + s * 3.1, 4, 10.8, [[0.42, 0], [0.42, 1.5], [0.54, 1.56], [0.54, 1.72], [0.3, 1.72]], 10);
+  }
+  // the sign over the door
+  g.push(5.5, 3.4, 13.1, 0, 1, Math.PI / 2);
+  g.lathe(mat('flat', { color: 0xffd860, emissive: 0x8a5410 }), 0, 0, 0, [[0, -0.1], [0.62, -0.1], [0.62, 0.06], [0.3, 0.14], [0, 0.16]], 20);
+  g.pop();
+  for (let i = 0; i < 12; i++) { const a = i * 0.5236; const r = i % 2 ? 0.86 : 1; g.box(trim, 5.5 + Math.cos(a) * r, 3.34 + Math.sin(a) * r, 13.08, 0.16, 0.16, 0.1); }
 }
 
 /** Stars all round the Moon's floors, or sky round the gardens, out past the edges of the map. */
@@ -364,7 +421,7 @@ export function spans(m: NoonMap, d: Diorama): THREE.Group | undefined {
   const lit = (m.shadows ?? []).filter((s) => !d.cells[s.y][s.x].solid);
   if (!lit.length) return;
   const g = new THREE.Group();
-  const [color, a] = { shade: [0x8060ff, 0.34], light: m.skin === 'moon' ? [0xa8b8ff, 0.5] : [0xffd870, 0.8], leaf: [0xc8f060, 0.2] }[m.span ?? 'shade'] as [number, number];
+  const [color, a] = { shade: [0x8060ff, 0.34], light: m.skin === 'moon' ? [0xa8b8ff, 0.5] : [0xffd870, 0.8], leaf: [0xc8f060, 0.2], dye: [0xff9050, 0.5] }[m.span ?? 'shade'] as [number, number];
   for (const s of lit) g.add(pool(s.x + 0.5, 0.05, s.y + 0.5, 1.9, 1.9, color, a));
   return g;
 }
@@ -383,6 +440,9 @@ const FIELDS: Record<Ground['bg'], Field> = {
   sea: { kind: 'interior', edge: '~', deco: [[6, 6, 'I'], [15, 6, 'k'], [14, 6, 'B'], [5, 9, 'B']], sea: true },
   cloud: { kind: 'town', edge: 'q', back: '~', rough: [[',', 0.3]], deco: [[5, 7, 'q'], [15, 6, 'b'], [16, 8, 'q'], [4, 10, 'q']] },
   court: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'Q'], [12, 5, 'Q'], [4, 10, 'I'], [16, 10, 'I']] },
+  west: { kind: 'town', edge: 'T', rough: [[',', 0.35], ['*', 0.14]], deco: [[5, 5, 'b'], [15, 5, 'b'], [6, 4, 'T'], [14, 4, 'b'], [4, 9, 'b'], [16, 8, 'q']] },
+  works: { kind: 'tower', edge: '#', deco: [[5, 6, 'k'], [15, 6, 'k'], [8, 5, 'B'], [12, 5, 'B'], [4, 10, 'k'], [16, 10, 'k']] },
+  home: { kind: 'tower', edge: '#', deco: [[5, 6, 's'], [15, 6, 's'], [8, 5, 'p'], [12, 5, 'p'], [4, 10, 'k'], [16, 10, 't']] },
   cave: { kind: 'cave', edge: '#', deco: [[5, 5, 'q'], [15, 5, 'q'], [4, 9, 'q'], [16, 10, 'q'], [8, 5, 'K']] },
   moon: { kind: 'tower', edge: ' ', deco: [[5, 7, 'q'], [16, 7, 'q'], [4, 11, 'q']] },
   tower: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'l'], [12, 5, 'l'], [4, 10, 'I'], [16, 10, 'I']] },

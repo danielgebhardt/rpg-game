@@ -1,5 +1,6 @@
 /** Chapter 9. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { addItem, has, rest, set } from '../rules/state';
+import { sunDown } from './ch10';
 import { by, charm, got } from './ch1';
 import type { Ctx, Script } from './ctx';
 
@@ -250,7 +251,7 @@ export const CH9: Record<string, Script> = {
     c.refresh();
     return finale(c);
   },
-  halAfter: async (c) => by(c, 'Halcyon', [], 'I held it up, and I never once asked if it was heavy for IT. ...I\'ll hold the string. I\'m good at that. Only, this time I\'m going to let it OUT.'),
+  halAfter: sunDown,
   likeAfter: (c) => c.say('She has a face now. Smudge drew it. It is a little bit wonky, and she keeps on touching it, to see if it is still there.'),
   ch9After: async (c) => {
     await c.say('She walks out of the front door on Juno\'s arm, over the step and down the road, and this time all of her gets there.');
@@ -264,7 +265,7 @@ export const CH9: Record<string, Script> = {
     await c.say('You just stop looking for a bit.', 'Smudge');
     await c.say('It thinks about it. Then, for about as long as it takes to breathe in, all of the sky goes the color of a peach.');
     addItem(c.st, 'strongtonic', 3);
-    await c.say('End of chapter 9. The evening is not ready yet: somebody has to be there to walk the sun down. Until then the board in Loft may have something on it, Mrs. Odd is still a few short, and the Moon will take you up or down whenever you ask her.');
+    await c.say('End of chapter 9. When you are ready to walk the sun down, talk to Halcyon, on the front step. There is no hurry: the board in Loft may have something on it, Mrs. Odd is still a few short, and the Moon will take you up or down whenever you ask her.');
   },
 };
 

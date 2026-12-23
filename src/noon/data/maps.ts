@@ -33,11 +33,11 @@ export interface NoonMap extends Omit<MapDef, 'npcs'> {
   /** gate cells that are shadows lying over a gap */
   shadows?: { x: number; y: number }[];
   /** what its `shadows` are, when they aren't shadows */
-  span?: 'light' | 'leaf';
+  span?: 'light' | 'leaf' | 'dye';
   /** the backdrop of its battles, when its kind doesn't say enough */
-  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night' | 'moon' | 'shore' | 'cloud' | 'court';
+  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night' | 'moon' | 'shore' | 'cloud' | 'court' | 'west' | 'works' | 'home';
   /** how its tiles are drawn (art/tiles.ts) */
-  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream' | 'shore' | 'tide' | 'moon' | 'cloud' | 'sky' | 'court';
+  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream' | 'shore' | 'tide' | 'moon' | 'cloud' | 'sky' | 'court' | 'west' | 'dusk' | 'works' | 'edge' | 'home';
   /** ships and rafts: open water all round */
   sea?: boolean;
   /** columns where it is always night */

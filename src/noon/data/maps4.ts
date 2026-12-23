@@ -119,6 +119,8 @@ export const MAPS4: Record<string, NoonMap> = {
       { id: 'pip4', x: 24, y: 25, look: 'nw_pip', wander: true, talk: 'pip4' },
       { id: 'kilnman', x: 11, y: 7, look: 'nw_kilnman', dir: 'right', talk: 'kilnman' },
       { id: 'packer', x: 11, y: 25, look: 'nw_packer', dir: 'down', talk: 'packer' },
+      { id: 'noonW1', x: 17, y: 10, look: 'nw_noon', dir: 'down', talk: 'noonWalk', showIf: 'stop1', hideIf: 'stop2' },
+      { id: 'halW1', x: 19, y: 10, look: 'nw_halcyon', dir: 'down', talk: 'halWalk', showIf: 'stop1', hideIf: 'stop2' },
     ],
     warps: [{ x: 33, y: 13, to: 'flats', tx: 1, ty: 24, dir: 'right' }, { x: 33, y: 14, to: 'flats', tx: 1, ty: 25, dir: 'right' }, { x: 7, y: 10, to: 'sill_shop', tx: 5, ty: 7, dir: 'up' }, { x: 26, y: 10, to: 'sill_kiln', tx: 6, ty: 8, dir: 'up' }],
     chests: [{ id: 'n_sil1', x: 2, y: 27, item: 'seaglass' }, { id: 'n_sil2', x: 31, y: 2, item: 'smelling', count: 2 }], triggers: [],
