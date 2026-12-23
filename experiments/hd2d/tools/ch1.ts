@@ -9,7 +9,7 @@ const ok = (c: unknown, m: string) => {
 };
 const D = <T>(f: string) => page.evaluate(`(async () => { ${f} })()`) as Promise<T>;
 try {
-  await D(`localStorage.setItem('dawnshard.save.v1', 'mine'); __hd.stop(); __hd.battle.speed = 4; window.__noEnc = true`);
+  await D(`__hd.stop(); __hd.battle.speed = 4; window.__noEnc = true`);
   const live = setInterval(() => void D('await D.step(4)').catch(() => {}), 60);
   await page.waitForTimeout(900);
   await page.touchscreen.tap(206, 700);
@@ -62,7 +62,7 @@ try {
   await D('await D.go(11, 16); await D.go(20, 4); await D.use(5, 3)');
   ok(await D('return D.flags().includes("pass_open")'), 'the Elder opens the way east');
   const keys = await D<string[]>('return Object.keys(localStorage)');
-  ok((await D('return localStorage.getItem("dawnshard.save.v1")')) === 'mine' && keys.every((k) => k.startsWith('ds-hd2d.') || k === 'dawnshard.save.v1'), `saves kept apart: ${keys}`);
+  ok(keys.every((k) => k.startsWith('dawnshard.')) && !keys.includes('dawnshard.save.v1'), `only the autosave is written by itself: ${keys}`);
 } catch (e) {
   ok(false, String(e).slice(0, 900));
   await g.shot(`${out}/fail.png`).catch(() => {});

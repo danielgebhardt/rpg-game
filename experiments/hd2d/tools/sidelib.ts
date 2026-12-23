@@ -198,7 +198,7 @@ Object.assign(D, {
     await D.step(4); h.ui.key('cancel'); await D.settle();
     const clean = () => { const { playtime, savedAt, ...s } = h.game(); return JSON.stringify(s); };
     const was = clean(); const at = JSON.stringify([h.world.at.map, h.world.at.x, h.world.at.y]);
-    if (!Object.keys(localStorage).every((k) => k.startsWith('ds-hd2d.'))) throw new Error('foreign save keys ' + Object.keys(localStorage));
+    if (!Object.keys(localStorage).every((k) => k.startsWith('dawnshard.'))) throw new Error('foreign save keys ' + Object.keys(localStorage));
     sessionStorage.setItem('side', JSON.stringify([was, at]));
   },
   /** after a reload of the page: Continue, and compare */

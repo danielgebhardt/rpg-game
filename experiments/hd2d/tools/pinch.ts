@@ -34,7 +34,7 @@ const step = (n: number) => page.evaluate(async (n) => {
     await new Promise((r) => setTimeout(r, 0));
   }
   h.frame(0.01);
-  return { x: h.world.player.x, y: h.world.player.y, view: JSON.parse(localStorage.getItem('ds-hd2d.settings.v1') ?? '{}').view };
+  return { x: h.world.player.x, y: h.world.player.y, view: JSON.parse(localStorage.getItem('dawnshard.settings.v1') ?? '{}').view };
 }, n);
 const cdp = await ctx.newCDPSession(page);
 const touch = (type: string, pts: [number, number][]) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });

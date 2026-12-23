@@ -5,6 +5,9 @@ import { buildTileset, T, TILE_COLS, type Tileset } from '../../art/tiles';
 import { CLASSES } from '../../data/classes';
 import { ENEMIES } from '../../data/enemies';
 import { PixelCanvas } from '../../engine/pixel';
+import { takeResume } from '../../look';
+import { applySettings, setGame } from '../session';
+import { latestSave, loadGame } from '../state';
 import { addSheet, addTexture, buildFont, FONT, FONT_BIG } from '../../engine/textures';
 
 export let TILESET: Tileset;
@@ -31,7 +34,14 @@ export class BootScene extends Phaser.Scene {
 
     this.uiTextures();
     this.fxTextures();
-    this.scene.start('title');
+    // switched here from HD-2D in the middle of a game: straight back to where the party stood
+    const last = takeResume() === 1 ? latestSave() : null;
+    const st = last && loadGame(last.slot);
+    if (st) {
+      applySettings();
+      setGame(st);
+      this.scene.start('world', {});
+    } else this.scene.start('title');
   }
 
   private uiTextures() {

@@ -59,9 +59,12 @@ async function publish(name: string) {
 const names = fs.existsSync(from)
   ? fs.readdirSync(from, { withFileTypes: true }).filter((d) => d.isDirectory() && /^[a-z0-9-]+$/.test(d.name)).map((d) => d.name)
   : [];
-fs.rmSync(out, { recursive: true, force: true });
+// names on the command line build only those, and leave the others in dist/ as they are
+const only = process.argv.slice(2);
+if (only.length) for (const n of only) fs.rmSync(path.join(out, n), { recursive: true, force: true });
+else fs.rmSync(out, { recursive: true, force: true });
 await Promise.all(
-  names.map((name) =>
+  names.filter((n) => !only.length || only.includes(n)).map((name) =>
     publish(name).then(
       (bytes) => console.log(`experiment ${name}: published (${(bytes / 1048576).toFixed(1)} MB)`),
       (e: Error) => {

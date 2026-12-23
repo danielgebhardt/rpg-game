@@ -10,7 +10,8 @@ import { sfx } from '../../core/game/audio';
 import { questLog, questTag } from '../../core/game/quests';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../../core/game/quickheal';
 import { game, settings, updateSettings } from '../../core/game/session';
-import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, saveGame, shardHolder, shardsAtHand, shardSp, statsWith, xpLeft, type Hero } from '../../core/game/state';
+import { switchLook } from '../../core/look';
+import { addItem, allHeroes, attune, autosave, canEquip, equip, gearDelta, heroSkills, heroStats, isVisiting, saveGame, shardHolder, shardsAtHand, shardSp, statsWith, xpLeft, type Hero } from '../../core/game/state';
 import { arrival, teleportBlock, teleportTowns } from '../../core/game/teleport';
 import { ICONS, type IconName } from './icons';
 import { bar, heroRows, Screen, stat } from './screen';
@@ -102,7 +103,7 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
           if (saveGame(st)) {
             sfx('chest');
             ui.toast('Game saved.');
-          } else ui.toast('Could not save!');
+          } else ui.toast(isVisiting() ? 'A chapter visit is not saved.' : 'Could not save!');
           break;
         case 'Settings':
           await settingsMenu(s);
@@ -467,6 +468,8 @@ async function settingsMenu(s: Screen) {
         { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
         { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
         { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
+        { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver) },
+        ...(isVisiting() ? [] : [{ label: 'Look', sub: 'Carry on from here in the original 2D', right: 'HD-2D' }]),
       ],
       { host: s.box('body fit'), start },
     );
@@ -478,5 +481,14 @@ async function settingsMenu(s: Screen) {
     if (r === 3) updateSettings({ partyBar: !c.partyBar });
     if (r === 4) updateSettings({ minimap: c.minimap === false });
     if (r === 5) updateSettings({ view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] });
+    if (r === 6) updateSettings({ saver: !c.saver });
+    if (r === 7 && (await s.ui.ask('Switch to the original 2D look? The game autosaves and carries on from this spot.'))) {
+      if (autosave(game())) {
+        await s.ui.fade(true, 250);
+        switchLook(1, '2d', true);
+        return new Promise(() => {}); // the page is on its way out
+      }
+      s.ui.toast('Could not save, so nothing was switched.');
+    }
   }
 }

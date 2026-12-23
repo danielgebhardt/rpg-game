@@ -3,7 +3,8 @@ import { CLASSES } from '../../core/data/classes';
 import { MAPS } from '../../core/data/maps';
 import { playMusic, unlockAudio } from '../../core/game/audio';
 import { hasSave, latestSave, saveInfo, type SaveInfo, type Slot } from '../../core/game/state';
-import { carryOver, mainSaves } from '../carry';
+import { LOOK_NAME, switchLook } from '../../core/look';
+import { keepOwn, oldGame, takeOld } from '../oldsave';
 import { CHAPTERS } from '../chapters';
 import { fmtTime } from './fieldmenu';
 import { figure } from './sprites';
@@ -20,13 +21,14 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
     unlockAudio();
     playMusic('title');
     tap.remove();
+    await settleOld(ui);
     for (;;) {
       const save = hasSave();
       const menu = t.appendChild(h('div', 'title-menu'));
       const host = menu.appendChild(h('div', 'panel'));
       const info = latestSave();
       if (info) menu.append(saveCard(info));
-      const r = await ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Chapters' }, ...(mainSaves().length ? [{ label: 'Copy my main game' }] : [])], { host, cancel: false, start: save ? 1 : 0 });
+      const r = await ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Chapters' }, { label: 'Look', right: LOOK_NAME.hd2d }], { host, cancel: false, start: save ? 1 : 0 });
       menu.remove();
       if (r === 0) {
         if (save && !(await ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
@@ -34,12 +36,14 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
       }
       if (r === 2) {
         const n = await ui.choose(CHAPTERS.map((c, i) => ({ label: `${i + 1}. ${c.name}`, ...(i >= 8 ? { sub: i === 8 ? 'Opens on its story: finish it in the main game first' : 'The end of the story: finish chapter 9 first' } : {}), right: c.level ? `Lv ${c.level}` : 'Lv 1' })), { title: 'Start at chapter' });
-        if (n < 0 || (save && !(await ui.ask('Start here with a ready-made party? Your saved game stays until you save over it. The autosave will be replaced.')))) continue;
+        if (n < 0 || !(await ui.ask('Visit this chapter with a ready-made party? Nothing in a visit is saved, and your own game stays as it is.'))) continue;
         return { kind: 'chapter', n: n + 1 };
       }
       if (r === 3) {
-        if (await copyMain(ui, save)) return { kind: 'load', slot: 'manual' };
-        continue;
+        if (!(await ui.ask('Switch to the original 2D look? It has the same saved games, and uses less battery.'))) continue;
+        await ui.fade(true, 250);
+        switchLook(1, '2d', false);
+        return new Promise(() => {});
       }
       const slot = await pickSlot(ui);
       if (slot) return { kind: 'load', slot };
@@ -49,16 +53,19 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
   }
 }
 
-/** Bring a save over from the main game: which one, a yes if there is something here to lose, then the copy. */
-async function copyMain(ui: UI, save: boolean): Promise<boolean> {
-  const all = mainSaves();
-  const rows = all.map((i) => ({ label: i.slot === 'auto' ? 'Autosave' : 'Saved game', sub: `${MAPS[i.map].name}, Lv ${i.level}`, right: fmtTime(i.playtime) }));
-  const n = await ui.choose(rows, { title: 'Copy from the main game' });
-  if (n < 0) return false;
-  if (save && !(await ui.ask('This replaces the saved game and autosave you have here. Your main game keeps its own save. Go ahead?'))) return false;
-  if (carryOver(all[n].slot)) return true;
-  await ui.say('The copy could not be saved: this phone has no room left for it.');
-  return false;
+/** A game played only in HD-2D, from when it kept saves of its own: which one to go on with. Both stay on the device. */
+async function settleOld(ui: UI) {
+  const old = oldGame();
+  if (!old) return;
+  const own = latestSave();
+  if (own) {
+    const row = (label: string, i: SaveInfo) => ({ label, sub: `${MAPS[i.map]?.name ?? ''}, Lv ${i.level}`, right: fmtTime(i.playtime) });
+    await ui.say('Both looks now share one saved game. You also have an older one that was played only in HD-2D. Pick the one to go on with. The other is kept on this device as a backup.');
+    const r = await ui.choose([row('Main game', own), row('HD-2D game', old), { label: 'Decide later' }], { title: 'Go on with' });
+    if (r === 0) keepOwn();
+    if (r !== 1) return;
+  }
+  if (!takeOld(old.slot)) await ui.say('That could not be saved, so nothing was changed.');
 }
 
 /** The party, where they are and the play time. */

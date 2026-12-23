@@ -372,6 +372,7 @@ export function pauseAudioWhenHidden() {
   });
   // if the browser wants a touch before it resumes, any touch on any screen will do
   document.addEventListener('pointerup', () => ctx && unlockAudio(), true);
+  document.addEventListener('keydown', () => ctx && unlockAudio(), true);
 }
 
 let pulse25: PeriodicWave | null = null;
