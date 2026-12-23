@@ -533,6 +533,8 @@ func run() -> void:
 	var over: Variant = null
 	while over == null:
 		var acts := await _choose_round()
+		if acts == ["drop"]:
+			return
 		var r: Dictionary = Core.ask("b.round", {"actions": acts})
 		over = r.over
 		await _play(r.events)
@@ -562,6 +564,8 @@ func _choose_round() -> Array:
 		_point(-1)
 		if a is String:
 			match a:
+				"drop":
+					return ["drop"]
 				"auto", "allout":
 					auto = "attack" if a == "auto" else "allout"
 					kit.auto_bar()

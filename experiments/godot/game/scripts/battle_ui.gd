@@ -158,6 +158,8 @@ func wait_answer() -> Variant:
 		await get_tree().process_frame
 		if Input.is_action_just_pressed("ui_cancel"):
 			answer = "back"
+		if Input.is_key_pressed(KEY_F9): # the test tools leave a fight this way
+			answer = "drop"
 	Core.hint("")
 	return answer
 
