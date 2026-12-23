@@ -54,6 +54,8 @@ export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
   /** takes blows before HP does */
   shield: number;
   skillsUsed: number;
+  /** the Stopped Watch has done its work for this battle */
+  spared?: boolean;
 }
 export interface Battle {
   heroes: Unit[];
@@ -255,6 +257,13 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean
     amount -= taken;
     if (!amount) return;
   }
+  const saved = charm(t, 'stopwatch');
+  if (saved && !t.spared && amount >= t.hp) {
+    t.spared = true;
+    t.hp = Math.max(1, Math.round(t.mhp * saved));
+    evs.push({ t: 'dmg', ...ref(t), amount, hp: t.hp, ...x }, { t: 'msg', text: `${t.name}'s watch ticks, once.` });
+    return;
+  }
   t.hp = Math.max(0, t.hp - amount);
   evs.push({ t: 'dmg', ...ref(t), amount, hp: t.hp, ...x });
   if (t.hp > 0) {
@@ -378,6 +387,7 @@ export function act(b: Battle, a?: Action): Ev[] {
   }
   u.guard = false;
   let time = 1;
+  const standing = b.foes.filter(alive).length;
   if (u.side === 'foe') time = foeTurn(b, u, evs);
   else {
     switch (a?.kind) {
@@ -425,6 +435,7 @@ export function act(b: Battle, a?: Action): Ev[] {
         break;
     }
   }
+  if (b.foes.filter(alive).length < standing) time *= 1 - charm(u, 'whistle');
   return endTurn(b, u, time, evs);
 }
 
@@ -472,6 +483,11 @@ function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
   u.lastMove = m;
   const sk = m === 'attack' ? ATTACK : SKILLS[m];
   const hs = b.heroes.filter(alive);
+  if (u.foe!.drowse) {
+    const cosy = hs.filter((h) => h.lit === 'shade' && !h.status.sleep);
+    if (cosy.length) evs.push({ t: 'msg', text: 'It is so very comfortable in the shade.' });
+    for (const h of cosy) addStatus(b, h, 'sleep', 0.45, evs);
+  }
   // foes lean toward whoever stands in the sun
   if (u.foe!.moth && !hs.some((h) => h.lit === 'sun')) {
     // before anyone has acted there is no light on them either: it only circles

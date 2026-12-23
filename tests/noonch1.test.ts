@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOES, OUTCLASS, TROOPS, troopLevel } from '../src/noon/data/foes';
 import { SKILLS } from '../src/noon/data/skills';
-import { NOON_MAPS } from '../src/noon/data/maps';
+import { NOON_MAPS } from '../src/noon/data/world';
 import { addItem, equip, heroStats, newGame, newHero, quickHeal, setCalling, xpNeed, type Hero, type NoonState } from '../src/noon/rules/state';
 import { act, current, startBattle } from '../src/noon/rules/battle';
 import { ch1, many, seeded } from './noonsim';

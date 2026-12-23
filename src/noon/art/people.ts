@@ -16,6 +16,20 @@ export const PEOPLE: Record<string, Look> = {
   nw_farmer: { hair: 0x7a5a30, clothes: 0x8a9a4a, pants: 0x5a4a30 },
   nw_guard: { hair: 0x4a3020, clothes: 0x5a6a8a, pants: 0x3a3a4a, hat: 'helm', hatColor: 0xa0a8b8 },
   nw_orrin: { hair: 0xf0f0f0, clothes: 0x4a4a58, pants: 0x2a2a30, accent: 0xffd860, skin: 0xa87850 },
+  // Halfway
+  nw_odalys: { hair: 0xd8a040, clothes: 0xf4e8b8, pants: 0xc08030, skin: 0x9a6a48, accent: 0xf0b030 },
+  nw_benna: { hair: 0x20243a, clothes: 0x34407a, pants: 0x20284a, skin: 0xe0b898, accent: 0xc8d0ff },
+  nw_vex: { hair: 0x8a8a98, clothes: 0x2f6f6f, pants: 0x2a3038, hat: 'bandana', hatColor: 0xc83a3a, accent: 0xe8c048 },
+  nw_storeday: { hair: 0x9a4a28, clothes: 0xe0a848, pants: 0x6a4a30, accent: 0xffffff },
+  nw_innkeep: { hair: 0x5a5a78, clothes: 0x5a4a8a, pants: 0x2a2a48, accent: 0xe8e0ff },
+  nw_ines: { hair: 0xc86a30, clothes: 0xf0d868, pants: 0xd08a40, skin: 0xe8b890 },
+  nw_rafe: { hair: 0x2a2030, clothes: 0x4a5a9a, pants: 0x2a3050, skin: 0x8a5a40 },
+  nw_farmer2: { hair: 0xa07840, clothes: 0x7ab05a, pants: 0x6a5030, skin: 0xb07850 },
+  nw_lamplighter: { hair: 0x4a4a5a, clothes: 0x38385a, pants: 0x24243a, accent: 0xffd860, hat: 'hood', hatColor: 0x2a2a48 },
+  nw_girl: { hair: 0xe8c860, clothes: 0xd86a8a, pants: 0x7a4a6a },
+  nw_sailor2: { hair: 0x8a5a30, clothes: 0x6a8ab0, pants: 0x3a3a4a, skin: 0xd8a078 },
+  nw_captain: { hair: 0xb0b0b0, clothes: 0x2a3a6a, pants: 0xe0e0e0, accent: 0xe8c048, hat: 'bandana', hatColor: 0x1a2448 },
+  nw_penumbra: { hair: 0x5a4a78, clothes: 0x3a3058, pants: 0x241c3c, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xb0a0e0 },
 };
 
 /** Admiral the rooster, as a walking sheet: he only ever stands. */
