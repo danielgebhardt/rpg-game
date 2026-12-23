@@ -47,7 +47,7 @@ const campOr = (st: GameState, later: string) => (f(st, 'ch10_start') ? later : 
 const anselAt = (st: GameState) => (f(st, 'ch9_start') ? campOr(st, 'Candlemere') : 'Candlemere');
 const holds = (st: GameState, item: string) => (st.inv[item] ?? 0) > 0;
 
-const QUESTS: QuestDef[] = [
+export const QUESTS: QuestDef[] = [
   {
     id: 'grotto',
     title: 'Corin in the Grotto',
@@ -376,8 +376,21 @@ export function questLog(st: GameState): QuestEntry[] {
     else if (s === 'slain') out.push({ id: `bounty:${b.id}`, title: b.name, kind: 'bounty', from, step: `Beaten! Claim the ${reward} at the bounty board in ${town}.`, state: 'report' });
     else out.push({ id: `bounty:${b.id}`, title: b.name, kind: 'bounty', from, step: `Hunted and paid: ${reward}.`, state: 'done' });
   }
+  if (f(st, 'lamp_seen')) {
+    const n = undone(st).length;
+    const from = 'the Dawnshard, by Kael\'s door';
+    if (f(st, 'last_light')) out.push({ id: 'lastlight', title: 'Every Last Light', kind: 'quest', from, step: 'Every quest and every bounty in Aldmere, done.', state: 'done' });
+    else out.push({ id: 'lastlight', title: 'Every Last Light', kind: 'quest', from, step: n ? `Finish every quest and bounty: ${n} left. The lamp knows which.` : 'Everything is done. Go and see the lamp by Kael\'s door in Brindle.', state: n ? 'open' : 'report' });
+  }
   const rank = { report: 0, open: 0, done: 1 } as const;
   return out.map((e, i) => ({ e, i })).sort((a, b) => rank[a.e.state] - rank[b.e.state] || a.i - b.i).map(({ e }) => e);
+}
+
+/** Every quest and bounty not finished yet, asked for or not. One that can't be done any more doesn't count. */
+export function undone(st: GameState): { title: string; from: string }[] {
+  const quests = QUESTS.filter((q) => !q.done(st) && !q.closed?.(st)).map((q) => ({ title: q.title, from: typeof q.from === 'string' ? q.from : q.from(st) }));
+  const bounties = BOUNTIES.filter((b) => bountyStatus(st, b.id) !== 'paid').map((b) => ({ title: b.name, from: `the bounty board, ${BOARD_TOWN[b.board] ?? b.board}` }));
+  return [...quests, ...bounties];
 }
 
 /** The short tag on the right of a log row. */

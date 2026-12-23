@@ -6,13 +6,16 @@ import Phaser from 'phaser';
 import { CLASSES } from '../../data/classes';
 import { ITEMS } from '../../data/items';
 import { ELEMENT_TINT, shiftTint, SKILLS, type Element, type Fx } from '../../data/skills';
+import { MAPS, type MapDef } from '../../data/maps';
 import { skillFacts } from '../../data/skillinfo';
 import { addTexture, textWidth, FONT } from '../../engine/textures';
-import { monsterArt } from '../../art/monsters';
+import { foeArt } from '../../art/monsters';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
-import { rewards, skillBlock, wounds, WOUND_TINT, WOUND_WORD, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../battle';
+import { rewards, skillBlock, wounds, WOUND_TINT, WOUND_WORD, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Memory, type Status, type TidePhase, type Unit } from '../battle';
 import { autoOrders, autoShouldStop, battleBag, foesUp, friendsFor, repeatOrders, Round, standing, type AutoMode, type Orders, type Standing } from '../orders';
+import { backdropFor, type Backdrop } from '../battleground';
+import { battleSong } from '../battlesong';
 import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
 import { ROUND_KEYS, roundKey, showKeys } from '../keys';
@@ -20,13 +23,14 @@ import { heroArts, skillFor } from '../../data/bonds';
 import { autoKept, game, keepAuto, settings, tick } from '../session';
 import { addItem, hasFlag, heroSkills, setFlag } from '../state';
 import { anyLevel, winResults } from '../results';
+import { fill as barFill, hpColor } from '../../ui/hudlayout';
 import { showResults } from '../../ui/results';
 
 /** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
 const CMD_ROW = 20;
 const LIST_ROW = 18;
 
-type Bg = 'field' | 'forest' | 'cave' | 'tower' | 'ash' | 'keep' | 'moor' | 'mine' | 'snow' | 'deep' | 'kiln' | 'forge' | 'mirror' | 'vale' | 'manor' | 'crypt' | 'dusk' | 'hollow' | 'dream';
+type Bg = MapDef['battleBg'];
 
 interface BattleData {
   troop: string;
@@ -42,6 +46,9 @@ interface BattleData {
   noRun?: boolean;
   /** a random fight on this map: it opens on the Tide the last one here ended on */
   roam?: string;
+  /** a boss met again after the end, this much stronger, and the map it was fought on */
+  memory?: Memory;
+  at?: string;
   /** the last battle: towns that light their lamps for the party */
   lights?: string[];
   /** the story goes straight on after a win: no fanfare, no XP or gold */
@@ -200,18 +207,20 @@ export class BattleScene extends Phaser.Scene {
     this.activeHero = -1;
     this.data0 = data;
     this.ui = new UI(this);
+    // on a computer's screen there is room for a wider row of windows
+    this.ui.maxPanel = this.scale.gameSize.width >= 480 ? 460 : 320;
     this.cameras.main.setRoundPixels(true);
-    this.b = carry?.b ?? startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights, noRun: data.noRun, roam: data.roam });
+    this.b = carry?.b ?? startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights, noRun: data.noRun, roam: data.roam, memory: data.memory });
     this.townLights = 0;
     this.prevMusic = carry ? carry.prevMusic : currentMusic();
-    if (!carry) playMusic(data.music ?? (this.b.boss ? 'boss' : 'battle'));
+    if (!carry) playMusic(battleSong(data.troop, this.b.boss, data.music));
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
     this.drawn = { w: W, h: H };
     const panelH = Math.max(5 * CMD_ROW + 10, this.b.heroes.length * 20 + 14);
     this.panelY = H - panelH - 4;
     this.fieldH = this.panelY - 4;
-    this.drawBackdrop(data.bg, W, this.fieldH);
+    this.drawBackdrop(backdropFor(data.bg, MAPS[data.at ?? game().map]), W, this.fieldH, H);
     this.placeEnemies(W);
     this.placeHeroes(W);
     this.buildPanel(W, panelH);
@@ -279,9 +288,10 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ scenery
 
-  private drawBackdrop(bg: Bg, W: number, H: number) {
+  /** `H` = the height of the field above the panel, `full` = the whole screen's: the ground goes on behind the windows. */
+  private drawBackdrop(bg: Backdrop, W: number, H: number, full: number) {
     const g = this.add.graphics().setDepth(-100);
-    const pal: Record<Bg, { sky: [number, number]; far: number; ground: [number, number]; mid: number }> = {
+    const pal: Record<Backdrop, { sky: [number, number]; far: number; ground: [number, number]; mid: number }> = {
       field: { sky: [0x4a8ae8, 0xb8dcff], far: 0x5a8ab8, ground: [0x5aa83c, 0x3a7a2a], mid: 0x2f6a2a },
       forest: { sky: [0x2a5a4a, 0x7aaa8a], far: 0x1e4a32, ground: [0x3a7a32, 0x24501e], mid: 0x163a18 },
       cave: { sky: [0x0a0810, 0x2a2026], far: 0x1a1418, ground: [0x4a3e36, 0x2a221c], mid: 0x1a1410 },
@@ -301,6 +311,10 @@ export class BattleScene extends Phaser.Scene {
       dusk: { sky: [0x06040c, 0x402048], far: 0x1c1028, ground: [0x3c3450, 0x161020], mid: 0x0a0610 },
       hollow: { sky: [0x05030c, 0x2c1240], far: 0x1a0c28, ground: [0x4a3a58, 0x1c1228], mid: 0x120a1c },
       dream: { sky: [0x2a2858, 0xe0a8b8], far: 0x8a78b0, ground: [0xb8a8d0, 0x6a5a90], mid: 0x5a4a80 },
+      coast: { sky: [0x3a6a8a, 0xb8d0d0], far: 0x2f7088, ground: [0xd8c898, 0xa08c60], mid: 0x8a7a54 },
+      grotto: { sky: [0x06121c, 0x1a3a48], far: 0x0e2430, ground: [0x4a6068, 0x243238], mid: 0x101c22 },
+      drowned: { sky: [0x0a121e, 0x2c4456], far: 0x223444, ground: [0x4a7078, 0x1e3a44], mid: 0x142830 },
+      icecave: { sky: [0x0c1a34, 0x5a86b0], far: 0x7aa8cc, ground: [0xb8d8ec, 0x6a90b0], mid: 0x4a7090 },
     };
     const p = pal[bg];
     const horizon = Math.floor(H * 0.5);
@@ -309,14 +323,14 @@ export class BattleScene extends Phaser.Scene {
     // far silhouettes
     g.fillStyle(p.far, 1);
     const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror' || bg === 'manor' || bg === 'crypt' || bg === 'dusk' || bg === 'hollow') {
+    if (bg === 'cave' || bg === 'keep' || bg === 'tower' || bg === 'mine' || bg === 'deep' || bg === 'forge' || bg === 'mirror' || bg === 'manor' || bg === 'crypt' || bg === 'dusk' || bg === 'hollow' || bg === 'grotto' || bg === 'drowned' || bg === 'icecave') {
       // pillars / stalactites
       for (let x = -10; x < W + 20; x += 28 + rnd.between(0, 12)) {
         const w = 10 + rnd.between(0, 8);
         if (bg === 'hollow') {
           // the Wyrm's ribs, curving up out of sight
           for (let y = 0; y < horizon; y += 2) g.fillRect(x + Math.round(Math.sin((y / horizon) * Math.PI) * 12), y, Math.max(3, w - Math.round((y / horizon) * 6)), 2);
-        } else if (bg === 'cave') {
+        } else if (bg === 'cave' || bg === 'grotto' || bg === 'icecave') {
           g.fillTriangle(x, 0, x + w, 0, x + w / 2, 30 + rnd.between(0, 40));
         } else if (bg === 'mine') {
           // timber props holding up the roof
@@ -331,6 +345,14 @@ export class BattleScene extends Phaser.Scene {
           g.fillStyle(p.far, 1);
         }
       }
+    } else if (bg === 'coast') {
+      // the open sea, a headland far off, and surf where the sand begins
+      g.fillStyle(0x5a7a80, 1);
+      g.fillEllipse(W * 0.86, horizon - 24, W * 0.5, 26);
+      g.fillStyle(p.far, 1).fillRect(0, horizon - 24, W, 24);
+      for (let i = 0; i < W / 9; i++) g.fillStyle(0x9ad0d8, 0.5).fillRect(rnd.between(0, W), rnd.between(horizon - 22, horizon - 6), rnd.between(4, 14), 1);
+      g.fillStyle(0xeef8f8, 0.9);
+      for (let x = 0; x < W; x += 2) g.fillRect(x, horizon - 2 + Math.round(Math.sin(x / 11) * 1.4), 2, 2);
     } else {
       let y = horizon - 20;
       const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(0, horizon)];
@@ -353,21 +375,25 @@ export class BattleScene extends Phaser.Scene {
     }
     // ground with perspective bands
     g.fillGradientStyle(p.ground[1], p.ground[1], p.ground[0], p.ground[0], 1);
-    g.fillRect(0, horizon, W, H - horizon);
+    g.fillRect(0, horizon, W, full - horizon);
+    if (bg === 'drowned' || bg === 'grotto') {
+      // standing water that catches the light
+      for (let i = 0; i < W / 7; i++) g.fillStyle(0x9ae8e8, 0.22).fillRect(rnd.between(0, W), rnd.between(horizon + 4, full - 4), rnd.between(6, 22), 1);
+    }
     g.fillStyle(p.mid, 0.35);
-    for (let i = 1; i < 8; i++) {
+    for (let i = 1; i < 12; i++) {
       const y = horizon + Math.pow(i / 8, 1.8) * (H - horizon);
-      g.fillRect(0, Math.floor(y), W, 1);
+      if (y < full) g.fillRect(0, Math.floor(y), W, 1);
     }
     // ambient particles
-    const tint = bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'vale' ? 0xffb860 : bg === 'manor' ? 0xffd890 : bg === 'crypt' ? 0x90c0ff : bg === 'hollow' ? 0xa060ff : bg === 'dream' ? 0xffe8f8 : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' || bg === 'dusk' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
-    if (bg !== 'field' && bg !== 'tower') {
+    const tint = bg === 'grotto' || bg === 'drowned' ? 0x90f0f0 : bg === 'icecave' ? 0xd0f0ff : bg === 'forge' || bg === 'kiln' ? 0xffb060 : bg === 'mirror' ? 0xd8f4ff : bg === 'vale' ? 0xffb860 : bg === 'manor' ? 0xffd890 : bg === 'crypt' ? 0x90c0ff : bg === 'hollow' ? 0xa060ff : bg === 'dream' ? 0xffe8f8 : bg === 'snow' ? 0xd0e8ff : bg === 'deep' ? 0x80ffe0 : bg === 'ash' ? 0xff8040 : bg === 'mine' ? 0x8ad8f0 : bg === 'moor' ? 0xc8a0e8 : bg === 'cave' ? 0x90ffb0 : bg === 'keep' || bg === 'dusk' ? 0xc080ff : bg === 'forest' ? 0xe8ff90 : 0xffffff;
+    if (bg !== 'field' && bg !== 'tower' && bg !== 'coast') {
       for (let i = 0; i < 14; i++) {
         const d = this.add.image(rnd.between(0, W), rnd.between(10, H - 10), 'px').setTint(tint).setAlpha(0.7).setDepth(-50).setBlendMode(Phaser.BlendModes.ADD);
         this.tweens.add({ targets: d, y: d.y - 30 - rnd.between(0, 30), x: d.x + rnd.between(-20, 20), alpha: 0, duration: 3000 + rnd.between(0, 3000), repeat: -1, delay: rnd.between(0, 3000) });
       }
     }
-    this.add.image(W / 2, H / 2, 'vignette').setDisplaySize(W * 1.3, H * 1.3).setDepth(-40);
+    this.add.image(W / 2, full / 2, 'vignette').setDisplaySize(W * 1.3, full * 1.3).setDepth(-40);
   }
 
   /** The texture of a foe in another colour (drawn the first time it is needed), or its usual one. */
@@ -375,7 +401,7 @@ export class BattleScene extends Phaser.Scene {
     const base = `mon_${u.id}`;
     if (tint === undefined) return base;
     const key = `${base}_${tint.toString(16)}`;
-    if (!this.textures.exists(key)) addTexture(this, key, monsterArt(u.enemy!.art, tint));
+    if (!this.textures.exists(key)) addTexture(this, key, foeArt(u.enemy!, tint));
     return key;
   }
 
@@ -478,6 +504,7 @@ export class BattleScene extends Phaser.Scene {
     drawWindow(this.statusG, sx, this.panelY, sw, panelH);
     const step = Math.min(24, Math.floor((panelH - 10) / Math.max(1, this.b.heroes.length)));
     this.statusBox = { x: sx, y: this.panelY + 5, w: sw, h: panelH - 10, step };
+    this.statusBars = this.add.graphics().setDepth(DEPTH_UI - 9);
     this.b.heroes.forEach((u, i) => {
       const y = this.panelY + 5 + i * step + Math.floor((step - 7) / 2);
       this.statusRows.push({
@@ -557,6 +584,7 @@ export class BattleScene extends Phaser.Scene {
     return this.shown[side][idx]?.hp ?? (side === 'hero' ? this.b.heroes : this.b.enemies)[idx].hp;
   }
 
+  private statusBars!: Phaser.GameObjects.Graphics;
   private refreshPanel(hiHero = -1) {
     this.b.heroes.forEach((unit, i) => {
       const u = { ...unit, ...this.shown.hero[i] };
@@ -566,6 +594,17 @@ export class BattleScene extends Phaser.Scene {
       r.hp.setText(`${u.hp}/${u.mhp}`).setTint(u.hp <= 0 ? COLORS.low : low ? 0xffd060 : COLORS.text);
       r.mp.setText(`${u.mp}`).setTint(COLORS.mp);
     });
+    this.statusBars.clear();
+    // with room to spare, the heroes' HP and MP also show as bars
+    const box = this.statusBox;
+    if (box.w > 300)
+      this.b.heroes.forEach((unit, i) => {
+        const u = { ...unit, ...this.shown.hero[i] };
+        const [x, w, y] = [box.x + 62, box.w - 62 - 100, box.y + i * box.step + Math.floor(box.step / 2) - 3];
+        this.statusBars.fillStyle(0x080818, 0.9).fillRect(x, y, w, 4).fillRect(x, y + 5, w, 2);
+        this.statusBars.fillStyle(hpColor(u.hp, u.mhp), 1).fillRect(x, y, barFill(u.hp, u.mhp, w), 4);
+        this.statusBars.fillStyle(COLORS.mp, 1).fillRect(x, y + 5, barFill(u.mp, u.mmp, w), 2);
+      });
     const names: Record<string, number> = {};
     for (const [i, e] of this.b.enemies.entries()) if ((this.shown.enemy[i]?.hp ?? e.hp) > 0) names[e.enemy!.name] = (names[e.enemy!.name] ?? 0) + 1;
     this.enemyList.setText(

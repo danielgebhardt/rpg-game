@@ -32,6 +32,9 @@ export const GIFTS: Record<string, { perk: Perk; text: string }> = {
   dawnplate: { perk: 'bulwark', text: 'Moves that hit the whole party do 25% less.' },
   dawnrobe: { perk: 'quickcast', text: 'The first skill of a battle is free.' },
   dawnleather: { perk: 'retort', text: 'Sometimes strikes back when attacked.' },
+  // after the end
+  dawnsword: { perk: 'everlight', text: 'While its bearer stands, the Tide never sinks to the Dusk.' },
+  starrod: { perk: 'spellEdge', text: 'Spells can be critical hits too.' },
 };
 
 /** Late armour takes a share off every hit, blow or spell: DEF alone hardly shows against what foes deal from chapter 7 on. */
