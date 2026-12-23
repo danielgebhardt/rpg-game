@@ -108,6 +108,12 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts = {}): T {
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
+        #if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+        { // right beside a lamp, pale things (snow, plaster) keep their texture instead of burning out
+          float hot = max(max(lampLit.r, lampLit.g), lampLit.b);
+          if (hot > 0.9) reflectedLight.directDiffuse -= lampLit * (1.0 - (0.9 + (hot - 0.9) / (1.0 + (hot - 0.9) * 1.6)) / hot);
+        }
+        #endif
         ${NIGHTFALL}
         if (uCloud > 0.0) {
           vec2 cp = vW.xz * 0.075 + vec2(uTime * 0.035, uTime * 0.018);
