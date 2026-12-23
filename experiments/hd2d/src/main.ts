@@ -1,0 +1,72 @@
+import '@fontsource/cinzel/latin-700.css';
+import { pauseAudioWhenHidden, playMusic, setMusicOn, setSoundOn } from '../core/game/audio';
+import { applySettings, game, setGame } from '../core/game/session';
+import { healAll, loadGame, newGame, newHero } from '../core/game/state';
+import { PX } from './gfx/air';
+import { Stage } from './gfx/stage';
+import { World } from './world';
+import { BattleView } from './battle';
+import { TitleView } from './title';
+import { titleMenu } from './ui/titleui';
+import { UI } from './ui/ui';
+
+const PROLOGUE = ['For three hundred years the Dawnshard, a crystal of living light,', 'kept the Long Night out of the land of Aldmere.', '', 'Then, one quiet autumn night, the sky split open...'];
+
+const stage = new Stage(document.getElementById('game')!);
+const ui = new UI();
+const title = new TitleView(stage);
+const battle = new BattleView(stage, ui);
+const world: World = new World(stage, ui, (r) => battle.fight(r), () => void over(), () => void ending());
+
+async function start() {
+  title.open();
+  void ui.fade(false, 900);
+  const c = await titleMenu(ui, 'HD-2D experiment');
+  await ui.fade(true, 500);
+  title.close();
+  if (c.kind === 'load') {
+    const st = loadGame(c.slot);
+    if (st) {
+      setGame(st);
+      return world.enter();
+    }
+  }
+  setGame(newGame());
+  await ui.prologue(PROLOGUE);
+  await world.enter({ intro: true });
+}
+
+/** The party has fallen: the screen is already dark. */
+async function over() {
+  world.leaveStage();
+  await ui.gameOver();
+  void start();
+}
+
+async function ending() {
+  world.leaveStage();
+  void start();
+}
+
+let last = 0;
+let stopped = false;
+function frame(dt: number) {
+  PX.value = stage.renderer.domElement.height / (2 * Math.tan((stage.camera.fov * Math.PI) / 360));
+  if (world.active) world.update(dt);
+  if (battle.on) battle.update(dt);
+  if (title.on) title.update(dt);
+  stage.render(dt);
+}
+function loop(t: number) {
+  if (stopped) return;
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
+  last = t;
+  frame(dt);
+}
+applySettings();
+pauseAudioWhenHidden();
+/** Hooks for the browser checks. */
+Object.assign(window, { __hd: { stage, ui, world, battle, title, game, setGame, newGame, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
+requestAnimationFrame(loop);
+void start();

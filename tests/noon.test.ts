@@ -7,7 +7,8 @@ import { SKILLS, skillFacts } from '../src/noon/data/skills';
 import { NOON_SONGS } from '../src/noon/songs';
 import { act, canAct, current, forecast, planFor, shadeAt, skillCost, startBattle, type Battle, type Unit } from '../src/noon/rules/battle';
 import { allOutAct, repeatAct } from '../src/noon/rules/auto';
-import { gainCp, heroSkills, newHero, setCalling, trialState } from '../src/noon/rules/state';
+import { CHARMS, MAX_RANK } from '../src/noon/data/charms';
+import { carry, gainCp, heroSkills, newHero, setCalling, strengthen, trialState } from '../src/noon/rules/state';
 import { choose, many, seeded } from './noonsim';
 
 /** Plays until it is a waking hero's turn. */
@@ -111,7 +112,7 @@ describe('callings', () => {
   });
   it('are kept when you change, and the two swap when you pick the other one', () => {
     const h = newHero('maris', 10);
-    expect(gainCp(h, 100)).toEqual(['skewer', 'vault', 'hurry']);
+    expect(gainCp(h, 150)).toEqual(['setspear', 'skewer', 'vault', 'venom', 'hurry']);
     setCalling(h, 'main', 'thief');
     expect([h.main, h.second]).toEqual(['thief', 'lancer']);
     setCalling(h, 'second', 'mage');
@@ -185,5 +186,74 @@ describe('data', () => {
     for (const [name, s] of Object.entries(NOON_SONGS))
       for (const [part, notes] of Object.entries(s.parts))
         for (const bar of notes!.split('|')) expect(bar.trim().split(/\s+/).reduce((n, x) => n + Number(x.split(':')[1]), 0), `${name} ${part}: ${bar}`).toBe(16);
+  });
+});
+
+describe('charms', () => {
+  const party = (hero: number, id: string, rank = 1) => {
+    const st = trialState();
+    st.charms = { [id]: rank };
+    carry(st, st.party[hero], id);
+    return st;
+  };
+  it('the Tin Rooster pays for the first skills of a battle', () => {
+    for (const rank of [1, 2, 3]) {
+      const b = startBattle(party(0, 'tinrooster', rank), 'pack', seeded(4));
+      const u = b.heroes[0];
+      const sk = SKILLS[u.skills[0]];
+      for (let used = 0; used < rank; used++) {
+        expect(skillCost(b, sk, u)).toBe(0);
+        const mp = u.mp;
+        toHero(b, u.id);
+        act(b, { kind: 'skill', skill: sk.id, target: 0 });
+        expect(u.mp).toBe(mp);
+        if (b.over) return;
+      }
+      expect(skillCost(b, sk, u)).toBeGreaterThan(0);
+    }
+  });
+  it('the Copper Bell keeps healing past full as a shield, up to its limit', () => {
+    const b = startBattle(party(0, 'copperbell'), 'pack', seeded(2));
+    const t = b.heroes[0];
+    for (let i = 0; i < 3; i++) {
+      toHero(b);
+      t.hp = t.mhp;
+      b.inv.strongtonic = 1;
+      act(b, { kind: 'item', item: 'strongtonic', target: 0 });
+      expect(t.shield).toBeLessThanOrEqual(Math.round(t.mhp * 0.15));
+    }
+    expect(t.shield).toBeGreaterThan(0);
+  });
+  it('the Smaller Claw hits back only from behind a guard', () => {
+    for (const guard of [true, false]) {
+      let backs = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const b = startBattle(party(0, 'pinchclaw'), 'pack', seeded(seed));
+        for (let i = 0; i < 20 && !b.over; i++) {
+          const u = current(b);
+          b.heroes[0].guard = guard;
+          const evs = act(b, u.side === 'hero' && canAct(u) ? { kind: 'item', item: 'none', target: 0 } : undefined);
+          if (u.side === 'foe') backs += evs.filter((e) => e.t === 'act' && e.side === 'hero').length;
+        }
+      }
+      if (guard) expect(backs).toBeGreaterThan(0);
+      else expect(backs).toBe(0);
+    }
+  });
+  it('there is one of each, and sea glass buys its ranks', () => {
+    const st = party(0, 'copperbell');
+    carry(st, st.party[1], 'copperbell');
+    expect(st.party.map((h) => h.charm)).toEqual([undefined, 'copperbell', undefined, undefined]);
+    expect(strengthen(st, 'copperbell')).toBe(false);
+    st.inv.seaglass = 9;
+    expect([strengthen(st, 'copperbell'), strengthen(st, 'copperbell'), strengthen(st, 'copperbell')]).toEqual([true, true, false]);
+    expect(st.charms.copperbell).toBe(MAX_RANK);
+    expect(st.inv.seaglass).toBeUndefined();
+  });
+  it('each says what it does at every rank, and gets better', () => {
+    for (const c of Object.values(CHARMS)) {
+      expect(new Set(c.power.map(c.rule)).size).toBe(MAX_RANK);
+      expect([...c.power].sort((a, b) => a - b)).toEqual(c.power);
+    }
   });
 });

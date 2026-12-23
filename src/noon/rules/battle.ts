@@ -5,6 +5,7 @@
  * Shade belongs to turns, not to people: turn 12 is shady whoever takes it. Acting there leaves you in the
  * shade until you act again (`lit`), so moving turns (Wait, pushes) is how you choose where you stand.
  */
+import { CHARMS } from '../data/charms';
 import { FOES, TROOPS, type Foe } from '../data/foes';
 import { HEROES, type Stats } from '../data/heroes';
 import { ITEMS } from '../data/items';
@@ -48,6 +49,11 @@ export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
   /** winding up its big move */
   charging?: boolean;
   phase: number;
+  /** the charm it carries, and how strong */
+  charm?: { id: string; n: number };
+  /** takes blows before HP does */
+  shield: number;
+  skillsUsed: number;
 }
 export interface Battle {
   heroes: Unit[];
@@ -76,6 +82,7 @@ export type Ev =
   | ({ t: 'dmg'; amount: number; hp: number; crit?: boolean; weak?: boolean; resist?: boolean } & Ref)
   | ({ t: 'miss' } & Ref)
   | ({ t: 'heal'; amount: number; hp: number } & Ref)
+  | ({ t: 'shield'; amount: number; shield: number } & Ref)
   | ({ t: 'mp'; mp: number; gain?: number } & Ref)
   | ({ t: 'ko' } & Ref)
   | ({ t: 'revive'; hp: number } & Ref)
@@ -95,11 +102,11 @@ const ref = (u: Unit): Ref => ({ side: u.side, idx: u.idx });
 /** The usual wait between a unit's turns. */
 const gap = (u: Unit) => (100 / u.spd) * (u.status.slow ? 1.4 : 1);
 
-export function startBattle(st: NoonState, troop: string, rand: () => number = Math.random): Battle {
-  const blank = { status: {}, guard: false, waited: false, turns: 0, phase: 0 };
+export function startBattle(st: NoonState, troop: string, rand: () => number = Math.random, edge = false): Battle {
+  const blank = { status: {}, guard: false, waited: false, turns: 0, phase: 0, shield: 0, skillsUsed: 0 };
   const heroes = st.party.map((h: Hero, idx): Unit => {
     const s = heroStats(h);
-    return { ...blank, status: {}, ...s, side: 'hero', idx, id: h.id, name: HEROES[h.id].name, hp: Math.min(h.hp, s.hp), mhp: s.hp, mp: Math.min(h.mp, s.mp), mmp: s.mp, at: 0, skills: heroSkills(h), moves: [] };
+    return { ...blank, status: {}, ...s, side: 'hero', idx, id: h.id, name: HEROES[h.id].name, hp: Math.min(h.hp, s.hp), mhp: s.hp, mp: Math.min(h.mp, s.mp), mmp: s.mp, at: 0, skills: heroSkills(h), moves: [], charm: h.charm ? { id: h.charm, n: CHARMS[h.charm].power[(st.charms[h.charm] ?? 1) - 1] } : undefined };
   });
   const count: Record<string, number> = {};
   const ids = TROOPS[troop];
@@ -110,7 +117,8 @@ export function startBattle(st: NoonState, troop: string, rand: () => number = M
     return { ...blank, status: {}, side: 'foe', idx, id, name: twins ? `${f.name} ${'ABCD'[count[id] - 1]}` : f.name, hp: f.hp, mhp: f.hp, mp: 0, mmp: 0, atk: f.atk, mag: f.mag, def: f.def, mdef: f.mdef, spd: f.spd, at: 0, skills: [], foe: f, moves: f.moves };
   });
   const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: 3 }, cover: {}, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
-  for (const u of all(b)) u.at = gap(u) * (0.5 + rand() * 0.5);
+  // `edge`: the party came up on them unseen, and moves first
+  for (const u of all(b)) u.at = gap(u) * (0.5 + rand() * 0.5) + (edge && u.side === 'foe' ? gap(u) * 0.8 : 0);
   return b;
 }
 
@@ -121,7 +129,7 @@ export function finish(b: Battle, st: NoonState) {
     h.mp = b.heroes[i].mp;
   });
 }
-export const rewards = (b: Battle) => ({ xp: b.foes.reduce((n, f) => n + f.foe!.xp, 0), gold: b.foes.reduce((n, f) => n + f.foe!.gold, 0), cp: b.foes.length * 5 + (b.boss ? 30 : 0) });
+export const rewards = (b: Battle) => ({ xp: b.foes.reduce((n, f) => n + f.foe!.xp, 0), gold: b.foes.reduce((n, f) => n + f.foe!.gold, 0), cp: b.foes.length * 3 + (b.boss ? 17 : 0) });
 
 // ------------------------------------------------------------------ the line of turns
 
@@ -185,9 +193,10 @@ export function planFor(b: Battle, u: Unit, sk: Skill, target?: number): Plan {
 
 // ------------------------------------------------------------------ actions
 
-export const skillCost = (b: Battle, sk: Skill) => (inShade(b) ? Math.ceil(sk.mp * SHADE_COST) : sk.mp);
+const charm = (u: Unit, id: string) => (u.charm?.id === id ? u.charm.n : 0);
+export const skillCost = (b: Battle, sk: Skill, u?: Unit) => (u && u.skillsUsed < charm(u, 'tinrooster') ? 0 : inShade(b) ? Math.ceil(sk.mp * SHADE_COST) : sk.mp);
 export function canUse(b: Battle, u: Unit, sk: Skill) {
-  return u.mp >= skillCost(b, sk) && (sk.target !== 'deadAlly' || b.heroes.some((h) => !alive(h)));
+  return u.mp >= skillCost(b, sk, u) && (sk.target !== 'deadAlly' || b.heroes.some((h) => !alive(h)));
 }
 export const canWait = (b: Battle, u: Unit) => !u.waited && live(b).length > 1;
 export const canRun = (b: Battle) => !b.boss;
@@ -239,6 +248,13 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
 const ATTACK: Skill = { id: 'attack', name: '', mp: 0, target: 'enemy', kind: 'phys', power: 1, fx: 'attack' as Skill['fx'], desc: '' };
 
 function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean; weak?: boolean; resist?: boolean } = {}) {
+  if (t.shield) {
+    const taken = Math.min(t.shield, amount);
+    t.shield -= taken;
+    evs.push({ t: 'shield', ...ref(t), amount: -taken, shield: t.shield });
+    amount -= taken;
+    if (!amount) return;
+  }
   t.hp = Math.max(0, t.hp - amount);
   evs.push({ t: 'dmg', ...ref(t), amount, hp: t.hp, ...x });
   if (t.hp > 0) {
@@ -248,7 +264,7 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean
     }
     return;
   }
-  Object.assign(t, { status: {}, guard: false, charging: false, waited: false, lit: undefined });
+  Object.assign(t, { status: {}, guard: false, charging: false, waited: false, lit: undefined, shield: 0 });
   evs.push({ t: 'ko', ...ref(t) });
   if (b.foes.every((f) => !alive(f))) b.over = 'win';
   else if (b.heroes.every((h) => !alive(h))) b.over = 'lose';
@@ -271,6 +287,10 @@ function heal(t: Unit, amount: number, evs: Ev[]) {
   const n = Math.min(t.mhp - t.hp, Math.round(amount));
   t.hp += n;
   evs.push({ t: 'heal', ...ref(t), amount: n, hp: t.hp });
+  const over = Math.min(Math.round(amount) - n, Math.round(t.mhp * charm(t, 'copperbell')) - t.shield);
+  if (over <= 0) return;
+  t.shield += over;
+  evs.push({ t: 'shield', ...ref(t), amount: over, shield: t.shield });
 }
 function revive(b: Battle, t: Unit, share: number, evs: Ev[]) {
   t.hp = Math.max(1, Math.round(t.mhp * share));
@@ -325,6 +345,14 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
       }
     }
   }
+  // the Smaller Claw answers a blow taken on guard
+  if (u.side === 'foe' && sk.kind === 'phys') for (const t of ts) {
+    const n = charm(t, 'pinchclaw');
+    if (!n || !t.guard || !alive(t) || !alive(u) || b.over) continue;
+    evs.push({ t: 'act', ...ref(t), label: '', fx: 'attack', targets: [ref(u)] });
+    hurt(b, u, Math.max(1, Math.round(expected(b, t, u, ATTACK) * n)), evs);
+    phases(u, b, evs);
+  }
   if (sk.shade) {
     paintShade(b, sk.shade);
     evs.push({ t: 'dial' });
@@ -359,7 +387,8 @@ export function act(b: Battle, a?: Action): Ev[] {
       case 'skill': {
         const sk = SKILLS[a.skill];
         if (!canUse(b, u, sk)) break;
-        u.mp -= skillCost(b, sk);
+        u.mp -= skillCost(b, sk, u);
+        u.skillsUsed++;
         evs.push({ t: 'mp', ...ref(u), mp: u.mp });
         useSkill(b, u, sk, a.target, evs);
         time = sk.time ?? 1;
@@ -444,7 +473,12 @@ function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
   const sk = m === 'attack' ? ATTACK : SKILLS[m];
   const hs = b.heroes.filter(alive);
   // foes lean toward whoever stands in the sun
-  const bag = hs.flatMap((h) => (light(h) === 'sun' ? [h, h] : [h]));
+  if (u.foe!.moth && !hs.some((h) => h.lit === 'sun')) {
+    // before anyone has acted there is no light on them either: it only circles
+    evs.push({ t: 'msg', text: `${u.name} circles the lamp.` });
+    return 0.7;
+  }
+  const bag = u.foe!.moth ? hs.filter((h) => h.lit === 'sun') : hs.flatMap((h) => (light(h) === 'sun' ? [h, h] : [h]));
   useSkill(b, u, sk, sk.target === 'enemy' ? bag[Math.floor(b.rand() * bag.length)].idx : u.idx, evs);
   return sk.time ?? 1;
 }
