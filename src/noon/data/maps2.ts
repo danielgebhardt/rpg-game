@@ -52,6 +52,7 @@ export const MAPS2: Record<string, NoonMap> = {
     ],
     npcs: [
       { id: 'bram_wheel', x: 10, y: 17, look: 'nw_bram', dir: 'up', talk: 'bramWheel' },
+      { id: 'juno_deck', x: 6, y: 12, look: 'nw_juno', dir: 'right', talk: 'junoDeck', showIf: 'ch2_done', hideIf: 'ch3_start' },
       { id: 'pim_deck', x: 13, y: 11, look: 'nw_baker', talk: 'pim' },
     ],
     foes: [

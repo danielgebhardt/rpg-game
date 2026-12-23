@@ -19,6 +19,9 @@ const list: Charm[] = [
   { id: 'pinchclaw', name: 'The Smaller Claw', about: 'He had two. He says you can keep this one.', rule: (n) => `Struck while defending, you strike back at ${pct(n)} of a normal attack.`, power: [0.6, 0.9, 1.3] },
   { id: 'whistle', name: 'Gull Whistle', about: 'One note, and everything with wings looks up.', rule: (n) => `Finish off a foe and your next turn comes ${pct(n)} sooner.`, power: [0.4, 0.6, 0.8] },
   { id: 'stopwatch', name: 'The Stopped Watch', about: 'It stopped at noon, like everyone. It seems to be waiting.', rule: (n) => `Once a battle, a blow that would fell you leaves you with ${pct(n)} of your HP.`, power: [0.05, 0.25, 0.5] },
+  { id: 'parasol', name: 'Lio\'s Parasol', about: 'Three inches over the legal brim.', rule: (n) => `When you defend, the next ${n === 1 ? 'turn falls' : `${n} turns fall`} in shade.`, power: [1, 2, 3] },
+  { id: 'brasspin', name: 'Brass Pin', about: 'It fell out when the clock struck. Nothing seems to miss it.', rule: (n) => `Act in the sun and you get ${n} MP back.`, power: [1, 2, 3] },
+  { id: 'receipt', name: 'The Receipt', about: 'PAID IN FULL. It is very long.', rule: (n) => `The first blow to land on you in each battle does ${pct(n)} less.`, power: [0.5, 0.75, 1] },
 ];
 export const CHARMS: Record<string, Charm> = Object.fromEntries(list.map((c) => [c.id, c]));
 /** Sea glass to go from this rank to the next. */

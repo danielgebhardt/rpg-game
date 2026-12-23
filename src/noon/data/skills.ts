@@ -28,6 +28,8 @@ export interface Skill {
   inShade?: number;
   /** covers this many of the coming turns with shade (negative: burns the shade off them) */
   shade?: number;
+  /** the user is healed by this share of the damage done */
+  drain?: number;
   desc: string;
   /** usable outside battle */
   field?: boolean;
@@ -79,7 +81,31 @@ const list: Skill[] = [
   { id: 'longshadow', name: 'Long Shadow', mp: 8, target: 'enemies', kind: 'magic', power: 0.8, element: 'dark', inShade: 1.5, fx: 'dark', desc: 'Dark magic on every foe, stronger from the shade.' },
   { id: 'cooldark', name: 'Cool of the Evening', mp: 10, target: 'allies', kind: 'heal', power: 0.8, status: 'cure', shade: 1, fx: 'heal', desc: 'Heals the party, cures what ails it, and shades the next turn.' },
   { id: 'eclipse', name: 'Eclipse', mp: 15, target: 'enemies', kind: 'magic', power: 1.25, element: 'dark', shade: 4, time: 1.2, fx: 'dark', desc: 'Dark magic on every foe, and four turns of shade.' },
+  // Sunwright
+  { id: 'beam', name: 'Beam', mp: 4, target: 'enemy', kind: 'magic', power: 1.15, element: 'light', inSun: 1.3, fx: 'holy', desc: 'A narrow light on one foe, stronger from the sun.' },
+  { id: 'burnoff', name: 'Burn Off', mp: 2, target: 'self', kind: 'status', power: 0, shade: -3, time: 0.4, fx: 'fire', desc: 'Clears the shade off the next 3 turns, and is very quickly done.' },
+  { id: 'glare', name: 'Glare', mp: 6, target: 'enemies', kind: 'status', power: 0, push: 0.25, status: 'slow', chance: 0.45, time: 0.9, fx: 'holy', desc: 'Every foe\'s turn comes a little later, and some are slowed.' },
+  { id: 'daystar', name: 'Good Morning', mp: 8, target: 'allies', kind: 'status', power: 0, push: -0.25, time: 0.9, status: 'atkUp', fx: 'buff', desc: 'Calls the party forward and raises its attack.' },
+  { id: 'sunlance', name: 'Sun Lance', mp: 9, target: 'enemy', kind: 'magic', power: 1.65, element: 'light', inSun: 1.4, fx: 'holy', desc: 'A spear of light, far stronger from the sun.' },
+  { id: 'zenith', name: 'Zenith', mp: 15, target: 'enemies', kind: 'magic', power: 1.25, element: 'light', inSun: 1.25, shade: -4, time: 1.2, fx: 'holy', desc: 'Light on every foe, and no shade for four turns.' },
   // foes
+  { id: 'f_gulp', name: 'Gulp', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, drain: 0.7, fx: 'bite', desc: '' },
+  { id: 'f_suck', name: 'Whirlpool', mp: 0, target: 'enemies', kind: 'magic', power: 0.6, drain: 0.4, fx: 'dark', desc: '' },
+  { id: 'f_backwash', name: 'Backwash', mp: 0, target: 'enemies', kind: 'magic', power: 0.95, push: 0.2, fx: 'ice', desc: '' },
+  { id: 'f_salute', name: 'Salute', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
+  { id: 'f_shield', name: 'Shield Wall', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'defUp', time: 0.8, fx: 'buff', desc: '' },
+  { id: 'f_grind', name: 'Grind', mp: 0, target: 'enemy', kind: 'phys', power: 0.9, hits: 2, time: 1.2, fx: 'slash', desc: '' },
+  { id: 'f_focus', name: 'Focus', mp: 0, target: 'enemy', kind: 'magic', power: 1.5, element: 'light', time: 1.4, fx: 'holy', desc: '' },
+  { id: 'f_brightedge', name: 'Bright Edge', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_dazzle', name: 'Dazzle', mp: 0, target: 'enemies', kind: 'magic', power: 0.55, element: 'light', status: 'slow', chance: 0.35, fx: 'holy', desc: '' },
+  { id: 'f_muster', name: 'Stand Fast', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'atkUp', time: 0.7, fx: 'buff', desc: '' },
+  { id: 'f_sweep', name: 'Parade Sweep', mp: 0, target: 'enemies', kind: 'phys', power: 0.85, fx: 'slash', desc: '' },
+  { id: 'f_levy', name: 'Time Owed', mp: 0, target: 'enemy', kind: 'phys', power: 0.9, push: 0.7, time: 0.6, fx: 'steal', desc: '' },
+  { id: 'f_stamp', name: 'Overdue', mp: 0, target: 'enemy', kind: 'phys', power: 1.6, time: 1.2, fx: 'meteor', desc: '' },
+  { id: 'f_coins', name: 'Loose Change', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
+  { id: 'f_hand', name: 'Long Hand', mp: 0, target: 'enemy', kind: 'phys', power: 1.45, push: 0.25, fx: 'slash', desc: '' },
+  { id: 'f_pendulum', name: 'Pendulum', mp: 0, target: 'enemies', kind: 'phys', power: 0.8, push: 0.15, fx: 'slash', desc: '' },
+  { id: 'f_toll', name: 'Noon', mp: 0, target: 'enemies', kind: 'magic', power: 2, fx: 'holy', desc: '' },
   { id: 'f_yawn', name: 'Yawn', mp: 0, target: 'enemy', kind: 'status', power: 0, status: 'sleep', chance: 0.5, time: 0.8, fx: 'sleep', desc: '' },
   { id: 'f_broadside', name: 'Broadside', mp: 0, target: 'enemy', kind: 'phys', power: 1.7, time: 1.6, push: 0.15, fx: 'fire', desc: '' },
   { id: 'f_splash', name: 'Cold Water', mp: 0, target: 'enemy', kind: 'magic', power: 1.1, element: 'ice', fx: 'ice', desc: '' },
