@@ -5,7 +5,7 @@
 import { PixelCanvas } from '../../core/engine/pixel';
 import { monsterArt } from '../../core/art/monsters';
 import { ENEMIES } from '../../core/data/enemies';
-import { HD1, type HdArt } from './mon1';
+import { HD1, type Drawn, type HdArt } from './mon1';
 import { HD2 } from './mon2';
 import { HD3 } from './mon3';
 import { HD4 } from './mon4';
@@ -39,8 +39,26 @@ function plain(c: PixelCanvas | undefined, flip: boolean) {
   return out;
 }
 const cache = new Map<string, MonSprite>();
+const own = new Map<string, () => Drawn>();
+/** Adds a foe that is not in Dawnshard's tables: drawn with the sculpting tools, or a small 16 px style sprite that gets lifted. */
+export function defineFoe(id: string, art: () => Drawn | PixelCanvas) {
+  own.set(id, () => {
+    const d = art();
+    return 'canvas' in d ? d : enhance(d);
+  });
+}
+export const hasFoe = (id: string) => own.has(id) || id in ENEMIES;
 
 export function monsterSprite(enemyId: string, tint?: number): MonSprite {
+  const mine = own.get(enemyId);
+  if (mine) {
+    let m = cache.get(`own:${enemyId}`);
+    if (!m) {
+      const d = mine();
+      cache.set(`own:${enemyId}`, (m = { canvas: plain(d.canvas, false)!, glow: plain(d.glow, false), scale: 3 }));
+    }
+    return m;
+  }
   const e = ENEMIES[enemyId];
   const t = tint ?? e.tint ?? 0x888888;
   const key = `${e.art}:${t}`;

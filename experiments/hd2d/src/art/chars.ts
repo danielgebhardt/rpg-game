@@ -18,7 +18,7 @@ export interface BattleSheet {
   frames: Record<'idle' | 'ready' | 'attack' | 'cast' | 'hurt' | 'ko' | 'victory', PixelCanvas[]>;
 }
 
-interface Build extends HeadBuild {
+export interface Build extends HeadBuild {
   /** heights above the ground */
   dims: 'man' | 'woman' | 'child' | 'old';
   body: 'tunic' | 'robe' | 'dress' | 'armor';
@@ -290,7 +290,7 @@ function joint(ax: number, ay: number, bx: number, by: number, len: number, bend
   return [(ax + bx) / 2 + (dy / d) * h * bend, (ay + by) / 2 - (dx / d) * h * bend];
 }
 
-type Weapon = 'sword' | 'staff' | 'dagger' | 'mace';
+export type Weapon = 'sword' | 'staff' | 'dagger' | 'mace';
 
 function weapon(f: Fig, w: Weapon, x: number, y: number, deg: number, lit = false) {
   const c = Math.cos(deg * DEG);
@@ -479,6 +479,18 @@ export function walkSheet(lookId: string): WalkSheet {
 const FW = 80;
 const FH = 64;
 const WEAPON: Record<string, Weapon> = { kael: 'sword', lyra: 'staff', tobin: 'mace', vex: 'dagger' };
+/** the light round a hero's hands while casting */
+const MAGIC: Record<string, RGB> = { kael: 0xffc860, lyra: 0xffa850, tobin: 0x90ffb0, vex: 0x90f0ff };
+
+/** Adds a person who is not in Dawnshard's cast: colours, then how they are built, and for a hero what they fight with. */
+export function definePerson(id: string, look: Look, build: Partial<Build> = {}, fights?: { weapon: Weapon; magic?: RGB }) {
+  LOOKS[id] = look;
+  B[id] = build;
+  if (fights) {
+    WEAPON[id] = fights.weapon;
+    if (fights.magic !== undefined) MAGIC[id] = fights.magic;
+  }
+}
 
 const flip = (p: PixelCanvas) => {
   const o = new PixelCanvas(p.w, p.h);
@@ -547,7 +559,7 @@ function battle(id: string): BattleSheet {
     ),
     draw({ near: [-5, 0], far: [6, 0], drop: 2.4, lean: 1.8, nearHand: [6, hh + 1], farHand: [6, hh + 5], weapon: staff ? 60 : 20, offhand: off2, sway: 0.8, face: { wind: 0.4 } }),
   ];
-  const magic = { kael: 0xffc860, lyra: 0xffa850, tobin: 0x90ffb0, vex: 0x90f0ff }[id] ?? 0xfff0a0;
+  const magic = MAGIC[id] ?? 0xfff0a0;
   const casting = (i: number) => {
     const nearHand: Pt = i === 0 ? [staff ? 9 : 6.4, hh + 6] : [10, hh + 12 + (i === 2 ? 0.6 : 0)];
     const farHand: Pt = i === 0 ? [7.6, hh + 5] : [8, hh + 6];

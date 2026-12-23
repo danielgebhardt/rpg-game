@@ -7,7 +7,7 @@ import type { Cell } from '../../core/world/legend';
 import type { MapDef } from '../../core/data/maps';
 import { clamp, fbm, hash2, lerp, smooth, vnoise } from './noise';
 import { dataTex, normals, pix, type Pix } from './tex';
-import { patch, U } from './patch';
+import { NIGHT_AT, patch, U } from './patch';
 
 /** tiles of scenery drawn outside the map on each side */
 export const PAD = 9;
@@ -20,7 +20,7 @@ const BASE: Record<string, string> = {
   mountain: 'mountain', ashpeak: 'lavaRock', moorpeak: 'mountain', glasspeak: 'glass',
 };
 /** floors with straight edges */
-const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor']);
+export const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor']);
 export const PEAKS = new Set(['mountain', 'ashpeak', 'moorpeak', 'glasspeak']);
 /** Set by the diorama on bridges that cross lava. */
 type Crossing = Cell & { fire?: boolean };
@@ -33,6 +33,8 @@ export interface Land {
   at(x: number, y: number): Cell;
   /** the plain ground of this map, used under houses, walls and out past the edge */
   plain: string;
+  /** tiles painted with a texture of their own */
+  paint?: Record<string, string>;
   height(x: number, z: number): number;
   water: boolean;
   lava: boolean;
@@ -153,7 +155,8 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
     }
     return i;
   };
-  const plainTex = BASE[land.plain] ?? land.plain;
+  const tex = (b: string) => land.paint?.[b] ?? BASE[b] ?? b;
+  const plainTex = tex(land.plain);
   const cellTex = new Int16Array(pw * ph);
   const occG = new Float32Array(pw * ph);
   // indoors and underground there is only darkness beyond the walls
@@ -174,7 +177,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   for (let y = 0; y < ph; y++)
     for (let x = 0; x < pw; x++) {
       const c = land.at(x - PAD, y - PAD);
-      let n = built(c) ? plainTex : isWater(c) ? 'bed' : isLava(c) ? 'lavaRock' : (BASE[c.base] ?? c.base);
+      let n = built(c) ? plainTex : isWater(c) ? 'bed' : isLava(c) ? 'lavaRock' : tex(c.base);
       if (n === 'path' && roads) n = 'cobble';
       cellTex[y * pw + x] = idOf(n);
       occG[y * pw + x] = occ(x - PAD, y - PAD);
@@ -375,7 +378,8 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
       .replace(
         '#include <common>',
         `#include <common>
-        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky;
+        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky; uniform float uNightX;
+        ${NIGHT_AT}
         float wh(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
         float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y); }
         float wave(vec2 p){ return wn(p*1.1+vec2(uTime*0.22,uTime*0.1))*0.6 + wn(p*2.7-vec2(uTime*0.3,-uTime*0.16))*0.4; }`,
@@ -404,6 +408,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         '#include <opaque_fragment>',
         `float gl = smoothstep(0.80,0.86, wn(wp*9.0+vec2(uTime*0.7,uTime*0.4))) * smoothstep(0.55,0.7,w0);
         outgoingLight += vec3(1.0,0.93,0.8)*gl*0.9*(0.3+0.7*dot(reflectedLight.directDiffuse, vec3(0.6)));
+        if (uNightX < 1e5) outgoingLight *= mix(vec3(1.0), vec3(0.16, 0.24, 0.48), nightAt(vP));
         #include <opaque_fragment>`,
       );
   };
