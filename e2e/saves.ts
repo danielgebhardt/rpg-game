@@ -4,7 +4,7 @@
  * that screen too, the phone's Back closes a menu, and a game can be copied out and brought in.
  * Usage: npm run build && npx tsx scripts/experiments.ts hd2d && npx tsx e2e/saves.ts [part,part] [--shots]
  */
-import { chromium, type Page } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chapterStart } from '../experiments/hd2d/src/chapters.ts';
@@ -17,7 +17,8 @@ const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const { url, close } = await serve();
 const exe = process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium';
-const browser = await chromium.launch({ ...(fs.existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// a browser for each part: on a small machine, one that is still drawing HD-2D and storing files for closed pages starves the next
+const launch = () => chromium.launch({ ...(fs.existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ok = (c: unknown, m: string) => {
   console.log(c ? 'ok:' : 'FAIL:', m);
   if (!c) process.exitCode = 1;
@@ -28,8 +29,8 @@ const at = (n: number, more: Partial<GameState>) => Object.assign(chapterStart(n
 const town = (more: Partial<GameState> = {}) => at(2, { map: 'brindle', x: 14, y: 12, ...more });
 
 /** One look's page, with the same handles for both. */
-async function open(hd: boolean, saves: Record<string, unknown>, resume = true) {
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+async function open(browser: Browser, hd: boolean, saves: Record<string, unknown>, resume = true) {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); // offline play has its own check
   const p = await ctx.newPage();
   const errors: string[] = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -39,7 +40,13 @@ async function open(hd: boolean, saves: Record<string, unknown>, resume = true) 
     localStorage.setItem('e2e', '1');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v));
   }, saves);
-  await p.goto(url + (hd ? 'experiments/hd2d/' : '') + (resume ? '#resume' : ''));
+  const waiting = new Set<string>();
+  p.on('request', (r) => waiting.add(r.url()));
+  p.on('requestfinished', (r) => waiting.delete(r.url()));
+  p.on('requestfailed', (r) => waiting.delete(r.url()));
+  await p.goto(url + (hd ? 'experiments/hd2d/' : '') + (resume ? '#resume' : '')).catch((e) => {
+    throw new Error(`${e.message} still loading: ${[...waiting].join(', ') || 'nothing'}`);
+  });
   const on = (f: string) => p.evaluate(`(() => { const hd = window.__hd, r = window.__rpg; return ${f}; })()`) as Promise<any>;
   const until = (f: string, ms = 60000) => p.waitForFunction(`(() => { const hd = window.__hd, r = window.__rpg; return ${f}; })()`, null, { timeout: ms });
   const up = hd ? 'hd?.world.active' : `r?.game?.scene.isActive('world')`;
@@ -79,12 +86,12 @@ async function open(hd: boolean, saves: Record<string, unknown>, resume = true) 
   return t;
 }
 
-const parts: Record<string, (hd: boolean, say: (c: unknown, m: string) => void) => Promise<void>> = {
+const parts: Record<string, (b: Browser, hd: boolean, say: (c: unknown, m: string) => void) => Promise<void>> = {
   /** the reunion's scene, cut off at its first line and played on Continue; and a save stuck behind it */
-  async scene(hd, say) {
+  async scene(b, hd, say) {
     const flags = chapterStart(7).st.flags.filter((f) => !['chapter6_done', 'reunited'].includes(f));
     const stuck = at(7, { map: 'lantern_hall', x: 5, y: 6, flags: [...flags, 'reunited'] });
-    const t = await open(hd, { [AUTO]: stuck });
+    const t = await open(b, hd, { [AUTO]: stuck });
     await t.up();
     await sleep(1200);
     say((await t.store(AUTO))!.then === 'ch6Reunion' && (await t.on(hd ? 'hd.world.busy' : 'r.world.busy')), 'a stuck save plays the scene it missed');
@@ -97,8 +104,8 @@ const parts: Record<string, (hd: boolean, say: (c: unknown, m: string) => void) 
     await t.done();
   },
   /** a scene without a map change, a hidden app, and Back */
-  async auto(hd, say) {
-    const t = await open(hd, { [AUTO]: town() });
+  async auto(b, hd, say) {
+    const t = await open(b, hd, { [AUTO]: town() });
     await t.calm();
     await t.on(hd ? '(hd.game().gold = 4242, 1)' : '(r.world.ctx().st.gold = 4242, 1)');
     await t.p.evaluate(() => {
@@ -119,8 +126,8 @@ const parts: Record<string, (hd: boolean, say: (c: unknown, m: string) => void) 
     await t.done();
   },
   /** a lost battle: try again, then the saves */
-  async defeat(hd, say) {
-    const t = await open(hd, { [MAN]: town({ gold: 11, savedAt: 1 }), [AUTO]: town({ gold: 22 }) });
+  async defeat(b, hd, say) {
+    const t = await open(b, hd, { [MAN]: town({ gold: 11, savedAt: 1 }), [AUTO]: town({ gold: 22 }) });
     await t.calm();
     const lose = async () => {
       await t.on(hd ? '(hd.game().party.forEach((h) => (h.hp = 1)), 1)' : '(r.world.ctx().st.party.forEach((h) => (h.hp = 1)), 1)');
@@ -129,7 +136,7 @@ const parts: Record<string, (hd: boolean, say: (c: unknown, m: string) => void) 
       await t.on(hd ? `void hd.world.runScript('e2eLose')` : `void r.world.runScript('e2eLose')`);
       // hands off as soon as the screen is up, or the presses would pick Try again
       const over = hd ? `!!document.querySelector('.gameover')` : `r.game.scene.isActive('gameover')`;
-      for (let i = 0; i < 300 && !(await t.on(over)); i++) (await t.p.keyboard.press('z'), await sleep(150));
+      for (let i = 0; i < 600 && !(await t.on(over)); i++) (await t.p.keyboard.press('z'), await sleep(150));
       await t.see(/Title screen/);
     };
     await lose();
@@ -150,8 +157,8 @@ const parts: Record<string, (hd: boolean, say: (c: unknown, m: string) => void) 
     await t.done();
   },
   /** a scene with a fault in it */
-  async fault(hd, say) {
-    const t = await open(hd, { [AUTO]: town({ gold: 22 }) });
+  async fault(b, hd, say) {
+    const t = await open(b, hd, { [AUTO]: town({ gold: 22 }) });
     await t.calm();
     await t.on(hd ? `void (hd.scripts.e2eBad = async () => { throw new Error('e2e'); }, hd.world.runScript('e2eBad'))` : `void (r.scripts.e2eBad = async () => { throw new Error('e2e'); }, r.world.runScript('e2eBad'))`);
     say(await t.see(/Something went wrong/), 'a fault in a scene says so');
@@ -164,8 +171,8 @@ const parts: Record<string, (hd: boolean, say: (c: unknown, m: string) => void) 
     await t.done();
   },
   /** the Save page: another slot, copy out, bring in, back to the title */
-  async slots(hd, say) {
-    const t = await open(hd, { [MAN]: town({ gold: 5, flags: ['other_game'], playtime: 99999, savedAt: 1 }), [AUTO]: town({ gold: 22 }) });
+  async slots(b, hd, say) {
+    const t = await open(b, hd, { [MAN]: town({ gold: 5, flags: ['other_game'], playtime: 99999, savedAt: 1 }), [AUTO]: town({ gold: 22 }) });
     await t.calm();
     await t.menu();
     if (hd) await t.p.locator('.list .row', { hasText: 'Save' }).first().evaluate((e) => (e as HTMLElement).click());
@@ -204,11 +211,12 @@ try {
   const worker = async () => {
     for (let j; (j = todo.shift()); ) {
       const { n, f, hd } = j;
-      await f(hd, (c, m) => ok(c, `${n}: ${m}`)).catch((e) => ok(false, `${n}: ${String(e).slice(0, 500)}`));
+      const b = await launch();
+      await f(b, hd, (c, m) => ok(c, `${n}: ${m}`)).catch((e) => ok(false, `${n}: ${String(e).slice(0, 500)}`));
+      await b.close();
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
 } finally {
-  await browser.close();
   close();
 }
