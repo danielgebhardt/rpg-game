@@ -10,7 +10,7 @@ import { addItem, autosave, hasFlag, setFlag } from '@game/game/state';
 import { markVisited } from '@game/game/teleport';
 import { mapBodies } from '@game/world/body';
 import { areaName, type AreaExit, type ExitDir } from '@game/world/legend';
-import { findPath } from '@game/world/path';
+import { findWalk } from '@game/world/path';
 import { LOOKS } from '@game/art/chars';
 import type { DrawOpts, Env, Light, Mat, Pose, Scene } from '../engine/api';
 import { assets } from '../engine/assets';
@@ -91,6 +91,9 @@ export class World implements Scene {
   private npcs: Npc[] = [];
   private path: { x: number; y: number }[] = [];
   private pathGoal: { x: number; y: number } | null = null;
+  /** Where the tapped walk may end, to plan it again when someone steps in the way. */
+  private pathEnds: { x: number; y: number }[] = [];
+  private wait: { since: number; next: number } | null = null;
   private shoreGoal: { x: number; y: number } | null = null;
   private marker: { x: number; y: number } | null = null;
   private busy = true;
@@ -308,6 +311,9 @@ export class World implements Scene {
   private npcAt(x: number, y: number) {
     return this.npcs.find((n) => n.x === x && n.y === y && this.shown(n)) ?? this.npcs.find((n) => this.fills(n, x, y));
   }
+  private strollerAt(x: number, y: number) {
+    return this.npcs.find((n) => n.def.wander && n.x === x && n.y === y && this.shown(n));
+  }
   private fills(n: Npc, x: number, y: number) {
     if (!n.body || !this.shown(n) || n.x !== n.def.x || n.y !== n.def.y) return false;
     const on = (px: number, py: number) => n.body!.some((c) => c.x === px && c.y === py);
@@ -385,6 +391,7 @@ export class World implements Scene {
 
   private stopWalk() {
     this.path = [];
+    this.wait = null;
     this.marker = this.pathGoal = this.shoreGoal = null;
   }
 
@@ -413,11 +420,12 @@ export class World implements Scene {
       return void this.interact();
     }
     let goals = [{ x: tx, y: ty }];
-    if (!this.passable(tx, ty)) {
+    const stroller = this.strollerAt(tx, ty);
+    if (stroller || !this.passable(tx, ty)) {
       const at = (k: number) => DIR_LIST.map((d) => ({ x: tx + DIRS[d][0] * k, y: ty + DIRS[d][1] * k, d }));
       goals = at(1).filter((g) => this.passable(g.x, g.y));
       const across = at(2).filter((g) => cells[ty + DIRS[g.d][1]]?.[tx + DIRS[g.d][0]]?.obj === 'counter' && this.passable(g.x, g.y));
-      if (across.length) goals = across;
+      if (across.length && !stroller) goals = across;
       if (cells[ty]?.[tx]?.obj === 'counter') goals = [];
       const big = this.npcAt(tx, ty);
       if (big?.body) goals = big.body.flatMap((c) => Object.values(DIRS).map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }))).filter((g) => this.passable(g.x, g.y));
@@ -435,17 +443,11 @@ export class World implements Scene {
         }
       }
     const start = { x: pl.x, y: pl.y };
-    let best: { x: number; y: number }[] | null = null;
-    const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    for (const ok of [around, this.passable]) {
-      for (const g of goals) {
-        const r = findPath(start, g, ok, this.terrain.W, this.terrain.H, 600);
-        if (r && (!best || r.length < best.length)) best = r;
-      }
-      if (best) break;
-    }
+    const best = this.walkTo(goals);
     if (!best) return sfx('bump');
     this.path = best;
+    this.pathEnds = goals;
+    this.wait = null;
     const last = best[best.length - 1] ?? start;
     const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
     this.pathGoal = target ? touch : null;
@@ -455,6 +457,52 @@ export class World implements Scene {
       this.faceToward(touch.x, touch.y);
       void this.interact();
     }
+  }
+
+  /** The way to the nearest of `goals`: round people, and round doors that weren't tapped. */
+  private walkTo(goals: { x: number; y: number }[]) {
+    const door = (x: number, y: number) => !!this.warpAt(x, y) && !(goals.length === 1 && goals[0].x === x && goals[0].y === y);
+    const person = (x: number, y: number) => !!this.strollerAt(x, y);
+    const { W, H } = this.terrain;
+    return findWalk({ x: this.player.x, y: this.player.y }, goals, { open: this.passable, person, door }, W, H, this.map.kind === 'world' ? 600 : 1500);
+  }
+
+  /** Before each step of a tapped walk: goes round anyone now in the way. False while the only way is shut. */
+  private wayClear() {
+    if (this.path.some((p) => this.strollerAt(p.x, p.y)) && this.clock >= (this.wait?.next ?? 0)) {
+      const p = this.walkTo(this.pathEnds);
+      if (this.wait) this.wait.next = this.clock + 250;
+      if (p) {
+        this.path = p;
+        this.marker = p[p.length - 1] ?? null;
+      }
+    }
+    const next = this.path[0];
+    const n = next && this.strollerAt(next.x, next.y);
+    if (!n) {
+      this.wait = null;
+      return true;
+    }
+    this.wait ??= { since: this.clock, next: this.clock + 250 };
+    if (n.t >= 1) this.stepAside(n);
+    if (this.clock - this.wait.since > 4000) this.stopWalk();
+    return false;
+  }
+
+  private onPath(x: number, y: number) {
+    return this.path.some((p) => p.x === x && p.y === y);
+  }
+  /** Can someone strolling about step here? Never into a doorway, where they would shut it. */
+  private roomFor(x: number, y: number) {
+    return !this.blocked(x, y) && !this.warpAt(x, y) && ![this.player, ...this.followers].some((w) => w.x === x && w.y === y);
+  }
+  /** Out of the party's way if there is room beside it, otherwise further along it. */
+  private stepAside(n: Npc) {
+    const free = DIR_LIST.filter((d) => this.roomFor(n.x + DIRS[d][0], n.y + DIRS[d][1]));
+    const d = free.find((d) => !this.onPath(n.x + DIRS[d][0], n.y + DIRS[d][1])) ?? free[0];
+    if (!d) return;
+    n.dir = d;
+    this.step(n, n.x + DIRS[d][0], n.y + DIRS[d][1], STEP_MS * 1.4);
   }
 
   private interactable(x: number, y: number) {
@@ -533,6 +581,7 @@ export class World implements Scene {
       this.tryStep(dir);
       return;
     }
+    if (this.path.length && !this.wayClear()) return;
     if (this.path.length) {
       const n = this.path.shift()!;
       if (!this.tryStep(n.x > pl.x ? 'right' : n.x < pl.x ? 'left' : n.y > pl.y ? 'down' : 'up')) this.path = [];
@@ -623,13 +672,14 @@ export class World implements Scene {
     if (this.busy || ui.busy) return;
     for (const n of this.npcs) {
       if (!n.def.wander || n.t < 1 || this.clock < n.next || !this.shown(n)) continue;
+      // someone the party is walking up to waits for it
+      if (this.pathGoal?.x === n.x && this.pathGoal.y === n.y) continue;
       n.next = this.clock + 1400 + Math.random() * 2600;
       const d = DIR_LIST[Math.floor(Math.random() * 4)];
       const x = n.x + DIRS[d][0];
       const y = n.y + DIRS[d][1];
       n.dir = d;
-      if (Math.abs(x - n.homeX) > 2 || Math.abs(y - n.homeY) > 2 || this.blocked(x, y)) continue;
-      if ([this.player, ...this.followers].some((f) => f.x === x && f.y === y) || this.path.some((q) => q.x === x && q.y === y)) continue;
+      if (Math.abs(x - n.homeX) > 2 || Math.abs(y - n.homeY) > 2 || !this.roomFor(x, y) || this.onPath(x, y)) continue;
       this.step(n, x, y, STEP_MS * 2);
     }
   }
