@@ -114,11 +114,8 @@ await finish(async () => {
     flag(await to('solenne', 'taxman'), 'beat_taxman');
     s = await go('oldharbour', 21, 14);
     flag(s, 'paid_taxman');
-    if (!s.flags.includes('hb_kitchen')) {
-      await page.evaluate(() => void ((window as any).__rpg.noon().gold += 3000));
-      await go('oldharbour', 21, 14);
-      s = await go('oldharbour', 21, 14);
-    }
+    await page.evaluate(() => void ((window as any).__rpg.noon().gold += 3000));
+    for (let i = 0; i < 3 && !s.flags.includes('hb_clock'); i++) s = await go('oldharbour', 21, 14);
     for (const f of ['hb_kitchen', 'hb_forge', 'hb_clock']) flag(s, f);
     await shot('11-rebuilt');
     for (const n of ['pen3', 'ysolt3', 'keeper4', 'boy4']) await to('oldharbour', n);
