@@ -527,6 +527,17 @@ export const PROPS: Record<string, Prop> = {
     c.glow(a.x, y + 0.5, a.z, 4.5, 0xff9040, 0.4);
     c.emit({ x: a.x, y: y + 0.9, z: a.z + 0.1, color: 0xff8a38, power: 16, range: 10, flicker: 0.4 });
   },
+  /** the Dawnshard at the end of the story, on its hook by a door */
+  hooklamp: (c, a) => {
+    const y = c.h(a.x, a.z);
+    const x = a.x - 0.24;
+    c.g.box(W('timber'), x, y, a.z, 0.13, 1.6, 0.13);
+    c.g.box(W('timber'), x + 0.26, y + 1.5, a.z, 0.62, 0.09, 0.09);
+    c.g.box(W('metal', { color: 0x4a4440 }), x + 0.46, y + 1.36, a.z, 0.04, 0.15, 0.04);
+    crystal(c, x + 0.46, y + 0.86, a.z, 0.5, 0xffd870, 0);
+    c.glow(x + 0.46, y + 1.1, a.z, 3, 0xffd070, 0.55);
+    c.emit({ x: x + 0.46, y: y + 1.1, z: a.z + 0.25, color: 0xffd080, power: 9, range: 7, flicker: 0.06 });
+  },
   arch: (c, a) => {
     const y = c.h(a.x, a.z);
     const m = W('stone');

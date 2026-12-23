@@ -1426,7 +1426,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ battle + menu
 
   battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<'win' | 'lose' | 'escape'> {
-    const { music, tide, loseOk, lights, onward, noRun, roam } = o;
+    const { music, tide, loseOk, lights, onward, noRun, roam, memory, at } = o;
     return new Promise((resolve) => {
       this.busy = true;
       sfx('encounter');
@@ -1439,7 +1439,9 @@ export class WorldScene extends Phaser.Scene {
         cam.setZoom(1);
         this.scene.launch('battle', {
           troop,
-          bg: this.map.zones?.find((z) => z.battleBg && this.player.x >= z.x0 && this.player.x <= z.x1 && this.player.y >= z.y0 && this.player.y <= z.y1)?.battleBg ?? this.map.battleBg,
+          at,
+          memory,
+          bg: at ? MAPS[at].battleBg : this.map.zones?.find((z) => z.battleBg && this.player.x >= z.x0 && this.player.x <= z.x1 && this.player.y >= z.y0 && this.player.y <= z.y1)?.battleBg ?? this.map.battleBg,
           music,
           tide,
           loseOk,

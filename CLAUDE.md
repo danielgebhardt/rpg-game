@@ -167,6 +167,16 @@
   `brindle_dawn`, night ends) > `chapter10_done`, `game_clear`. It reads chapter 9's `morvane_home` / `morvane_kept`. Optional: `vg_supper`
   (40,000 gold), `vg_oil` (60,000), Tam's sister (`pim_quest` > `beat_neighbour` > `pim_found` > `pim_reward`) in Old Brindle (Brindle's rows mirrored, `oldbrindle`),
   the First Four, three bounties on Brindle's board.
+- People's looks: `LOOKS` in `src/art/chars.ts` (hairdo, beard, robe, cape, apron, shawl, glasses, staff, cane are drawn over the body by `dress`), with a build of the same name in `experiments/hd2d/src/art/chars.ts`.
+  Anyone who matters to the story gets a look of their own, the same one on every map. Checked by `tests/art.test.ts`.
+- Foes in 2D: `foeArt(e)` (`src/art/monsters.ts`) = a boss's own drawing (`BOSS_ART` in `src/art/bosses.ts`) or its family's `art`. A new boss should not borrow a common monster's drawing. `body.ts` still goes by the family.
+- Battlegrounds in 2D: `backdropFor(bg, map)` (`src/game/battleground.ts`) picks one that fits the place (coast, crypt, drowned, grotto, icecave) from a map's `battleBg`; HD-2D has its own way (`placeFor`).
+- Battle music: `battleSong` (`src/game/battlesong.ts`, both looks): `boss` up to chapter 4, `nightboss` after, `hunt` for bounties and optional bosses; a script that names a song of its own gets it. A new story boss needs a place in `LATE`.
+- On a computer: the 2D battle's ground reaches the foot of the window, `UI.maxPanel` widens its panel from 480 logical pixels up, and Settings has "Full screen" (`src/game/fullscreen.ts`, only with a mouse).
+- After the end: the lamp by Kael's door (tile `¤`, script `hookLamp`, `src/game/rematch.ts`) fights any beaten boss again at the party's level (`MEMORIES` in `src/data/memories.ts`, opts `memory` and `at` of `c.battle`; costs nothing, gives XP only) and
+  lists what is left (`undone` in quests.ts). Seeds per chapter won, the Star Rod for all, Dawnbringer (`last_light`; perk `everlight` keeps the Tide out of Dusk) when every quest and bounty is done. A new boss needs a row in `MEMORIES`.
+  Checked by `tests/rematch.test.ts`, `e2e/lamp.ts` (both looks).
+- Pictures of the 2D game without a build: `npx tsx e2e/shot2d.ts <out dir> [--size=1440x900] map:<id> fight:<troop>` (more in its head).
 - Level cap: `levelCap(st)` in state.ts, 40 until `ch10_start`, then 50 (`gainXp` takes it; a hero at the cap keeps at most one level's worth of XP). Chapter 10's bosses are tuned for the
   level each is met at, 42 to 46.
 - Credits: `src/game/credits.ts` (pure, `creditLines` from the save) rolled by `scenes/CreditsScene.ts` (`c.ending()`), then play goes on.

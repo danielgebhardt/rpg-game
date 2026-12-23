@@ -36,7 +36,8 @@ const VIGIL = [
 ];
 
 /** Brindle in the morning: the lamps are out, and the well is only a well. */
-const DAWN = VIGIL.map((r) => r.replace(/[lj]/g, '.').replace(';', 'O'));
+const DAWN = VIGIL.map((r, y) => r.replace(/[lj]/g, '.').replace(';', 'O').replace(/^(.{8})./, y === 5 ? '$1¤' : '$&'));
+// (¤ = the Dawnshard on its hook, by Kael's door)
 
 /**
  * Old Brindle, under the new one: the village as it was the night the Wyrm was sung to sleep. It is Brindle the wrong
@@ -340,7 +341,7 @@ export const MAPS10: Record<string, MapDef> = {
     ],
     marks: [{ x: 16, y: 14, dir: 'down', to: 'hollow1', showIf: 'oldwell_open' }],
   },
-  vg_home: room('vg_home', 'Kael\'s House', HOUSE, 'brindle_vigil', [...DOORS.home], 'vigil', 'field', [{ id: 'vgMother', x: 5, y: 3, look: 'woman', dir: 'down', talk: 'vgMother' }]),
+  vg_home: room('vg_home', 'Kael\'s House', HOUSE, 'brindle_vigil', [...DOORS.home], 'vigil', 'field', [{ id: 'vgMother', x: 5, y: 3, look: 'mother', dir: 'down', talk: 'vgMother' }]),
   vg_elder: room('vg_elder', 'Elder\'s House', HALL, 'brindle_vigil', [...DOORS.elder], 'vigil', 'field', [{ id: 'vgSage', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'vgSage' }], [
     { id: 'vg_elder_chest', x: 10, y: 3, item: 'hiether', count: 4 },
   ]),
@@ -631,6 +632,7 @@ export const MAPS10: Record<string, MapDef> = {
     objects: [
       { x: 16, y: 14, script: 'oldWell' },
       { x: 11, y: 15, script: 'campfire' },
+      { x: 8, y: 5, script: 'hookLamp' },
       { x: 22, y: 13, script: 'vigilBoard' },
     ],
   },

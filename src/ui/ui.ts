@@ -216,9 +216,11 @@ export class UI {
     this.modals[this.modals.length - 1]?.tap(x, y);
   }
 
+  /** how wide a window may be; a battle on a big screen allows more */
+  maxPanel = 320;
   /** The width that windows use: the screen, capped for wide screens. */
   get panelW() {
-    return Math.min(this.W - 8, 320);
+    return Math.min(this.W - 8, this.maxPanel);
   }
   get panelX() {
     return Math.floor((this.W - this.panelW) / 2);
