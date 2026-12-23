@@ -205,7 +205,12 @@
 
 ## The second game: Dawnshard II, The Long Noon (`src/noon/`)
 - The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
-- It is drawn in HD-2D (the owner's pick). Story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
+- It has two looks with the same saves (`src/look.ts`): HD-2D (the owner's pick, its default) and the original 2D (easier on the battery), below. A new map, person, foe, charm or rule has to be drawn in both.
+- 2D: Phaser scenes in `src/noon/flat/`, on the main page, loaded only when opened (`openNoon` in `index.ts`, from PickScene and BootScene). `roam.ts` (walking, scene `noonroam`), `dial.ts` (a battle, `noondial`), `title.ts` (`noontitle`),
+  `menus.ts`, `places.ts` (`dress`: a map's cells as drawn, `washOf`: the light, `FILL`), `tiles.ts` (`SKINS`: a skin's own tiles, by the first game's tile names), `scenery.ts` (the few big things), `backdrop.ts` (battlegrounds, baked to one picture), `tex.ts`.
+  A change to `experiments/long-noon/src/{roam,dial,ui/menus}.ts` usually belongs in its namesake here too. Checks: `tests/noonflat.test.ts` (a tile for every cell, a letter for every word), `--2d` on any `e2e/noon*.ts` (hooks in `e2e/noonflat.ts`),
+  `e2e/noonlook.ts` (switching), `e2e/flatshot.ts` (pictures of maps, fights and menus, no build needed).
+- HD-2D: story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
   from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts) and must not edit it.
 - Its own page, `/rpg-game/experiments/long-noon/`, opened from the main page's opening screen (keep the path: old links use it). It is a real game, not an experiment: the deploy fails if it
   can't be built, and `scripts/experiments.ts` writes its files into the service worker (`withGamePages` in `scripts/lib/webapp.ts`), which keeps them in a cache of their own (`dawnshard2-*`) for offline play.

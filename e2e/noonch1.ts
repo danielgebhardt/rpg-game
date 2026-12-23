@@ -3,11 +3,11 @@
  * Needs `npm run build` and `npx tsx scripts/experiments.ts` first. SPOILERS in its screenshots (--shots).
  */
 import { sleep } from './lib';
-import { enter, fail, finish, flag, go, hunt, key, leave, look, page, press, rest, settle, shot, srv, tell, to, top, until, walkBeside } from './noonplay';
+import { HOME, enter, fail, finish, flag, go, hunt, key, leave, look, page, press, rest, settle, shot, tell, to, top, until, walkBeside } from './noonplay';
 
 const camp = () => rest('headland', 23, 18);
 await finish(async () => {
-  await page.goto(`${srv.url}experiments/long-noon/`);
+  await page.goto(HOME);
   await until('window.__rpg?.title.on', 'opening screen');
   await shot('00-pick');
   await enter('New Game');

@@ -6,22 +6,31 @@ import { ITEMS } from '../src/noon/data/items';
 import type { NoonState } from '../src/noon/rules/state';
 import { route, type Place } from '../tests/noonwalk';
 import { phone, serve, sleep } from './lib';
+import { flatHooks } from './noonflat';
 
 const NAME = path.basename(process.argv[1], '.ts');
 export const SHOTS = path.join(import.meta.dirname, 'shots');
 const shots = process.argv.includes('--shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 export const srv = await serve();
-export const { browser, page, errors } = await phone();
+/** `--2d`: play the game's 2D look, on the main page, instead of the HD-2D one */
+export const FLAT = process.argv.includes('--2d');
+export const { browser, page, errors } = await phone(FLAT);
+/** the page that the game opens on */
+export const HOME = FLAT ? srv.url : `${srv.url}experiments/long-noon/`;
 export const fail = (m: string): never => {
   throw new Error(m);
 };
-const draw = (file: string) => page.evaluate(() => {
+const draw = (file: string) => page.evaluate(async () => {
   const h = (window as any).__rpg;
+  if ((window as any).__flat) {
+    (window as any).__draw = true;
+    return new Promise<void>((r) => setTimeout(r, 2400));
+  }
   h.stage.autoQuality = false;
   h.stage.settle();
   h.stage.render(0.016);
-}).then(() => page.screenshot({ path: path.join(SHOTS, `${NAME}-${file}.png`) }));
+}).then(() => page.screenshot({ path: path.join(SHOTS, `${NAME}${FLAT ? '-2d' : ''}-${file}.png`) })).then(() => page.evaluate(() => void ((window as any).__draw = false)));
 export const shot = async (n: string) => shots && (await draw(n));
 export const key = async (...ks: string[]) => {
   for (const k of ks) {
@@ -31,6 +40,7 @@ export const key = async (...ks: string[]) => {
 };
 /** Taps a button, row or card by its words. */
 export const press = (label: string) => page.evaluate((label) => {
+  if ((window as any).__flat) return (window as any).__flat.press(label) as boolean;
   const all = [...document.querySelectorAll<HTMLElement>('#ui button')].filter((e) => !e.closest('.leaving, .stale') && e.textContent!.includes(label));
   all.at(-1)?.click();
   return all.length > 0;
@@ -38,7 +48,7 @@ export const press = (label: string) => page.evaluate((label) => {
 export const until = (f: string, what: string, timeout = 20_000) => page.waitForFunction(f, undefined, { timeout }).catch(() => fail(`timed out: ${what}`));
 
 /** What has the player's attention: text to read ('say'), a list ('choose') or nothing (''). */
-export const TOP = `(() => {
+export const TOP = FLAT ? 'window.__flat.top()' : `(() => {
   if (!window.__rpg?.ui.busy) return '';
   const up = [...document.querySelectorAll('#ui .say-layer, #ui .list')].filter((e) => !e.closest('.leaving, .ghost, .stale'));
   return up.at(-1)?.matches('.say-layer') ? 'say' : 'choose';
@@ -250,7 +260,7 @@ export async function walkBeside(map: string, x: number, y: number) {
 
 // The game's clock runs twelve times as fast and nothing is drawn but the pictures asked for, so a chapter takes a minute or two.
 const FAST = 12;
-await page.addInitScript(`{
+await page.addInitScript(FLAT ? flatHooks(FAST) : `{
   const now = performance.now.bind(performance), later = window.setTimeout.bind(window), date = Date.now.bind(Date), t0 = date();
   performance.now = () => now() * ${FAST};
   Date.now = () => t0 + (date() - t0) * ${FAST};
@@ -342,7 +352,7 @@ export async function enter(row: 'Continue' | 'New Game') {
 /** Opens the page with this save in the autosave slot, and continues it. */
 export async function continueFrom(st: NoonState) {
   await page.addInitScript(`if (!localStorage.getItem('dawnshard2.autosave.v1')) localStorage.setItem('dawnshard2.autosave.v1', ${JSON.stringify(JSON.stringify({ ...st, savedAt: 1 }))})`);
-  await page.goto(`${srv.url}experiments/long-noon/`);
+  await page.goto(HOME);
   await enter('Continue');
 }
 /** Ends a run: the failure, if there was one, with a picture and the state of play. */

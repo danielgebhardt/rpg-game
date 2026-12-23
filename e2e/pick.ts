@@ -80,7 +80,7 @@ try {
   await half(1);
   await page.waitForURL(NOON);
   await until('window.__rpg?.title.on');
-  await until(`document.querySelectorAll('#ui .title-menu .row').length === 4`);
+  await until(`document.querySelectorAll('#ui .title-menu .row').length === 5`);
   ok(await page.evaluate(() => /Lv 12/.test(document.querySelector('#ui .savecard')!.textContent!)), 'the bottom half opens the second game, which finds its save');
   await shot('4-second');
   await row('Other game');
@@ -96,7 +96,7 @@ try {
   await half(1);
   await page.waitForURL(NOON);
   ok(true, 'the back button leads back too, and the screen still works');
-  await until(`document.querySelectorAll('#ui .title-menu .row').length === 4`);
+  await until(`document.querySelectorAll('#ui .title-menu .row').length === 5`);
   await row('Continue');
   await until('window.__rpg.world.active');
   ok((await page.evaluate(() => (window as any).__rpg.noon().party[0].level)) === 12, 'the second game goes on from its save');
@@ -133,7 +133,7 @@ try {
   await page.goto(url);
   await scene('pick');
   await sleep(300);
-  const flip = async () => { const b = await page.evaluate(() => { const r = (window as any).__rpg.pick.look.hit; return { x: r.centerX, y: r.centerY }; }); await tapGame(page, b.x, b.y); await sleep(200); };
+  const flip = async () => { const b = await page.evaluate(() => { const r = (window as any).__rpg.pick.looks[0].hit; return { x: r.centerX, y: r.centerY }; }); await tapGame(page, b.x, b.y); await sleep(200); };
   await flip();
   ok((await words()).text.includes('HD-2D') && page.url() === url && (await page.evaluate(() => (window as any).__rpg.game.scene.isActive('pick'))), 'the look button changes the look and nothing else');
   await shot('8-look');
@@ -149,6 +149,22 @@ try {
   await half(0);
   await scene('title');
   ok(true, 'and back to 2D');
+
+  // one choice for both games: the second opens in 2D as well now, on this very page, and leads back
+  await page.goto(url);
+  await scene('pick');
+  await sleep(300);
+  ok(((await words()).text.match(/(?<!-)\b2D\b/g) ?? []).length === 2, `both halves say 2D: ${(await words()).text}`);
+  await shot('9-looks');
+  await half(1);
+  await scene('noontitle');
+  await until(`window.__rpg.title.ui.top === 'choose'`);
+  await shot('10-second-2d');
+  ok(page.url() === url, 'the second game opens in 2D');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await scene('pick');
+  ok(true, 'and its menu leads back');
 
   // other screens, also when the shape changes while it is up
   await page.goto(url);

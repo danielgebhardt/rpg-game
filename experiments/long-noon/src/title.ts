@@ -12,6 +12,7 @@ import { DAY, type Stage } from '../../hd2d/src/gfx/stage';
 import { HERO_IDS } from '../../../src/noon/data/heroes';
 import { NOON_MAPS } from '../../../src/noon/data/world';
 import type { NoonState } from '../../../src/noon/rules/state';
+import { LOOK_NAME, switchLook } from '../../../src/look';
 import { latest } from '../../../src/noon/save';
 import { person, WALK } from './cast';
 
@@ -110,14 +111,20 @@ export async function titleMenu(ui: UI, version: string, lost: boolean): Promise
       const menu = el.appendChild(h('div', 'title-menu'));
       const host = menu.appendChild(h('div', 'panel'));
       if (mine) menu.append(saveCard(mine));
-      const opts = [...(mine ? ['Continue'] : []), 'New Game', 'Test battles', 'Other game'];
-      const r = opts[await ui.choose(opts, { host, cancel: false })];
+      const opts = [...(mine ? ['Continue'] : []), 'New Game', 'Test battles', 'Look', 'Other game'];
+      const r = opts[await ui.choose(opts.map((label) => ({ label, right: label === 'Look' ? LOOK_NAME.hd2d : undefined })), { host, cancel: false })];
       menu.remove();
       unlockAudio();
       if (r === 'Other game') {
         // the opening screen is the first game's page, two folders up
         await ui.fade(true, 250);
         window.location.assign('../../');
+        return new Promise(() => {});
+      }
+      if (r === 'Look') {
+        if (!(await ui.ask('Switch to the original 2D look? It has the same saved games, and uses less battery.'))) continue;
+        await ui.fade(true, 250);
+        switchLook(2, '2d', false);
         return new Promise(() => {});
       }
       if (r === 'Continue') return 'continue';

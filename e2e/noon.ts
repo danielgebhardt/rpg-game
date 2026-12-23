@@ -4,18 +4,17 @@
  * Needs `npm run build` and `npx tsx scripts/experiments.ts` first.
  */
 import { sleep } from './lib';
-import { TOP, back, enter, fail, finish, key, leave, look, page, press, settle, shot, srv, top, until } from './noonplay';
+import { HOME, TOP, back, enter, fail, finish, key, leave, look, page, press, settle, shot, srv, top, until } from './noonplay';
 
 const MENU = `window.__rpg.battle.on && !window.__rpg.battle.b.over && ${TOP} === 'choose'`;
 const battle = <T,>(f: string) => page.evaluate((f) => (0, eval)(`((b) => ${f})(window.__rpg.battle)`), f) as Promise<T>;
-const words = () => page.evaluate(() => document.querySelector('#ui')!.textContent!);
+const words = () => page.evaluate(() => (window as any).__flat?.labels().join(' ') ?? document.querySelector('#ui')!.textContent!);
 
 await finish(async () => {
   // a first-game save, to prove nothing here touches it
-  await page.goto(srv.url);
-  await until(`window.__rpg?.game?.scene?.isActive('title')`, 'first game title');
+  await page.goto(HOME);
   await page.evaluate(() => localStorage.setItem('dawnshard.save.v1', '{"keep":"me"}'));
-  await page.goto(`${srv.url}experiments/long-noon/`);
+  await page.goto(HOME);
   await until('window.__rpg?.title.on', 'opening screen');
   await shot('1-open');
 
@@ -35,8 +34,7 @@ await finish(async () => {
   console.log('ok: opening screen and callings');
 
   // the first fight: a skill, Wait, then Auto
-  await press('DAWNSHARD II');
-  await top('choose', 'the second game');
+  await top('choose', 'the title menu again');
   await press('Test battles');
   await sleep(80);
   await press('Dune pack');
