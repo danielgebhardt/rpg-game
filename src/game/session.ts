@@ -73,5 +73,6 @@ export function settingRows(): SettingRow[] {
     { label: 'Battle speed', sub: 'How fast blows and spells play out', right: speed === 1 ? 'Normal' : speed < 2 ? 'Fast' : 'Fastest', next: () => ({ battleSpeed: SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] }) },
     { label: 'Screen shake', sub: 'Off also softens the flashes', right: c.calm ? 'Off' : 'On', next: () => ({ calm: !c.calm }) },
     { label: 'Party bar', sub: 'The party strip while exploring', right: c.partyBar ? 'On' : 'Off', next: () => ({ partyBar: !c.partyBar }) },
+    { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: c.minimap !== false ? 'On' : 'Off', next: () => ({ minimap: c.minimap === false }) },
   ];
 }

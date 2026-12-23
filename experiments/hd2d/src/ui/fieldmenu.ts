@@ -607,7 +607,6 @@ async function settingsMenu(s: Screen) {
     s.page('Settings');
     const rows = [
       ...settingRows(),
-      { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false), next: () => ({ minimap: c.minimap === false }) },
       { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0], next: () => ({ view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }) },
       { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver), next: () => ({ saver: !c.saver }) },
       ...(isVisiting() ? [] : [{ label: 'Look', sub: 'Carry on from here in the original 2D', right: 'HD-2D' }]),

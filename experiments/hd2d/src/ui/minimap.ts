@@ -4,8 +4,8 @@
  */
 import type { MapDef } from '../../core/data/maps';
 import type { Cell } from '../../core/world/legend';
+import { Seen } from '../../core/world/seen';
 import { game } from '../../core/game/session';
-import type { GameState } from '../../core/game/state';
 import { h, type UI } from './ui';
 
 export interface MapMark {
@@ -15,8 +15,6 @@ export interface MapMark {
 }
 
 const T = 8;
-/** how far the party sees */
-const SIGHT = 6;
 const MARK = { exit: '#ffe49a', chest: '#ffb640', person: '#8fd0ff', foe: '#ff6a5a', fire: '#ff9a50', board: '#fff4d0' };
 
 export class Minimap {
@@ -25,7 +23,7 @@ export class Minimap {
   private base = document.createElement('canvas');
   private map?: MapDef;
   private cells: Cell[][] = [];
-  private seen = new Uint8Array(0);
+  private seen!: Seen;
   private at = '';
   private shown = false;
   big = false;
@@ -60,26 +58,15 @@ export class Minimap {
     this.cells = cells;
     const W = cells[0].length;
     const H = cells.length;
-    this.seen = new Uint8Array(W * H);
-    const known = map.kind === 'town' || map.kind === 'world' || map.kind === 'interior';
-    if (known) this.seen.fill(1);
-    else {
-      const old = this.store()[map.id];
-      if (old) for (let i = 0; i < this.seen.length; i++) this.seen[i] = (parseInt(old[i >> 2] ?? '0', 16) >> (i & 3)) & 1;
-    }
+    this.seen = new Seen(map, () => (game().seen ??= {}));
     this.base.width = W * T;
     this.base.height = H * T;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.seen[y * W + x]) this.paint(x, y);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.seen.has(x, y)) this.paint(x, y);
     this.at = '';
   }
 
   get picture() {
     return this.base;
-  }
-
-  private store(): Record<string, string> {
-    const st = game() as GameState & { seen?: Record<string, string> };
-    return (st.seen ??= {});
   }
 
   private open(x: number, y: number) {
@@ -116,30 +103,13 @@ export class Minimap {
     if (wall(x + 1, y)) g.fillRect(x * T + T - 1.5, y * T, 1.5, T);
   }
 
-  private look(px: number, py: number) {
-    const W = this.cells[0].length;
-    const H = this.cells.length;
-    let any = false;
-    for (let y = Math.max(0, py - SIGHT); y <= Math.min(H - 1, py + SIGHT); y++)
-      for (let x = Math.max(0, px - SIGHT); x <= Math.min(W - 1, px + SIGHT); x++) {
-        if (this.seen[y * W + x] || (x - px) ** 2 + (y - py) ** 2 > (SIGHT + 0.5) ** 2) continue;
-        this.seen[y * W + x] = 1;
-        this.paint(x, y);
-        any = true;
-      }
-    if (!any) return;
-    let s = '';
-    for (let i = 0; i < this.seen.length; i += 4) s += (this.seen[i] | ((this.seen[i + 1] ?? 0) << 1) | ((this.seen[i + 2] ?? 0) << 2) | ((this.seen[i + 3] ?? 0) << 3)).toString(16);
-    this.store()[this.map!.id] = s;
-  }
-
   /** Call every frame; it only draws when something moved. */
   update(px: number, py: number, dir: string, marks: () => MapMark[], time: number) {
     if (!this.map) return;
     const k = `${px.toFixed(1)},${py.toFixed(1)},${dir},${Math.floor(time / 400)}`;
     if (k === this.at) return;
     this.at = k;
-    this.look(Math.round(px), Math.round(py));
+    for (const c of this.seen.look(Math.round(px), Math.round(py))) this.paint(c.x, c.y);
     if (!this.shown) return;
     const W = this.cells[0].length;
     const H = this.cells.length;
@@ -168,7 +138,7 @@ export class Minimap {
     g.drawImage(this.base, 0, 0, W, H);
     const r = Math.max(0.42, 2.6 / s);
     for (const m of marks()) {
-      if (!this.seen[m.y * W + m.x]) continue;
+      if (!this.seen.has(m.x, m.y)) continue;
       g.fillStyle = MARK[m.kind];
       g.strokeStyle = 'rgba(16,12,24,0.9)';
       g.lineWidth = 1 / s;
