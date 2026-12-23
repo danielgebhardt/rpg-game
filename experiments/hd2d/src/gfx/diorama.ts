@@ -13,7 +13,7 @@ import { ICONS } from './icons';
 import type { Skin } from './skin';
 import { lookOf, type Look } from './townlook';
 import { townHouse } from './towns';
-import { dressDungeon, roomMood } from './dungeon';
+import { caveCaps, dressDungeon, roomMood } from './dungeon';
 import { furnish, roomLook } from './rooms';
 import './props2';
 
@@ -329,7 +329,7 @@ export class Diorama {
   }
 
   private caveLife(c: Ctx3, W: number, H: number) {
-    const COL = [0x40ffd0, 0x58c8ff, 0xa0ff70];
+    const [often, COL] = (!this.skin.cells && caveCaps(this.map)) || [0.3, [0x40ffd0, 0x58c8ff, 0xa0ff70]];
     let lights = 0;
     for (let y = 1; y < H - 1; y++)
       for (let x = 1; x < W - 1; x++) {
@@ -339,10 +339,10 @@ export class Diorama {
         const wallL = this.cells[y][x - 1].solid && !this.cells[y][x - 1].obj;
         const wallR = this.cells[y][x + 1].solid && !this.cells[y][x + 1].obj;
         const r = hash2(x, y, 50);
-        if ((wallN || wallL || wallR) && r < 0.3) {
+        if ((wallN || wallL || wallR) && r < often) {
           const px = x + (wallL ? 0.16 : wallR ? 0.84 : 0.2 + r * 2);
           const pz = y + (wallN ? 0.12 : 0.4);
-          glowcap(c, px, pz, 0.7 + hash2(x, y, 51) * 0.8, COL[Math.floor(hash2(x >> 2, y >> 2, 52) * 3)], Math.floor(r * 999), lights++ % 2 === 0);
+          glowcap(c, px, pz, 0.7 + hash2(x, y, 51) * 0.8, COL[Math.floor(hash2(x >> 2, y >> 2, 52) * COL.length)], Math.floor(r * 999), lights++ % 2 === 0);
         }
         if (r > 0.82) c.g.rock(mat('mountain'), x + hash2(x, y, 53), c.h(x, y), y + hash2(x, y, 54), 0.12, 0.1, 0.1, x * 7 + y, 1, 0.8);
       }

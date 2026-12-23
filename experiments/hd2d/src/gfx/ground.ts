@@ -404,8 +404,10 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
   }
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, roughness: 0.22, metalness: 0 });
   const skyC = new THREE.Color(sky);
+  // no open sky to shine in it underground
+  const dim = map.kind === 'world' || map.kind === 'town' ? 1 : 0.5;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, { uSky: { value: skyC } });
+    Object.assign(s.uniforms, U, { uSky: { value: skyC }, uDim: { value: dim } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aDepth; varying float vD; varying vec3 vP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aDepth; vP = position;');
@@ -413,7 +415,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
       .replace(
         '#include <common>',
         `#include <common>
-        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky; uniform float uNightX;
+        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky; uniform float uDim; uniform float uNightX;
         ${NIGHT_AT}
         float wh(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
         float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y); }
@@ -430,7 +432,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         float foam = smoothstep(0.10 + 0.05*sin(uTime*1.3 + wp.x*1.5 + wp.y), 0.02, vD + (w0-0.5)*0.12);
         float line = smoothstep(0.02,0.0,abs(vD - 0.17 - 0.03*sin(uTime*1.1+wp.x*2.0) + (w0-0.5)*0.16));
         wc = mix(wc, vec3(0.92,0.98,1.0), max(foam*0.85, line*0.4));
-        diffuseColor.rgb = wc;
+        diffuseColor.rgb = wc * uDim;
         diffuseColor.a = mix(0.45, 0.93, deep) + foam*0.4;`,
       )
       .replace(

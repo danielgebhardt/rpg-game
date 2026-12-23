@@ -193,7 +193,7 @@ export const WALL_STYLE: Record<string, WallStyle> = {
   slagFace: { side: 'slagFace', top: 'slagFace', rough: 0.34, high: 2.6 },
   forgeFace: { side: 'forgeFace', top: 'forgeFace', rough: 0.02, high: 2.6 },
   mirrorFace: { side: 'mirrorFace', top: 'mirrorFace', rough: 0, high: 2.6 },
-  glassFace: { side: 'panes', top: 'vale2', rough: 0, high: 2.4 },
+  glassFace: { side: 'panes', top: 'panes', rough: 0, high: 2.4 },
   manorFace: { side: 'manorFace', top: 'timberH', rough: 0, high: 2.8, room: true },
   cryptFace: { side: 'cryptFace', top: 'cryptFace', rough: 0.05, high: 2.5 },
   canvasFace: { side: 'canvas', top: 'lumberH', rough: 0, high: 2.0 },
