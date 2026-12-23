@@ -16,6 +16,9 @@
 - `npm test`, `npm run build`, `npm run e2e` (`e2e/play.ts --shots` saves screenshots to `e2e/shots/`).
   The e2e scripts use `/opt/pw-browsers/chromium` or `PW_CHROMIUM` when present.
 - CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
+- Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
+  `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
+  ignores that path. They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
 
 ## Code map
 - `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).
