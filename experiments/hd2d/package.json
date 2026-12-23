@@ -1,0 +1,25 @@
+{
+  "name": "dawnshard-hd2d",
+  "version": "0.1.0",
+  "description": "Look experiment: Dawnshard with pixel-art characters in lit 3D dioramas (Three.js)",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "vite --host",
+    "check": "tsc --noEmit -p .",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/cinzel": "5.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

@@ -1,0 +1,40 @@
+/**
+ * The Long Night (chapter 5 on): once Morvane holds every shard, night falls over the world map.
+ * Pure rules so they can be tested; WorldScene asks these when it warps, rolls an encounter and
+ * draws a map. Everything here is inert until the `long_night` flag is set (by the ch5Begin script).
+ */
+import type { MapDef } from '../data/maps';
+import { hasFlag, type GameState } from './state';
+
+/** Random battles during the Long Night open leaning this far toward Dusk (the plan: "every battle starts at Dusk"). */
+export const NIGHT_TIDE = -60;
+
+/** Night monsters that replace the day troops of the home fields (Brindle and Port Wyn plains). */
+export const NIGHT_FIELD = ['n1', 'n2', 'n4', 'n5'];
+export const NIGHT_PLAINS = ['n1', 'n3', 'n5', 'n6'];
+
+export const isNight = (st: GameState) => hasFlag(st, 'long_night') && !hasFlag(st, 'long_night_over');
+
+/** Where a warp really goes: Brindle is held by Sable's soldiers from the start of chapter 5 until Sable falls. */
+export function nightRedirect(st: GameState, to: string): string {
+  if (to === 'brindle' && hasFlag(st, 'ch5_start') && !hasFlag(st, 'beat_sable')) return 'brindle_siege';
+  // and once she has, Thornveil's west road comes out in the freed village, not back in the siege
+  if (to === 'brindle_siege' && hasFlag(st, 'beat_sable')) return 'brindle';
+  return to;
+}
+
+/** The troop to fight: on the world map at night the home-field troops give way to night monsters. */
+export function nightTroop(st: GameState, map: MapDef, troop: string, rand: () => number = Math.random): string {
+  if (!isNight(st) || map.kind !== 'world') return troop;
+  const list = /^f\d+$/.test(troop) ? NIGHT_FIELD : /^w\d+$/.test(troop) ? NIGHT_PLAINS : null;
+  return list ? list[Math.floor(rand() * list.length)] : troop;
+}
+
+/** The Tide a random battle opens at (undefined = the usual even start). */
+export const nightTide = (st: GameState): number | undefined => (isNight(st) ? NIGHT_TIDE : undefined);
+
+/** The song for a map: the world map plays the night theme during the Long Night. */
+export const nightMusic = (st: GameState, map: MapDef): string => (isNight(st) && map.kind === 'world' ? 'longnight' : map.music);
+
+/** Outdoor maps get a deep blue wash at night (dark dungeons already have their own lantern gloom). */
+export const nightWash = (st: GameState, map: MapDef): boolean => isNight(st) && !map.dark && (map.kind === 'world' || map.kind === 'town');
