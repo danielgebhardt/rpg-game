@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -21,12 +21,6 @@ const openMenu = async () => {
   await page.keyboard.press('m');
   for (let i = 0; i < 10 && (await top()) !== 'choose'; i++) await sleep(150);
   await sleep(300);
-};
-/** centre of main-menu row i (menu sits under the party cards: 30 px a card, rows 16 px tall) */
-const rowAt = async (i: number) => {
-  const { x, n } = await page.evaluate(() => ({ x: (window as any).__rpg.world.ui.panelX as number, n: (window as any).__rpg.world.ctx().st.party.length as number }));
-  const menuY = 34 + n * 30 + 10 + 4;
-  return { x: x + 30, y: menuY + 6 + i * 16 + 8 };
 };
 /** every bitmap text on screen that is visible */
 const texts = () =>
@@ -57,8 +51,7 @@ try {
 
   // a new game: Items, Skills, Equip, Shards, Status, Quests; nothing taken on yet
   await openMenu();
-  const q = await rowAt(5);
-  await tapGame(page, q.x, q.y);
+  await tapRow(page, 'Quests');
   await sleep(500);
   const t0 = await texts();
   if (!t0.some((t) => /No quests yet/.test(t))) fail(`no "No quests yet" toast on a new game: ${JSON.stringify(t0)}`);
@@ -72,27 +65,34 @@ try {
     st.flags.push('grotto_quest', 'bounty:saltjaw', 'bounty:gravewing', 'bounty_slain:gravewing', 'bounty:smolder', 'bounty_slain:smolder', 'bounty_paid:smolder', 'barrow_quest');
   });
   await openMenu();
-  await tapGame(page, q.x, q.y);
+  await tapRow(page, 'Quests');
   await sleep(500);
   await shot('quests-01-log');
   let t = await texts();
-  const want = ['Corin in the Grotto', "The Keeper's Lamp", 'Saltjaw', 'Gravewing', 'Old Smolder', 'Quests  4 open'];
+  const want = ['Corin in the Grotto', "The Keeper's Lamp", 'Quests 2', 'Bounties 2', 'Done'];
   const missing = want.filter((w) => !t.includes(w));
   if (missing.length) fail(`log is missing ${missing.join(', ')}: ${JSON.stringify(t)}`);
-  else console.log('ok: the log lists the quest and the taken bounties');
+  else console.log('ok: the log lists the quests, with tabs that count what is open');
   if (!t.some((s) => /Gullcliff Grotto/.test(s))) fail('the first entry\'s step is not shown');
   else console.log('ok: the box below says where to go');
   // the party cards are hidden behind the log
   if (t.some((s) => s === 'Kael')) fail('party cards still showing under the log');
 
-  // tap the Gravewing row (4th): its step says where to claim
-  const lx = await page.evaluate(() => (window as any).__rpg.world.ui.panelX as number);
-  await tapGame(page, lx + 40, 34 + 6 + 14 + 3 * 16 + 8);
+  // the Bounties tab: tapping Gravewing says where to claim
+  await tapRow(page, 'Bounties 2');
+  await sleep(400);
+  if (!(await texts()).includes('Saltjaw')) fail('the Bounties tab does not list Saltjaw');
+  await tapRow(page, 'Gravewing');
   await sleep(400);
   await shot('quests-02-claim');
   t = await texts();
   if (!t.some((s) => /Claim the 800 G/.test(s))) fail(`tapping Gravewing did not show its claim step: ${JSON.stringify(t)}`);
   else console.log('ok: tapping a bounty shows where to claim it');
+
+  await tapRow(page, 'Done');
+  await sleep(300);
+  if (!(await texts()).includes('Old Smolder')) fail('the Done tab does not list the paid bounty');
+  else console.log('ok: a paid bounty is under Done');
 
   await page.keyboard.press('x');
   await sleep(300);

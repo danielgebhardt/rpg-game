@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -119,8 +119,8 @@ try {
   await key('ArrowUp', 120);
   await key('ArrowUp', 120); // back to Heal
   await key('z', 400); // cast
-  await key('ArrowDown', 120); // Lyra (20 HP)
-  await key('z', 400);
+  await tapRow(page, 'Lyra'); // 20 HP
+  await sleep(400);
   const lyraHp = await ev(() => (window as any).__rpg.world.ctx().st.party[1].hp as number);
   ok(lyraHp > 20, `Heal still casts from the field (Lyra ${lyraHp} HP)`, 'Heal did not cast from the field');
   ok(!errors.length, 'no page errors', `page errors: ${errors.join('; ')}`);

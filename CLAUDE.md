@@ -48,6 +48,11 @@
   (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
 - Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
   WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
+- Menus of both looks share their rules, so they always agree: `src/game/gear.ts` (what a piece of gear changes, what matters to that hero first; who gains; sell prices, also for found gear;
+  amounts), `src/game/useitem.ts` (who needs an item or a healing spell, and why not; nothing is wasted), `src/game/keys.ts` (`menuKey`: WASD, any case; `CONTROLS`, the Controls page) and
+  `settingRows()` in `session.ts` (volumes, text and battle speed, screen shake = `calm`, party bar). A new common setting is one row there. Tested in `tests/menus.test.ts` (also that names fit a phone's windows).
+- 2D lists (`UI.choose`): rows of 16 px or more (`TAP_ROW`), 18 to 20 where there is room. `COLORS.dim` is for details to read, `COLORS.off` for what can't be picked. Toasts show one at a time, at the foot of the
+  screen while the field menu is open (`toastLow`). A row that can't be picked should say why. In e2e use `tapRow(page, 'Equip')` (lib.ts), never row positions.
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
   element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
   (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.

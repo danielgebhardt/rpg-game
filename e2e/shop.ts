@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -35,16 +35,14 @@ try {
   for (let i = 0; i < 10 && (await top()) !== 'choose'; i++) { await page.keyboard.press('z'); await sleep(300); }
   await page.keyboard.press('z');
   await sleep(500);
-  // the Leather Vest row: list starts at y=36, rows of 16, window padding 6; it's the 5th item
   const ui = await page.evaluate(() => { const u = (window as any).__rpg.world.ui; return { x: u.panelX }; });
-  const rowY = 36 + 6 + 4 * 16 + 8;
   const g0 = await gold();
-  await tapGame(page, ui.x + 40, rowY);
+  await tapRow(page, 'Leather Vest');
   await sleep(500);
   await shot('shop-01-one-tap');
   if ((await gold()) !== g0 || (await vests()) !== 0) fail('one tap bought the vest');
   else console.log('ok: one tap only shows the item');
-  await tapGame(page, ui.x + 40, rowY);
+  await tapRow(page, 'Leather Vest');
   await sleep(500);
   await shot('shop-02-confirm');
   if ((await gold()) !== g0) fail('the second tap bought without asking');
@@ -65,14 +63,16 @@ try {
   await page.keyboard.press('z');
   await sleep(400);
   await shot('shop-03-sell-items');
-  const panelW = await page.evaluate(() => (window as any).__rpg.world.ui.panelW as number);
-  await tapGame(page, ui.x + panelW * 0.375, 42); // the Weapons tab
+  await tapRow(page, 'Weapons');
   await sleep(400);
-  // a page down (rows 10 to 18 of the list show), then the same spot on the screen is sold three times
-  const listY = 32 + 20 + 6;
-  await tapGame(page, ui.x + 60, listY + 9 * 16 + 2);
+  // a page down (just under the last row that shows), then the same spot on the screen is sold three times
+  const rows = () => page.evaluate(() => ((window as any).__rpg.world.children.list as any[]).filter((o) => o.type === 'BitmapText' && o.visible && / x1$/.test(o.text)).map((o) => ({ t: o.text as string, y: o.y as number })).sort((a, b) => a.y - b.y));
+  const first = await rows();
+  await tapGame(page, ui.x + 60, first.at(-1)!.y + 16);
   await sleep(300);
-  const spot = () => tapGame(page, ui.x + 40, listY + 3 * 16 + 8);
+  const now = await rows();
+  if (now[0].t === first[0].t) fail('no page down in the Sell list');
+  const spot = () => tapGame(page, ui.x + 40, now[3].y + 4);
   await spot();
   await sleep(300);
   await shot('shop-04-sell-weapons');
@@ -88,7 +88,8 @@ try {
   }
   await shot('shop-05-sold-three');
   // neighbours, if the list stayed where it was
-  if (sold.join() !== weapons.slice(12, 15).join()) fail(`the list moved between sales: sold ${sold}, wanted ${weapons.slice(12, 15)}`);
+  const at = weapons.indexOf(sold[0]);
+  if (at < 4 || sold.join() !== weapons.slice(at, at + 3).join()) fail(`the list moved between sales: sold ${sold}, wanted ${weapons.slice(at, at + 3)}`);
   else console.log('ok: the sell list has tabs and stays put after a sale');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } catch (e) {

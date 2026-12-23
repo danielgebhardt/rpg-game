@@ -328,12 +328,11 @@ export async function bountyBoard(c: Ctx, board: string) {
     const s = bountyStatus(c.st, b.id);
     if (s === 'open') {
       await c.say(b.blurb, b.name);
-      await c.say(`Last seen: ${b.where}. Reward: ${b.gold} gold and a ${ITEMS[b.item].name}.`, b.name);
-      if (await c.ask('Take this bounty?')) {
+      if (await c.ask(`Last seen: ${b.where}. Reward: ${b.gold} gold and the ${ITEMS[b.item].name.replace(/^The /, '')} (${ITEMS[b.item].desc.replace(/\.$/, '')}). Take it?`, b.name)) {
         flag(c, `bounty:${b.id}`);
         c.sfx('confirm');
         c.refresh();
-        await c.say(`You took the notice for ${b.name}. Hunt it down at ${b.where}.`, '');
+        c.toast(`${b.name}: notice taken.`);
       }
     } else if (s === 'hunting') {
       await c.say(`${b.name} was last seen at ${b.where}.`, '');

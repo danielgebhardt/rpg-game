@@ -363,6 +363,13 @@ export interface Settings {
   view?: number;
   /** fewer frames, no blur, no cast shadows (HD-2D) */
   saver?: boolean;
+  /** how loud, 0.25 to 1 (missing: 1); `music` and `sound` still turn them off */
+  musicVol?: number;
+  soundVol?: number;
+  /** the first game's battles: 1, 1.5 or 2 times as fast (missing: 1) */
+  battleSpeed?: number;
+  /** no shaking screen, softer flashes */
+  calm?: boolean;
 }
 const SKEY = 'dawnshard.settings.v1';
 /** where HD-2D kept its own settings before both looks shared these; only read */

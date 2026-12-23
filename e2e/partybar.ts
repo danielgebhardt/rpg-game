@@ -126,7 +126,7 @@ try {
   const toSettings = (await ev(() => (window as any).__rpg.world.ctx().st.party.some((h: any) => h.id === 'tobin'))) ? 8 : 7;
   for (let i = 0; i < toSettings; i++) await key('ArrowDown', 120);
   await key('z', 400);
-  for (let i = 0; i < 3; i++) await key('ArrowDown', 120); // Music..Party bar
+  for (let i = 0; i < 5; i++) await key('ArrowDown', 120); // Music..Party bar
   await key('z', 300);
   const offNow = await ev(() => JSON.parse(localStorage.getItem('dawnshard.settings.v1') ?? '{}').partyBar);
   await shot('pb-05-settings');
@@ -138,7 +138,7 @@ try {
   await key('x', 500);
   for (let i = 0; i < toSettings; i++) await key('ArrowDown', 120);
   await key('z', 400);
-  for (let i = 0; i < 3; i++) await key('ArrowDown', 120);
+  for (let i = 0; i < 5; i++) await key('ArrowDown', 120);
   await key('z', 300);
   await key('Escape', 300);
   await key('Escape', 500);
