@@ -74,6 +74,7 @@ export const MAPS3: Record<string, NoonMap> = {
       { id: 'pim4', x: 6, y: 12, look: 'nw_baker', talk: 'kitchen', showIf: 'hb_kitchen' },
       { id: 'halla', x: 22, y: 16, look: 'nw_halla', talk: 'halla', hideIf: 'hb_forge' },
       { id: 'halla2', x: 25, y: 10, look: 'nw_halla', talk: 'forge', showIf: 'hb_forge' },
+      { id: 'dunn1', x: 20, y: 7, look: 'nw_dunn', dir: 'down', talk: 'dunnCart', showIf: 'ch3_done' },
       { id: 'keeper4', x: 29, y: 21, look: 'nw_dockwoman', wander: true, talk: 'harbourFolk' },
       { id: 'boy4', x: 10, y: 20, look: 'nw_boy', wander: true, talk: 'harbourBoy' },
       { id: 'pen3', x: 31, y: 7, look: 'nw_penumbra', talk: 'penHome', showIf: 'pen_done' },

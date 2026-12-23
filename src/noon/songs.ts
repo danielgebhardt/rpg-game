@@ -76,6 +76,27 @@ export const NOON_SONGS: Record<string, Song> = {
       drum: 'k:4 h:4 s:4 h:4 | k:4 h:4 s:4 s:2 s:2',
     },
   },
+  // the Tall Orchard: a waltz for something that won't stop growing, in four so it can lean
+  noonOrchard: {
+    bpm: 92,
+    loop: true,
+    parts: {
+      lead: 'c5:4 e5:2 g5:2 a5:8 | g5:4 e5:4 d5:8 | e5:4 g5:2 c6:2 b5:6 a5:2 | g5:12 .:4 | a5:4 c6:4 b5:4 g5:4 | a5:4 f5:4 e5:8 | d5:4 f5:4 e5:4 b4:4 | c5:12 .:4',
+      harm: 'e4:8 f4:8 | e4:8 b4:8 | c5:8 d5:8 | e4:8 b4:8 | f4:8 g4:8 | c5:8 a4:8 | a4:8 g4:8 | e4:12 .:4',
+      bass: 'c3:4 g2:4 f2:4 c3:4 | c3:4 g2:4 g2:4 d3:4 | a2:4 e3:4 g2:4 d3:4 | c3:4 g2:4 e2:4 g2:4 | f2:4 c3:4 g2:4 d3:4 | f2:4 c3:4 a2:4 e3:4 | d3:4 a2:4 g2:4 d3:4 | c3:4 g2:4 c3:8',
+    },
+  },
+  // the Glass Flats: very wide, very bright, and nobody in it
+  noonGlass: {
+    bpm: 84,
+    loop: true,
+    parts: {
+      lead: 'b4:6 e5:2 f#5:8 | g5:4 f#5:4 e5:4 b4:4 | a4:6 d5:2 e5:8 | f#5:12 .:4 | b5:6 a5:2 g5:4 f#5:4 | e5:4 g5:4 b4:8 | c5:4 e5:4 d5:4 f#4:4 | e4:12 .:4',
+      harm: 'g4:16 | b4:8 g4:8 | f#4:16 | a4:8 d5:8 | e5:8 b4:8 | c5:8 g4:8 | e4:8 a4:8 | b3:12 .:4',
+      bass: 'e2:8 b2:8 | e3:8 c3:8 | d3:8 a2:8 | d3:8 b2:8 | e3:8 e2:8 | c3:8 g2:8 | a2:8 b2:8 | e2:12 .:4',
+      drum: 'h:8 .:8 | .:4 h:4 .:8',
+    },
+  },
   // Meridian House: one clock, and nothing else allowed
   noonTower: {
     bpm: 120,

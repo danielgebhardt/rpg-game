@@ -101,6 +101,10 @@ export const SKINS: Record<Skin, Record<string, Draw>> = {
   // the Glass Flats: salt and melted sand under a sun that never moves
   flats: {
     grass: salt,
+    // the river that was: glass, thin as a plate, with the sea still moving under it
+    water: (p) => { speck(0x4a98a4, 27, [[0x5cb0b8, 26], [0x3c8494, 22]])(p); for (const [a, b, c, d] of [[0, 4, 5, 0], [3, 12, 11, 4], [9, 15, 15, 9]]) p.line(a, b, c, d, 0xb8f0ec); p.px(12, 3, 0xffffff); p.px(4, 7, 0xffffff); },
+    bridgeV: (p) => { salt(p); p.rect(0, 0, 2, T, 0xb0a890); p.rect(14, 0, 2, T, 0xb0a890); },
+    stone: speck(0xa8c8c8, 28, [[0xbcd8d6, 24], [0x94b4b8, 20], [0xffffff, 3]]), towerTop: top(0x3c6c78, 29), towerFace: over(bricks(0x7ab8bc, 0x4a868e, 0x2c5460), (p) => { p.rect(0, 0, T, 2, 0xe0b048); }),
     grass2: over(salt, (p) => { p.line(0, 5, 6, 8, 0xb0aca4); p.line(6, 8, 5, 15, 0xb0aca4); p.line(6, 8, 15, 4, 0xb0aca4); }),
     flowers: over(salt, strew(17, 3, (p, x, y) => { p.rect(x, y, 2, 3, 0x78d0c8); p.px(x, y, 0xffffff); })),
     path: speck(0xc8b898, 18, [[0xb0a080, 24], [0xe0d4b8, 16]]),

@@ -26,6 +26,8 @@ export interface NoonMap extends Omit<MapDef, 'npcs'> {
   levers?: { x: number; y: number; flag: string }[];
   /** gate cells that are shadows lying over a gap */
   shadows?: { x: number; y: number }[];
+  /** what its `shadows` are, when they aren't shadows */
+  span?: 'light' | 'leaf';
   /** the backdrop of its battles, when its kind doesn't say enough */
   bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night';
   /** how its tiles are drawn (art/tiles.ts) */
