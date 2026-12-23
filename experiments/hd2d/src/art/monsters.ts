@@ -15,6 +15,7 @@ import { HD7 } from './mon7';
 import { HD8 } from './mon8';
 import { HD9 } from './mon9';
 import { BOSSES as SCULPTED } from './mon10';
+import { LAST } from './mon11';
 import { enhance } from './monauto';
 
 export interface MonSprite {
@@ -25,7 +26,7 @@ export interface MonSprite {
   glow?: PixelCanvas;
 }
 
-const HD: Record<string, HdArt> = { ...HD1, ...HD2, ...HD3, ...HD4, ...HD5, ...HD6, ...HD7, ...HD8, ...HD9 };
+const HD: Record<string, HdArt> = { ...HD1, ...HD2, ...HD3, ...HD4, ...HD5, ...HD6, ...HD7, ...HD8, ...HD9, ...LAST };
 /** originals drawn from the side facing left: turned to face the party like the sculpted ones */
 const FLIP = new Set<string>(['glassstag'].filter((a) => !HD[a]));
 /** A plain canvas (the sculpted ones may carry a drawing offset), mirrored if asked. */
@@ -70,7 +71,7 @@ export function monsterSprite(enemyId: string, tint?: number): MonSprite {
     const flip = FLIP.has(e.art);
     m = { canvas: plain(d.canvas, flip)!, glow: plain(d.glow, flip), scale: 3 };
     // on a map it still covers the tiles its small original did
-    if (boss) m.scale = Math.max(3, m.canvas.w / monsterArt(e.art, t).w);
+    if (boss || e.art in LAST) m.scale = Math.max(3, m.canvas.w / monsterArt(e.art, t).w);
     cache.set(key, m);
   }
   return m;

@@ -216,6 +216,56 @@ export const books: On = (k, b) => {
   for (let y = 0; y < 4; y++) for (let i = 0; i < 9; i++) if (hash2(i, y, b.n) > 0.22) k.box(flat([0x7a3a38, 0x3a5a6a, 0x5a6a3a, 0x8a7040, 0x4a3a5a][Math.floor(hash2(i, y, b.n + 9) * 5)]), b.x - 0.62 + i * 0.155, 0.14 + y * 0.5, b.z + 0.22, 0.12, 0.27 + hash2(i, y) * 0.1, 0.07);
 };
 const nothing: On = () => {};
+/** a rib of the Wyrm, grown out of the wall and curving over the floor */
+const rib: On = (k, b) => {
+  const m = k.m('bone');
+  const s = b.n % 2 ? 1 : -1;
+  let p: V3 = [b.x - s * 0.5, -0.1, b.z + 0.12];
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 6;
+    const q: V3 = [b.x + s * (-0.5 - Math.sin(t * Math.PI) * 0.35 + t * t * 1.3), t * (b.h + 0.35), b.z + 0.12 + Math.sin(t * Math.PI * 0.6) * 0.34];
+    k.limb(m, p, q, 0.24 - i * 0.026, 0.24 - (i + 1) * 0.026, 7);
+    p = q;
+  }
+};
+/** veins of light in the rock, all running the same way: down */
+const veins = (color: number): On => (k, b) => {
+  const c = new THREE.Color(color);
+  const m = flat(c.clone().multiplyScalar(0.2).getHex(), c.clone().multiplyScalar(0.9).getHex());
+  const r = rng(b.n * 41 + 7);
+  for (let i = 0; i < 3; i++) {
+    let p: V3 = [b.x + (i - 1) * 0.5, b.h, b.z + 0.03];
+    for (let j = 0; j < 5; j++) {
+      const q: V3 = [p[0] + (r() - 0.5) * 0.5, p[1] - b.h / 5, b.z + 0.05 + r() * 0.07];
+      k.limb(m, p, q, 0.035 + i * 0.008, 0.03, 4);
+      if (r() < 0.4) k.limb(m, q, [q[0] + (r() - 0.5) * 0.9, q[1] - 0.3, b.z + 0.05], 0.025, 0.01, 3);
+      p = q;
+    }
+  }
+  k.glow(b.x, b.h * 0.5, b.z + 0.25, 2.8, color, 0.26);
+  k.lamp(b.x, 1.1, b.z + 0.8, color, 7, 6, 0.3);
+};
+/** a window standing open on a sky that isn't there */
+const daydream = (color: number, inner: number): On => (k, b) => {
+  const c = new THREE.Color(inner);
+  window3(k.c, b.x, 0.7, b.z + 0.05, { shape: 'round', w: 0.95, h: 1.3, frame: k.m('base', { color: 0xf0e4f4 }), glass: flat(c.clone().multiplyScalar(0.5).getHex(), c.clone().multiplyScalar(0.7).getHex()), bars: [1, 2], glow: false });
+  k.shaft(b.x, 2, b.z + 0.14, 0.9, 0.2, color, 0.3, 0.8);
+  k.glow(b.x, 1.4, b.z + 0.25, 2.4, color, 0.24);
+};
+/** paper stars on threads */
+const starlets = (...cols: number[]): On => (k, b) => {
+  for (let i = 0; i < 5; i++) {
+    const x = b.x + (i - 2) * 0.42;
+    const y = b.h - 0.5 - hash2(b.n, i) * 1.1;
+    const c = cols[i % cols.length];
+    k.box(flat(0xd8d0f0), x, y + 0.1, b.z + 0.22, 0.012, b.h - y, 0.012);
+    k.g.push(x, y, b.z + 0.22, 0, 1, 0, Math.PI / 4);
+    k.box(flat(0x605040, c), 0, -0.07, 0, 0.14, 0.14, 0.05);
+    k.g.pop();
+    k.glow(x, y, b.z + 0.26, 0.9, c, 0.34);
+  }
+  k.lamp(b.x, b.h - 0.9, b.z + 0.8, cols[0], 5, 6, 0.08);
+};
 
 // ------------------------------------------------------------------ things along the edges
 
@@ -396,6 +446,20 @@ const THEMES: Record<string, Theme> = {
     walls: [lancet(0xff6080, 0.28), banner(0x8a1c38, 0xf0c860), sconce(0xffb868), curtains(0x6a1430, 0xc070ff), banner(0x8a1c38, 0xf0c860)], step: 2.3, trim: 'duskFace', edges: [[0.12, rubble('duskFace')], [0.08, wax(0xffb868)], [0.04, papers]],
     floor: [{ kind: 'rug', hues: [0x7a1830, 0x2c1c48, 0xe0b050] }, { kind: 'medal', hues: [0x8c7890, 0xe0a850, 0x641c3c], points: 8 }],
   },
+  hollow: {
+    mood: caveMood({ sun: 0xf0dcff, sky: 0x8878b8, ground: 0x5a4048, ambient: 1.6 }), deep: [0x0c0418, 0x5a2a88],
+    walls: [rib, veins(0xb060ff), rib, cluster(0xb070ff, 5, 1.1), rib, teeth('bone')], step: 2.6, edges: [[0.16, rubble('hollow', 1.3)], [0.12, bones], [0.07, shard(0xb070ff)]],
+    caps: [0.1, [0xc080ff, 0x60e0c0]],
+  },
+  /** the old village: cold lamps, and no wind */
+  oldtown: {
+    mood: caveMood({ sun: 0xb8ccff, sky: 0x5c78a8, ground: 0x3a3850, ambient: 1.5 }), deep: [0x060a18, 0x2c4468],
+    walls: [roots, veins(0x5090d0), rib], step: 4, edges: [[0.18, grow('tuftDry')], [0.12, rubble('stone')]],
+  },
+  dream: {
+    mood: { ...LIT, sun: 0xffe8f0, sky: 0xb0a4e8, ground: 0x8a70a0, ambient: 1.35, sunPower: 1.7, lantern: 5, exposure: 1.06, fog: 0x5a4c98, back: 0x3a3070 }, deep: [0x4a3c88, 0xf0b0c8],
+    walls: [daydream(0xffd8a0, 0xffc890), starlets(0xffe8a0, 0xffb0d0, 0xb0c8ff), curtains(0xf0b8cc, 0xfff0c8), daydream(0xa0c8ff, 0x90b8f8), starlets(0xb0c8ff, 0xffe8a0)], step: 2.5, edges: [[0.25, grow('tuftF', 0.42)], [0.12, papers]],
+  },
   /** where the player looks for what is wrong: nothing here may be asked about */
   bare: { mood: { ...LIT, ambient: 1.3, lantern: 9 }, deep: [0x0a0418, 0x3a2260] },
   glass: { mood: {}, deep: [0x281c10, 0x7a5c34] },
@@ -414,6 +478,7 @@ function themeOf(map: MapDef): Theme {
     if (/^lighthouse/.test(id)) return 'lighthouse';
     if (/^barrow/.test(id)) return 'barrow';
     if (/^well/.test(id)) return 'well';
+    if (/^old(brindle|hall)$/.test(id)) return 'oldtown';
     if (id === 'frost_chapel') return 'chapel';
     if (id === 'isle_quiet') return 'quiet';
     if (t === 'vale') return 'glass';

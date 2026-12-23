@@ -6,7 +6,7 @@ await chapter('ch4', async (t) => {
       { inv: { shard1: 1, shard2: 1, minekey: 1, hitonic: 5 }, gold: 4000, ship: { x: 29, y: 26 }, hero: { kael: { attuned: { id: 'shard1', sp: 900 } }, vex: { attuned: { id: 'shard2', sp: 500 } } } });
     await D.go(44, 31)`, `D.has('mine_entered') && __hd.game().map === 'mine1'`);
   await t('campfire: a bond talk, rest', `__hd.game().party[0].hp = 1; __hd.game().party[1].hp = 0; D.want = ['&', 'Rest', 'Leave']; await D.use(5, 14)`, `D.has('tut_dawnart') && __hd.game().party.every((h) => h.hp > 20)`);
-  await t('a Dawn Art takes both turns', `const st = __hd.game(); __hd.healAll(st); const p = __hd.world.battle('h3', undefined, 90); while (!__hd.battle.on || !__hd.battle.b) await D.step(1);
+  await t('a Dawn Art takes both turns', `const st = __hd.game(); __hd.healAll(st); const p = __hd.world.battle('h3', { tide: 90 }); while (!__hd.battle.on || !__hd.battle.b) await D.step(1);
     const us = () => __hd.battle.b.heroes.map((u) => u.mp); await D.pick('Skill'); globalThis.m0 = us(); await D.pick('Dawnbreaker'); while (__hd.battle.on && us()[0] === m0[0]) { await D.step(1); D.poke(); await new Promise((r) => setTimeout(r, 10)); } globalThis.m1 = us(); await D.settle(); await p; await D.settle()`, `m0[0] - m1[0] === 8 && m0[1] - m1[1] === 8`);
   await t('the three levers', `await D.go(21, 2); await D.use(3, 12); if (!D.has('mine_lever_a')) throw new Error('a'); await D.use(23, 3); await D.use(22, 16)`, `D.has('mine_lever_a', 'mine_lever_b', 'mine_lever_c')`);
   await t('the Rockworm', `await D.go(6, 16)`, `D.has('beat_rockworm')`);

@@ -242,6 +242,42 @@ const carpet = (main: Ramp, trim: Ramp, seed: number) =>
     return [pick(main, 0.35 + w + (d < 11 ? 0.18 : 0), x, y), 0.5];
   });
 
+/** Black rock with old bone standing out of it, a column every half tile. */
+const ribbed = (rock: Ramp, bone: Ramp, seed: number) =>
+  paint(G, G, 3, (x, y) => {
+    const n = fbm(x / 16, y / 16, 4, seed, 8);
+    const at = (((x + Math.sin((y / G) * Math.PI * 2) * 5) % 64) + 64) % 64;
+    const d = Math.abs(at - 32) / (12 + (n - 0.5) * 9);
+    if (d > 1) return [pick(rock, n * 1.1 - 0.05 - (d < 1.25 ? 0.3 : 0), x, y), n * 0.4];
+    const round = Math.sqrt(1 - d * d);
+    return [pick(bone, round * 0.55 + (at < 32 ? 0.2 : 0) + (fbm(x / 4, y / 32, 3, seed + 3, 32) - 0.5) * 0.7, x, y), 0.45 + round * 0.5];
+  });
+
+/** Banks of cloud, lit from above. */
+const clouds = (ramp: Ramp, seed: number) =>
+  paint(G, G, 0.9, (x, y) => {
+    const n = fbm(x / 32, y / 16, 5, seed, 8);
+    const above = fbm(x / 32, (y + G - 5) / 16, 5, seed, 8);
+    return [pick(ramp, 0.42 + (n - above) * 3.4 + (n - 0.5) * 0.9, x, y), n];
+  });
+
+/** A night sky to walk on. */
+const stars = (ramp: Ramp, seed: number) =>
+  paint(G, G, 0.2, (x, y) => {
+    const n = fbm(x / 32, y / 32, 4, seed, 8);
+    let c = pick(ramp, n * 1.2 - 0.1, x, y);
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < 4; i++) {
+        const sx = i * 32 + 4 + Math.floor(hash2(i, j, seed) * 24);
+        const sy = j * 32 + 4 + Math.floor(hash2(i, j, seed + 1) * 24);
+        const [dx, dy] = [Math.abs(x - sx), Math.abs(y - sy)];
+        const big = hash2(i, j, seed + 2) < 0.35 ? 3 : 1;
+        if (dx + dy === 0) c = 0xfffbe8;
+        else if ((dx === 0 || dy === 0) && dx + dy <= big) c = big === 3 ? 0xffe8b0 : 0x8890d8;
+      }
+    return [c, 0.5];
+  });
+
 // ------------------------------------------------------------------ cut-outs (leaves, tufts, flowers)
 
 /** A cluster of leaves on a transparent square. */
@@ -406,6 +442,14 @@ const MAKE: Record<string, () => Pix> = {
   ashRock: () => rocky([0x241a1e, 0x3a2c2e, 0x52403e, 0x6a544c, 0x846a5c, 0xa08674], 148, 3, 7),
   glass: () => rocky([0x4a9a94, 0x6ab8ae, 0x8ad2c6, 0xaee6da, 0xd2f6ec], 148, 0.6, 6),
   blackglass: () => rocky([0x08060e, 0x120e1c, 0x1e182c, 0x30283e, 0x5a4c78], 149, 1.4, 5),
+  // chapter 10
+  hollow: () => rocky([0x1e1822, 0x2e2632, 0x403440, 0x54444e, 0x6a585e, 0x867270], 151, 1.8, 7),
+  hollowFace: () => ribbed([0x16101c, 0x241a2a, 0x34283a, 0x46384a, 0x5a4a58, 0x74626a], [0x6a5a6e, 0x8c7a88, 0xae9ca2, 0xccbcb8, 0xe6dace, 0xf8f0e2], 152),
+  bone: () => plaster([0x7c6c78, 0x9a8a90, 0xb8a8a6, 0xd0c2b8, 0xe6dacc, 0xf6eee0], 153),
+  wyrmscales: () => shingles([0x120822, 0x201038, 0x301a52, 0x42266e, 0x58368c, 0x7850b4], 154),
+  dreamFloor: () => plaster([0x7468a4, 0x877cb8, 0x9a90ca, 0xaca2d8, 0xc0b8e6, 0xdcd4f4], 155),
+  dreamFace: () => clouds([0x5a4c98, 0x7a68b4, 0xa084c4, 0xc8a0c8, 0xe8bccc, 0xfadcd8], 156),
+  starfloor: () => stars([0x14163c, 0x1c2050, 0x262a64, 0x32367a, 0x3e4290], 157),
   leafyGround: () => grassy([0x3a3020, 0x4a4026, 0x5a502c, 0x4a5a2c, 0x5a6c32, 0x6a7c3a], [0x4a5a2c, 0x8a6a34, 0x9a5a2c], 150),
 };
 

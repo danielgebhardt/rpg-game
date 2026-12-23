@@ -269,9 +269,48 @@ const QUESTS: QuestDef[] = [
         : { step: 'Silence whatever answers from the old well on the Black Causeway. It repeats the last thing it hears. It is very strong.' },
     doneText: 'You call down the well, and nothing calls back.',
   },
+  {
+    id: 'vigilsupper',
+    title: 'The Vigil Supper',
+    from: 'the cook, Brindle inn',
+    started: (st) => f(st, 'vigil_seen'),
+    done: (st) => f(st, 'vg_supper'),
+    next: () => ({ step: 'Two hundred guests and nine eggs. Pay the cook in Brindle\'s inn 40000 gold to feed everyone.' }),
+    doneText: 'Everyone in the square was fed. Vex had four helpings.',
+  },
+  {
+    id: 'roadlamps',
+    title: 'Light the Road',
+    from: 'the oil merchant, Brindle General Store',
+    started: (st) => f(st, 'vigil_seen'),
+    done: (st) => f(st, 'vg_oil'),
+    next: () => ({ step: 'Pay the oil merchant in Brindle\'s store 60000 gold to fill the lamps along the road. They will shine in the last battle.' }),
+    doneText: 'Every lamp from the coast to the pass is full.',
+  },
+  {
+    id: 'pim',
+    title: 'Tam\'s Sister',
+    from: 'Tam, Brindle',
+    started: (st) => f(st, 'pim_quest'),
+    done: (st) => f(st, 'pim_reward'),
+    next: (st) =>
+      f(st, 'pim_found')
+        ? { step: 'Pim has gone home. Tell Tam in Brindle.', report: true }
+        : { step: 'Pim climbed down the well with a lantern and hasn\'t come back. Look for her below the Well Stair, in the south-west.' },
+    doneText: 'Pim is home, and is putting lanterns round the well so nobody else gets lost.',
+  },
+  {
+    id: 'firstfour',
+    title: 'The First Four',
+    from: 'four old graves, the Heart Road',
+    started: (st) => f(st, 'first_seen'),
+    done: (st) => f(st, 'beat_firstfour'),
+    next: () => ({ step: 'Four shades wait in the First Hall, west of the Heart Road under Brindle. They are very strong.' }),
+    doneText: 'They have lain down at last, all four together.',
+  },
 ];
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere', lastlight: 'Lastlight' };
+const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere', lastlight: 'Lastlight', brindle: 'Brindle' };
 
 /** Everything taken on: open entries first (in story order), then finished ones. */
 export function questLog(st: GameState): QuestEntry[] {

@@ -56,6 +56,8 @@ export interface Unit {
   charge?: EnemyDef['charge'];
   /** gathering a wind-up attack: it lands on this unit's next turn */
   charging?: boolean;
+  /** a hero a boss has swallowed (bossmech.ts `swallow`): can't act, and nobody can reach them */
+  inside?: boolean;
   /** boss mechanics (EnemyDef.mech) and where they stand, see bossmech.ts */
   m?: MechState;
   /** chapter 7 boss mechanics, as they stand now (a phase can swap them) */
@@ -125,6 +127,10 @@ export type Ev =
   | { t: 'look'; idx: number; tint: number }
   /** a foe has learned to resist an element (bossmech.ts `adapt`): it is wrapped in that element's light */
   | { t: 'learn'; idx: number; element: Element }
+  /** a boss has swallowed a hero, or let them go again (bossmech.ts `swallow`) */
+  | { t: 'swallow'; idx: number; by: number; on: boolean }
+  /** a town has lit its lamps for the party (the last battle) */
+  | { t: 'light'; town: string }
   | { t: 'fail'; text: string }
   | { t: 'tide'; tide: number; from: number };
 
@@ -142,6 +148,8 @@ export interface Battle {
   guardian?: boolean;
   /** lines said as the battle opens (a boss's shell, or where its weak spot starts) */
   opening?: string[];
+  /** the last battle: towns that have still to light their lamps (bossmech.ts `LIGHTS`) */
+  lights?: string[];
 }
 
 // ------------------------------------------------------------------ the Dawn Tide
@@ -272,19 +280,22 @@ export function enemyUnits(troop: string): Unit[] {
   });
 }
 
-export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number } = {}): Battle {
+export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[] } = {}): Battle {
   const enemies = enemyUnits(troop);
   const boss = enemies.some((e) => e.enemy?.boss);
   const kindle = st.party.filter((h) => h.hp > 0 && heroPerks(h).includes('kindle')).length * TIDE.kindle;
   const tide = Math.max(-100, Math.min(100, (opts.tide ?? 0) + kindle));
   const guardian = st.party.some((h) => h.hp > 0 && heroPerks(h).includes('guardianWind'));
   const opening = enemies.flatMap((e) => (e.hp > 0 ? [...(e.shell && e.shellDef ? [e.shellDef.text] : []), ...(e.shift ? [e.shift.cycle[0].text] : [])] : []));
-  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide, guardian, opening };
+  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide, guardian, opening, ...(opts.lights ? { lights: [...opts.lights] } : {}) };
 }
 
 const alive = (u: Unit) => u.hp > 0;
-export const canAct = (u: Unit) => alive(u) && !u.status.sleep && !u.status.bound;
+/** standing where friend and foe can reach them */
+const here = (u: Unit) => alive(u) && !u.inside;
+export const canAct = (u: Unit) => here(u) && !u.status.sleep && !u.status.bound;
 const living = (us: Unit[]) => us.filter(alive);
+const reachable = (us: Unit[]) => us.filter(here);
 const sideOf = (b: Battle, side: Unit['side']) => (side === 'hero' ? b.heroes : b.enemies);
 const foesOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.enemies : b.heroes);
 const friendsOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.heroes : b.enemies);
@@ -562,19 +573,19 @@ function resolveTargets(b: Battle, u: Unit, target: Skill['target'], chosen: num
   switch (target) {
     case 'enemy': {
       const t = foes[chosen];
-      if (t && alive(t)) return [t];
-      const l = living(foes);
+      if (t && here(t)) return [t];
+      const l = reachable(foes);
       return l.length ? [l[0]] : [];
     }
     case 'enemies':
-      return living(foes);
+      return reachable(foes);
     case 'ally': {
       const t = friends[chosen];
-      if (t && alive(t)) return [t];
+      if (t && here(t)) return [t];
       return [];
     }
     case 'allies':
-      return living(friends);
+      return reachable(friends);
     case 'self':
       return [u];
     case 'deadAlly': {
@@ -648,7 +659,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       strike(b, u, t, covered ? r.amount * COVER : r.amount, sk.element, evs, r);
       if (sk.id === 'drain' && alive(u)) heal(u, Math.round(r.amount / 2), evs);
       if (LIFETAPS.has(sk.id)) {
-        const weakest = living(friendsOf(b, u)).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0];
+        const weakest = reachable(friendsOf(b, u)).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0];
         if (weakest) heal(weakest, r.amount, evs);
       }
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
@@ -760,8 +771,8 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
     }
     return;
   }
-  if (!alive(t)) {
-    evs.push({ t: 'fail', text: 'It had no effect.' });
+  if (!here(t)) {
+    evs.push({ t: 'fail', text: t.inside ? `${t.name} is out of reach!` : 'It had no effect.' });
     return;
   }
   if (fx.hp) heal(t, fx.hp, evs);
@@ -787,7 +798,7 @@ function movesNow(u: Unit): [string, number][] {
 
 function enemyAction(b: Battle, u: Unit): Action {
   const anyHero = () => {
-    const targets = living(b.heroes);
+    const targets = reachable(b.heroes);
     return targets.length ? targets[Math.floor(b.rand() * targets.length)].idx : 0;
   };
   const forced = mechAction(b, u);
@@ -995,7 +1006,11 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         }
       }
     }
-    mechRoundEnd(b, evs);
+    mechRoundEnd(b, evs, {
+      hurt: (t, amount) => hurt(b, t, amount, evs),
+      magic: (a, t, power, el) => magicDamage(b, a, t, power, el).amount,
+      tide: (d) => shiftTide(b, d, evs),
+    });
     for (const u of reeling) u.reeling = false;
     checkOver(b);
     if (!b.over) bossUpkeep(b, evs);

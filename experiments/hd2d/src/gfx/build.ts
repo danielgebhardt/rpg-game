@@ -54,6 +54,9 @@ export function findHouses(cells: Cell[][]): House[] {
 export function house(c: Ctx3, h: House, seed: number, own: HouseStyle = {}) {
   const roofTex = h.style === 'roofTopB' ? (own.roofB ?? 'roofBlue') : h.style === 'slate' ? (own.roofSlate ?? 'roofSlate') : (own.roof ?? 'roofRed');
   const r = rng(seed * 31 + 7);
+  // no lamp has burned here for a long time
+  if (own.dark) c = { ...c, night: false };
+  const lamp = own.dark ? 0x2c3850 : 0;
   const { g } = c;
   const storeys = Math.max(1, h.f1 - h.f0 + 1);
   const wallH = 0.35 + 1.62 * storeys;
@@ -86,7 +89,7 @@ export function house(c: Ctx3, h: House, seed: number, own: HouseStyle = {}) {
     const cx = f.x + 0.5;
     const by = y + 0.36 + (h.f1 - f.y) * 1.62;
     if (f.kind === 'window') {
-      const lit = c.night ? 0xffb860 : 0xc88a48;
+      const lit = lamp || (c.night ? 0xffb860 : 0xc88a48);
       g.box(beamH, cx, by + 0.42, zf + 0.03, 0.66, 0.74, 0.07);
       g.box(flat(0x503818, lit), cx, by + 0.49, zf + 0.045, 0.5, 0.6, 0.07);
       g.box(beam, cx, by + 0.49, zf + 0.06, 0.045, 0.6, 0.07);
@@ -118,7 +121,7 @@ export function house(c: Ctx3, h: House, seed: number, own: HouseStyle = {}) {
         for (const s of [-1, 1]) limb(g, beam, [cx + s * 0.58, y + 1.12, zf + 0.04], [cx + s * 0.58, y + 1.52, zf + 0.5], 0.04, 0.04, 4);
         g.box(flat(0x402000, 0xffb450), cx + 0.62, y + 1.08, zf + 0.16, 0.12, 0.18, 0.12);
         g.box(W('metal', 0x4a4440), cx + 0.62, y + 1.26, zf + 0.16, 0.17, 0.04, 0.17);
-        c.glow(cx + 0.62, y + 1.16, zf + 0.2, 1.2, 0xffa648, c.night ? 0.6 : 0.3);
+        if (!lamp) c.glow(cx + 0.62, y + 1.16, zf + 0.2, 1.2, 0xffa648, c.night ? 0.6 : 0.3);
         if (c.night) c.emit({ x: cx + 0.5, y: y + 1.2, z: zf + 0.5, color: 0xffa850, power: 6, range: 6, flicker: 0.12 });
       }
     } else if (!tent) {
@@ -145,7 +148,7 @@ export function house(c: Ctx3, h: House, seed: number, own: HouseStyle = {}) {
     const dz = zf - 0.38;
     const dy = top + 0.12;
     g.box(wall, dx, dy, dz - 0.35, 0.9, 0.62, 0.95);
-    g.box(flat(0x503818, c.night ? 0xffb860 : 0xc88a48), dx, dy + 0.14, dz + 0.1, 0.42, 0.42, 0.06);
+    g.box(flat(0x503818, lamp || (c.night ? 0xffb860 : 0xc88a48)), dx, dy + 0.14, dz + 0.1, 0.42, 0.42, 0.06);
     g.box(beam, dx, dy + 0.14, dz + 0.12, 0.05, 0.42, 0.06);
     for (const s of [-1, 1]) g.box(beam, dx + s * 0.45, dy, dz + 0.12, 0.1, 0.64, 0.08);
     // its own little gable, ridge running back into the roof
@@ -167,7 +170,7 @@ export function house(c: Ctx3, h: House, seed: number, own: HouseStyle = {}) {
   g.box(W('brick', 0xd8b8a0), chx, top, chz, 0.5, rise + 0.55, 0.46);
   g.box(W('base'), chx, top + rise + 0.5, chz, 0.62, 0.13, 0.58);
   g.box(flat(0x1a1412), chx, top + rise + 0.63, chz, 0.3, 0.03, 0.28);
-  (c as Ctx3 & { smoke?: [number, number, number][] }).smoke?.push([chx, top + rise + 0.75, chz]);
+  if (!lamp) (c as Ctx3 & { smoke?: [number, number, number][] }).smoke?.push([chx, top + rise + 0.75, chz]);
 }
 
 function ivy(g: Geo, x: number, y: number, z: number, r: () => number) {
@@ -197,10 +200,12 @@ export const WALL_STYLE: Record<string, WallStyle> = {
   manorFace: { side: 'manorFace', top: 'timberH', rough: 0, high: 2.8, room: true },
   cryptFace: { side: 'cryptFace', top: 'cryptFace', rough: 0.05, high: 2.5 },
   canvasFace: { side: 'canvas', top: 'lumberH', rough: 0, high: 2.0 },
+  hollowFace: { side: 'hollowFace', top: 'hollow', rough: 0.3, high: 2.8 },
+  dreamFace: { side: 'dreamFace', top: 'dreamFace', rough: 0.26, high: 2.5 },
   duskFace: { side: 'duskFace', top: 'duskFace', rough: 0.02, high: 2.9 },
 };
 
-const isWall = (b: string) => /^(brick|cave|tower|keep|ice|sunken|slag|forge|mirror|glass|manor|crypt|dusk|canvas)(Top|Face)$/.test(b) || b === 'houseFace';
+const isWall = (b: string) => /^(brick|cave|tower|keep|ice|sunken|slag|forge|mirror|glass|manor|crypt|dusk|canvas|hollow|dream)(Top|Face)$/.test(b) || b === 'houseFace';
 
 /** Raises every wall tile. Walls in front of a room are kept low, so the room stays in view. */
 export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number) => boolean, faceName: string, own?: Partial<WallStyle>, cut = false) {

@@ -25,6 +25,8 @@ export interface HouseStyle {
   roof?: string;
   roofB?: string;
   roofSlate?: string;
+  /** nobody home: no light in the windows, no smoke */
+  dark?: boolean;
 }
 
 export interface Skin {

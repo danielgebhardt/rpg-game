@@ -47,11 +47,14 @@ interface View {
   sink: number;
   /** how high it hovers */
   air: number;
+  /** on the way into a foe's jaws: 0 free, 1 gone, and where those jaws are */
+  gulp: number;
+  jaws?: V;
   /** squashed by a blow or a leap: 0 none */
   squash: number;
   keys: string[];
 }
-type Shown = { hp: number; mp: number; status: Status };
+type Shown = { hp: number; mp: number; status: Status; inside?: boolean };
 
 const FXC: Record<string, number> = { fire: 0xff7030, ice: 0x80e0ff, bolt: 0xffee60, holy: 0xfff0b0, dark: 0xa040ff, heal: 0x70ff9a, buff: 0xffc060, poison: 0xa050e0, sleep: 0x90a0ff, meteor: 0xffb050, smoke: 0xb0b0b8, steal: 0xffe080 };
 /** how steeply the camera looks down */
@@ -97,10 +100,11 @@ export class BattleView {
     this.phase = 'twilight';
     this.tideK = { dawn: 0, dusk: 0 };
     this.shown = { hero: [], enemy: [] };
-    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide }));
+    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide, lights: req.lights }));
+    this.towns = 0;
     const prev = currentMusic();
     playMusic(req.music ?? (b.boss ? 'boss' : 'battle'));
-    this.dio = arena((req.bg ?? 'field') as Bg, isNight(st), undefined, MAPS[st.map]);
+    this.dio = arena((req.lights ? 'cradle' : (req.bg ?? 'field')) as Bg, isNight(st), undefined, MAPS[st.map]);
     s.scene.add(this.dio.group);
     s.emitters = this.dio.emitters;
     this.baseMood = this.dio.mood;
@@ -154,7 +158,7 @@ export class BattleView {
     spr.scale.setScalar(scale);
     this.stage.scene.add(spr);
     const sh = spr.sheet;
-    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, air: 0, squash: 0, keys: [] };
+    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, air: 0, gulp: 0, squash: 0, keys: [] };
   }
 
   private placeFoes() {
@@ -182,7 +186,11 @@ export class BattleView {
       // nobody stands half outside the picture
       const half = (w * scale) / 2;
       x = Math.max(x, CX - (z > CZ + 1 ? 3.55 : 3.75) + half * 0.92);
-      const v = this.view(spr, x, z, scale);
+      // but a giant may: it reaches as far as the party
+      const giant = e.enemy?.giant;
+      const big = giant ? Math.min(6.6 / w, 7.4 / h) : scale;
+      if (giant) (x = CX - 2.05), (z = CZ - 1.3);
+      const v = this.view(spr, x, z, big);
       if (e.reserve) (spr.visible = false), (v.gone = true);
       v.air = FLYING[e.enemy?.art ?? ''] ?? 0;
       return v;
@@ -263,6 +271,14 @@ export class BattleView {
       else if (v.pose === 'cast') f = e < 160 ? 0 : 1 + (Math.floor(e / 140) % (n - 1));
       v.spr.setFrame(f0 + Math.min(f, n - 1));
       const jump = v.pose === 'victory' ? Math.abs(Math.sin(t / 190 + i)) * 0.22 : 0;
+      v.spr.visible = v.gulp < 1;
+      if (v.gulp > 0 && v.jaws) {
+        const k = v.gulp;
+        v.spr.scale.setScalar(v.scale * (1 - 0.72 * k));
+        v.spr.position.set(lerp(v.x, v.jaws.x, k), lerp(0, v.jaws.y, k) + Math.sin(k * Math.PI) * 1.1, lerp(v.z, v.jaws.z, k));
+        return;
+      }
+      v.spr.scale.setScalar(v.scale);
       v.spr.position.set(v.x + v.dx, this.dio.height(v.x, v.z) + jump, v.z);
     });
     this.foes.forEach((v, i) => {
@@ -296,7 +312,7 @@ export class BattleView {
       const key = `${side}${i}`;
       if (v.gone || !v.keys.length) return this.bui.icons(key, 0, 0, []);
       const p = this.stage.project(v.x + v.dx, v.tall * (side === 'hero' ? 1.02 : 1.0) + v.air + 0.12, v.z);
-      this.bui.icons(key, clamp(p.x, 40, this.stage.cssW - 40), Math.max(96, p.y), v.keys, this.shown[side][i]?.status.doom || undefined);
+      this.bui.icons(key, clamp(p.x, 40, this.stage.cssW - 40), Math.max(96, p.y), v.keys, this.shown[side][i]?.status.doom || (side === 'enemy' ? this.b.enemies[i].m?.eyes : undefined) || undefined);
     };
     this.heroes.forEach((v, i) => put('hero', v, i));
     this.foes.forEach((v, i) => put('enemy', v, i));
@@ -390,7 +406,7 @@ export class BattleView {
   }
 
   private syncShown() {
-    const f = (u: Unit) => ({ hp: u.hp, mp: u.mp, status: { ...u.status } });
+    const f = (u: Unit) => ({ hp: u.hp, mp: u.mp, status: { ...u.status }, inside: !!u.inside });
     this.shown = { hero: this.b.heroes.map(f), enemy: this.b.enemies.map(f) };
   }
 
@@ -553,7 +569,7 @@ export class BattleView {
     if (kind !== 'enemy' && kind !== 'ally' && kind !== 'deadAlly') return 0;
     const side = kind === 'enemy' ? 'enemy' : 'hero';
     const units = side === 'enemy' ? this.b.enemies : this.b.heroes;
-    const list = units.filter((u) => (kind === 'deadAlly' ? u.hp <= 0 : u.hp > 0)).map((u) => u.idx);
+    const list = units.filter((u) => (kind === 'deadAlly' ? u.hp <= 0 : u.hp > 0 && !u.inside)).map((u) => u.idx);
     const views = side === 'enemy' ? this.foes : this.heroes;
     const hit = (x: number, y: number) => {
       let best = -1;
@@ -693,6 +709,12 @@ export class BattleView {
           this.fx.glow(this.mid(v), v.aura, v.wide * 1.6, 600);
           break;
         }
+        case 'swallow':
+          await this.swallow(e);
+          break;
+        case 'light':
+          await this.lightTown();
+          break;
         case 'escape':
           sfx('run');
           if (e.foe) {
@@ -709,6 +731,63 @@ export class BattleView {
     }
     await this.labelRead();
     this.bui.message('');
+  }
+
+  /** A hero is drawn into a foe's jaws, or thrown clear of them. */
+  private async swallow(e: Extract<Ev, { t: 'swallow' }>) {
+    const v = this.heroes[e.idx];
+    const foe = this.foes[e.by];
+    v.jaws = { ...this.mid(foe, 0.52), z: foe.z + 0.3 };
+    sfx(e.on ? 'dark' : 'holy');
+    this.stage.shake(0.14, 320);
+    const at = v.jaws;
+    if (e.on) {
+      this.fx.emit(46, at, 0x9a48ff, { spread: { x: 1.8, y: 1.4, z: 0.4 }, inward: 2.8, v: 0.2, life: 560, size: 0.13, glow: 2.4, drag: 0.2 });
+      await this.anim.run(460, (k) => (v.gulp = k * k), linear);
+      await this.anim.run(150, (k) => (foe.squash = Math.sin(k * Math.PI)), linear);
+    } else {
+      this.rest(e.idx);
+      this.fx.emit(40, at, 0xffe8b0, { v: 4, up: 1.2, life: 520, size: 0.12, glow: 3 });
+      this.fx.glow(at, 0xffd890, 4, 420);
+      await this.anim.run(400, (k) => (v.gulp = 1 - k), outQuad);
+      void this.fx.quad('ring', { x: v.x, y: 0.08, z: v.z }, 2.6, 1.9, 0xffe0a0, 360, { flat: true });
+    }
+    v.gulp = e.on ? 1 : 0;
+    this.shown.hero[e.idx].inside = e.on;
+    this.icons('hero', e.idx);
+    this.icons('enemy', e.by);
+    this.bui.refresh(this.active);
+  }
+
+  /** towns whose lamps burn over the last battle so far */
+  private towns = 0;
+  /** Another town's lamps come on, far up round the rim of the dark, and the place grows a little warmer for it. */
+  private async lightTown() {
+    const n = this.towns++;
+    const side = n % 2 ? 1 : -1;
+    const k = Math.ceil(n / 2);
+    const at = { x: CX + 0.6 + side * k * 0.92, y: 6.1 - k * k * 0.1, z: CZ - 5.4 };
+    sfx('holy');
+    const halo = this.fx.card('glow', 0.1, 0.1, 0xffb850);
+    halo.position.set(at.x, at.y, at.z);
+    // behind the foe, however big it is
+    (halo.material as THREE.Material).depthTest = true;
+    for (const [dx, dy] of [[-0.2, -0.04], [0, 0.07], [0.17, -0.02]]) {
+      const lamp = this.fx.card('glow', 0.34, 0.34, 0xfff0c0);
+      (lamp.material as THREE.Material).depthTest = true;
+      lamp.position.set(at.x + dx, at.y + dy, at.z + 0.05);
+    }
+    this.fx.emit(24, at, 0xffd070, { spread: { x: 0.3, y: 0.2, z: 0.1 }, v: 0.7, life: 1100, size: 0.1, glow: 3 });
+    this.fx.light({ x: CX, y: 3.4, z: CZ }, 0xffc870, 30, 900);
+    const from = { ...this.baseMood };
+    const mix = (a: number, b: number, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+    const to = { ...from, sun: mix(from.sun, 0xffd090, 0.16), sky: mix(from.sky, 0xb890a0, 0.12), fog: mix(from.fog, 0x4a2c38, 0.12), back: mix(from.back, 0x3a2030, 0.1), ambient: from.ambient + 0.035, sunPower: from.sunPower + 0.07 };
+    void this.anim.run(700, (q) => {
+      halo.scale.setScalar(0.1 + 1.5 * q);
+      this.baseMood = { ...to, sun: mix(from.sun, to.sun, q), sky: mix(from.sky, to.sky, q), ambient: lerp(from.ambient, to.ambient, q), sunPower: lerp(from.sunPower, to.sunPower, q) };
+      this.light();
+    }, outQuad);
+    await this.wait(620);
   }
 
   private async labelRead() {
@@ -1080,6 +1159,9 @@ export class BattleView {
     if (u.m?.barrier) keys.unshift('barrier');
     if (u.m?.rewind) keys.unshift('rewind');
     if (u.m?.echo) keys.unshift('echo');
+    if (u.m?.eyes) keys.unshift('eyes');
+    if (u.m?.gulp) keys.unshift('swallow');
+    if (s?.inside) keys.splice(0, keys.length, 'inside');
     v.keys = keys;
   }
 
@@ -1090,7 +1172,10 @@ export class BattleView {
     const ui = this.ui;
     this.bui.autoStop(false);
     syncHeroes(this.b);
-    if (r === 'win') {
+    if (r === 'win' && req.onward) {
+      takeStolen().forEach((d) => addItem(st, d, 1));
+      await this.wait(900);
+    } else if (r === 'win') {
       playMusic('victory');
       this.heroes.forEach((v, i) => this.b.heroes[i].hp > 0 && this.setPose(v, 'victory'));
       this.cam.gx = 0.9;
