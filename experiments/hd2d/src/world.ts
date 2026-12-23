@@ -10,7 +10,7 @@ import { mapBodies } from '../core/world/body';
 import { findPath } from '../core/world/path';
 import { playMusic, sfx, unlockAudio } from '../core/game/audio';
 import { SCRIPTS, type Ctx } from '../core/game/scripts';
-import { game, settings } from '../core/game/session';
+import { game, settings, updateSettings } from '../core/game/session';
 import { addItem, autosave, hasFlag, setFlag } from '../core/game/state';
 import { markVisited } from '../core/game/teleport';
 import { isNight, nightMusic, nightRedirect, nightTide, nightTroop } from '../core/game/night';
@@ -77,6 +77,11 @@ export class World {
   private path: { x: number; y: number }[] = [];
   private goal: { x: number; y: number } | null = null;
   private shoreGoal: { x: number; y: number } | null = null;
+  /** the tile last tapped, to find a new way there when someone walks into the old one */
+  private heading: { x: number; y: number } | null = null;
+  /** whoever the party is walking up to: they wait */
+  private meeting: Npc | null = null;
+  private pushed = 0;
   busy = false;
   private runs = 0;
   private enc = 20;
@@ -212,6 +217,7 @@ export class World {
     const mon = typeof look === 'string' && look.startsWith('mon:');
     const sheet = mon ? monster((look as string).slice(4), undefined, true) : person(typeof look === 'string' ? look : 'man');
     const spr = new Sprite3D(sheet, { blob: mon ? sheet.fw / sheet.ppu : 0.95, self: mon ? 0.2 : 0.17 });
+    if (mon && sheet.glow) spr.mat.emissiveIntensity = 0.5; // bloom adds the rest; more washes the figure out in the dark
     this.stage.scene.add(spr);
     const w: Walker = { spr, x, y, px: x, py: y, dir, gait: 0, moving: false, mon, lag: Math.random() * 9 };
     if (this.map.kind === 'world' && !mon) spr.scale.setScalar(0.82);
@@ -380,14 +386,36 @@ export class World {
     });
     on(window, 'keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     on(window, 'blur', () => this.keys.clear());
+    const fingers = new Map<number, [number, number]>();
+    let pinch: { d: number; view: number } | null = null;
+    const spread = () => {
+      const [a, b] = [...fingers.values()];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    };
     on(el, 'pointerdown', (e) => {
       if (!this.active) return;
       unlockAudio();
       if (this.ui.busy || this.busy) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      el.setPointerCapture?.(e.pointerId);
+      if (fingers.size === 2) {
+        // a second finger: pinch the view instead of walking
+        this.joy = null;
+        this.joyUi.hide();
+        this.stopWalk();
+        pinch = { d: Math.max(40, spread()), view: settings().view ?? 1 };
+        return;
+      }
+      if (pinch) return;
       this.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, on: false, dir: null };
       el.setPointerCapture?.(e.pointerId);
     });
     on(el, 'pointermove', (e) => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch) {
+        if (fingers.size === 2) updateSettings({ view: Math.round(clamp((pinch.view * pinch.d) / Math.max(40, spread()), 0.75, 1.6) * 100) / 100 });
+        return;
+      }
       const j = this.joy;
       if (!j || e.pointerId !== j.id) return;
       const dx = e.clientX - j.ox;
@@ -403,6 +431,8 @@ export class World {
       j.dir = d < 12 ? null : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
     });
     const up = (e: PointerEvent) => {
+      fingers.delete(e.pointerId);
+      if (!fingers.size) pinch = null;
       const j = this.joy;
       if (!j || e.pointerId !== j.id) return;
       this.joy = null;
@@ -485,7 +515,9 @@ export class World {
     const start = { x: pl.x, y: pl.y };
     let best: { x: number; y: number }[] | null = null;
     const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    for (const ok of [around, this.passable]) {
+    // round the people first; only where someone fills the one way through, up to them (they step aside)
+    const free = (x: number, y: number) => !this.npcAt(x, y);
+    for (const ok of [(x: number, y: number) => around(x, y) && free(x, y), around, (x: number, y: number) => this.passable(x, y) && free(x, y), this.passable]) {
       for (const g of goals) {
         const p = findPath(start, g, ok, this.map.rows[0].length, this.map.rows.length, 400);
         if (p && (!best || p.length < best.length)) best = p;
@@ -497,6 +529,8 @@ export class World {
     const last = best[best.length - 1] ?? start;
     const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
     this.goal = target ? touch : null;
+    this.heading = { x: tx, y: ty };
+    this.meeting = this.npcAt(tx, ty) ?? null;
     if (shore) this.shoreGoal = landings.get(`${last.x},${last.y}`) ?? { x: tx, y: ty };
     this.marker.position.set(last.x + 0.5, this.dio.height(last.x + 0.5, last.y + 0.5) + 0.06, last.y + 0.6);
     this.marker.visible = best.length > 0;
@@ -526,7 +560,7 @@ export class World {
   }
   private viewW() {
     const k = this.map.kind === 'town' ? 1.07 : this.map.kind === 'world' || this.inside ? 1 : 1.22;
-    return (this.stage.cssW / this.stage.cssH < 0.75 ? 9.6 : 15) * k;
+    return (this.stage.cssW / this.stage.cssH < 0.75 ? 9.6 : 15) * k * (settings().view ?? 1);
   }
   private snapCam() {
     const g = this.camGoal();
@@ -542,14 +576,17 @@ export class World {
     s.camera.fov = portrait ? 46 : 32;
     const tan = Math.tan((s.camera.fov * Math.PI) / 360);
     s.dist = (w / 2 / (tan * s.camera.aspect)) * this.cam.zoom;
-    s.dist = Math.min(s.dist, 34);
+    s.dist = Math.min(s.dist, 44);
+    const far = Math.max(1, (settings().view ?? 1) * (this.map.kind === 'town' ? 1.05 : world || this.inside ? 1 : 1.12));
+    s.sharp = (world ? 3.4 : 3.6) * far;
+    s.shadowSpan = (world ? 12 : 13) * far;
     s.camera.updateProjectionMatrix();
     const y = 0.5;
     s.target.set(this.cam.x, y, this.cam.z);
     s.lift = portrait ? 0.7 : 0.4;
     U.uFocus.value.set(this.player.px + 0.5, 0.9, this.player.py + 0.6);
     s.lamp.position.set(this.player.px + 0.85, 3.1, this.player.py + 1.7);
-    s.lamp.distance = 13;
+    s.lamp.distance = 13 * Math.max(1, settings().view ?? 1);
   }
 
   update(dt: number) {
@@ -577,16 +614,32 @@ export class World {
     else if (key('arrowleft', 'a')) dir = 'left';
     else if (key('arrowright', 'd')) dir = 'right';
     if (this.joy?.on && this.joy.dir) dir = this.joy.dir;
+    const pl0 = this.player;
     if (dir) {
       this.stopWalk();
-      this.tryStep(dir);
+      const who = this.npcAt(pl0.x + DIRS[dir][0], pl0.y + DIRS[dir][1]);
+      if (this.tryStep(dir) || !who) this.pushed = this.anim.now;
+      else if (this.anim.now - this.pushed > 450) this.stepAside(who);
       return;
     }
     const pl = this.player;
     if (this.path.length) {
       const n = this.path.shift()!;
       const d: Dir = n.x > pl.x ? 'right' : n.x < pl.x ? 'left' : n.y > pl.y ? 'down' : 'up';
-      if (!this.tryStep(d)) this.path = [];
+      const who = this.npcAt(n.x, n.y);
+      if (who && this.heading) {
+        // someone in the way: go round them, or wait for them to step aside
+        const to = this.heading;
+        this.path = [];
+        this.marker.visible = false;
+        // standing right on the spot the party was going to
+        if (who.x === to.x && who.y === to.y && who !== this.meeting) return;
+        this.tapAt(to.x, to.y);
+        const next = this.path[0];
+        const still = next && this.npcAt(next.x, next.y);
+        if (still) this.stepAside(still);
+        return;
+      } else if (!this.tryStep(d)) this.path = [];
       if (!this.path.length) this.marker.visible = false;
       return;
     }
@@ -633,7 +686,7 @@ export class World {
 
   private wander() {
     for (const n of this.npcs) {
-      if (!n.def.wander || !n.spr.visible || n.moving || this.anim.now < n.next) continue;
+      if (!n.def.wander || !n.spr.visible || n.moving || this.anim.now < n.next || (n === this.meeting && this.goal)) continue;
       n.next = this.anim.now + 1400 + Math.random() * 2600;
       const d = (Object.keys(DIRS) as Dir[])[Math.floor(Math.random() * 4)];
       const x = n.x + DIRS[d][0];
@@ -644,6 +697,21 @@ export class World {
       n.y = y;
       void this.step(n, STEP_MS * 1.5);
     }
+  }
+
+  /** Asks a strolling villager to make room: to a free tile beside them, off the party's way, or past the party. */
+  private stepAside(n: Npc) {
+    if (!n.def.wander || n.moving) return;
+    const pl = this.player;
+    const free = (x: number, y: number) => !this.blocked(x, y) && !this.warpAt(x, y) && !(x === pl.x && y === pl.y);
+    const spots = Object.values(DIRS).map(([dx, dy]) => ({ x: n.x + dx, y: n.y + dy })).filter((p) => free(p.x, p.y));
+    const off = spots.find((p) => !this.path.some((q) => q.x === p.x && q.y === p.y) && p.x - n.x !== n.x - pl.x && p.y - n.y !== n.y - pl.y);
+    const to = off ?? spots.find((p) => !this.path.some((q) => q.x === p.x && q.y === p.y)) ?? this.trail.find((p) => free(p.x, p.y)) ?? { x: pl.x, y: pl.y }; // else they change places
+    n.dir = to.x > n.x ? 'right' : to.x < n.x ? 'left' : to.y > n.y ? 'down' : 'up';
+    n.x = to.x;
+    n.y = to.y;
+    n.next = this.anim.now + 2500;
+    void this.step(n);
   }
 
   private async step(w: Walker, ms = STEP_MS) {

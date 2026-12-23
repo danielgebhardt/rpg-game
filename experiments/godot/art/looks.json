@@ -1,0 +1,228 @@
+{
+ "kael": {
+  "hair": 11882540,
+  "clothes": 3829720,
+  "pants": 5916210,
+  "accent": 15261896
+ },
+ "lyra": {
+  "hair": 15779920,
+  "clothes": 9195478,
+  "pants": 3811930,
+  "hat": "wizard",
+  "hatColor": 5910440
+ },
+ "tobin": {
+  "hair": 6965802,
+  "clothes": 15131348,
+  "pants": 4880970,
+  "hat": "hood",
+  "hatColor": 4168282,
+  "accent": 15781968
+ },
+ "vex": {
+  "hair": 2763320,
+  "clothes": 3108719,
+  "pants": 2764856,
+  "hat": "bandana",
+  "hatColor": 13122106,
+  "accent": 13122106
+ },
+ "elder": {
+  "hair": 15263984,
+  "clothes": 8018490,
+  "pants": 5916210,
+  "accent": 14207120
+ },
+ "man": {
+  "hair": 5913114,
+  "clothes": 5212730,
+  "pants": 4864554
+ },
+ "woman": {
+  "hair": 13138490,
+  "clothes": 13127786,
+  "pants": 6961738,
+  "accent": 16777215
+ },
+ "girl": {
+  "hair": 15253568,
+  "clothes": 4890840,
+  "pants": 3824266
+ },
+ "boy": {
+  "hair": 2759184,
+  "clothes": 14196800,
+  "pants": 4864554
+ },
+ "oldman": {
+  "hair": 14211296,
+  "clothes": 6978138,
+  "pants": 4864554,
+  "accent": 11047024
+ },
+ "oldwoman": {
+  "hair": 12632268,
+  "clothes": 6969994,
+  "pants": 4868714
+ },
+ "merchant": {
+  "hair": 3811866,
+  "clothes": 3836522,
+  "pants": 5916210,
+  "accent": 15786160,
+  "hat": "bandana",
+  "hatColor": 2779722
+ },
+ "guard": {
+  "hair": 5913114,
+  "clothes": 12073530,
+  "pants": 4868698,
+  "hat": "helm",
+  "hatColor": 11054520
+ },
+ "sailor": {
+  "hair": 3811866,
+  "clothes": 15790320,
+  "pants": 2767482,
+  "accent": 2767514,
+  "hat": "bandana",
+  "hatColor": 2767514
+ },
+ "priest": {
+  "hair": 13684944,
+  "clothes": 15790320,
+  "pants": 12632272,
+  "hat": "hood",
+  "hatColor": 15263984,
+  "accent": 13672496
+ },
+ "innkeep": {
+  "hair": 9062954,
+  "clothes": 13676656,
+  "pants": 5916210,
+  "accent": 16777215
+ },
+ "morvane": {
+  "hair": 13158624,
+  "clothes": 2759226,
+  "pants": 1708068,
+  "hat": "hood",
+  "hatColor": 4856410,
+  "skin": 12103888,
+  "accent": 10494016
+ },
+ "king": {
+  "hair": 9071178,
+  "clothes": 10496570,
+  "pants": 3811914,
+  "hat": "crown",
+  "hatColor": 15777856,
+  "accent": 15790320
+ },
+ "ansa": {
+  "hair": 15235130,
+  "clothes": 4864564,
+  "pants": 2761768,
+  "skin": 12091482,
+  "accent": 15769664
+ },
+ "brannoc": {
+  "hair": 10132136,
+  "clothes": 6992040,
+  "pants": 3824218,
+  "accent": 15790304,
+  "skin": 14200976
+ },
+ "ravel": {
+  "hair": 2759194,
+  "clothes": 8014426,
+  "pants": 3811896,
+  "hat": "hood",
+  "hatColor": 9067114,
+  "accent": 14200944
+ },
+ "marine": {
+  "hair": 2763306,
+  "clothes": 2371644,
+  "pants": 1711656,
+  "hat": "bandana",
+  "hatColor": 3824250,
+  "accent": 15781968
+ },
+ "ansel": {
+  "hair": 11053240,
+  "clothes": 4860474,
+  "pants": 2761776,
+  "accent": 14200912,
+  "boots": 1578012
+ },
+ "hesper": {
+  "hair": 14736616,
+  "clothes": 4876938,
+  "pants": 3820138,
+  "accent": 16052472,
+  "hat": "hood",
+  "hatColor": 9083576
+ },
+ "orla": {
+  "hair": 10111530,
+  "clothes": 8025192,
+  "pants": 3816008,
+  "skin": 13144168,
+  "accent": 14721088,
+  "hat": "bandana",
+  "hatColor": 13153418
+ },
+ "coachman": {
+  "hair": 4861984,
+  "clothes": 5914656,
+  "pants": 2760728,
+  "accent": 13122090,
+  "hat": "wizard",
+  "hatColor": 2761776
+ },
+ "elianne": {
+  "hair": 15255792,
+  "clothes": 13678824,
+  "pants": 11049168,
+  "skin": 15656186,
+  "accent": 16777215
+ },
+ "sable9": {
+  "hair": 14211304,
+  "clothes": 2760752,
+  "pants": 1578015,
+  "accent": 10111688,
+  "skin": 14731456,
+  "boots": 1051668
+ },
+ "marra9": {
+  "hair": 12101792,
+  "clothes": 9062964,
+  "pants": 4863024,
+  "accent": 14725232,
+  "skin": 12092508
+ },
+ "scout": {
+  "hair": 6965802,
+  "clothes": 4872762,
+  "pants": 3815984,
+  "accent": 11575408,
+  "hat": "hood",
+  "hatColor": 5925448
+ },
+ "morvane9": {
+  "hair": 13684960,
+  "clothes": 10126440,
+  "pants": 4867160,
+  "accent": 13152392,
+  "skin": 14207176
+ },
+ "ghost": {
+  "hair": 12114160,
+  "clothes": 10010848,
+  "pants": 7903424,
+  "skin": 13691128
+ }
+}

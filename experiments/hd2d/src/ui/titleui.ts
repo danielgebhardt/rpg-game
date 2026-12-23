@@ -3,11 +3,12 @@ import { CLASSES } from '../../core/data/classes';
 import { MAPS } from '../../core/data/maps';
 import { playMusic, unlockAudio } from '../../core/game/audio';
 import { hasSave, latestSave, saveInfo, type SaveInfo, type Slot } from '../../core/game/state';
+import { CHAPTERS } from '../chapters';
 import { fmtTime } from './fieldmenu';
 import { figure } from './sprites';
 import { h, leave, type UI } from './ui';
 
-export type TitleChoice = { kind: 'new' } | { kind: 'load'; slot: Slot };
+export type TitleChoice = { kind: 'new' } | { kind: 'load'; slot: Slot } | { kind: 'chapter'; n: number };
 
 export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
   const t = ui.root.appendChild(h('div', 'title'));
@@ -24,11 +25,16 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
       const host = menu.appendChild(h('div', 'panel'));
       const info = latestSave();
       if (info) menu.append(saveCard(info));
-      const r = await ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }], { host, cancel: false, start: save ? 1 : 0 });
+      const r = await ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Chapters' }], { host, cancel: false, start: save ? 1 : 0 });
       menu.remove();
       if (r === 0) {
         if (save && !(await ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
         return { kind: 'new' };
+      }
+      if (r === 2) {
+        const n = await ui.choose(CHAPTERS.map((c, i) => ({ label: `${i + 1}. ${c.name}`, ...(i === 8 ? { sub: 'Opens on its story: finish it in the main game first' } : {}), right: c.level ? `Lv ${c.level}` : 'Lv 1' })), { title: 'Start at chapter' });
+        if (n < 0 || (save && !(await ui.ask('Start here with a ready-made party? Your saved game stays until you save over it. The autosave will be replaced.')))) continue;
+        return { kind: 'chapter', n: n + 1 };
       }
       const slot = await pickSlot(ui);
       if (slot) return { kind: 'load', slot };

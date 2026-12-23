@@ -4,10 +4,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ITEMS } from '../src/noon/data/items';
 import { newGame, newHero } from '../src/noon/rules/state';
-import { sleep, tapGame } from './lib';
-import { fail, finish, flag, go, hunt, key, look, page, rest, settle, SHOTS, shot, srv, tell, to, until } from './noonplay';
+import { continueFrom, fail, finish, flag, go, hunt, look, page, rest, settle, SHOTS, shot, tell, to, wear } from './noonplay';
 
 const st = newGame();
 st.party = [newHero('maris', 6, { lancer: 90, thief: 45 }, { weapon: 'keeperspole', armor: 'crabplate' }), newHero('smudge', 6, { mage: 90, cleric: 45 }, { weapon: 'tallow', armor: 'smokedcloak' })];
@@ -23,37 +21,11 @@ const part = async (name: string, run: () => Promise<void>) => {
   if (name !== 'sea') fs.writeFileSync(slot(name), JSON.stringify(await page.evaluate(() => (window as any).__rpg.noon())));
   await run();
 };
-await page.addInitScript(`if (!localStorage.getItem('dawnshard2.autosave.v1')) localStorage.setItem('dawnshard2.autosave.v1', ${JSON.stringify(JSON.stringify({ ...st, savedAt: 1 }))})`);
 
-/** Buys and wears the best there is, as a player with this much gold would, and stocks up: All out plays far worse than a person. */
-const score = Object.fromEntries(Object.values(ITEMS).filter((i) => i.stats).map((i) => [i.id, [i.kind, i.stats!.atk ?? 0, i.stats!.mag ?? 0, (i.stats!.def ?? 0) * 2 + (i.stats!.mdef ?? 0), (i.stats!.def ?? 0) + (i.stats!.mdef ?? 0) * 2]]));
-const wear = (buy: Record<string, number> = {}) => page.evaluate(([score, buy]) => {
-  const st = (window as any).__rpg.noon();
-  for (const [id, cost] of Object.entries(buy)) if (st.gold >= cost) {
-    st.gold -= cost;
-    st.inv[id] = (st.inv[id] ?? 0) + 1;
-  }
-  st.inv.tonic = 20;
-  for (const h of st.party) for (const slot of ['weapon', 'armor']) {
-    const k = slot === 'weapon' ? (h.id === 'maris' ? 1 : 2) : h.id === 'maris' ? 3 : 4;
-    for (const id of Object.keys(st.inv)) if (score[id]?.[0] === slot && score[id][k] > (score[h.gear[slot]]?.[k] ?? -1)) {
-      if (h.gear[slot]) st.inv[h.gear[slot]] = (st.inv[h.gear[slot]] ?? 0) + 1;
-      if (!--st.inv[id]) delete st.inv[id];
-      h.gear[slot] = id;
-    }
-  }
-}, [score, buy] as [Record<string, (string | number)[]>, Record<string, number>]);
 const camp = () => rest('strand', 19, 20);
 
 await finish(async () => {
-  await page.goto(`${srv.url}experiments/long-noon/`);
-  await until(`window.__rpg?.game?.scene?.isActive('title')`, 'opening screen');
-  await sleep(500);
-  const h = await page.evaluate(() => (window as any).__rpg.game.scale.gameSize.height);
-  await tapGame(page, 100, h * 0.9);
-  await sleep(400);
-  await key('Enter');
-  await until(`window.__rpg.game.scene.isActive('roam')`, 'Continue');
+  await continueFrom(st);
   let s = await settle();
   await part('sea', async () => {
     s = await to('portwyn', 'bram_dock');

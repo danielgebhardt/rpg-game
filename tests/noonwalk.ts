@@ -7,9 +7,21 @@ export interface Place { map: string; x: number; y: number; l: string[]; from?: 
 const D = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 export const on = (o: { showIf?: string; hideIf?: string }, f: Set<string>) => (!o.showIf || f.has(o.showIf)) && (!o.hideIf || !f.has(o.hideIf));
 
+/** What a tile is, remembered: only a gate over it can change that, and walks ask about the same tiles very often. */
+const tiles = new Map<NoonMap, Map<string, { solid: boolean; obj?: string }>>();
+function tile(m: NoonMap, x: number, y: number, f: Set<string>) {
+  let mine = tiles.get(m);
+  if (!mine) tiles.set(m, (mine = new Map()));
+  const gates = m.gates?.filter((g) => g.x === x && g.y === y);
+  const k = `${x},${y},${gates?.map((g) => (f.has(g.flag) ? 1 : 0)).join('')}`;
+  let c = mine.get(k);
+  if (!c) mine.set(k, (c = cellAt(m, x, y, f)));
+  return c;
+}
+
 /** May the party stand here? The same rules as RoamScene, with people who wander taken as out of the way. */
 export function stand(m: NoonMap, x: number, y: number, f: Set<string>) {
-  if (!m.rows[y]?.[x] || cellAt(m, x, y, f).solid) return false;
+  if (!m.rows[y]?.[x] || tile(m, x, y, f).solid) return false;
   if (m.chests.some((c) => c.x === x && c.y === y)) return false;
   if (m.objects?.some((o) => o.x === x && o.y === y && !(o.emptyIf && f.has(o.emptyIf)))) return false;
   if (m.npcs.some((n) => n.x === x && n.y === y && !n.wander && on(n, f))) return false;
@@ -19,13 +31,15 @@ export function stand(m: NoonMap, x: number, y: number, f: Set<string>) {
 /** Scripts that walk the party back a few steps, and where to. */
 const TURNS_BACK: Record<string, { x: number; y: number }> = { notYet: { x: 22, y: 3 }, notYet2: { x: 6, y: 14 } };
 
-/** Every place the party can get to with these story flags, pulling levers as it likes. */
-export function explore(story: string[], from: { map: string; x: number; y: number; l?: string[] } = { map: 'pw_home', x: 7, y: 5 }, until?: string) {
+/** Every place the party can get to with these story flags, pulling levers as it likes, on these maps only (each lever anywhere doubles the walk). */
+export function explore(story: string[], from: { map: string; x: number; y: number; l?: string[] } = { map: 'pw_home', x: 7, y: 5 }, until?: string, within?: string[]) {
   const key = (m: string, x: number, y: number, l: string[]) => `${m},${x},${y},${l.join('+')}`;
   const seen = new Map<string, Place>();
   const back = new Map<string, string[]>();
   const touched = new Map<string, string>();
   const crushed: string[] = [];
+  /** ways off the maps being walked */
+  const away: string[] = [];
   const first: Place = { ...from, l: from.l ?? [] };
   const start = key(first.map, first.x, first.y, first.l);
   seen.set(start, first);
@@ -40,10 +54,18 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
     };
     const warp = m.warps.find((w) => w.x === s.x && w.y === s.y && (!w.showIf || f.has(w.showIf)));
     if (warp) {
+      if (within && !within.includes(warp.to)) {
+        away.push(k);
+        continue;
+      }
       go(warp.to, warp.tx, warp.ty, s.l);
       continue;
     }
     if (m.rows[s.y][s.x] === 'X' && m.exit) {
+      if (within && !within.includes(m.exit.to)) {
+        away.push(k);
+        continue;
+      }
       go(m.exit.to, m.exit.tx, m.exit.ty, s.l);
       continue;
     }
@@ -57,7 +79,7 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
       let x = s.x + dx;
       let y = s.y + dy;
       if (stand(m, x, y, f)) go(s.map, x, y, s.l);
-      if (m.rows[y]?.[x] && cellAt(m, x, y, f).obj === 'counter') {
+      if (m.rows[y]?.[x] && tile(m, x, y, f).obj === 'counter') {
         x += dx;
         y += dy;
       }
@@ -70,7 +92,7 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
     }
   }
   // which of those places can still get back to the start
-  const home = new Set([start]);
+  const home = new Set([start, ...away]);
   for (const k of home) for (const p of back.get(k) ?? []) home.add(p);
   return { seen, touched, crushed, stuck: [...seen.keys()].filter((k) => !home.has(k)) };
 }

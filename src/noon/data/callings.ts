@@ -1,5 +1,5 @@
 /** Callings: what a hero does for a living. Each hero has a main one and borrows a second one's skills. */
-export type CallingId = 'warrior' | 'mage' | 'cleric' | 'thief' | 'lancer' | 'bellringer' | 'shadewright';
+export type CallingId = 'warrior' | 'mage' | 'cleric' | 'thief' | 'lancer' | 'bellringer' | 'shadewright' | 'sunwright';
 
 export interface Calling {
   id: CallingId;
@@ -22,5 +22,6 @@ export const CALLINGS: Record<CallingId, Calling> = {
   lancer: { id: 'lancer', name: 'Lancer', desc: 'Long reach. Knocks foes back down the line.', weapon: 'sword', mul: { hp: 1.1, mp: 0.9, atk: 1.15, mag: 0.75, def: 1.1, mdef: 0.95, spd: 1 }, learns: steps('thrust', 'setspear', 'skewer', 'vault', 'holdline') },
   bellringer: { id: 'bellringer', name: 'Bellringer', desc: 'Decides whose turn it is.', weapon: 'mace', mul: { hp: 0.95, mp: 1.15, atk: 0.85, mag: 1.1, def: 0.95, mdef: 1.1, spd: 1.05 }, learns: steps('toll', 'firstbell', 'lull', 'changes', 'vespers') },
   shadewright: { id: 'shadewright', name: 'Shadewright', desc: 'Moves the shade about, and does its best work in it.', weapon: 'dagger', mul: { hp: 0.95, mp: 1.15, atk: 1, mag: 1.1, def: 0.95, mdef: 1.1, spd: 1.05 }, learns: steps('awning', 'shadestep', 'brightside', 'longshadow', 'cooldark', 'eclipse') },
+  sunwright: { id: 'sunwright', name: 'Sunwright', desc: 'Clears the shade away, and burns whoever was in it.', weapon: 'staff', mul: { hp: 1, mp: 1.15, atk: 0.85, mag: 1.2, def: 0.95, mdef: 1.1, spd: 1 }, learns: steps('beam', 'burnoff', 'glare', 'daystar', 'sunlance', 'zenith') },
 };
 export const CALLING_IDS = Object.keys(CALLINGS) as CallingId[];

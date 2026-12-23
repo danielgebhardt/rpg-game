@@ -449,6 +449,10 @@ async function statusMenu(s: Screen, who = -1) {
   });
 }
 
+const VIEWS: [string, number][] = [['Close', 0.85], ['Normal', 1], ['Far', 1.25], ['Farthest', 1.5]];
+/** The named view closest to a pinched one. */
+const near = (v = 1) => VIEWS.reduce((b, o, k) => (Math.abs(o[1] - v) < Math.abs(VIEWS[b][1] - v) ? k : b), 0);
+
 async function settingsMenu(s: Screen) {
   let start = 0;
   for (;;) {
@@ -462,6 +466,7 @@ async function settingsMenu(s: Screen) {
         { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
         { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
         { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
+        { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
       ],
       { host: s.box('body fit'), start },
     );
@@ -472,5 +477,6 @@ async function settingsMenu(s: Screen) {
     if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
     if (r === 3) updateSettings({ partyBar: !c.partyBar });
     if (r === 4) updateSettings({ minimap: c.minimap === false });
+    if (r === 5) updateSettings({ view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] });
   }
 }

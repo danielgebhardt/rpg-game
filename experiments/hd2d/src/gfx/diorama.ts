@@ -39,7 +39,8 @@ export function moodFor(map: MapDef, night: boolean): Mood {
   else {
     m = map.dark ? { ...CAVE } : mood({ ...CAVE, ambient: 0.9, sunPower: 1.3, lantern: 7, vignette: 0.5, fogFar: 30 });
     if (map.kind === 'tower' || t === 'mirror') m = mood({ ...m, sun: 0xd8e4ff, sky: 0x88a0c8, ambient: 1.0, sunPower: 1.7, fog: 0x283448, back: 0x141c28 });
-    if (t === 'slag' || t === 'forge') m = mood({ ...m, sun: 0xff9050, sky: 0x8a4a3a, ground: 0x5a2010, fog: 0x200c08, back: 0x0c0403 });
+    if (t === 'ash') m = mood({ ...m, sun: 0xff9a60, sky: 0x7a4c50, ground: 0x5a2a18, fog: 0x1c0c0a, back: 0x0a0404 });
+    if (t === 'slag' || t === 'forge') m = mood({ ...m, sun: 0xffa870, sky: 0xa06858, ground: 0x5a2010, ambient: m.ambient * 1.25, fog: 0x200c08, back: 0x0c0403 });
     if (t === 'ice') m = mood({ ...m, sun: 0xc0e0ff, sky: 0x6aa0d0, ambient: 1.0, sunPower: 1.4, fog: 0x1c3450, back: 0x0c1a2c });
     if (t === 'sunken') m = mood({ ...m, sun: 0x80f0d8, sky: 0x3a8a88, ground: 0x1a3a3a, fog: 0x0a2428, back: 0x041214 });
     if (t === 'dusk' || map.kind === 'keep') m = mood({ ...m, sun: 0xb090ff, sky: 0x5a4888, fog: 0x140c24, back: 0x08050f });
@@ -329,12 +330,14 @@ export class Diorama {
 
   private markExits() {
     const sh = new THREE.Shape();
-    sh.moveTo(0, 0.2);
-    sh.lineTo(0.2, -0.05);
-    sh.lineTo(0.1, -0.05);
-    sh.lineTo(0, 0.07);
-    sh.lineTo(-0.1, -0.05);
-    sh.lineTo(-0.2, -0.05);
+    // an arrow with a shaft: a bare chevron, blurred, reads as a heart
+    sh.moveTo(0, 0.26);
+    sh.lineTo(0.24, 0);
+    sh.lineTo(0.09, 0);
+    sh.lineTo(0.09, -0.24);
+    sh.lineTo(-0.09, -0.24);
+    sh.lineTo(-0.09, 0);
+    sh.lineTo(-0.24, 0);
     const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
     for (const e of this.exits) {
       const [dx, dy] = STEP[e.dir];
