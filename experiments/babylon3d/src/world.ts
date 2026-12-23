@@ -12,13 +12,13 @@ import { addItem, autosave, hasFlag, setFlag } from '@game/game/state';
 import { markVisited } from '@game/game/teleport';
 import { mapBodies } from '@game/world/body';
 import { areaName, type AreaExit, type ExitDir } from '@game/world/legend';
-import { findPath } from '@game/world/path';
+import { findWalk } from '@game/world/path';
 import { actors } from './actors';
 import { runBattle } from './battle';
 import { clamp, clock, lerp, onTick, wait } from './clock';
 import { B, camera, focus, hex, isTall, lamps, scene, setMood, shake, toGround, toScreen, V, warmUp, type Lamp } from './engine';
 import { clearFx, puff } from './fx';
-import { clone } from './models';
+import { clone, ownMaterials } from './models';
 import { YAW, type Actor } from './types';
 import { Hud } from './ui/hud';
 import { openMenu } from './ui/menu';
@@ -80,8 +80,14 @@ export class World {
   private moving = false;
   private t = 0;
   private path: At[] = [];
+  private ends: At[] = [];
+  private wait: { since: number; next: number } | null = null;
+  /** the stroller a tap was on */
+  private prey?: Npc;
   private goal: At | null = null;
   private shore: At | null = null;
+  /** a tap or key too many at the end of a talk must not start it again */
+  private quiet = 0;
   private enc = 20;
   private keys = new Set<string>();
   private joy: { id: number; ox: number; oy: number; on: boolean; dir: Dir | null } | null = null;
@@ -139,6 +145,7 @@ export class World {
     this.hud.setParty(settings().partyBar !== false);
     this.hud.setShown(true);
     this.camSnap = true;
+    this.fanOut();
     this.refreshParty();
     this.update(0);
     // let the new shaders compile behind the curtain
@@ -154,6 +161,25 @@ export class World {
       autosave(st);
       const s = d.then ?? arrivalScript(this.map, st.flags);
       if (s) void this.runScript(s);
+    }
+  }
+
+  /** The others come in behind the leader (or beside, where there is no room), not all on one tile. */
+  private fanOut() {
+    if (this.aboard()) return;
+    const pl = this.player;
+    const [dx, dy] = DIRS[pl.dir];
+    const used = [{ x: pl.x, y: pl.y }];
+    let from: At = pl;
+    this.trail = [];
+    for (const w of this.party.slice(1)) {
+      const at = [[-dx, -dy], [dy, dx], [-dy, -dx]].map(([x, y]) => ({ x: from.x + x, y: from.y + y })).find((c) => !this.blocked(c.x, c.y) && !this.warpAt(c.x, c.y) && this.map.rows[c.y][c.x] !== 'X' && !used.some((u) => u.x === c.x && u.y === c.y));
+      if (!at) break;
+      Object.assign(w, { x: at.x, y: at.y, fx: at.x, fy: at.y });
+      this.face(w, from.x > at.x ? 'right' : from.x < at.x ? 'left' : from.y > at.y ? 'down' : 'up');
+      this.trail.push({ ...at, dir: w.dir });
+      used.push(at);
+      from = at;
     }
   }
 
@@ -217,6 +243,8 @@ export class World {
 
   private async makeShip() {
     const c = await clone('sh_Sail_ship');
+    // its white sails and hull burn out in the noon sun
+    for (const m of ownMaterials(c).values()) m.diffuseColor = m.diffuseColor.multiply(new B.Color3(0.66, 0.6, 0.54));
     const holder = new B.TransformNode('ship', scene);
     c.root.parent = holder;
     c.root.scaling.setAll(0.42);
@@ -310,7 +338,7 @@ export class World {
       if (!this.live || this.loading) return;
       const d = KEY[e.key];
       if (d) this.keys.add(d);
-      if (e.repeat || ui.busy || this.busy) return;
+      if (e.repeat || e.defaultPrevented || ui.busy || this.busy || performance.now() < this.quiet) return;
       if (['z', 'Z', 'Enter', ' '].includes(e.key)) {
         // the key that acts must not also skip the first line of what it opens
         e.preventDefault();
@@ -343,7 +371,7 @@ export class World {
       if (!j || e.pointerId !== j.id) return;
       this.joy = null;
       this.hud.joy(false);
-      if (j.on || e.type === 'pointercancel' || !this.live || ui.busy || this.busy) return;
+      if (j.on || e.type === 'pointercancel' || !this.live || ui.busy || this.busy || performance.now() < this.quiet) return;
       const p = toGround(e.clientX, e.clientY, 0);
       if (p) this.tapTile(...this.pickTile(e.clientX, e.clientY, p));
     };
@@ -375,13 +403,21 @@ export class World {
   private stopWalking() {
     this.path = [];
     this.goal = null;
+    this.prey = undefined;
+    this.wait = null;
     this.shore = null;
     this.marker?.setEnabled(false);
   }
 
-  tapTile(tx: number, ty: number) {
+  tapTile(tx: number, ty: number): void {
     const pl = this.player;
+    if (!this.live || !pl) return;
     if (tx === pl.x && ty === pl.y) return void this.interact();
+    // a tap on a counter means whoever is behind it
+    if (this.cell(tx, ty)?.obj === 'counter') {
+      const behind = [0, -1, 1, -2, 2].flatMap((d) => [this.npcAt(tx + d, ty - 1), this.npcAt(tx + d, ty + 1), this.npcAt(tx - 1, ty + d), this.npcAt(tx + 1, ty + d)]).find((n) => n && !n.def.wander && n.shown);
+      if (behind) return this.tapTile(behind.x, behind.y);
+    }
     const target = this.interactable(tx, ty);
     const dist = Math.abs(tx - pl.x) + Math.abs(ty - pl.y);
     this.shore = null;
@@ -394,17 +430,33 @@ export class World {
     }
     const sides = (x: number, y: number) => ALL.map((d) => ({ x: x + DIRS[d][0], y: y + DIRS[d][1] })).filter((g) => this.passable(g.x, g.y));
     let goals: At[] = [{ x: tx, y: ty }];
-    if (!this.passable(tx, ty)) {
+    const stroller = this.strollerAt(tx, ty);
+    if (stroller || !this.passable(tx, ty)) {
       goals = sides(tx, ty);
       const across = ALL.filter((d) => this.cell(tx + DIRS[d][0], ty + DIRS[d][1])?.obj === 'counter').map((d) => ({ x: tx + DIRS[d][0] * 2, y: ty + DIRS[d][1] * 2 })).filter((g) => this.passable(g.x, g.y));
       if (across.length) goals = across;
       if (this.cell(tx, ty)?.obj === 'counter') goals = [];
       const big = this.npcAt(tx, ty);
       if (big?.body) goals = big.body.flatMap((c) => sides(c.x, c.y));
-      // the woods outside the map: head for its edge
       if (!this.cell(tx, ty)) goals = [];
     }
     const landings = new Map<string, At>();
+    // a tap past the edge of the map, or on the road where it runs off, leaves by the nearest way out
+    const W = this.place.W, H = this.place.H;
+    const edge = (x: number, y: number): At | null => (y === H - 1 ? { x, y: H } : y === 0 ? { x, y: -1 } : x === 0 ? { x: -1, y } : x === W - 1 ? { x: W, y } : null);
+    const road = !this.warpAt(tx, ty) && edge(tx, ty) && this.cell(tx, ty)?.base === 'path';
+    if (this.map.exit && !target && (!this.cell(tx, ty) || road)) {
+      let near = 7;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const out = edge(x, y);
+        const d = Math.hypot(x - tx, y - ty);
+        if (!out || d >= near || !this.passable(x, y) || this.warpAt(x, y)) continue;
+        near = d;
+        goals = [{ x, y }];
+        landings.clear();
+        landings.set(`${x},${y}`, out);
+      }
+    }
     if (land && !goals.length)
       for (const [dx, dy] of Object.values(DIRS)) {
         const l = { x: tx + dx, y: ty + dy };
@@ -414,28 +466,65 @@ export class World {
           landings.set(`${g.x},${g.y}`, l);
         }
       }
-    let best: At[] | null = null;
-    const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    const W = this.place.W, H = this.place.H;
-    for (const ok of [around, this.passable]) {
-      for (const g of goals) {
-        const p = findPath({ x: pl.x, y: pl.y }, g, ok, W, H, 700);
-        if (p && (!best || p.length < best.length)) best = p;
-      }
-      if (best) break;
-    }
+    const best = this.walkTo(goals);
     if (!best) return void sfx('bump');
     this.path = best;
+    this.ends = goals;
+    this.wait = null;
+    this.prey = target ? stroller : undefined;
     const last = best[best.length - 1] ?? pl;
     const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
     this.goal = target ? touch : null;
-    if (land) this.shore = landings.get(`${last.x},${last.y}`) ?? { x: tx, y: ty };
+    this.shore = landings.get(`${last.x},${last.y}`) ?? (land ? { x: tx, y: ty } : null);
     this.marker.position.set(last.x, 0.05, -last.y);
     this.marker.setEnabled(best.length > 0);
     if (!best.length && target) {
       this.face(pl, this.toward(touch.x, touch.y));
       void this.interact();
     }
+  }
+
+  /** Someone who strolls about, standing or stepping here. They can move, so a walk goes round them but may wait for them. */
+  private strollerAt(x: number, y: number) {
+    const n = this.npcAt(x, y);
+    return n?.def.wander ? n : undefined;
+  }
+  private walkTo(goals: At[]) {
+    const pl = this.player;
+    const door = (x: number, y: number) => !!this.warpAt(x, y) && !(goals.length === 1 && goals[0].x === x && goals[0].y === y);
+    return findWalk({ x: pl.x, y: pl.y }, goals, { open: this.passable, person: (x, y) => !!this.strollerAt(x, y), door }, this.place.W, this.place.H, 1500);
+  }
+  /** Before each step of a tapped walk: goes round anyone now in the way. False while the only way is shut. */
+  private wayClear(): boolean {
+    const now = clock.now;
+    if (this.path.some((p) => this.strollerAt(p.x, p.y)) && now >= (this.wait?.next ?? 0)) {
+      const p = this.walkTo(this.ends);
+      if (this.wait) this.wait.next = now + 250;
+      if (p) {
+        this.path = p;
+        const end = p[p.length - 1] ?? this.player;
+        this.marker.position.set(end.x, 0.05, -end.y);
+      }
+    }
+    const next = this.path[0];
+    const n = next && this.strollerAt(next.x, next.y);
+    if (!n) {
+      this.wait = null;
+      return true;
+    }
+    this.wait ??= { since: now, next: now + 250 };
+    if (n.t < 0) {
+      // they step aside if there is room beside the path, otherwise along it
+      const free = ALL.filter((d) => this.roomFor(n.x + DIRS[d][0], n.y + DIRS[d][1]));
+      const d = free.find((q) => !this.path.some((p) => p.x === n.x + DIRS[q][0] && p.y === n.y + DIRS[q][1])) ?? free[0];
+      if (d) void this.npcStep(n, d);
+    }
+    if (now - this.wait.since > 4000) this.stopWalking();
+    return false;
+  }
+  /** Can someone strolling about step here? Never into a doorway, where they would shut it. */
+  private roomFor(x: number, y: number) {
+    return !this.blocked(x, y) && !this.warpAt(x, y) && !this.party.some((w) => w.x === x && w.y === y);
   }
 
   // ------------------------------------------------------------------ every frame
@@ -474,6 +563,7 @@ export class World {
     }
     const pl = this.player;
     if (this.path.length) {
+      if (!this.wayClear() || !this.path.length) return false;
       const n = this.path.shift()!;
       const ok = this.step(n.x > pl.x ? 'right' : n.x < pl.x ? 'left' : n.y > pl.y ? 'down' : 'up');
       if (!ok) this.path = [];
@@ -487,7 +577,14 @@ export class World {
     }
     if (this.goal) {
       const g = this.goal;
+      const prey = this.prey;
       this.goal = null;
+      this.prey = undefined;
+      // whoever was tapped has strolled on: after them
+      if (prey && (prey.x !== g.x || prey.y !== g.y)) {
+        this.tapTile(prey.x, prey.y);
+        return false;
+      }
       const dx = g.x - pl.x, dy = g.y - pl.y;
       const over = (Math.abs(dx) === 2 && !dy) || (Math.abs(dy) === 2 && !dx) ? this.cell(pl.x + dx / 2, pl.y + dy / 2)?.obj === 'counter' : false;
       if (Math.abs(dx) + Math.abs(dy) === 1 || over) {
@@ -549,7 +646,7 @@ export class World {
       const d = ALL[Math.floor(Math.random() * 4)];
       const x = n.x + DIRS[d][0], y = n.y + DIRS[d][1];
       this.face(n, d, 220);
-      if (Math.abs(x - n.home.x) > 2 || Math.abs(y - n.home.y) > 2 || this.blocked(x, y) || this.party.some((w) => w.x === x && w.y === y) || this.path.some((p) => p.x === x && p.y === y)) continue;
+      if (Math.abs(x - n.home.x) > 2 || Math.abs(y - n.home.y) > 2 || !this.roomFor(x, y) || this.path.some((p) => p.x === x && p.y === y)) continue;
       this.npcStep(n, d);
     }
   }
@@ -572,7 +669,7 @@ export class World {
     const aspect = camera.getEngine().getAspectRatio(camera);
     const fov = tall ? 0.72 : 0.5;
     const indoor = this.map.kind === 'interior';
-    const wide = (world ? 11 : indoor ? 8.6 : 8.8) * this.zoom;
+    const wide = (world ? 11 : indoor ? 8.6 : this.map.id === 'dk4n' ? 10.8 : 8.8) * this.zoom;
     const high = (world ? 13 : indoor ? 9.4 : 10) * this.zoom;
     const D = tall ? wide / (2 * Math.tan(fov / 2) * aspect) : high / (2 * Math.tan(fov / 2));
     const pitch = world ? 0.9 : indoor ? 0.86 : 0.78;
@@ -757,7 +854,7 @@ export class World {
     if (chest) {
       const st = game();
       const k = 'chest:' + chest.id;
-      if (hasFlag(st, k)) return void (await ui.say("It's empty."));
+      if (hasFlag(st, k)) return void (await this.tell("It's empty."));
       setFlag(st, k);
       void pl.a.play('interact');
       sfx('chest');
@@ -765,20 +862,26 @@ export class World {
       for (let i = 0; i < 14; i++) puff({ pos: V(x, 0.5, -y), vel: V(Math.random() * 1.6 - 0.8, 1.2 + Math.random() * 1.6, Math.random() * 1.2 - 0.6), gravity: 2.4, life: 900, size: 0.14, size1: 0.03, color: 0xffe090, tex: 'star', power: 1.6 });
       if (chest.gold) {
         st.gold += chest.gold;
-        await ui.say(`Found ${chest.gold} gold!`);
+        await this.tell(`Found ${chest.gold} gold!`);
       } else if (chest.item) {
         addItem(st, chest.item, chest.count ?? 1);
-        await ui.say(`Found ${chest.count && chest.count > 1 ? chest.count + ' x ' : ''}${ITEMS[chest.item].name}!`);
+        await this.tell(`Found ${chest.count && chest.count > 1 ? chest.count + ' x ' : ''}${ITEMS[chest.item].name}!`);
       }
       return;
     }
     const sign = this.place.signs.get(`${x},${y}`);
     if (sign) {
       const way: Record<ExitDir, string> = { up: 'north', down: 'south', left: 'west', right: 'east' };
-      return void (await ui.say(`The sign points ${way[sign.dir]}: ${this.beyond(sign)}.`));
+      return void (await this.tell(`The sign points ${way[sign.dir]}: ${this.beyond(sign)}.`));
     }
     const obj = this.map.objects?.find((o) => o.x === x && o.y === y);
     if (obj) await this.runScript(obj.script);
+  }
+
+  /** A line that is no script's (a chest, a sign); the tap that closes it must not open it again. */
+  private async tell(text: string) {
+    await ui.say(text);
+    this.quiet = performance.now() + 260;
   }
 
   private beyond(a: AreaExit) {
@@ -797,6 +900,7 @@ export class World {
     } finally {
       // a script that warped has handed over to the new map
       if (no === this.scriptNo) this.busy = false;
+      this.quiet = performance.now() + 260;
     }
     if (no === this.scriptNo && this.live) await this.refresh();
   }
@@ -909,18 +1013,36 @@ export class World {
 
   // ------------------------------------------------------------------ battles, menu, leaving
 
+  /** The backdrop for a fight on the world map: whatever country the party stands in. */
+  private worldBg(): MapDef['battleBg'] {
+    const { x, y } = this.player, n: Record<string, number> = {};
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const c = this.place.cells[y + j]?.[x + i];
+      if (!c) continue;
+      for (const k of [c.base, c.obj && /tree|pine|forest|wood/.test(c.obj) ? 'wood' : '']) if (k) n[k.replace(/\d$/, '')] = (n[k.replace(/\d$/, '')] ?? 0) + 1;
+    }
+    const of = (...k: string[]) => k.reduce((a, b) => a + (n[b] ?? 0), 0);
+    if (of('ash', 'ashpeak', 'lava') > 5) return 'ash';
+    if (of('moor', 'moorwood', 'moorpeak') > 5) return 'moor';
+    if (of('snow', 'ice') > 5) return 'snow';
+    if (of('kiln') > 5) return 'kiln';
+    if (of('vale') > 5) return 'vale';
+    return of('wood', 'forest') > 7 ? 'forest' : 'field';
+  }
+
   async battle(troop: string, music?: string, tide?: number, loseOk?: boolean) {
     this.busy = true;
     sfx('encounter');
+    document.querySelectorAll('.banner').forEach((e) => e.remove());
     const pl = this.player;
-    const bg = this.map.zones?.find((z) => z.battleBg && pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1)?.battleBg ?? this.map.battleBg;
+    const bg = this.map.zones?.find((z) => z.battleBg && pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1)?.battleBg ?? (this.map.kind === 'world' ? this.worldBg() : this.map.battleBg);
     this.live = false;
     this.hud.setShown(false);
     this.root.setEnabled(false);
     stage.on = false;
     this.place.show(false);
     if (this.lantern) lamps.delete(this.lantern);
-    const r = await runBattle({ troop, bg, music, tide, loseOk });
+    const r = await runBattle({ troop, bg, night: this.place.night || (hasFlag(game(), 'long_night') && (bg === 'tower' || bg === 'forest' || bg === 'snow')), music, tide, loseOk });
     if (r === 'lose' && !loseOk) return r;
     this.root.setEnabled(true);
     stage.on = true;

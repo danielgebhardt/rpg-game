@@ -36,13 +36,17 @@ function houseLook(map: MapDef, roof: string, night: boolean): HouseLook {
     case 'coast': return { ...base, wallColor: 0xfffaf0, beam: 0x9a7a58, roofColor: roof === 'roofTop' ? 0xe88850 : 0x3aa0b0 };
     case 'kiln': return { ...base, wall: 'brick', wallColor: 0xe0a080, beam: 0x6a3c30, roofColor: roof === 'roofTop' ? 0xc85038 : 0x4a8a98 };
     case 'vale': return { ...base, wall: 'stone', wallColor: 0xd8ccc0, beam: 0x5a4038, roof: 'slate', stone: 0xa8a0a4, steep: 1.1 };
-    case 'camp': return { ...base, wall: 'cloth', wallColor: 0xd8c8a8, beam: 0x6a5038, roof: 'cloth', stone: 0x6a5c54, steep: 0.95 };
+    case 'camp': return { ...base, wall: 'cloth', beam: 0x6a5038, roofColor: roof === 'canvasTop' ? 0xb8583c : 0x4468b0 };
     default: return base;
   }
 }
 
-/** Set by places.ts: extra scenery for particular maps, by map id. */
+/** Set by the files in src/marks: extra scenery for particular maps, by map id. */
 export const LANDMARKS: Record<string, (k: Kit, p: Place) => void> = {};
+/** Objects that look different on one map than elsewhere, by map id and object. */
+export const SPECIAL: Record<string, typeof OBJECTS> = {};
+/** Where no woods grow around a town, because something stands there. */
+export const CLEAR: Record<string, (x: number, y: number) => boolean> = {};
 
 export class Place {
   readonly root: B.TransformNode;
@@ -71,6 +75,14 @@ export class Place {
     this.readCells();
   }
 
+  /** what the landmarks looked at: when one of these changes, they are built again */
+  private asked = new Set<string>();
+  /** Has this happened in the story (for landmarks)? */
+  has(f: string) {
+    this.asked.add(f);
+    return this.flags.has(f);
+  }
+
   private readCells() {
     const { map: m, flags, W, H } = this;
     this.cells = m.rows.map((row, y) => [...row].map((_, x) => cellAt(m, x, y, flags)));
@@ -88,6 +100,8 @@ export class Place {
       const past = m.kind === 'interior' ? 1 : 6;
       for (let x = c.x, y = c.y; x >= -past && y >= -past && x < W + past && y < H + past; x += dx, y += dy) this.open.add(key(x, y));
     }
+    // a corridor that never ends runs on into the dark at both ends
+    if (m.id === 'dk4n') for (let x = 3; x < 12; x++) for (let y = 1; y < 9; y++) { this.open.add(key(x, -y)); this.open.add(key(x, H - 1 + y)); }
     for (const o of m.objects ?? []) if (o.emptyIf && o.emptyTile && flags.has(o.emptyIf)) this.cells[o.y][o.x].obj = o.emptyTile;
   }
 
@@ -115,13 +129,19 @@ export class Place {
     const beyond = (x: number, y: number) => {
       const c = cells[clamp(y, 0, H - 1)][clamp(x, 0, W - 1)];
       const oneSide = (x < 0 || x >= W) !== (y < 0 || y >= H);
+      // a pier ends at the edge of the map
+      if (oneSide && DECK.has(c.base) && wetBy(clamp(x, 0, W - 1), clamp(y, 0, H - 1))) return 'water';
       return oneSide && (!c.solid || LIQUID.has(c.base)) ? c.base : LIQUID.has(c.base) && !oneSide ? c.base : null;
     };
     const ground = (x: number, y: number): string => {
       if (!inside(x, y)) {
         if (world) return 'water';
         if (town) return beyond(x, y) ?? common;
-        return this.open.has(key(x, y)) || rocky ? common : 'dark';
+        if (this.open.has(key(x, y))) {
+          const b = cells[clamp(y, 0, H - 1)][clamp(x, 0, W - 1)].base;
+          return KINDS[b] && b !== 'void' ? b : common;
+        }
+        return rocky ? common : 'dark';
       }
       const c = at(x, y)!;
       if (isWall(x, y)) return 'dark';
@@ -175,14 +195,15 @@ export class Place {
       if (!c.obj || !c.solid || LIGHT.has(c.obj) || LIQUID.has(c.base)) return 0;
       return c.obj === 'tree' || c.obj === 'pine' ? 0.34 : 0.26;
     };
-    this.land = buildLand({ map: m, W, H, margin: this.margin, style, ground, shade, liquid, rock, peaks: world, hill: town ? hill : undefined, kinds: KINDS, cells }, this.root);
+    this.land = buildLand({ map: m, W, H, margin: this.margin, style, ground, shade, liquid, rock, peaks: world, hill: town ? hill : undefined, kinds: style.kinds ? Object.fromEntries(Object.entries(KINDS).map(([n, g]) => [n, { ...g, ...style.kinds![n] }])) : KINDS, cells }, this.root);
 
     // ---- everything that never changes
     const k = new Kit('static:' + m.id, this.root);
+    k.night = this.night || !!this.style.moonlit;
     this.kits.set('static', k);
     if (!world) k.ground = (x, z) => (inside(Math.round(x), Math.round(-z)) ? 0 : this.land.height(x, z));
     const dyn = this.dynamic();
-    if (boxed && style.wall) walls(k, W, H, isWall, style.wall, k.r);
+    if (boxed && style.wall) walls(k, W, H, isWall, style.wall, k.r, (x, y) => !!at(x, y)?.obj || m.npcs.some((n) => n.x === x && n.y === y));
     if (town) this.houses(k, isHouse);
     const done = new Set<string>();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -202,6 +223,7 @@ export class Place {
     }
     if (town && filler?.obj) this.woods(k, filler.obj, beyond);
     if (rocky) this.rockDress(k, isRock, floor);
+    if (lavaHere && !world) this.lavaLight(k);
     LANDMARKS[m.id]?.(k, this);
     const jobs: Promise<unknown>[] = [k.build()];
     // ---- what can change
@@ -237,7 +259,7 @@ export class Place {
   }
 
   private put(k: Kit, x: number, y: number, obj: string, done?: Set<string>, dyn?: Set<string>) {
-    const f = OBJECTS[obj];
+    const f = SPECIAL[this.map.id]?.[obj] ?? OBJECTS[obj];
     if (!f) {
       console.warn('no model for', obj);
       return;
@@ -256,6 +278,7 @@ export class Place {
   private async buildCell(id: string) {
     const [x, y] = id.split(',').map(Number);
     const k = new Kit(`cell:${this.map.id}:${id}`, this.root);
+    k.night = this.night || !!this.style.moonlit;
     const old = this.kits.get(id);
     this.kits.set(id, k);
     const chest = this.map.chests.find((c) => c.x === x && c.y === y);
@@ -303,7 +326,12 @@ export class Place {
         if (c.obj === 'door' || c.obj === 'tentflap') doors.push(i);
         else if (WINDOW.has(c.base)) windows.push(i);
       }
-      house(k, { x0: x, x1, y0: y, y1, doors, windows, look: houseLook(this.map, roof, this.night) });
+      const look = houseLook(this.map, roof, this.night);
+      // someone or something to read right behind the house: a flatter roof and a narrower house, so that it can be seen over the ridge
+      const m = this.map;
+      const back = (o: { x: number; y: number }) => o.y === y - 1 && o.x >= x && o.x <= x1;
+      if ([...m.npcs, ...m.chests, ...(m.objects ?? [])].some(back)) { look.steep = Math.min(look.steep ?? 1, 0.4); look.shallow = y1 - y >= 2; }
+      house(k, { x0: x, x1, y0: y, y1, doors, windows, look });
     }
   }
 
@@ -328,13 +356,33 @@ export class Place {
     const { l, r, t, b } = this.margin;
     for (let y = -t; y < this.H + b; y++) for (let x = -l; x < this.W + r; x++) {
       if (x >= 0 && y >= 0 && x < this.W && y < this.H) continue;
-      if (beyond(x, y)) continue;
+      if (beyond(x, y) || CLEAR[this.map.id]?.(x, y)) continue;
       const d = Math.max(-x, x - this.W + 1, -y, y - this.H + 1);
       if (k.r() > (d <= 2 ? 0.8 : 0.55)) continue;
       const s = this.spot(x, y);
       s.x += k.R(-0.25, 0.25);
       s.z += k.R(-0.25, 0.25);
       OBJECTS[obj]?.(k, s);
+    }
+  }
+
+  /** Lava lights what stands beside it, and spits. */
+  private lavaLight(k: Kit) {
+    for (let y = 1; y < this.H; y += 3) for (let x = 0; x < this.W; x += 3) {
+      const l = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]].map(([a, b]) => [x + a, y + b]).find(([a, b]) => this.cells[b]?.[a]?.base === 'lava');
+      if (!l) continue;
+      const [lx, ly] = l;
+      const near = this.near(lx, -ly, 9);
+      k.lamp(lx, 0.7, -ly, 0xff6a28, 1.3, 5.5, 0.08);
+      let left = k.r() * 3000;
+      k.tick((dt) => {
+        left -= dt;
+        if (left > 0) return;
+        left = 900 + Math.random() * 2600;
+        if (!near()) return;
+        const px = lx + Math.random() - 0.5, pz = -ly + Math.random() - 0.5;
+        for (let i = 0; i < 4; i++) k.puff({ pos: [px, 0, pz], vel: [(Math.random() - 0.5) * 0.9, 1.1 + Math.random() * 1.1, (Math.random() - 0.5) * 0.9], life: 700, size: 0.13, size1: 0.03, color: 0xffa040, power: 2 });
+      });
     }
   }
 
@@ -376,7 +424,6 @@ export class Place {
       case 'glasswood':
         for (let i = 0; i < 3; i++) { const t = k.pick([0xff9a70, 0xffc070, 0x90d8d0]); k.prop('hx_tree_single_A', x + k.R(-0.4, 0.4), z + k.R(-0.4, 0.4), { h: k.R(0.5, 0.9), yaw: r() * 6, tint: t, boost: 1.4 }); }
         break;
-      case 'lava': { k.box('glow', x, 0.01, z, 1, 0.02, 1, { color: r() < 0.5 ? 0xff7028 : 0xe04a18, shadow: false }); break; }
       case 'grass2': for (let i = 0; i < 2; i++) k.prop('mg_Grass_Common_Short', x + k.R(-0.4, 0.4), z + k.R(-0.4, 0.4), { h: k.R(0.14, 0.24), yaw: r() * 6, tint: 0xa8d860, boost: 1.4, wind: 0.12, shadow: false }); break;
       case 'flowers': for (let i = 0; i < 4; i++) k.prop(k.pick(['mg_Flower_3_Single', 'mg_Flower_4_Single']), x + k.R(-0.42, 0.42), z + k.R(-0.42, 0.42), { h: k.R(0.2, 0.3), wind: 0.1, shadow: false, boost: 1.2 }); break;
       case 'grass':
@@ -395,6 +442,7 @@ export class Place {
     const was = this.flags;
     this.flags = flags;
     this.readCells();
+    for (const f of this.asked) if (was.has(f) !== flags.has(f)) return false;
     const redo: string[] = [];
     for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
       const a = before[y][x], b = this.cells[y][x];

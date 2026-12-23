@@ -8,9 +8,6 @@ import { h, icon, portraitEl, ui, type Row } from './ui';
 
 export type TitlePick = { kind: 'new' } | { kind: 'continue'; slot: Slot } | { kind: 'jump'; chapter: number };
 
-/** How many chapters have a start of their own (jump.ts). */
-const READY: number = 1;
-
 export const CHAPTERS: [string, string][] = [
   ['The First Shard', 'Brindle and Mosslight Cave'],
   ['The Windspire', 'Port Wyn and the tower of storms'],
@@ -51,7 +48,7 @@ export async function titleScreen(): Promise<TitlePick> {
       const rows: [string, Row][] = [];
       if (latest) rows.push(['continue', saveCard(latest)]);
       if (other) rows.push(['other', { label: other.slot === 'auto' ? 'Autosave' : 'Manual save', right: `Lv ${other.level}, ${fmtTime(other.playtime)}`, icon: icon('book') }]);
-      rows.push(['new', { label: 'New game', icon: icon('play') }], ...(READY > 1 ? [['jump', { label: 'Chapter select', icon: icon('map') }] as [string, Row]] : []), ['settings', { label: 'Settings', icon: icon('gear') }], ['credits', { label: 'Credits', icon: icon('scroll') }]);
+      rows.push(['new', { label: 'New game', icon: icon('play') }], ['jump', { label: 'Chapter select', icon: icon('map') }], ['settings', { label: 'Settings', icon: icon('gear') }], ['credits', { label: 'Credits', icon: icon('scroll') }]);
       const r = await ui.choose(rows.map(([id, w]) => ({ ...w, id })), { host, cancel: false, start });
       start = r;
       const id = rows[r][0];

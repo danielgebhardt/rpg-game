@@ -34,8 +34,8 @@ const PEBBLES = T('mg_Pebble_Round_', 1, 5);
 const CRYSTALS = ['rp_Crystal1', 'rp_Crystal2', 'rp_Crystal3'];
 const TAU = Math.PI * 2;
 
-const tree = (k: Kit, s: Spot, of: string[], h: [number, number], o: { tint?: number[]; wind?: number; spread?: number; lean?: number; boost?: number } = {}) =>
-  k.prop(k.pick(of), s.x + k.R(-0.12, 0.12), s.z + k.R(-0.12, 0.12), { h: k.R(...h) * (s.map.kind === 'world' ? 0.5 : s.cy >= s.map.rows.length - 2 ? 0.62 : 1), yaw: k.r() * TAU, wind: o.wind ?? 0.018, tint: o.tint && k.pick(o.tint), stretch: o.spread ? [o.spread, 1, o.spread] : undefined, tilt: k.R(-1, 1) * (o.lean ?? 0.03), boost: o.boost });
+const tree = (k: Kit, s: Spot, of: string[], h: [number, number], o: { tint?: number[]; wind?: number; spread?: number; lean?: number; boost?: number; warm?: boolean } = {}) =>
+  k.prop(k.pick(of), s.x + k.R(-0.12, 0.12), s.z + k.R(-0.12, 0.12), { h: k.R(...h) * (s.map.kind === 'world' ? 0.5 : s.cy >= s.map.rows.length - 2 ? 0.62 : 1), yaw: k.r() * TAU, wind: o.wind ?? 0.018, tint: o.tint && k.pick(o.tint), stretch: o.spread ? [o.spread, 1, o.spread] : undefined, tilt: k.R(-1, 1) * (o.lean ?? 0.03), boost: o.boost, warm: o.warm });
 
 const rockTint = (s: Spot) => s.style.rock ?? ({ ash: 0x7a6864, snow: 0xe0ecff, kiln: 0xb07a62, moor: 0x9a96a8, coast: 0xe0d0b0, camp: 0x6a5c60 } as Record<string, number>)[s.map.theme ?? ''] ?? 0xd0d0d0;
 
@@ -91,7 +91,7 @@ export const OBJECTS: Record<string, Builder> = {
   // ------------------------------------------------------------ green things
   tree: (k, s) => tree(k, s, TREES, [2.9, 3.9], { spread: 1.25, tint: [0xffffff, 0xf0ffe0, 0xe4ffd0] }),
   pine: (k, s) => tree(k, s, PINES, [3, 4], { spread: 0.95 }),
-  goldtree: (k, s) => tree(k, s, ['np_CommonTree_Autumn_1', 'np_CommonTree_Autumn_2', 'np_CommonTree_Autumn_3', 'np_BirchTree_Autumn_2', 'np_BirchTree_Autumn_3'], [2.6, 3.5], { spread: 1.1 }),
+  goldtree: (k, s) => tree(k, s, TREES, [2.9, 3.9], { spread: 1.2, tint: [0xff7c1c, 0xff6414, 0xff9a24, 0xf04c1c], boost: 2.4, warm: true }),
   whitetree: (k, s) => { tree(k, s, ['lt_DeadTree_1'], [3.6, 3.8], { tint: [0xfaf6ff], boost: 1.9, wind: 0.006 }); k.halo(s.x, 2, s.z, 0xf0e8ff, 3, 0.25, s.near); k.lamp(s.x, 2, s.z - 0.6, 0xe8e0ff, 0.8, 6); },
   deadtree: (k, s) => tree(k, s, ['lt_DeadTree_1', 'lt_DeadTree_2', 'lt_DeadTree_4'], [2.4, 3.5], { tint: [0x8a7470, 0x6a5a5c], wind: 0.006 }),
   gnarl: (k, s) => tree(k, s, ['lt_DeadTree_3', 'lt_DeadTree_4', 'lt_DeadTree_5'], [2.8, 3.8], { tint: [0xa090a0, 0x88788c], wind: 0.008, spread: 1.2 }),
@@ -106,7 +106,7 @@ export const OBJECTS: Record<string, Builder> = {
   bush: (k, s) => { k.prop(k.pick(['np_BushBerries_1', 'np_BushBerries_2']), s.x, s.z, { h: k.R(0.75, 0.95), yaw: k.r() * TAU, wind: 0.02, stretch: [1.1, 1, 1.1], tint: k.pick([0x8cc860, 0x7ab850]) }); },
   drift: (k, s) => { for (let i = 0; i < 3; i++) k.ball('smooth', s.x + k.R(-0.25, 0.25), -0.12, s.z + k.R(-0.2, 0.2), k.R(0.34, 0.5), { color: 0xf0f6ff, tall: 0.6, sides: 10 }); },
   coral: (k, s) => { const c = k.pick([0xff7a8a, 0xffa060, 0xe070c8, 0x60d0e0]); for (let i = 0; i < 7; i++) { const a = k.r() * TAU; const r = k.R(0.05, 0.32); const h = k.R(0.35, 1); k.lathe('smooth', s.x + Math.sin(a) * r, 0, s.z + Math.cos(a) * r, [[0.07, 0], [0.05, h * 0.6], [0.09, h * 0.92], [0.01, h]], { color: dim(c, k.R(0.75, 1)), sides: 6 }); } k.prop('mg_Fern_1', s.x, s.z, { h: 0.5, tint: c, wind: 0.05, shadow: false }); },
-  hedge: (k, s) => { k.box('plain', s.x, 0, s.z, s.w * 0.98, 0.5, s.d * 0.98, { color: 0x3a4a26 }); for (let i = 0; i < s.w * s.d * 3; i++) k.prop('mg_Bush_Common', s.x + k.R(-s.w / 2 + 0.3, s.w / 2 - 0.3), s.z + k.R(-s.d / 2 + 0.3, s.d / 2 - 0.3), { h: k.R(0.8, 1.05), yaw: k.r() * TAU, tint: 0x6f9a48, wind: 0.01 }); },
+  hedge: (k, s) => { k.box('plain', s.x, 0, s.z, s.w * 0.98, 0.5, s.d * 0.98, { color: 0x3a4a26 }); for (let i = 0; i < s.w * s.d * 3; i++) k.prop('mg_Bush_Common', s.x + k.R(-s.w / 2 + 0.3, s.w / 2 - 0.3), s.z + k.R(-s.d / 2 + 0.3, s.d / 2 - 0.3), { h: k.R(0.8, 1.05), yaw: k.r() * TAU, tint: 0x9ad858, boost: 1.7, warm: true, wind: 0.01 }); },
   blackrose: (k, s) => { k.prop('np_BushBerries_1', s.x, s.z, { h: 0.85, yaw: k.r() * TAU, tint: 0x5a4a6a, wind: 0.015 }); for (let i = 0; i < 9; i++) { const a = k.r() * TAU, r = k.R(0.1, 0.42); k.ball('smooth', s.x + Math.sin(a) * r, k.R(0.5, 0.9), s.z + Math.cos(a) * r, 0.075, { color: k.pick([0x2a1030, 0x501838, 0x3a1448]), sides: 6 }); } },
   vines: (k, s) => { for (let i = 0; i < 5; i++) k.prop('mg_Plant_7_Big', s.x + k.R(-0.3, 0.3), s.z + k.R(-0.3, 0.3), { h: 0.35, y: k.R(0, 0.9), yaw: k.r() * TAU, wind: 0.03 }); k.prop('mg_Fern_1', s.x, s.z, { h: 0.7, wind: 0.03 }); for (const e of [-0.3, 0, 0.3]) k.lathe('plain', s.x + e, 0, s.z + k.R(-0.1, 0.1), [[0.05, 0], [0.03, 1.6]], { color: 0x4a6a2c, sides: 5 }); },
 
@@ -136,6 +136,17 @@ export const OBJECTS: Record<string, Builder> = {
   },
   grave: (k, s) => k.prop(k.pick(['hw_gravestone', 'hw_gravemarker_A', 'hw_gravemarker_B', 'hw_grave_B']), s.x, s.z, { h: k.R(0.7, 0.9), yaw: Math.PI + k.R(-0.12, 0.12), roll: k.R(-0.07, 0.07), centre: true }),
   shrine: (k, s) => {
+    if (s.map.id === 'caldera3') {
+      // a cradle of black glass, melted out of the rock; what lay in it is gone
+      k.prop('mg_Rock_Medium_3', s.x, s.z + 0.1, { w: 1.25, yaw: 0.6, tint: 0x4a3438 });
+      k.lathe('smooth', s.x, 0.42, s.z, [[0.2, 0], [0.42, 0.1], [0.5, 0.26], [0.4, 0.24], [0.26, 0.14], [0, 0.1]], { color: 0x241a2c });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        k.prop('rp_Crystal3', s.x + Math.cos(a) * 0.42, s.z + Math.sin(a) * 0.36, { h: 0.34 + (i % 3) * 0.14, y: 0.42, yaw: a, tint: 0x3a2c48, glow: 0x180828 });
+      }
+      k.halo(s.x, 0.7, s.z, 0xb070ff, 1.1, 0.22, s.near);
+      return;
+    }
     const c = s.style.crystal ?? 0xffe0a0;
     k.box('stone', s.x, 0, s.z, 0.94, 0.24, 0.8, { color: 0xc0b8c8 });
     k.box('stone', s.x, 0.24, s.z, 0.66, 0.5, 0.52, { color: 0xd8d0dc });
@@ -146,7 +157,7 @@ export const OBJECTS: Record<string, Builder> = {
     k.lamp(s.x, 1.3, s.z - 0.4, c, 1, 5, 0.05);
   },
   ore: (k, s) => { k.prop('mg_Rock_Medium_2', s.x, s.z, { w: 1, yaw: k.r() * TAU, tint: rockTint(s) }); for (let i = 0; i < 4; i++) { const a = k.R(1.6, 4.7); k.prop('rp_Crystal3', s.x + Math.sin(a) * 0.3, s.z + Math.cos(a) * 0.3, { h: k.R(0.25, 0.45), y: 0.2, yaw: a, tilt: 0.7, tint: 0xffc050, glow: 0x7a5010 }); } },
-  crystal: (k, s) => crystals(k, s.x, s.z, 1.15, s.style.crystal ?? 0x50d8ff, s.near),
+  crystal: (k, s) => crystals(k, s.x, s.z, s.map.objects?.some((o) => o.x === s.cx && o.y === s.cy && o.emptyIf) ? 2.3 : 1.6, s.style.crystal ?? 0x50d8ff, s.near),
   pedestal: (k, s) => { k.box('stone', s.x, 0, s.z, 0.9, 0.2, 0.9, { color: 0xb8b0c8 }); k.lathe('stone', s.x, 0.2, s.z, [[0.34, 0], [0.24, 0.12], [0.24, 0.42], [0.36, 0.56], [0.3, 0.56]], { color: 0xc8c0d4 }); },
 
   // ------------------------------------------------------------ village
@@ -213,7 +224,7 @@ export const OBJECTS: Record<string, Builder> = {
     k.fire(s.x, 0.16, s.z, 0.55, 0xff9038, s.near);
     k.lamp(s.x, 0.9, s.z - 0.2, 0xff9848, 2.2, 8, 0.13);
     k.halo(s.x, 0.7, s.z, 0xff9040, 2.6, 0.35, s.near);
-    if (s.map.kind !== 'interior') k.prop('np_WoodLog', s.x + 0.05, s.z + 0.86, { w: 1.1, yaw: Math.PI / 2, centre: true });
+    if (s.map.kind !== 'interior') k.prop('np_WoodLog', s.x + 0.72, s.z + 0.1, { w: 0.85, yaw: 0.25, centre: true, tint: 0xa08878, boost: 0.8 });
   },
   arch: (k, s) => { const c = s.map.theme === 'dusk' || s.map.theme === 'ash' ? 0x5a5080 : 0xb8b0b4; for (const e of [-1, 1]) k.box('brick', s.x + e * 0.62, 0, s.z, 0.34, 2, 0.5, { color: c }); k.box('stone', s.x, 1.9, s.z, 1.8, 0.36, 0.62, { color: c }); },
   boat: (k, s) => k.prop('sh_BoatWSail', s.x, s.z, { h: 1.9, y: 0.34, yaw: 0.5 + k.R(-0.4, 0.4) }),
@@ -246,8 +257,18 @@ export const OBJECTS: Record<string, Builder> = {
     k.box('wood', s.x, 0, z + 0.16, s.w, 1.62, 0.08, { color: dim(c, 0.6) });
     for (const e of [-1, 1]) k.box('wood', s.x + e * (s.w / 2 - 0.04), 0, z, 0.08, 1.66, 0.4, { color: c });
     k.box('wood', s.x, 1.62, z, s.w + 0.06, 0.08, 0.46, { color: c });
-    k.box('books', s.x, 0.06, z + 0.02, s.w - 0.12, 1.54, 0.24, { uv: 0.65 });
-    for (let i = 0; i < 4; i++) k.box('wood', s.x, 0.02 + i * 0.385, z - 0.02, s.w - 0.1, 0.045, 0.36, { color: c });
+    const smith = /smith|arms/.test(s.map.id), shop = /shop|store/.test(s.map.id);
+    if (!smith && !shop) k.box('books', s.x, 0.06, z + 0.02, s.w - 0.12, 1.54, 0.24, { uv: 0.65 });
+    // a shop's shelves hold what it sells
+    for (let row = 0; row < 4 && shop; row++) for (let x = s.x - s.w / 2 + 0.2; x < s.x + s.w / 2 - 0.12; x += k.R(0.17, 0.24)) {
+      const y = 0.065 + row * 0.385, q = k.r(), col = k.pick([0xd8503c, 0x4a8ad8, 0x58b060, 0xe0b040, 0xa060c0, 0xe8e0d0]);
+      if (q < 0.6) k.lathe('smooth', x, y, z - 0.08, [[0.055, 0], [0.07, 0.04], [0.07, 0.1], [0.025, 0.15], [0.025, 0.2], [0.04, 0.2], [0.04, 0.24], [0, 0.24]], { color: col, sides: 8, shadow: false });
+      else if (q < 0.85) k.ball('cloth', x, y, z - 0.06, 0.09, { color: k.pick([0xc8a878, 0xb89060, 0xd8c8a0]), tall: 1.3, sides: 8 });
+      else k.box('wood', x, y, z - 0.06, 0.16, 0.16, 0.18, { color: 0xb07a48, shadow: false });
+    }
+    // and a smith's a row of blades
+    for (let x = s.x - s.w / 2 + 0.24; x < s.x + s.w / 2 - 0.15 && smith; x += 0.3) k.prop(k.pick(['rp_Sword', 'rp_Sword', 'rp_Sword_big']), x, z - 0.1, { h: k.R(1.1, 1.35), y: 0.12, shadow: false });
+    for (let i = 0; i < (smith ? 1 : 4); i++) k.box('wood', s.x, 0.02 + i * 0.385, z - 0.02, s.w - 0.1, 0.045, 0.36, { color: c });
   },
   pot: (k, s) => {
     k.lathe('smooth', s.x, 0, s.z, [[0.16, 0], [0.27, 0.16], [0.26, 0.3], [0.17, 0.42], [0.21, 0.48], [0.15, 0.46]], { color: k.pick([0xc8704a, 0x4a7ab0, 0xd8a860]), sides: 12 });
@@ -309,7 +330,7 @@ export const OBJECTS: Record<string, Builder> = {
   craterIcon: (k, s) => { k.lathe('plain', s.x, 0, s.z + 0.2, [[0.85, 0], [0.5, 0.55], [0.36, 0.5], [0.2, 0.2], [0.001, 0.2]], { color: 0x9a6450, sides: 9, smooth: false }); k.halo(s.x, 0.6, s.z + 0.2, 0xffb060, 1.6, 0.4, s.near); },
   quietIcon: (k, s) => { k.prop('hx_building_home_B_blue', s.x, s.z + 0.3, { h: 1.25, yaw: Math.PI, tint: 0xc8c0d8 }); k.prop('lt_DeadTree_1', s.x + 0.7, s.z + 0.4, { h: 1.4, tint: 0xb0a0b0 }); },
   coveIcon: (k, s) => { caveMouth(k, s); k.prop('sh_Boat', s.x + 0.7, s.z - 0.2, { w: 0.7, yaw: 1 }); },
-  mirrorIcon: (k, s) => { caveMouth(k, s); crystals(k, s.x + 0.6, s.z + 0.1, 0.8, 0xc8b0ff, s.near, 1); },
+  mirrorIcon: (k, s) => { caveMouth(k, s); crystals(k, s.x + 0.6, s.z + 0.1, 1.3, 0xc8b0ff, s.near, 1); },
   blackglass: (k, s) => { for (let i = 0; i < 4; i++) k.prop('rp_Crystal3', s.x + k.R(-0.35, 0.35), s.z + k.R(-0.3, 0.3), { h: k.R(0.7, 1.4), tint: 0x3a3048, yaw: k.r() * TAU, tilt: k.R(-0.3, 0.3), centre: true, boost: 1 }); },
 };
 function smokeAt(k: Kit, x: number, y: number, z: number) {

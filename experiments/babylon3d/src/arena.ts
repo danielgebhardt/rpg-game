@@ -6,6 +6,7 @@ import { B, hex, lamps, scene, setMood, shadows, sky as skyLight, sun, V, type L
 import { clock, lerp, onTick, rng } from './clock';
 import { ambient, puff, type Air } from './fx';
 import { prop } from './models';
+import { LEAVES, MOONLEAF } from './world/kit';
 import type { BattleBg } from './types';
 
 export interface Arena {
@@ -409,8 +410,15 @@ const DEFS: Record<BattleBg, Def> = {
 
 // ------------------------------------------------------------------ building
 
-export async function buildArena(bg: BattleBg): Promise<Arena> {
-  const d = DEFS[bg] ?? DEFS.field;
+/** The same place under the moon (chapter 5's long night). */
+const moonlit = (m: Mood): Mood => {
+  const mix = (a: number, b: number, k: number) => parseInt(B.Color3.Lerp(hex(a), hex(b), k).toHexString().slice(1), 16);
+  return { ...m, sun: 0xa4baff, sunPower: Math.max(1.1, m.sunPower * 0.62), sky: mix(m.sky, 0x4a66d0, 0.75), ground: mix(m.ground, 0x20284a, 0.6), ambient: Math.max(0.72, m.ambient * 0.78), fog: 0x1c2a58, dome: [0x060a24, 0x32488c, 0x1c2a58], stars: 1, clouds: 0.35, exposure: 1.15, bloom: 0.45, vignette: 2.3, saturation: 4 };
+};
+
+export async function buildArena(bg: BattleBg, night = false): Promise<Arena> {
+  const def = DEFS[bg] ?? DEFS.field;
+  const d: Def = night && def.mood.dome && bg !== 'dusk' ? { ...def, mood: moonlit(def.mood), air: [...(def.air ?? []).filter((a) => a.kind !== 'petals'), { kind: 'fireflies', rate: 1 }] } : def;
   // coloured light on coloured things turns everything one hue: keep the tint of a place mostly in its air
   const pale = (c: number, k: number) => { const q = B.Color3.Lerp(hex(c), B.Color3.White(), k); return parseInt(q.toHexString().slice(1), 16); };
   const mood: Mood = d.mood.dome && bg !== 'dusk' && bg !== 'ash' ? { ...d.mood } : { ...d.mood, sun: pale(d.mood.sun, 0.4), sky: pale(d.mood.sky, 0.45), ground: pale(d.mood.ground, 0.15) };
@@ -446,7 +454,7 @@ export async function buildArena(bg: BattleBg): Promise<Arena> {
     const col: number[] = [];
     const uv: number[] = [];
     const idx: number[] = [];
-    const [c0, c1, c2] = d.tones.map(hex);
+    const [c0, c1, c2] = d.tones.map((c) => (d === def ? hex(c) : B.Color3.Lerp(hex(c), hex(0x1c3064), 0.45)));
     const tile = d.tile ?? 4;
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       // finer in the middle
@@ -509,6 +517,7 @@ export async function buildArena(bg: BattleBg): Promise<Arena> {
         if (!q) slots.set(key, (q = { m: [], c: [], glow: o.glow, shadow: o.shadow !== false }));
         q.m.push(...M.asArray());
         const t = hex(o.tint ?? 0xffffff).scale(o.boost ?? 1);
+        if (d !== def && LEAVES.test(name)) t.multiplyInPlace(MOONLEAF);
         q.c.push(t.r, t.g, t.b, 1);
       }).catch(() => undefined));
     },

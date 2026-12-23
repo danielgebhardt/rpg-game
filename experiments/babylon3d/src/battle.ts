@@ -142,7 +142,7 @@ class BattleStage {
   async build() {
     const { b } = this;
     const [arena, heroes, foes] = await Promise.all([
-      buildArena(this.o.bg),
+      buildArena(this.o.bg, this.o.night),
       Promise.all(b.heroes.map((u) => actors.hero(u.id))),
       Promise.all(b.enemies.map((u) => actors.monster(u.id))),
     ]);
