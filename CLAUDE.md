@@ -106,7 +106,7 @@
   `RESTORE` (Mason Orla: `mason_quest` > `cm_lamps` > `cm_forge` > `cm_bell`, 100,000 gold in all; map `gates` change the village). The coach (`valeCoach`, `coachReturn` in Greyfen) links the vale to the world.
 - Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
   (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). Its lines are `long`
-  messages; the element `adapt` has learned shows as a `learn` event (a glow and shield icon in `ELEMENT_TINT`).
+  messages; the element `adapt` has learned shows as a `learn` event (a glow in `ELEMENT_TINT`, the only clue: no icon and no element named in the text).
 - Chapter 9, Duskhold (open in play: `scripts9.ts`, `maps9.ts`, `enemies9.ts`, `items9.ts`, `bounties9.ts`, `bonds9.ts`, `skills9.ts`, `songs9.ts`,
   `src/art/monsters9.ts`): needs `chapter8_done`; the black coach or the castle on the world map (40,27) leads to Lastlight, the camp. `ch9_start` >
   `gatehouse_key` (Sable) > causeway `gatehouse_open` > iron floor `iron_a/b` > `beat_chainwarden` > lamps `lamp_a..d` > `beat_lampeater` > mirrors
@@ -143,8 +143,8 @@
   `moves` list of a boss (base, phase, `shift` page) needs at least three; a `shift` step can bring its own `moves` until a phase replaces them
   (the Inkbound Codex: each page fights differently). Checked by `tests/bossrules.test.ts`.
 - Boss messages in battle say what the boss just did, never how to beat it (the owner wants to work that out); hints go in the script's
-  dialogue right before `c.battle`. Lines about mechanics are `msg` events with `long: true`, which stay up longer (`src/game/readtime.ts`,
-  a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight), `e2e/bossphase.ts`.
+  dialogue right before `c.battle`, and from Morvane's Shadow on (and in bounty notices from chapter 9) those are clues to what the foe does, never the answer. Lines about mechanics are `msg` events with `long: true`, which stay up longer (`src/game/readtime.ts`,
+  a tap moves on). Checked by `tests/bosstext.test.ts` (no advice in battle lines, a hint before each fight, `CLUES_ONLY` for bosses whose hint must not give the answer), `e2e/bossphase.ts`.
   A foe whose weak spot moves must show it: `shift` steps take the colour in `WEAK_TINT` (skills.ts), a phase that changes `weak` needs a `tint` (`e2e/starcolour.ts`).
 - Enemy-only skills target from the caster's side: `enemies` = the whole party.
 - Ward (status `defUp`: Ward, Aegis Oath, Gale Hymn, Winter Mercy, Tailwind, Jetstream) takes `WARD_CUT` (25%) off every hit, blow or

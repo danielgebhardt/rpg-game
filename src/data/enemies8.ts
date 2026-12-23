@@ -51,7 +51,7 @@ export const ENEMIES8: EnemyDef[] = [
     ], steal: 'elixir' }),
   // Morvane's Shadow: learns what you lean on, then waits for your blade, then drags the night down
   e({ id: 'morvaneshadow', name: 'Morvane\'s Shadow', art: 'morvaneshadow', tint: 0x5a2a80, hp: 10450, atk: 243, def: 40, mag: 160, spd: 26, xp: 6600, gold: 5000, weak: ['holy'], resist: ['dark'], tide: -10, moves: [['hollowblade', 2], ['attack', 2], ['wyrmbreath', 1], ['hollowsweep', 1]], boss: true,
-    mech: { adapt: { text: 'The Shadow learns to stand %.' } },
+    mech: { adapt: { text: 'The Shadow takes that in, and changes.' } },
     phases: [
       { below: 0.65, text: '"You fight like Aldric."', moves: [['hollowblade', 3], ['hollowsweep', 2], ['wyrmbreath', 1]], stance: { kind: 'blades', every: 3, blades: 'It lowers its blade and waits.' } },
       { below: 0.3, text: 'Behind him, something huge wakes.', push: -40, power: 1.12, stance: null, moves: [['wyrmbreath', 2], ['hollowblade', 2], ['hollowsweep', 1], ['drain', 1]], charge: { skill: 'daylast', every: 4, text: 'It breathes in the last of the light...' } },

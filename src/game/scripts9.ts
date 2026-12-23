@@ -422,7 +422,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The door at the head of the stairs is breathing. Then it turns round. There is a gaoler underneath it, grown into the hinges.', '');
     await c.say('NOTHING. GOES. DOWN.', 'The Chainwarden');
     await c.say('We\'re going UP, you great gate!', 'Vex');
-    await c.say('Look at its hands. If it chains one of us up, the rest keep hitting it until it lets go!', 'Kael');
+    await c.say('Look at its hands. It\'s got a chain ready for every one of us.', 'Kael');
     if (!(await boss(c, 'boss_chainwarden', 'beat_chainwarden'))) return;
     await c.say('The Chainwarden comes apart into a pile of links. Every chain in the hall goes slack at once, with a noise like rain.', '');
     await c.say('"Nothing goes down." He had himself locked in. All of this was to stop him getting out.', 'Tobin');
@@ -471,7 +471,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     c.shake();
     await c.say('At the end of the gallery the dark has a mouth. It is full of lamps. They are all still burning, a long way down.', '');
     await c.say('It ate them. He lit four hundred lamps so he\'d never have to sleep, and it ate them.', 'Lyra');
-    await c.say('It is one with the night. While the Tide is at Dusk you will hardly scratch it. Drag the Tide back toward the Dawn: light, fire, healing, all we have!', 'Tobin');
+    await c.say('It is one with the night. The darker it gets in here, the less of it there is to touch.', 'Tobin');
     if (!(await boss(c, 'boss_lampeater', 'beat_lampeater'))) return;
     c.flash(0xffe0a0);
     await c.say('It opens its mouth to scream, and four hundred lamps come out instead. They roll across the floor and settle, one by one, back on their hooks.', '');
@@ -508,7 +508,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Four people are waiting at the end of the hall. They are standing exactly the way you are standing.', '');
     await c.say('...I do NOT hold my staff like that.', 'Lyra');
     await c.say('We are what he wanted to see. We never get tired. We never get older. Put down your things and come in.', 'Silver Kael');
-    await c.say('I am looking at my own double. He is the healer. While he stands, the other three will not stay down.', 'Tobin');
+    await c.say('I am looking at my own double. I do not care for how calm he is.', 'Tobin');
     await c.say('Then we\'re sorry in advance, Tobin.', 'Vex');
     if (!(await boss(c, 'boss_silver', 'beat_silver'))) return;
     c.flash(0xd8f0ff);
@@ -595,7 +595,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('A clock as tall as a house leans down and looks at you. Both its hands are pointing at ten past four.', '');
     await c.say('NOT YET. HE IS NOT READY. IT IS STILL TONIGHT.', 'The Stopped Hour');
     await c.say('It\'s keeping him in it. The worst night of his life, over and over, so he never gets to the morning.', 'Lyra');
-    await c.say('It can turn time back and take its wounds with it. When those hands start going the wrong way, hit it with everything at once and jam them!', 'Vex');
+    await c.say('Those hands can go both ways. I really don\'t want to see them go the wrong one.', 'Vex');
     if (!(await boss(c, 'boss_stoppedhour', 'beat_stoppedhour'))) return;
     c.sfx('holy');
     await c.say('Something goes tick.', '');
@@ -650,8 +650,8 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('AND HE IS SO TIRED.', 'The other voice');
     await c.say('...Yes. I am. That is it, talking. It has nearly all of me now. I asked you to finish this, at Vesperholt. I am asking again.', 'Lord Morvane');
     await c.say('Sable is on the stair behind you. She has run all the way.', '');
-    await c.say('Listen to me. He points his sword at the one he means to strike. Whoever that is, get your guard up.', 'Sable');
-    await c.say('When the night comes round him, he is hard to touch. Bring the Dawn. And when the mouth talks, HE is still in there, and he will fight it. When he does, do not waste it.', 'Sable');
+    await c.say('Listen to me. He points his sword at the one he means to strike. He has always been polite about it.', 'Sable');
+    await c.say('When the night comes round him, I have never seen anyone lay a hand on him. And when the mouth talks, HE is still in there, and he will fight it.', 'Sable');
     await c.say('We\'re not here to finish you. We\'re here to get you out. You can tell it I said so.', 'Kael');
     await c.say('How like your father. He lost, you know.', 'Lord Morvane');
     if (!(await boss(c, 'boss_keepermorvane', 'beat_morvane', { noRun: true, music: 'lastkeeper' }))) return;
@@ -729,7 +729,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     c.shake();
     await c.say('He is already in the saddle. The horse has no head, only a violet fire where one should be. It is still managing to look at you.', '');
     await c.say('How deep does it go, I asked her. She would not say. I went and looked. It goes all the way down.', 'The Rider in Black');
-    await c.say('Watch the lance! Whoever it swings toward is next. If that\'s you, get your guard up!', 'Kael');
+    await c.say('Watch the lance! I think it\'s choosing one of us.', 'Kael');
     if (!(await boss(c, 'boss_riderblack', 'beat_rider'))) return;
     await c.say('The armour folds up on the sand with nothing in it. The horse trots twice round the yard, finds that nobody is on it, and goes out like a candle.', '');
     await c.say('Let\'s tell Marra. She\'ll want the good news with her tea.', 'Vex');
@@ -752,7 +752,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The water stands up. It has a great many faces, and it is trying them on.', '');
     await c.say('Who\'s there?', 'Kael');
     await c.say('WHO\'S THERE? WHO\'S THERE? A BOY WHO TALKS TO HIS FATHER WHEN HE THINKS NOBODY IS LISTENING.', 'The Answerer');
-    await c.say('It repeats things. It\'ll throw our last trick of the round right back at us. So be careful who goes LAST!', 'Lyra');
+    await c.say('It repeats things. And I don\'t think it only does it with words.', 'Lyra');
     if (!(await boss(c, 'boss_answerer', 'beat_answerer'))) return;
     await c.say('The faces go under one at a time. The last one is a young man with ink on his cuffs. He looks relieved.', '');
     await c.say('Hello?', 'Vex');
