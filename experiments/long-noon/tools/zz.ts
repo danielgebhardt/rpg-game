@@ -1,0 +1,21 @@
+import { open } from './lib';
+const g = await open({ dpr: 1.5 });
+const sleep = (n: number) => new Promise((r) => setTimeout(r, n));
+const click = (cls: string, re: string) => g.page.evaluate(`(async()=>{ const b=[...document.querySelectorAll('${cls}')].find(e=>/${re}/.test(e.textContent)); b?.click(); await D.step(2); await new Promise(r=>setTimeout(r,300)); return !!b; })()`);
+const F = ['maris-smudge','maris-teo','maris-juno','juno-teo','juno-smudge','teo-smudge'].map((d) => `talk:${d}:1`);
+await g.page.evaluate(`D.begin('orchard', 24, 40, ${JSON.stringify(F)})`);
+console.log(await g.page.evaluate(`__rpg.noon().flags.join()`));
+await g.page.evaluate(`(()=>{ const st=__rpg.noon(); for (const f of ${JSON.stringify(F)}) if(!st.flags.includes(f)) st.flags.push(f); })()`);
+await g.page.evaluate(`D.fight('everbloom','coast','orchard',${JSON.stringify(F)})`);
+await sleep(300);
+console.log(await g.page.evaluate(`(()=>{ const b=__rpg.battle.b; const u=[...b.heroes,...b.foes].filter(x=>x.hp>0).sort((a,c)=>a.at-c.at)[0]; const m=b.heroes.find(h=>h.id===(u.id==='juno'?'maris':'juno')); m.at=u.at+0.001; __rpg.battle.dui.strip(); return u.id+' '+m.id; })()`));
+console.log('wait', await click('.deck .row', 'Skill'));
+await g.shot('/tmp/s9/d1.png');
+await g.page.evaluate(`__rpg.battle.dui.ui.key('cancel')`); await sleep(400); await g.page.evaluate('D.step(2)');
+await g.shot('/tmp/s9/d2.png');
+console.log('duet', await click('.tool', 'Duet'));
+await g.shot('/tmp/s9/d3.png');
+await g.page.evaluate(`(async()=>{ const k=__rpg.battle.dui.ui; k.key('ok'); await new Promise(r=>setTimeout(r,200)); await D.step(2); k.key('ok'); await new Promise(r=>setTimeout(r,200)); await D.step(9); })()`);
+for (const n of [4,5,6,7,8]) { await g.shot('/tmp/s9/d'+n+'.png'); await g.page.evaluate('D.step(4)'); }
+console.log(g.errors);
+await g.close();

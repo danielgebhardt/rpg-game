@@ -11,7 +11,7 @@ import { CHARMS } from '../../../../src/noon/data/charms';
 import { HEROES, type Stats } from '../../../../src/noon/data/heroes';
 import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../../../../src/noon/data/items';
 import { SKILLS, skillFacts, type Skill } from '../../../../src/noon/data/skills';
-import { addItem, carry, equip, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
+import { addItem, carry, equip, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
 import { save } from '../../../../src/noon/save';
 import { noon } from '../../../../src/noon/session';
 import { questLog } from '../../../../src/noon/story/quests';
@@ -200,7 +200,7 @@ async function skills(p: Pages) {
   if (who < 0) return;
   const u = st.party[who];
   for (let at = 0; ; ) {
-    const sk = heroSkills(u).map((id) => SKILLS[id]);
+    const sk = [...heroSkills(u), ...heroDuets(st, u)].map((id) => SKILLS[id]);
     const why = (s: Skill) => (!s.field || s.status === 'cure' ? 'Only in battle.' : u.mp < s.mp ? 'Not enough MP.' : '');
     p.page(`${HEROES[u.id].name}'s skills`, `MP ${u.mp}/${heroStats(u).mp}`);
     const r = await p.list(sk.map((s) => ({ label: s.name, right: `${s.mp} MP`, disabled: !!why(s) })), (i) => ({ head: sk[i].name, text: sk[i].desc, facts: `${skillFacts(sk[i])}. ${why(sk[i])}` }), { start: at, action: 'Cast' });
@@ -328,6 +328,8 @@ async function heroPage(p: Pages, who: number) {
   for (const k of SLOTS) line(k === 'weapon' ? 'Weapon' : 'Armor', ITEMS[u.gear[k] ?? '']?.name ?? 'None');
   if (Object.keys(p.st.charms).length) line('Charm', u.charm ? CHARMS[u.charm].name : 'None');
   line('Skills', heroSkills(u).map((k) => SKILLS[k].name).join(', '));
+  const duets = heroDuets(p.st, u);
+  if (duets.length) line('Duets', duets.map((k) => `${SKILLS[k].name}, with ${HEROES[SKILLS[k].pair!.find((x) => x !== u.id) as Hero['id']].name}`).join('; '));
   await p.read(box);
 }
 
@@ -368,7 +370,8 @@ async function options(p: Pages) {
 
 // ------------------------------------------------------------------ the campfire and the shop
 
-export async function campMenu(ui: UI, dark: () => Promise<void>, light: () => Promise<void>) {
+/** Returns which talk was picked, or -1 when the party gets up again. */
+export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>): Promise<number> {
   const st = noon();
   const page = async (f: (p: Pages) => Promise<void>) => {
     const p = new Pages(ui, st);
@@ -378,10 +381,10 @@ export async function campMenu(ui: UI, dark: () => Promise<void>, light: () => P
       p.close();
     }
   };
-  const opts = ['Rest', 'Callings', ...(Object.keys(st.charms).length ? ['Charms'] : []), 'Save', 'Leave'];
+  const opts = ['Rest', ...(talks.length ? ['Talk'] : []), 'Callings', ...(Object.keys(st.charms).length ? ['Charms'] : []), 'Save', 'Leave'];
   for (let at = 0; ; ) {
-    const r = await ui.choose(opts, { title: 'Campfire', start: at });
-    if (r < 0 || opts[r] === 'Leave') return;
+    const r = await ui.choose(opts.map((label) => (label === 'Talk' ? { label, right: `${talks.length}` } : { label })), { title: 'Campfire', start: at });
+    if (r < 0 || opts[r] === 'Leave') return -1;
     at = r;
     if (opts[r] === 'Rest') {
       await dark();
@@ -391,6 +394,9 @@ export async function campMenu(ui: UI, dark: () => Promise<void>, light: () => P
       await delay(1000);
       await light();
       ui.toast('Everyone is rested.');
+    } else if (opts[r] === 'Talk') {
+      const t = await ui.choose(talks.map((x) => ({ label: x.name, sub: x.title })), { title: 'Sit down with...' });
+      if (t >= 0) return t;
     } else if (opts[r] === 'Callings') await callingsMenu(ui, st);
     else if (opts[r] === 'Charms') await page(strengthenMenu);
     else saved(ui, st);

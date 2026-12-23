@@ -5,16 +5,17 @@ import { portrait } from '../../../hd2d/src/ui/sprites';
 import { h, leave, type UI } from '../../../hd2d/src/ui/ui';
 import { ITEMS } from '../../../../src/noon/data/items';
 import { SKILLS, skillFacts, type StatusId } from '../../../../src/noon/data/skills';
-import { canRun, canUse, canWait, forecast, inShade, planFor, skillCost, type Battle, type Plan, type Ref, type Side, type Unit } from '../../../../src/noon/rules/battle';
+import { canRun, canUse, canWait, forecast, inShade, duetsLeft, duetsNow, planFor, skillCost, type Battle, type Plan, type Ref, type Side, type Unit } from '../../../../src/noon/rules/battle';
 import { foeFace } from '../cast';
 
 export interface Shown { hp: number; mp: number; shield: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean }
-export type Command = 'attack' | 'skill' | 'item' | 'defend' | 'wait' | 'run' | 'auto' | 'allout' | 'repeat';
+export type Command = 'attack' | 'skill' | 'item' | 'defend' | 'wait' | 'run' | 'auto' | 'allout' | 'repeat' | 'duet';
 const CMDS = ['attack', 'skill', 'item', 'defend', 'wait', 'run'] as const;
 
 const SLOW = '<svg viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#a07028" stroke="#0c0a14" stroke-width="2.5"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6h9M7.5 18h9M8.5 6c0 4 7 8 7 12M15.5 6c0 4-7 8-7 12"/></g></svg>';
 const BADGE: Record<string, string> = { ...STATUS_ICONS, slow: SLOW };
 const WAIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3.5 2"/></svg>';
+const DUET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 14M19 5L9 19M4 9l4-3M20 9l-4-3"/></svg>';
 const CMD_ICON: Record<(typeof CMDS)[number], string> = { attack: ICONS.attack, skill: ICONS.skill, item: ICONS.item, defend: ICONS.defend, wait: WAIT, run: ICONS.run };
 
 export class DialUI {
@@ -193,6 +194,7 @@ export class DialUI {
     this.tool('Auto', ICONS.auto, answer('auto'));
     this.tool('All out', ICONS.allout, answer('allout'));
     if (again) this.tool('Repeat', ICONS.repeat, answer('repeat'));
+    if (duetsNow(this.b, u).length) this.tool('Duet', DUET, answer('duet'), true);
     const items = Object.values(this.b.inv).some((n) => n > 0) && this.bag().length > 0;
     const can = { attack: true, skill: u.skills.length > 0, item: items, defend: true, wait: canWait(this.b, u), run: canRun(this.b) };
     try {
@@ -210,17 +212,18 @@ export class DialUI {
     }
   }
 
-  async skill(u: Unit, last?: string): Promise<string | null> {
-    const sk = u.skills.map((id) => SKILLS[id]);
+  async skill(u: Unit, last?: string, ids = u.skills): Promise<string | null> {
+    const sk = ids.map((id) => SKILLS[id]);
+    const mate = (s: (typeof sk)[0]) => (s.pair ? this.b.heroes.find((x) => x !== u && s.pair!.includes(x.id)) : undefined);
     const r = await this.picker(
       `${u.name}'s skills`, `${inShade(this.b) ? 'Half cost in the shade  ' : ''}MP ${u.mp}/${u.mmp}`,
-      sk.map((s) => ({ label: s.name, right: `${skillCost(this.b, s, u)} MP`, disabled: !canUse(this.b, u, s) })),
+      sk.map((s) => ({ label: mate(s) ? `${s.name} (${mate(s)!.name})` : s.name, right: `${skillCost(this.b, s, u)} MP`, disabled: !canUse(this.b, u, s) })),
       (i) => {
-        this.info(sk[i].desc, skillFacts(sk[i]));
+        this.info(sk[i].desc, `${skillFacts(sk[i])}${mate(sk[i]) ? `\n${this.b.ranks[sk[i].id] > 1 ? `When ${mate(sk[i])!.name}'s turn is one of the next two` : `When ${mate(sk[i])!.name}'s turn is next`}. It uses both turns. ${['Done already in this battle', 'Once more in this battle', 'Twice in this battle'][duetsLeft(this.b, sk[i].id)]}.` : ''}`);
         // the strip shows what the skill would do to it
         this.strip(planFor(this.b, u, sk[i]));
       },
-      Math.max(0, u.skills.indexOf(last ?? '')),
+      Math.max(0, ids.indexOf(last ?? '')),
     );
     this.strip();
     return r < 0 ? null : sk[r].id;

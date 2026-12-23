@@ -4,6 +4,7 @@ import { CHARMS } from '../data/charms';
 import { ITEMS } from '../data/items';
 import { addItem, has, newHero, rest, set } from '../rules/state';
 import type { Ctx, Script } from './ctx';
+import { playTalk, talkName, talksFor } from './talks';
 
 export const got = async (c: Ctx, id: string, n = 1) => {
   addItem(c.st, id, n);
@@ -169,7 +170,14 @@ export const CH1: Record<string, Script> = {
     set(c.st, 'saw_headland');
     await c.say('The lighthouse is lit. It is always lit. But that is not the colour of a lamp.', 'Maris');
   },
-  campfire: (c) => c.camp(),
+  campfire: async (c) => {
+    for (;;) {
+      const talks = talksFor(c.st);
+      const r = await c.camp(talks.map((t) => ({ name: talkName(t), title: t.title })));
+      if (r < 0) return;
+      await playTalk(c, talks[r]);
+    }
+  },
   /** the door from outside, before it is unbarred */
   lightDoor: async (c) => {
     await c.say('Barred from the inside. There is a note, held on with a fish hook.');

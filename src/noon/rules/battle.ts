@@ -10,7 +10,7 @@ import { FOES, TROOPS, type Foe } from '../data/foes';
 import { HEROES, type Stats } from '../data/heroes';
 import { ITEMS } from '../data/items';
 import { SKILLS, type Element, type Skill, type StatusId } from '../data/skills';
-import { heroSkills, heroStats, type Hero, type NoonState } from './state';
+import { duetRank, heroDuets, heroSkills, heroStats, type Hero, type NoonState } from './state';
 
 export const SUN_POWER = 1.25;
 export const SUN_HURT = 1.2;
@@ -85,6 +85,9 @@ export interface Battle {
   prev?: number;
   /** turns with a lure hanging over them, and who hung it: whoever takes one is bitten */
   lures: Record<number, number>;
+  /** how well each pair knows its duet (1 to 3), and how often it has been done in this battle */
+  ranks: Record<string, number>;
+  dueted: Record<string, number>;
   /** turns the party has taken, for whoever counts them */
   steps: number;
   /** the Life Buoy has been thrown */
@@ -104,7 +107,7 @@ export type Action =
 
 export type Ref = { side: Side; idx: number };
 export type Ev =
-  | ({ t: 'act'; label: string; fx: string; targets: Ref[] } & Ref)
+  | ({ t: 'act'; label: string; fx: string; targets: Ref[]; /** who does it with them */ with?: Ref } & Ref)
   | ({ t: 'dmg'; amount: number; hp: number; crit?: boolean; weak?: boolean; resist?: boolean } & Ref)
   | ({ t: 'miss' } & Ref)
   | ({ t: 'heal'; amount: number; hp: number } & Ref)
@@ -134,7 +137,7 @@ export function startBattle(st: NoonState, troop: string, rand: () => number = M
   const blank = { status: {}, guard: false, waited: false, turns: 0, phase: 0, shield: 0, skillsUsed: 0 };
   const heroes = st.party.map((h: Hero, idx): Unit => {
     const s = heroStats(h);
-    return { ...blank, status: {}, ...s, side: 'hero', idx, id: h.id, name: HEROES[h.id].name, hp: Math.min(h.hp, s.hp), mhp: s.hp, mp: Math.min(h.mp, s.mp), mmp: s.mp, at: 0, skills: heroSkills(h), moves: [], charm: h.charm ? { id: h.charm, n: CHARMS[h.charm].power[(st.charms[h.charm] ?? 1) - 1] } : undefined };
+    return { ...blank, status: {}, ...s, side: 'hero', idx, id: h.id, name: HEROES[h.id].name, hp: Math.min(h.hp, s.hp), mhp: s.hp, mp: Math.min(h.mp, s.mp), mmp: s.mp, at: 0, skills: [...heroSkills(h), ...heroDuets(st, h)], moves: [], charm: h.charm ? { id: h.charm, n: CHARMS[h.charm].power[(st.charms[h.charm] ?? 1) - 1] } : undefined };
   });
   const count: Record<string, number> = {};
   const ids = TROOPS[troop];
@@ -144,7 +147,8 @@ export function startBattle(st: NoonState, troop: string, rand: () => number = M
     count[id] = (count[id] ?? 0) + 1;
     return { ...blank, status: {}, side: 'foe', idx, id, name: twins ? `${f.name} ${'ABCD'[count[id] - 1]}` : f.name, hp: f.hp, mhp: f.hp, mp: 0, mmp: 0, atk: f.atk, mag: f.mag, def: f.def, mdef: f.mdef, spd: f.spd, at: 0, skills: [], foe: f, moves: f.moves };
   });
-  const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: foes.some((f) => f.foe!.lengthens) ? 2 : foes.some((f) => f.foe!.night) ? NIGHT : 3 }, cover: {}, lures: {}, steps: 0, flips: foes.find((f) => f.foe!.flips)?.foe!.flips!.every, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
+  const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: foes.some((f) => f.foe!.lengthens) ? 2 : foes.some((f) => f.foe!.night) ? NIGHT : 3 }, cover: {}, lures: {}, steps: 0, ranks: {}, dueted: {}, flips: foes.find((f) => f.foe!.flips)?.foe!.flips!.every, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
+  for (const h of heroes) for (const id of h.skills) if (SKILLS[id].pair) b.ranks[id] = duetRank(st, ...SKILLS[id].pair!);
   // `edge`: the party came up on them unseen, and moves first
   for (const u of all(b)) u.at = gap(u) * (0.5 + rand() * 0.5) + (edge && u.side === 'foe' ? gap(u) * 0.8 : 0);
   // whoever carries the Place Card is served first
@@ -178,7 +182,7 @@ export function current(b: Battle): Unit {
 
 export interface Slot { side: Side; idx: number; shade: boolean; /** something hangs over it */ lure?: boolean }
 /** What an action would do to the line, so the strip can show it before you commit. */
-export interface Plan { time?: number; wait?: boolean; push?: { who: Ref[]; by: number }; shade?: number }
+export interface Plan { time?: number; wait?: boolean; push?: { who: Ref[]; by: number }; shade?: number; /** a duet: this one's next turn is used up too */ with?: Ref }
 
 /** The next `n` turns, the current one first. */
 export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
@@ -215,6 +219,11 @@ export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
     i = 1;
     const t = now.at;
     if (plan.push) for (const x of line) if (plan.push.who.some((r) => r.side === x.u.side && r.idx === x.u.idx) && x !== now) x.at = pushed(x.at, t, x.u, plan.push.by);
+    const mate = plan.with && line.find((x) => x.u.side === plan.with!.side && x.u.idx === plan.with!.idx);
+    if (mate) {
+      mate.at += gap(mate.u);
+      taken.set(mate.u, 1);
+    }
     pass(now, 0, plan.time ?? 1);
   }
   for (; i < n; i++) {
@@ -267,14 +276,28 @@ function paintShade(b: Pick<Battle, 'turn' | 'cover'>, n: number) {
 /** The line as it would be after this skill. */
 export function planFor(b: Battle, u: Unit, sk: Skill, target?: number): Plan {
   const who = targetsOf(b, u, sk, target ?? -1).filter((t) => t !== u);
-  return { time: sk.time, shade: sk.shade, push: sk.push && who.length ? { who: who.map(ref), by: pushBy(u, who[0], sk.push) } : undefined };
+  const mate = partner(b, u, sk);
+  return { time: sk.time, shade: sk.shade, with: mate && ref(mate), push: sk.push && who.length ? { who: who.map(ref), by: pushBy(u, who[0], sk.push) } : undefined };
 }
 
 // ------------------------------------------------------------------ actions
 
 const charm = (u: Unit, id: string) => (u.charm?.id === id ? u.charm.n : 0);
 export const skillCost = (b: Battle, sk: Skill, u?: Unit) => (u && u.skillsUsed < charm(u, 'tinrooster') ? 0 : Math.ceil(sk.mp * (inShade(b) ? SHADE_COST : 1) * (u?.waited ? 1 - charm(u, 'magpiering') : 1)));
+/** Whoever does a duet with this hero. */
+export const partner = (b: Battle, u: Unit, sk: Skill) => (sk.pair ? b.heroes.find((h) => h !== u && sk.pair!.includes(h.id)) : undefined);
+/** A pair does its duet once a battle; those who know each other well, twice. */
+export const duetsLeft = (b: Battle, id: string) => (b.ranks[id] > 2 ? 2 : 1) - (b.dueted[id] ?? 0);
+/** Two turns are close enough for a duet when they stand side by side (or, for old friends, with one other between). */
+function together(b: Battle, u: Unit, sk: Skill) {
+  const mate = partner(b, u, sk);
+  if (!mate || !duetsLeft(b, sk.id) || !canAct(mate) || mate.mp < skillCost(b, sk)) return false;
+  return forecast(b, b.ranks[sk.id] > 1 ? 3 : 2).slice(1).some((s) => s.side === 'hero' && s.idx === mate.idx);
+}
+/** The duets that could be done this very turn. */
+export const duetsNow = (b: Battle, u: Unit) => u.skills.filter((id) => SKILLS[id].pair && canUse(b, u, SKILLS[id]));
 export function canUse(b: Battle, u: Unit, sk: Skill) {
+  if (sk.pair && !together(b, u, sk)) return false;
   return u.mp >= skillCost(b, sk, u) && (sk.target !== 'deadAlly' || b.heroes.some((h) => !alive(h)));
 }
 export const canWait = (b: Battle, u: Unit) => !u.waited && live(b).length > 1;
@@ -307,10 +330,17 @@ function light(u: Unit): 'sun' | 'shade' | undefined {
   return u.lit === 'sun' && u.id === 'smudge' ? undefined : u.lit;
 }
 
+/** What stands behind a skill: attack or magic, or for a duet the better of the two from both heroes. */
+function might(b: Battle, u: Unit, sk: Skill) {
+  const mate = partner(b, u, sk);
+  if (mate) return (Math.max(u.atk, u.mag) + Math.max(mate.atk, mate.mag)) / 2;
+  return sk.kind === 'phys' ? u.atk : u.mag;
+}
+
 /** One hit. Damage before the dice, so an auto-player can weigh skills with it too. */
 export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade(b)): number {
   const phys = sk.kind === 'phys';
-  let d = (phys ? u.atk : u.mag) * sk.power * (60 / (60 + (phys ? t.def : t.mdef)));
+  let d = might(b, u, sk) * sk.power * (60 / (60 + (phys ? t.def : t.mdef)));
   d *= affinity(t, sk.element).mul * (sk.hits ?? 1);
   if (!shade) d *= SUN_POWER * (sk.inSun ?? 1);
   else d *= sk.inShade ?? 1;
@@ -438,7 +468,8 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
       ts = [juno];
     }
   }
-  evs.push({ t: 'act', ...ref(u), label: sk.name, fx: sk.fx, targets: ts.map(ref) });
+  const mate = partner(b, u, sk);
+  evs.push({ t: 'act', ...ref(u), label: sk.name, fx: sk.fx, targets: ts.map(ref), with: mate && ref(mate) });
   const now = u.at;
   const struck = new Set<Unit>();
   for (const t of ts) {
@@ -468,7 +499,7 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
           const back = (sk.drain ?? 0) + (inShade(b) ? charm(u, 'inkwell') : 0);
           if (back && alive(u) && before > t.hp) heal(u, (before - t.hp) * back, evs);
         }
-      } else if (sk.kind === 'heal') heal(t, u.mag * sk.power * (0.95 + b.rand() * 0.1) * (u.waited && u.id === 'maris' ? 1.25 : 1), evs);
+      } else if (sk.kind === 'heal') heal(t, might(b, u, sk) * sk.power * (0.95 + b.rand() * 0.1) * (u.waited && u.id === 'maris' ? 1.25 : 1), evs);
       if (!landed) continue;
       if (sk.status === 'cure') cure(t, evs);
       else if (sk.status === 'revive') revive(b, t, sk.power, evs);
@@ -554,8 +585,22 @@ export function act(b: Battle, a?: Action): Ev[] {
         time = sk.time ?? 1;
         if (sk.repeats) again(b, u, a.target, evs);
         else {
+          const mate = partner(b, u, sk);
+          if (mate) {
+            mate.mp -= skillCost(b, sk);
+            evs.push({ t: 'mp', ...ref(mate), mp: mate.mp });
+          }
           useSkill(b, u, sk, a.target, evs);
-          b.last = sk.id;
+          if (mate) {
+            // that was their turn as well
+            b.dueted[sk.id] = (b.dueted[sk.id] ?? 0) + 1;
+            mate.at += gap(mate);
+            mate.turns++;
+            mate.guard = mate.waited = false;
+            const lit = inShade(b) ? 'shade' : 'sun';
+            if (alive(mate) && mate.lit !== lit) evs.push({ t: 'light', ...ref(mate), lit });
+            if (alive(mate)) mate.lit = lit;
+          } else b.last = sk.id;
         }
         break;
       }

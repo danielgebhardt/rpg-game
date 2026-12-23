@@ -61,10 +61,10 @@ globalThis.D = {
     m.arrive = arrive;
     document.querySelectorAll('.place').forEach((e) => e.remove());
   },
-  async fight(troop, bg, skin) {
+  async fight(troop, bg, skin, flags = []) {
     const h = window.__rpg;
     D.clear();
-    const st = D.state();
+    const st = D.state({ flags });
     void h.battle.fight({ state: st, troop, ground: { bg, skin: skin || undefined }, mood: h.world.dio ? h.world.dio.mood : h.DAY });
     for (let i = 0; i < 400 && !document.querySelector('.cmd .row'); i++) { await D.step(2); await new Promise((r) => setTimeout(r, 12)); }
     await D.step(10);
