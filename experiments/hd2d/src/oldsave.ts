@@ -62,20 +62,19 @@ export function keepOwn() {
 export function takeOld(slot: Slot): boolean {
   const st = read(slot);
   if (!st) return false;
-  const was = SLOTS.map((s) => localStorage.getItem(OWN[s]));
   try {
-    SLOTS.forEach((s, i) => was[i] !== null && localStorage.setItem(ASIDE[s], was[i]!));
-    localStorage.setItem(OWN.manual, JSON.stringify({ ...st, savedAt: Date.now() }));
-    // the old autosave belongs to the other game: it would be offered as the newer one
-    localStorage.removeItem(OWN.auto);
     settle();
-    return true;
-  } catch {
-    try {
-      SLOTS.forEach((s, i) => (was[i] === null ? localStorage.removeItem(OWN[s]) : localStorage.setItem(OWN[s], was[i]!)));
-    } catch {
-      /* the first write failed, so they are as they were */
+    for (const s of SLOTS) {
+      const was = localStorage.getItem(OWN[s]);
+      if (was !== null) localStorage.setItem(ASIDE[s], was);
     }
+    // the last write: when any of them fails, the shared saves are still as they were
+    localStorage.setItem(OWN.manual, JSON.stringify({ ...st, savedAt: Date.now() }));
+  } catch {
+    localStorage.removeItem(ASKED);
     return false;
   }
+  // the old autosave belongs to the other game: it would be offered as the newer one
+  localStorage.removeItem(OWN.auto);
+  return true;
 }

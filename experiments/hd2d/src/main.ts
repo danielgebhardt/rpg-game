@@ -105,6 +105,6 @@ function loop(t: number) {
 applySettings();
 pauseAudioWhenHidden();
 /** Hooks for the browser checks. */
-Object.assign(window, { __hd: { updateSettings, warmed, stage, ui, world, battle, title, credits, game, setGame, newGame, chapterStart, chapters: CHAPTERS.length, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
+Object.assign(window, { __hd: { settings, updateSettings, warmed, stage, ui, world, battle, title, credits, game, setGame, newGame, chapterStart, chapters: CHAPTERS.length, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
 requestAnimationFrame(loop);
 void start();
