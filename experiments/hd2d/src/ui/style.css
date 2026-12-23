@@ -218,6 +218,8 @@
 
 /* ---------------------------------------------------------------- banners and curtains */
 #ui .veil { position: absolute; inset: 0; opacity: 0; background: #000; z-index: 40; }
+/* dialogue spoken while the curtain is closed */
+#ui.dark .say-layer, #ui.dark .answers, #ui.dark .catch:has(.answers) { z-index: 42; }
 #ui .flash { position: absolute; inset: 0; z-index: 41; animation: ui-flash linear forwards; }
 @keyframes ui-flash { from { opacity: 0.9; } to { opacity: 0; } }
 #ui .toasts { position: absolute; left: 0; right: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; }

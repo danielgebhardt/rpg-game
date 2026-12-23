@@ -16,6 +16,14 @@ await play('ch10', async ({ g, D, ok, has, shot }) => {
     await D('await D.use(5, 3)');
     ok(await D('return D.has("ch10_start") && __hd.game().map === "brindle_vigil"'), 'Sable, at Lastlight, takes a party past chapter 9 home');
     await begin('elder_house', 5, 6, DONE);
+    // the ride home is told on a black screen: the words have to stand in front of the curtain
+    ok(await D(`void __hd.world.runScript('ch10Begin'); for (let i = 0; i < 400; i++) {
+      const t = document.querySelector('.say-layer:not(.leaving):not(.ghost) .say-text'); const v = document.querySelector('.veil');
+      if (t && v.style.opacity === '1') { await new Promise((r) => setTimeout(r, 900)); const b = t.getBoundingClientRect(); return !!document.elementFromPoint(b.x + 30, b.y + 12).closest('.say-layer') && getComputedStyle(v).opacity === '1' && +getComputedStyle(t.closest('.say-layer')).zIndex > +getComputedStyle(v).zIndex; }
+      await D.step(1); await new Promise((r) => setTimeout(r, 15)); } return false;`), 'the words show on the black screen');
+    await shot('dark');
+    await D('await D.settle()');
+    await begin('elder_house', 5, 6, DONE);
     await D('await D.use(5, 3)');
     ok(await D('return D.has("ch10_start") && __hd.game().map === "brindle_vigil"'), 'so does the Elder in Brindle');
   }
