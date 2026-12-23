@@ -42,10 +42,12 @@ export interface ActorFactory {
 
 export const YAW: Record<Dir, number> = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
 
-export type BattleBg = MapDef['battleBg'];
+export type BattleBg = MapDef['battleBg'] | 'ice';
 export interface BattleOpts {
   troop: string;
   bg: BattleBg;
+  /** the outdoor backdrop under the moon */
+  night?: boolean;
   music?: string;
   tide?: number;
   loseOk?: boolean;

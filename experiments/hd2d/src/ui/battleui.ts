@@ -1,5 +1,5 @@
 /** Battle windows: the party, commands, skill and item lists, the Dawn Tide, messages and damage numbers. */
-import { heroArts } from '../../core/data/bonds';
+import { heroArts, skillFor } from '../../core/data/bonds';
 import { CLASSES } from '../../core/data/classes';
 import { ITEMS } from '../../core/data/items';
 import { SKILLS } from '../../core/data/skills';
@@ -17,6 +17,8 @@ interface Shown {
   hp: number;
   mp: number;
   status: Status;
+  /** swallowed by a foe */
+  inside?: boolean;
 }
 interface CrewRow {
   el: HTMLElement;
@@ -33,7 +35,7 @@ const MOON = '<svg viewBox="0 0 24 24"><path d="M15.5 3.5a9 9 0 1 0 5 12.3A7.5 7
 const SUN = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.3 1.3M17.7 17.7 19 19M19 5l-1.3 1.3M6.3 17.7 5 19"/></svg>';
 /** statuses worth a badge beside a hero's name, most urgent first */
 const HERO_STATUS = ['bound', 'marked', 'doom', 'poison', 'sleep', 'atkUp', 'frostUp', 'defUp'] as const;
-const BIG = new Set(['shell', 'barrier', 'blades', 'mirror', 'rewind', 'echo']);
+const BIG = new Set(['shell', 'barrier', 'blades', 'mirror', 'rewind', 'echo', 'eyes', 'swallow', 'inside']);
 
 export class BattleUI {
   private el = h('div', 'battle');
@@ -96,6 +98,24 @@ export class BattleUI {
     this.rows.push({ el, hp: hp.v, mp: mp.v, hpU: hp.u, mpU: mp.u, hpBar: hp.bar, mini, icons: '' });
   }
 
+  /** A boss's name, large, as the fight opens. */
+  title(names: string[], ms: number) {
+    const el = this.el.appendChild(h('div', 'boss-title'));
+    el.append(h('i'), h('b', '', names.length === 2 ? `${names[0]} & ${names[1]}` : names[0]), h('i'));
+    el.style.animationDuration = `${ms}ms`;
+    setTimeout(() => el.remove(), ms);
+  }
+
+  /** A band with the heroes behind a great move, and its name. */
+  cutIn(name: string, ids: string[], pair: boolean, ms: number) {
+    const el = this.el.appendChild(h('div', `cutin${pair ? ' pair' : ''}`));
+    el.style.setProperty('--ms', `${ms}ms`);
+    const band = el.appendChild(h('div', 'band'));
+    ids.forEach((id, i) => band.appendChild(h('div', `who w${i}`)).append(portrait(CLASSES[id].look, 150)));
+    el.append(h('b', '', name));
+    setTimeout(() => el.remove(), ms);
+  }
+
   /** Shows the HP, MP and statuses the player has seen so far. */
   refresh(activeHero = -1) {
     const sh = this.o.shown();
@@ -110,8 +130,9 @@ export class BattleUI {
       r.hpBar.classList.toggle('low', low);
       r.el.classList.toggle('low', low);
       r.el.classList.toggle('ko', v.hp <= 0);
+      r.el.classList.toggle('inside', !!v.inside && v.hp > 0);
       r.el.classList.toggle('active', i === activeHero);
-      const keys = v.hp > 0 ? HERO_STATUS.filter((k) => v.status[k] && !(k === 'defUp' && v.status.frostUp)) : [];
+      const keys = v.hp > 0 && v.inside ? ['inside'] : v.hp > 0 ? HERO_STATUS.filter((k) => v.status[k] && !(k === 'defUp' && v.status.frostUp)) : [];
       if (keys.join() !== r.icons) {
         r.icons = keys.join();
         r.mini.innerHTML = keys.map((k) => STATUS_ICONS[k]).join('');
@@ -219,7 +240,7 @@ export class BattleUI {
   async chooseSkill(heroIdx: number, lastSkill?: string): Promise<string | null> {
     const u = this.b.heroes[heroIdx];
     const ids = [...heroSkills(u.hero!), ...heroArts(game(), u.id)].filter((id) => !SKILLS[id].fieldOnly || SKILLS[id].pair);
-    const sk = ids.map((id) => SKILLS[id]);
+    const sk = ids.map((id) => skillFor(game(), id));
     if (!sk.length) {
       sfx('bump');
       this.ui.toast(`${u.name} has no skills yet.`);
@@ -333,7 +354,7 @@ export class BattleUI {
       ...keys.map((s) => {
         const e = h('span', s === 'charge' ? 'charge' : BIG.has(s) ? 'big' : '');
         e.innerHTML = STATUS_ICONS[s] ?? '';
-        if (s === 'doom' && doom) e.append(h('em', '', `${doom}`));
+        if ((s === 'doom' || s === 'eyes') && doom) e.append(h('em', '', `${doom}`));
         return e;
       }),
     );

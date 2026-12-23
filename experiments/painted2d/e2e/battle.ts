@@ -23,8 +23,13 @@ async function toEnd(troop: string, bg: string, level: number) {
   const page = await open();
   await page.evaluate(`window.__battleSpeed = 8; H.party(${level}); H.battle('${troop}', '${bg}')`);
   const t0 = Date.now();
+  // a hang is a fight where nothing changes any more; a busy machine is only slow
+  let was = '';
+  let since = Date.now();
   while (!(await page.evaluate('H.result'))) {
-    if (Date.now() - t0 > 50000) {
+    const now = String(await page.evaluate(`(() => { const b = H.scene()?.b; return b ? [b.round, b.over, ...[...b.enemies, ...b.heroes].map((u) => u.hp), document.querySelector('.talk .txt')?.textContent].join() : ''; })()`));
+    if (now !== was) [was, since] = [now, Date.now()];
+    if (Date.now() - since > 45000 || Date.now() - t0 > 240000) {
       failed = true;
       console.log(`HANG ${troop}:`, await page.evaluate(`document.querySelector('#ui').innerText.slice(0, 400)`));
       await page.screenshot({ path: `${root}e2e/shots/hang-${troop}.png` });
@@ -51,7 +56,8 @@ async function every(half: number) {
   await page.close();
 }
 const t = Date.now();
-await Promise.all([toEnd('f1', 'field', 5), toEnd('boss_mossback', 'cave', 8), every(0), every(1)]);
+await Promise.all([toEnd('f1', 'field', 5), toEnd('boss_mossback', 'cave', 8)]);
+await Promise.all([every(0), every(1)]);
 await browser.close();
 await server.close();
 if (errors.length) console.log(`${errors.length} errors, first:\n${[...new Set(errors)].slice(0, 5).join('\n')}`);

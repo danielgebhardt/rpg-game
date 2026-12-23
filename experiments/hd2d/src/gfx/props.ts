@@ -1,7 +1,7 @@
 /** Everything that stands on the ground, built in 3D from pixel-textured parts. One function per map object. */
 import * as THREE from 'three';
 import { clamp, hash2, rng } from './noise';
-import { definePix, leafCluster, tilePix, tufts } from './tex';
+import { definePix, leafCluster, paint, tilePix, tufts } from './tex';
 import { Geo, mat, type MatOpts, type V3 } from './geo';
 import type { Emitter } from './stage';
 
@@ -23,6 +23,12 @@ export interface At {
   tx: number;
   ty: number;
   seed: number;
+  /** the map's id */
+  map: string;
+  /** on the Kiln Isle's ground */
+  kiln?: boolean;
+  /** a colour for crystals */
+  tint?: number;
   /** same object on the neighbouring tile? */
   same(dx: number, dy: number): boolean;
   /** open ground on the neighbouring tile? */
@@ -43,6 +49,20 @@ leaf('leafRose', [0x141018, 0x201a24, 0x2e2632, 0x5a1a2c, 0x8a2438, 0x3a4a34], 9
 leaf('leafWhite', [0x8a92a8, 0xa8b0c4, 0xc4ccdc, 0xdce2ee, 0xf0f4fa, 0xffffff], 10);
 leaf('hedge', [0x142a18, 0x1e3c20, 0x2a5028, 0x386632, 0x4c7e3e, 0x66984e], 12, 110, 4, 3);
 leaf('coral', [0x6a2440, 0x94344e, 0xbc4c5c, 0xd86c6c, 0xf0948a, 0xffc0ac], 13, 50, 3, 5);
+/** one palm frond, stem down the middle, root at the top */
+definePix('frond', () => {
+  const [w, h] = [32, 64];
+  return paint(w, h, 1, (px, py) => {
+    const d = Math.abs(px - 15.5);
+    const v = py / h;
+    const wide = 15.5 * Math.min(1, v * 5 + 0.25) * Math.min(1, (1 - v) * 1.9 + 0.12);
+    const slit = (py + Math.floor(d * 1.15)) % 6;
+    if (d < 1) return [0x8a9a4a, 0.8, 255];
+    if (d > wide || slit < 1.2 + (d / 16) * 1.5) return [0x2c5a34, 0.4, 0];
+    const lit = slit > 4 ? 2 : slit > 2.6 ? 1 : 0;
+    return [[0x2a5a36, 0x3e7a42, 0x5c9a4c, 0x86ba5c][Math.min(3, lit + (d < 6 ? 1 : 0))], 0.6, 255];
+  });
+});
 const G5 = [0x2c4a22, 0x3e6229, 0x54802f, 0x70a03c, 0x92bc50, 0xb4d468];
 definePix('tuftA', () => tufts(24, 8, G5, 21));
 definePix('tuftF', () => tufts(24, 8, G5, 22, [[0xd85050, 0xf08070, 0xf8d860], [0xe0b030, 0xf8d858, 0xb06020], [0xb8c8f0, 0xf4f8ff, 0xf0d050], [0xa060c8, 0xc890e8, 0xf8e080]]));
@@ -54,7 +74,7 @@ definePix('tuftReed', () => tufts(32, 6, [0x3a4a28, 0x506432, 0x688040, 0x849a50
 definePix('tuftMoss', () => tufts(24, 8, [0x1c3a30, 0x285242, 0x366c52, 0x4a8860, 0x66a672, 0x8cc48a], 28));
 
 const F = { fade: true } as const;
-const W = (n: string, o: MatOpts = {}) => mat(n, { ...F, ...o });
+export const W = (n: string, o: MatOpts = {}) => mat(n, { ...F, ...o });
 
 export const TREES: Record<string, { leaf: string[]; bark: string; kind: 'round' | 'pine' | 'bare' | 'palm'; tint?: number }> = {
   tree: { leaf: ['leafA', 'leafB', 'leafC'], bark: 'bark', kind: 'round' },
@@ -70,7 +90,7 @@ export const TREES: Record<string, { leaf: string[]; bark: string; kind: 'round'
 };
 
 /** A card of leaves: faces the camera more or less, but is lit as part of a round crown. */
-function card(g: Geo, m: THREE.Material, x: number, y: number, z: number, s: number, roll: number, tilt: number, n: V3, shade: number) {
+export function card(g: Geo, m: THREE.Material, x: number, y: number, z: number, s: number, roll: number, tilt: number, n: V3, shade: number) {
   const c = Math.cos(roll) * s * 0.5;
   const d = Math.sin(roll) * s * 0.5;
   const ct = Math.cos(tilt);
@@ -85,7 +105,7 @@ export function tree(c: Ctx3, kind: string, x: number, z: number, size: number, 
   const y = c.h(x, z);
   const { g } = c;
   const bark = W(t.bark);
-  const lf = t.leaf.length ? W(t.leaf[Math.floor(r() * t.leaf.length)], { cut: true, wind: 'leaf' }) : null;
+  const lf = t.leaf.length ? W(t.leaf[Math.floor(r() * t.leaf.length)], { cut: true, wind: 'leaf', ...(t.tint !== undefined && { color: t.tint }) }) : null;
   if (t.kind === 'pine') {
     const H = size * (2.7 + r() * 0.8);
     g.lathe(bark, x, y - 0.1, z, [[0.13 * size, 0], [0.09 * size, H * 0.3], [0.04, H * 0.8]], 6);
@@ -108,23 +128,48 @@ export function tree(c: Ctx3, kind: string, x: number, z: number, size: number, 
   if (t.kind === 'bare' || t.kind === 'palm') {
     const H = size * (1.9 + r() * 0.7);
     const lean = (r() - 0.5) * 0.4;
-    limb(g, bark, [x, y - 0.1, z], [x + lean * H, y + H * 0.6, z], 0.15 * size, 0.09 * size);
+    const seg = detail < 1 ? 3 : 5;
+    limb(g, bark, [x, y - 0.1, z], [x + lean * H, y + H * 0.6, z], 0.15 * size, 0.09 * size, seg);
     if (t.kind === 'palm') {
-      limb(g, bark, [x + lean * H, y + H * 0.6, z], [x + lean * H * 1.7, y + H * 1.15, z], 0.09 * size, 0.07 * size);
-      for (let k = 0; k < 9; k++) {
-        const a = (k / 9) * Math.PI * 2 + r();
-        const px = x + lean * H * 1.7;
-        for (let j = 0; j < 3; j++) card(g, lf!, px + Math.cos(a) * (0.35 + j * 0.42) * size, y + H * 1.18 - j * j * 0.13, z + Math.sin(a) * (0.3 + j * 0.36) * size, 0.7 - j * 0.12, a, 0.9, [Math.cos(a) * 0.4, 0.8, Math.sin(a) * 0.4], 0.95 - j * 0.1);
+      const top: V3 = [x + lean * H * 1.7, y + H * 1.15, z];
+      limb(g, bark, [x + lean * H, y + H * 0.6, z], top, 0.09 * size, 0.07 * size);
+      const m = W('frond', { cut: true, wind: 'leaf' });
+      const n = detail < 0.9 ? 6 : 8;
+      for (let k = 0; k < n; k++) {
+        // each frond arches out and hangs: three strips, wide in the middle
+        const a = (k / n) * Math.PI * 2 + r() * 0.4;
+        const [cx, cz] = [Math.cos(a), Math.sin(a) * 0.85];
+        const L = size * (1.15 + r() * 0.35);
+        const up = 0.55 + r() * 0.35;
+        const at = (q: number): V3 => [top[0] + cx * L * q, top[1] + (up * q - 1.35 * q * q) * L * 0.75 + 0.05, top[2] + cz * L * q];
+        const W0 = 0.3 * size;
+        // across the frond, tipped so its face is seen from the front
+        const [sx, sz] = [-Math.sin(a) * W0, Math.cos(a) * W0];
+        const hang = 0.42 * W0;
+        for (let j = 0; j < 3; j++) {
+          const [p, q] = [at(j / 3), at((j + 1) / 3)];
+          const b = g.buf(m);
+          const [v0, v1] = [j / 3, (j + 1) / 3];
+          const sh = 0.72 + 0.3 * (1 - j / 3) + (cz > 0 ? 0.08 : -0.1);
+          for (const s of [-1, 1]) {
+            const e = (c: V3): V3 => [c[0] + sx * s, c[1] - hang, c[2] + sz * s];
+            const nn: V3 = [cx * 0.3 + s * sx, 0.8, 0.35 + s * sz];
+            const u = s < 0 ? 0 : 1;
+            g.tri(b, [p, e(p), e(q)], nn, [[0.5, v0], [u, v0], [u, v1]], [sh * 1.1, sh * 0.85, sh * 0.85]);
+            g.tri(b, [p, e(q), q], nn, [[0.5, v0], [u, v1], [0.5, v1]], [sh * 1.1, sh * 0.85, sh * 1.1]);
+          }
+        }
       }
+      if (detail > 0.9) for (let k = 0; k < 3; k++) g.rock(mat('flat', { color: 0x6a4426, fade: true }), top[0] + (k - 1) * 0.1 * size, top[1] - 0.06, z + 0.09 * size, 0.08 * size, 0.09 * size, 0.08 * size, k, 0);
       return;
     }
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < (detail < 1 ? 5 : 7); k++) {
       const a = r() * Math.PI * 2;
       const s0 = 0.45 + r() * 0.45;
       const p: V3 = [x + lean * H * s0, y + H * 0.6 * s0 * 1.05, z];
       const q: V3 = [p[0] + Math.cos(a) * 0.75 * size, p[1] + (0.45 + r() * 0.6) * size, p[2] + Math.sin(a) * 0.4 * size];
-      limb(g, bark, p, q, 0.06 * size, 0.03 * size);
-      limb(g, bark, q, [q[0] + (r() - 0.5) * 0.7, q[1] + 0.35 * size, q[2] + (r() - 0.5) * 0.3], 0.03 * size, 0.012);
+      limb(g, bark, p, q, 0.06 * size, 0.03 * size, seg);
+      limb(g, bark, q, [q[0] + (r() - 0.5) * 0.7, q[1] + 0.35 * size, q[2] + (r() - 0.5) * 0.3], 0.03 * size, 0.012, 3);
     }
     return;
   }
@@ -197,9 +242,9 @@ export function tuft(c: Ctx3, tex: string, x: number, z: number, s: number, k: n
   c.g.tri(b, [p[0], p[2], p[1]], [0, 1, 0], [[u0, 0], [u1, 1], [u1, 0]], [shade * 1.08, lo, shade * 1.08]);
 }
 
-const flat = (color: number, emissive?: number) => mat('flat', { color, emissive, fade: true });
+export const flat = (color: number, emissive?: number) => mat('flat', { color, emissive, fade: true });
 
-function flame(c: Ctx3, x: number, y: number, z: number, s: number, color = 0xffa040) {
+export function flame(c: Ctx3, x: number, y: number, z: number, s: number, color = 0xffa040) {
   c.g.box(flat(0x000000, 0xffe0a0), x, y, z, 0.09 * s, 0.16 * s, 0.09 * s);
   c.g.box(flat(0x000000, color), x, y - 0.02, z, 0.15 * s, 0.1 * s, 0.15 * s);
   c.glow(x, y + 0.1 * s, z, 1.5 * s, color, 0.5);
@@ -294,6 +339,28 @@ export const PROPS: Record<string, Prop> = {
     c.g.box(W('lumberH'), 0, 0, 0, 0.78, 0.36, 0.07);
     for (const yy of [0.09, 0.17, 0.25]) c.g.box(flat(0x4a2e1c), (yy - 0.17) * 0.6, yy, 0.03, 0.5 - yy * 0.5, 0.025, 0.02);
     c.g.pop();
+  },
+  /** a town's bounty board: roofed, hung with pale notices, a lantern on each side */
+  bountyboard: (c, a) => {
+    const y = c.h(a.x, a.z);
+    const { g } = c;
+    for (const s of [-1, 1]) g.box(W('timber'), a.x + s * 0.6, y - 0.05, a.z, 0.13, 1.62, 0.13);
+    g.box(W('lumberH'), a.x, y + 0.5, a.z, 1.16, 0.86, 0.08);
+    for (const yy of [0.46, 1.34]) g.box(W('timberH'), a.x, y + yy, a.z + 0.03, 1.3, 0.08, 0.12);
+    roof(g, W('roofRed'), W('timberH'), a.x - 0.82, a.x + 0.82, a.z - 0.3, a.z + 0.34, y + 1.5, 0.3);
+    // the notices glow a little, so they read as paper at night too
+    const paper = flat(0xf6e8c4, c.night ? 0x8a7448 : 0x2a2418);
+    for (const [dx, dy, w, h] of [[-0.36, 0.66, 0.29, 0.5], [0.01, 0.6, 0.34, 0.6], [0.38, 0.72, 0.28, 0.44]]) {
+      g.box(paper, a.x + dx, y + dy, a.z + 0.05, w, h, 0.02);
+      for (let i = 1; i * 0.1 < h - 0.12; i++) g.box(flat(0x6a5238), a.x + dx, y + dy + i * 0.1 - 0.02, a.z + 0.065, w * 0.7, 0.025, 0.01);
+      g.box(flat(0xd02c28, 0x501010), a.x + dx, y + dy + h - 0.08, a.z + 0.07, 0.07, 0.07, 0.02);
+    }
+    for (const s of [-1, 1]) {
+      g.box(flat(0xffd890, c.night ? 0xffb040 : 0x805020), a.x + s * 0.74, y + 1.12, a.z + 0.12, 0.12, 0.17, 0.12);
+      g.box(flat(0x2a2024), a.x + s * 0.74, y + 1.29, a.z + 0.12, 0.16, 0.05, 0.16);
+      c.glow(a.x + s * 0.74, y + 1.2, a.z + 0.2, c.night ? 0.9 : 0.5, 0xffb050, c.night ? 0.4 : 0.2);
+    }
+    if (c.night) c.emit({ x: a.x, y: y + 1.3, z: a.z + 0.9, color: 0xffc070, power: 7, range: 4.5, flicker: 0.1 });
   },
   well: (c, a) => {
     const y = c.h(a.x, a.z);
@@ -414,12 +481,13 @@ export const PROPS: Record<string, Prop> = {
   },
   crystal: (c, a) => {
     const y = c.h(a.x, a.z);
+    const col = a.tint ?? 0x88d0ff;
     c.g.rock(W('caveFace'), a.x, y, a.z, 0.5, 0.26, 0.42, 7, 1);
-    crystal(c, a.x, y + 0.1, a.z, 1.15, 0xffb050, 0.05);
-    crystal(c, a.x - 0.24, y + 0.1, a.z + 0.06, 0.6, 0xffb050, 0.45);
-    crystal(c, a.x + 0.25, y + 0.1, a.z + 0.02, 0.7, 0xffb050, -0.4);
-    c.glow(a.x, y + 0.7, a.z, 4, 0xffa040, 0.55);
-    c.emit({ x: a.x, y: y + 1.0, z: a.z + 0.3, color: 0xffa648, power: 20, range: 11, flicker: 0.08 });
+    crystal(c, a.x, y + 0.1, a.z, 1.15, col, 0.05);
+    crystal(c, a.x - 0.24, y + 0.1, a.z + 0.06, 0.6, col, 0.45);
+    crystal(c, a.x + 0.25, y + 0.1, a.z + 0.02, 0.7, col, -0.4);
+    c.glow(a.x, y + 0.7, a.z, 4, col, 0.55);
+    c.emit({ x: a.x, y: y + 1.0, z: a.z + 0.3, color: col, power: 20, range: 11, flicker: 0.08 });
   },
   stairsUp: (c, a) => {
     const y = c.h(a.x, a.z);
@@ -470,7 +538,7 @@ export function pillar(c: Ctx3, a: At, tex: string) {
 
 export function crystal(c: Ctx3, x: number, y: number, z: number, h: number, color: number, lean: number) {
   const k = new THREE.Color(color);
-  const m = mat('flat', { color: k.clone().multiplyScalar(0.55).getHex(), emissive: k.getHex(), fade: true, gloss: true });
+  const m = mat('flat', { color: k.clone().multiplyScalar(0.55).getHex(), emissive: k.clone().multiplyScalar(0.55).getHex(), fade: true, gloss: true });
   c.g.push(x, y, z, 0.4, 1, 0, lean);
   c.g.lathe(m, 0, 0, 0, [[h * 0.13, 0], [h * 0.2, h * 0.32], [h * 0.17, h * 0.62], [0, h]], 6, { shade: 0.9 });
   c.g.pop();

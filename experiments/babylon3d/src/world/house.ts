@@ -12,6 +12,8 @@ export interface HouseLook {
   snow?: boolean;
   /** steepness of the roof */
   steep?: number;
+  /** leaves the row at the back open, for what stands behind the house */
+  shallow?: boolean;
 }
 export const ROOFS: Record<string, number> = { roofTop: 0xd8583c, roofTopB: 0x4a7cc8, slate: 0x68728e, canvasTop: 0xc8b088, canvasTopB: 0x8a6a78 };
 
@@ -27,12 +29,13 @@ export interface HouseAt {
 
 /** A house over the tiles (x0..x1, y0..y1); y1 is the row with the door. */
 export function house(k: Kit, o: HouseAt) {
+  if (o.look.wall === 'cloth') return tent(k, o);
   const { x0, x1, y0, y1, look: L } = o;
   const w = x1 - x0 + 1;
   const cx = (x0 + x1) / 2;
   // the front wall stands in the door's row, just in front of where someone in the doorway stands
   const front = -(y1 + 0.34);
-  const back = -(y0 - 0.12);
+  const back = -(y0 + (L.shallow ? 0.85 : -0.12));
   const d = back - front;
   const cz = (front + back) / 2;
   const tall = 1.72;
@@ -143,6 +146,55 @@ export function house(k: Kit, o: HouseAt) {
   k.box('brick', hx, hy, hz, 0.46, rise * 0.62 + 0.5, 0.46, { color: 0xb89a90, uv: 0.8 });
   k.box('stone', hx, hy + rise * 0.62 + 0.46, hz, 0.58, 0.12, 0.58, { color: L.stone });
   smoke(k, hx, hy + rise * 0.62 + 0.65, hz);
+}
+
+/** A big ridge tent: striped canvas, poles, ropes and a pennant, its flap tied back over the door's tile. */
+function tent(k: Kit, o: HouseAt) {
+  const { x0, x1, y0, y1, look: L } = o;
+  const w = x1 - x0 + 0.86, cx = (x0 + x1) / 2;
+  const front = -(y1 + 0.3), back = -(y0 - 0.2);
+  const d = back - front, cz = (front + back) / 2;
+  const wall = 1.15, rise = 1.5, half = w / 2;
+  const cream = 0xe8dcc0;
+  const stripe = (i: number) => (i % 2 ? cream : L.roofColor);
+  const n = Math.max(3, Math.round(w / 0.62)) | 1;
+  const sw = w / n;
+  for (let i = 0; i < n; i++) {
+    const x = cx - half + (i + 0.5) * sw;
+    const open = o.doors.some((q) => Math.abs(q - x) < 0.5);
+    if (!open) k.box('cloth', x, 0, front, sw + 0.01, wall, 0.06, { color: stripe(i) });
+    k.box('cloth', x, 0, back, sw + 0.01, wall, 0.06, { color: stripe(i) });
+    // the roof in two sagging falls each side
+    const at = (t: number): [number, number] => [front - 0.18 + (d / 2 + 0.18) * t, wall - 0.06 + rise * (t - 0.16 * Math.sin(t * Math.PI))];
+    for (let j = 0; j < 4; j++) {
+      const [z0, h0] = at(j / 4), [z1, h1] = at((j + 1) / 4);
+      const a = x - sw / 2 - 0.005, b = x + sw / 2 + 0.005;
+      k.face('cloth', [[a, h0, z0], [b, h0, z0], [b, h1, z1], [a, h1, z1]], [[0, 0], [0.4, 0], [0.4, 0.4], [0, 0.4]], stripe(i), true);
+      k.face('cloth', [[b, h0, 2 * cz - z0], [a, h0, 2 * cz - z0], [a, h1, 2 * cz - z1], [b, h1, 2 * cz - z1]], [[0, 0], [0.4, 0], [0.4, 0.4], [0, 0.4]], stripe(i), true);
+    }
+    // a scalloped edge over the front
+    k.face('cloth', [[x - sw / 2, wall - 0.04, front - 0.19], [x + sw / 2, wall - 0.04, front - 0.19], [x + sw / 4, wall - 0.26, front - 0.2], [x - sw / 4, wall - 0.26, front - 0.2]], [[0, 0], [0.4, 0], [0.3, 0.2], [0.1, 0.2]], stripe(i + 1), true);
+  }
+  for (const e of [-1, 1]) {
+    const x = cx + e * half;
+    k.box('cloth', x, 0, cz, 0.06, wall, d, { color: cream });
+    k.face('cloth', [[x, wall - 0.06, front - 0.18], [x, wall - 0.06, back + 0.18], [x, wall + rise - 0.08, cz]], [[0, 0], [1.5, 0], [0.75, 1]], L.roofColor, true);
+    k.box('wood', x, 0, cz, 0.1, wall + rise + 0.35, 0.1, { color: L.beam });
+    k.box('cloth', x + 0.26, wall + rise + 0.02, cz, 0.5, 0.26, 0.03, { color: L.roofColor });
+    for (const s of [-1, 1]) k.box('plain', x + e * 0.32, 0.5, cz + s * d * 0.36, 0.02, 1.35, 0.02, { color: 0xc8b890, roll: e * 0.62, shadow: false });
+  }
+  k.box('wood', cx, wall + rise - 0.06, cz, w + 0.1, 0.09, 0.09, { color: L.beam });
+  for (const x of o.doors) {
+    // lamplight inside, the flap tied back
+    k.box('plain', x, 0.01, front + 0.8, 1, wall, 0.05, { color: 0x4a3020 });
+    k.box('glow', x, 0.08, front + 0.76, 0.62, wall - 0.2, 0.02, { color: 0xc87a38, shadow: false });
+    for (const e of [-1, 1]) {
+      k.box('wood', x + e * 0.5, 0, front - 0.04, 0.09, wall + 0.06, 0.09, { color: L.beam });
+      k.face('cloth', [[x + e * 0.48, wall, front - 0.08], [x + e * 0.12, wall, front - 0.08], [x + e * 0.4, 0.45, front - 0.1], [x + e * 0.48, 0, front - 0.1]], [[0, 0], [0.4, 0], [0.1, 0.5], [0, 1]], cream, true);
+    }
+    k.lamp(x, 1, front - 0.5, 0xffa850, 1.2, 4.5, 0.05);
+  }
+  for (const x of o.windows) { k.box('glow', x, 0.46, front - 0.035, 0.42, 0.4, 0.02, { color: L.pane, shadow: false }); k.box('wood', x, 0.46, front - 0.05, 0.04, 0.4, 0.02, { color: L.beam }); k.box('wood', x, 0.64, front - 0.05, 0.42, 0.04, 0.02, { color: L.beam }); }
 }
 
 /** Smoke drifting from a chimney. */

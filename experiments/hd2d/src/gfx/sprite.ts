@@ -20,8 +20,26 @@ export interface Sheet {
   ppu: number;
 }
 
+/** A sheet before it becomes textures: plain bytes, so it can be made anywhere. */
+export interface RawSheet {
+  data: Uint8Array<ArrayBuffer>;
+  nor: Uint8Array<ArrayBuffer>;
+  gl: Uint8Array<ArrayBuffer> | null;
+  fw: number;
+  fh: number;
+  n: number;
+  foot: number;
+  ppu: number;
+}
+export function sheetOf(r: RawSheet): Sheet {
+  const W = r.fw * r.n;
+  const { fw, fh, n, foot, ppu } = r;
+  return { map: dataTex(r.data, W, fh, true, false), normal: dataTex(r.nor, W, fh, false, false), glow: r.gl ? dataTex(r.gl, W, fh, true, false) : undefined, fw, fh, n, foot, ppu };
+}
+export const makeSheet = (frames: PixelCanvas[], ppu: number, foot = 0, glow?: PixelCanvas[]): Sheet => sheetOf(bakeSheet(frames, ppu, foot, glow));
+
 /** Lays frames side by side and works out soft, rounded normals from each figure's outline. */
-export function makeSheet(frames: PixelCanvas[], ppu: number, foot = 0, glow?: PixelCanvas[]): Sheet {
+export function bakeSheet(frames: PixelCanvas[], ppu: number, foot = 0, glow?: PixelCanvas[]): RawSheet {
   const fw = frames[0].w;
   const fh = frames[0].h;
   // a clear pixel round each frame stops neighbours bleeding in
@@ -50,8 +68,7 @@ export function makeSheet(frames: PixelCanvas[], ppu: number, foot = 0, glow?: P
   });
   // colour under transparent pixels: spread the edge colour so smaller mips don't go dark
   for (let i = 0; i < W * fh; i++) if (!data[i * 4 + 3]) for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < W * fh && data[j * 4 + 3]) { data[i * 4] = data[j * 4]; data[i * 4 + 1] = data[j * 4 + 1]; data[i * 4 + 2] = data[j * 4 + 2]; break; }
-  const map = dataTex(data, W, fh, true, false);
-  return { map, normal: dataTex(nor, W, fh, false, false), glow: gl ? dataTex(gl, W, fh, true, false) : undefined, fw, fh, n: frames.length, foot, ppu };
+  return { data, nor, gl, fw, fh, n: frames.length, foot, ppu };
 }
 
 let blob: THREE.Mesh | null = null;
@@ -97,7 +114,9 @@ export class Sprite3D extends THREE.Group {
       Object.assign(s.uniforms, this.fx);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 uFlash; uniform float uFlashA; uniform float uAlpha; uniform vec3 uTint;')
-        .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_fragment>\ngl_FragColor.a *= uAlpha;`);
+        .replace('#include <opaque_fragment>', `// a lamp held close to a big creature must not wash it out
+vec3 own = outgoingLight - totalEmissiveRadiance; float top = max(own.r, max(own.g, own.b)); own *= top > 0.7 ? (0.7 + (top - 0.7) * 0.18) / top : 1.0; outgoingLight = own + totalEmissiveRadiance;
+outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_fragment>\ngl_FragColor.a *= uAlpha;`);
     };
     m.customProgramCacheKey = () => 'sprite';
     this.mat = m;
@@ -118,7 +137,7 @@ export class Sprite3D extends THREE.Group {
     this.mat.normalMap = s.normal;
     this.mat.normalScale.set(0.75, 0.75);
     this.mat.emissiveMap = s.glow ?? s.map;
-    if (s.glow) this.mat.emissiveIntensity = 1.6;
+    if (s.glow) this.mat.emissiveIntensity = 1.05;
     this.mat.needsUpdate = true;
     const d = this.mesh.customDepthMaterial as THREE.MeshDepthMaterial;
     d.map = s.map;
@@ -148,6 +167,10 @@ export class Sprite3D extends THREE.Group {
     this.uv.needsUpdate = true;
   }
 
+  /** raises the figure (in world units) and leaves its shadow on the ground */
+  lift(y: number) {
+    this.mesh.position.y = (-this.sheet.foot / this.sheet.ppu) * STRETCH + y / (this.scale.y || 1);
+  }
   flash(color: number, a: number) {
     this.fx.uFlash.value.setHex(color);
     this.fx.uFlashA.value = a;

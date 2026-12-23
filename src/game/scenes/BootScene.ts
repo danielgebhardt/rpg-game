@@ -62,6 +62,27 @@ export class BootScene extends Phaser.Scene {
     const ea = new PixelCanvas(11, 7);
     ea.pattern(0, 0, ['oooo...oooo', 'oWWWo.oWWWo', '.oWWWoWWWo.', '..oWWWWWo..', '...oWWWo...', '....oWo....', '.....o.....'], { W: 0xfff2c8, o: 0x2a1c10 });
     addTexture(this, 'exitArrow', ea);
+    // a town's bounty board: a roofed notice board, wider and taller than its tile, and the "!" over it
+    const bb = new PixelCanvas(26, 24);
+    for (const x of [4, 20]) bb.rect(x, 6, 2, 17, 0x7a4e28);
+    bb.rect(2, 6, 22, 13, 0xb8844a);
+    bb.rect(3, 7, 20, 11, 0x8a5a2e);
+    bb.poly([[1, 6], [5, 1], [21, 1], [25, 6]], 0xc8402e);
+    bb.rect(5, 1, 16, 1, 0xf07050);
+    for (const [x, y, w, h] of [[4, 8, 5, 7], [10, 7, 6, 8], [17, 8, 5, 6]]) {
+      bb.rect(x, y, w, h, 0xfff4d0);
+      for (let i = y + 2; i < y + h - 1; i += 2) bb.rect(x + 1, i, w - 2, 1, 0xa08a68);
+      bb.px(x + (w >> 1), y, 0xe03030);
+    }
+    bb.outline(0x1e1208);
+    addTexture(this, 'bountyBoard', bb);
+    const bang = new PixelCanvas(6, 11);
+    bang.rect(1, 1, 4, 5, 0xffd040);
+    bang.rect(2, 6, 2, 1, 0xffd040);
+    bang.rect(2, 8, 2, 2, 0xffd040);
+    bang.rect(2, 1, 1, 4, 0xfff4c0);
+    bang.outline(0x2a1c10, true);
+    addTexture(this, 'boardCall', bang);
     // joystick ring and knob
     const ring = new PixelCanvas(48, 48);
     for (let a = 0; a < 96; a++) ring.px(24 + Math.cos((a / 96) * Math.PI * 2) * 22, 24 + Math.sin((a / 96) * Math.PI * 2) * 22, 0xffffff);

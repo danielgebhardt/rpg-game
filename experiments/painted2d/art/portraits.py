@@ -59,4 +59,4 @@ if __name__ == '__main__':
     if a == ['pack']:
         pack('portraits', S, q=93)
     else:
-        sheet({k: S[k] for k in (a or ORDER)}, '/tmp/port.png', cols=min(4, len(a or ORDER)), bg=(.12, .11, .2))
+        sheet({k: S[k] for k in (a or ORDER)}, '/tmp/port-new.png', cols=min(4, len(a or ORDER)), bg=(.12, .11, .2))

@@ -9,7 +9,7 @@ import { assets, type Frame, type Page } from './assets';
 import { Post } from './post';
 
 const SLOTS = 7;
-export const MAX_LIGHTS = 16;
+export const MAX_LIGHTS = 14;
 const QUADS = 6000;
 const FLOATS = 12;
 
@@ -38,13 +38,22 @@ vec3 lightAt(vec3 n, vec2 p) {
     l += uLightB[i].rgb * fall * (w + rim * 0.9);
   }
   return l;
+}
+// a soft shoulder: bright light on pale ground keeps its hue and detail instead of clipping (a = alpha, c premultiplied)
+vec3 tone(vec3 c, float a) {
+  float m = max(c.r, max(c.g, c.b)) / max(a, 0.004);
+  if (m <= 0.72) return c;
+  float t = 0.72 + 0.27 * (1.0 - exp((0.72 - m) / 0.34));
+  return mix(c * (t / m), vec3(t * a), 0.35 * smoothstep(1.0, 3.2, m));
 }`;
 
 const VERT = `#version 300 es
 precision highp float;
 in vec2 aPos; in vec2 aUV; in vec4 aTint; in vec4 aMix; in vec4 aPar; in vec2 aAxis;
 uniform vec2 uView;
-out vec2 vUV; out vec2 vP; out vec4 vTint; out vec4 vMix; out vec4 vPar; out vec2 vAxis;
+out vec2 vUV; out vec2 vP;
+// the same all over a quad
+flat out vec4 vTint; flat out vec4 vMix; flat out vec4 vPar; flat out vec2 vAxis;
 void main() {
   gl_Position = vec4(aPos.x / uView.x * 2.0 - 1.0, aPos.y / uView.y * 2.0 - 1.0, 0.0, 1.0);
   vUV = aUV; vP = aPos; vTint = aTint; vMix = aMix; vPar = aPar; vAxis = aAxis;
@@ -56,7 +65,8 @@ const pick = (t: string) =>
 const FRAG = `#version 300 es
 precision highp float;
 precision highp sampler2D;
-in vec2 vUV; in vec2 vP; in vec4 vTint; in vec4 vMix; in vec4 vPar; in vec2 vAxis;
+in vec2 vUV; in vec2 vP;
+flat in vec4 vTint; flat in vec4 vMix; flat in vec4 vPar; flat in vec2 vAxis;
 ${Array.from({ length: SLOTS }, (_, i) => `uniform sampler2D uC${i}; uniform sampler2D uN${i};`).join('\n')}
 ${LIGHT_GLSL}
 out vec4 finalColor;
@@ -67,7 +77,9 @@ vec4 nrm(float s, vec2 uv, vec2 dx, vec2 dy) {
   ${pick('uN')}
 }
 void main() {
-  vec2 dx = dFdx(vUV) * 0.8, dy = dFdy(vUV) * 0.8;
+  // vPar.w: its sign tells mirrored sprites, its size how far out of focus they are
+  float soft = 0.8 * abs(vPar.w);
+  vec2 dx = dFdx(vUV) * soft, dy = dFdy(vUV) * soft;
   float s = floor(vPar.x + 0.5);
   vec4 c = col(s, vUV, dx, dy);
   if (c.a < 0.004) discard;
@@ -75,18 +87,23 @@ void main() {
   if (vPar.y > 0.0) {
     vec3 t = nrm(s, vUV, dx, dy).rgb;
     vec2 n2 = (t.rg - 0.5) * 2.0;
-    // turn the normal with the sprite (vAxis = its x axis on screen, y down; vPar.w = -1 when mirrored)
+    // turn the normal with the sprite (vAxis = its x axis on screen, y down; vPar.w < 0 when mirrored)
     vec2 up = vec2(vAxis.y, vAxis.x);
-    vec2 n = vec2(vAxis.x, -vAxis.y) * n2.x * vPar.w + up * n2.y;
+    vec2 n = vec2(vAxis.x, -vAxis.y) * n2.x * sign(vPar.w) + up * n2.y;
     vec3 nn = normalize(vec3(n, sqrt(max(0.05, 1.0 - dot(n2, n2)))));
     vec3 lit = lightAt(nn, vP) * (1.0 - 0.8 * t.b) + t.b * 1.12;
-    rgb *= mix(vec3(1.0), lit, vPar.y);
+    rgb = tone(rgb * mix(vec3(1.0), lit, vPar.y), c.a);
   }
   rgb = mix(rgb, vMix.rgb * c.a, vMix.a);
   float a = vTint.a;
   finalColor = vec4(rgb * a, c.a * a * (1.0 - vPar.z));
 }`;
 
+const put = (to: Float32Array, i: number, c: number, k: number) => {
+  to[i] = (((c >> 16) & 255) / 255) * k;
+  to[i + 1] = (((c >> 8) & 255) / 255) * k;
+  to[i + 2] = ((c & 255) / 255) * k;
+};
 const rgb = (c: number): [number, number, number] => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 
 export class PixiPainter implements Painter {
@@ -114,6 +131,7 @@ export class PixiPainter implements Painter {
   private f = new Float32Array(this.data);
   private u = new Uint32Array(this.data);
   private n = 0;
+  private near: Light[] = [];
   private slots: Page[] = [];
   private slotOf = new Map<Page, number>();
   private pool: { geo: Geometry; buf: Buffer }[] = [];
@@ -186,17 +204,30 @@ export class PixiPainter implements Painter {
     const u = this.lights.uniforms;
     u.uView[0] = this.W;
     u.uView[1] = this.H;
-    u.uAmb.set(rgb(env.ambient).map((v) => v * env.ambientK));
-    u.uSun.set(rgb(env.sun).map((v) => v * env.sunK));
+    put(u.uAmb, 0, env.ambient, env.ambientK);
+    put(u.uSun, 0, env.sun, env.sunK);
     const [x, y, z] = env.sunDir;
     const l = Math.hypot(x, y, z) || 1;
-    u.uSunDir.set([x / l, y / l, z / l]);
-    let ls: Light[] = env.lights.filter((q) => q.k > 0.003 && q.r > 1 && q.x + q.r > 0 && q.y + q.r > 0 && q.x - q.r < this.W && q.y - q.r < this.H);
-    if (ls.length > MAX_LIGHTS) ls = ls.sort((a, b) => b.k * b.r - a.k * a.r).slice(0, MAX_LIGHTS);
-    ls.forEach((q, i) => {
-      u.uLightA.set([q.x, q.y, q.z ?? q.r * 0.35, q.r], i * 4);
-      u.uLightB.set([...rgb(q.color).map((v) => v * q.k), 0], i * 4);
-    });
+    u.uSunDir[0] = x / l;
+    u.uSunDir[1] = y / l;
+    u.uSunDir[2] = z / l;
+    // only lights that reach the screen; when there are too many, the ones that show most
+    const ls = this.near;
+    ls.length = 0;
+    for (const q of env.lights) if (q.k > 0.02 && q.r > 1 && q.x + q.r > 0 && q.y + q.r > 0 && q.x - q.r < this.W && q.y - q.r < this.H) ls.push(q);
+    if (ls.length > MAX_LIGHTS) {
+      const far = (q: Light) => Math.hypot(Math.max(0, -q.x, q.x - this.W), Math.max(0, -q.y, q.y - this.H));
+      ls.sort((a, b) => b.k * (b.r - far(b)) - a.k * (a.r - far(a)));
+      ls.length = MAX_LIGHTS;
+    }
+    for (let i = 0; i < ls.length; i++) {
+      const q = ls[i];
+      u.uLightA[i * 4] = q.x;
+      u.uLightA[i * 4 + 1] = q.y;
+      u.uLightA[i * 4 + 2] = q.z ?? q.r * 0.35;
+      u.uLightA[i * 4 + 3] = q.r;
+      put(u.uLightB, i * 4, q.color, q.k);
+    }
     u.uLightN = ls.length;
     this.lights.update();
     const c = rgb(env.clear);
@@ -236,58 +267,67 @@ export class PixiPainter implements Painter {
     f[i + 11] = ay;
   }
 
-  private pack(o: DrawOpts | undefined): [number, number] {
+  private tint = 0;
+  private mix = 0;
+  /** sets `tint` and `mix`, the packed colours of a quad */
+  private pack(o: DrawOpts | undefined) {
     const a = Math.round(Math.max(0, Math.min(1, o?.alpha ?? 1)) * 255);
     const t = o?.tint ?? 0xffffff;
-    const tint = ((a << 24) | ((t & 255) << 16) | (t & 0xff00) | ((t >> 16) & 255)) >>> 0;
+    this.tint = ((a << 24) | ((t & 255) << 16) | (t & 0xff00) | ((t >> 16) & 255)) >>> 0;
     const fl = o?.flash ?? 0;
     const fg = o?.fog ?? 0;
-    if (!fl && !fg) return [tint, 0];
+    this.mix = 0;
+    if (!fl && !fg) return;
     const k = 1 - (1 - fg) * (1 - fl);
-    const fc = rgb(o?.fogColor ?? 0x8090a0);
-    const hc = rgb(o?.flashColor ?? 0xffffff);
-    const m = [0, 1, 2].map((i) => Math.round((255 * (fc[i] * fg * (1 - fl) + hc[i] * fl)) / k));
-    return [tint, ((Math.round(Math.min(1, k) * 255) << 24) | (m[2] << 16) | (m[1] << 8) | m[0]) >>> 0];
+    const fc = o?.fogColor ?? 0x8090a0;
+    const hc = o?.flashColor ?? 0xffffff;
+    let m = Math.round(Math.min(1, k) * 255) << 24;
+    for (let s = 0; s < 24; s += 8) m |= Math.round((((fc >> (16 - s)) & 255) * fg * (1 - fl) + ((hc >> (16 - s)) & 255) * fl) / k) << s;
+    this.mix = m >>> 0;
   }
 
+  private px = new Float64Array(4);
+  private py = new Float64Array(4);
   /** a frame under a matrix that takes sprite px (from its anchor) to the screen */
   private quad(fr: Frame, a: number, b: number, c: number, d: number, tx: number, ty: number, o?: DrawOpts, lit = o?.lit ?? 1) {
     const x0 = -fr.ax;
-    const y0 = -fr.ay;
     const x1 = x0 + fr.w;
-    const y1 = y0 + fr.h;
+    const y1 = fr.h - fr.ay;
+    const cut = o?.cut ?? 1;
+    const y0 = y1 - fr.h * cut;
+    const v0 = fr.v1 - (fr.v1 - fr.v0) * cut;
+    const { px, py } = this;
+    const flip = o?.flipX ? -1 : 1; // mirrored about the anchor
+    let l = 1e9;
+    let r = -1e9;
+    let u = 1e9;
+    let w = -1e9;
+    for (let i = 0; i < 4; i++) {
+      const lx = flip * (i === 0 || i === 3 ? x0 : x1);
+      const ly = i < 2 ? y0 : y1;
+      const X = (px[i] = a * lx + c * ly + tx);
+      const Y = (py[i] = b * lx + d * ly + ty);
+      if (X < l) l = X;
+      if (X > r) r = X;
+      if (Y < u) u = Y;
+      if (Y > w) w = Y;
+    }
     // off screen?
-    const px = [a * x0 + c * y0, a * x1 + c * y0, a * x1 + c * y1, a * x0 + c * y1];
-    const py = [b * x0 + d * y0, b * x1 + d * y0, b * x1 + d * y1, b * x0 + d * y1];
-    if (Math.max(...px) + tx < -20 || Math.min(...px) + tx > this.W + 20 || Math.max(...py) + ty < -20 || Math.min(...py) + ty > this.H + 20) return;
+    if (r < -20 || l > this.W + 20 || w < -20 || u > this.H + 20) return;
     const slot = this.room(fr.page);
-    const [tint, mix] = this.pack(o);
+    this.pack(o);
     const la = Math.hypot(a, b) || 1;
     const det = a * d - b * c < 0 ? -1 : 1;
-    let u0 = fr.u0;
-    let u1 = fr.u1;
-    let mir = det;
-    if (o?.flipX) {
-      // mirrored about the anchor
-      for (let i = 0; i < 4; i++) {
-        const lx = -(i === 0 || i === 3 ? x0 : x1);
-        const ly = i < 2 ? y0 : y1;
-        px[i] = a * lx + c * ly;
-        py[i] = b * lx + d * ly;
-      }
-      mir = -mir;
-    }
     // the normal's axis: the direction of the sprite's own up, so mirrored sprites keep up as up
     const ld = Math.hypot(c, d) || 1;
-    const ax = det < 0 && la ? d / ld : a / la;
-    const ay = det < 0 && la ? -c / ld : b / la;
-    let sw = 0;
-    if (o?.sway) sw = o.sway * (Math.sin(this.time * 1.3 + (o.phase ?? 0)) * 0.7 + Math.sin(this.time * 2.9 + (o.phase ?? 0) * 2.3) * 0.3);
+    const ax = det < 0 ? d / ld : a / la;
+    const ay = det < 0 ? -c / ld : b / la;
+    const sw = o?.sway ? o.sway * (Math.sin(this.time * 1.3 + (o.phase ?? 0)) * 0.7 + Math.sin(this.time * 2.9 + (o.phase ?? 0) * 2.3) * 0.3) : 0;
     const add = o?.add ? 1 : 0;
-    const uv = [u0, fr.v0, u1, fr.v0, u1, fr.v1, u0, fr.v1];
+    const mir = det * flip * (1 + (o?.blur ?? 0));
     let k = this.n * 4 * FLOATS;
     for (let i = 0; i < 4; i++) {
-      this.vert(k, px[i] + tx + (i < 2 ? sw : 0), py[i] + ty, uv[i * 2], uv[i * 2 + 1], tint, mix, slot, lit, add, mir, ax, ay);
+      this.vert(k, px[i] + (i < 2 ? sw : 0), py[i], i === 0 || i === 3 ? fr.u0 : fr.u1, i < 2 ? v0 : fr.v1, this.tint, this.mix, slot, lit, add, mir, ax, ay);
       k += FLOATS;
     }
     this.n++;
@@ -330,7 +370,8 @@ export class PixiPainter implements Painter {
     const len = Math.abs(end - from) || 1;
     const slot = this.room(f.page);
     if (this.n + SEG > QUADS) this.flush();
-    const [tint, mix] = this.pack(o);
+    this.pack(o);
+    const { tint, mix } = this;
     const lit = o?.lit ?? 1;
     const add = o?.add ? 1 : 0;
     const det = m[0] * m[3] - m[1] * m[2] < 0 ? -1 : 1;

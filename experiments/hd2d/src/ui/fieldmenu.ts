@@ -1,6 +1,6 @@
 /** The menu opened from the map: items, skills, equipment, shards, status, quests, save, settings. */
 import { CLASSES, xpToNext } from '../../core/data/classes';
-import { heroArts } from '../../core/data/bonds';
+import { heroArts, skillFor } from '../../core/data/bonds';
 import { ITEMS, type Item } from '../../core/data/items';
 import { MAPS, type Dir } from '../../core/data/maps';
 import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../../core/data/shards';
@@ -10,7 +10,7 @@ import { sfx } from '../../core/game/audio';
 import { questLog, questTag } from '../../core/game/quests';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../../core/game/quickheal';
 import { game, settings, updateSettings } from '../../core/game/session';
-import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, saveGame, shardHolder, shardsAtHand, shardSp, statsWith, type Hero } from '../../core/game/state';
+import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, saveGame, shardHolder, shardsAtHand, shardSp, statsWith, xpLeft, type Hero } from '../../core/game/state';
 import { arrival, teleportBlock, teleportTowns } from '../../core/game/teleport';
 import { ICONS, type IconName } from './icons';
 import { bar, heroRows, Screen, stat } from './screen';
@@ -183,7 +183,7 @@ async function skillsMenu(s: Screen): Promise<FieldMenuResult['warp']> {
   let start = 0;
   for (;;) {
     // every skill is listed so it can be read; field spells can be cast from here
-    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => SKILLS[id]);
+    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => skillFor(st, id));
     if (!sk.length) {
       ui.toast(`${name} has no skills yet.`);
       return;
@@ -429,7 +429,7 @@ async function statusMenu(s: Screen, who = -1) {
   p.append(g);
   const xp = p.appendChild(h('div', 'stat'));
   xp.style.cssText = 'grid-template-columns:auto 1fr;margin-bottom:14px';
-  xp.append(h('span', '', 'Next level'), h('i', '', `${xpToNext(m.level) - m.xp} XP`), bar(m.xp, xpToNext(m.level), 'mp'));
+  xp.append(h('span', '', 'Next level'), h('i', '', xpLeft(st, m)), bar(Math.min(m.xp, xpToNext(m.level)), xpToNext(m.level), 'mp'));
   const dl = p.appendChild(h('dl'));
   const line = (k: string, v: string) => dl.append(h('dt', '', k), h('dd', '', v));
   const gear = (id?: string) => (id ? ITEMS[id].name : 'None');
@@ -449,6 +449,10 @@ async function statusMenu(s: Screen, who = -1) {
   });
 }
 
+const VIEWS: [string, number][] = [['Close', 0.85], ['Normal', 1], ['Far', 1.25], ['Farthest', 1.5]];
+/** The named view closest to a pinched one. */
+const near = (v = 1) => VIEWS.reduce((b, o, k) => (Math.abs(o[1] - v) < Math.abs(VIEWS[b][1] - v) ? k : b), 0);
+
 async function settingsMenu(s: Screen) {
   let start = 0;
   for (;;) {
@@ -461,6 +465,8 @@ async function settingsMenu(s: Screen) {
         { label: 'Sound', right: on(c.sound) },
         { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
         { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
+        { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
+        { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
       ],
       { host: s.box('body fit'), start },
     );
@@ -470,5 +476,7 @@ async function settingsMenu(s: Screen) {
     if (r === 1) updateSettings({ sound: !c.sound });
     if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
     if (r === 3) updateSettings({ partyBar: !c.partyBar });
+    if (r === 4) updateSettings({ minimap: c.minimap === false });
+    if (r === 5) updateSettings({ view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] });
   }
 }

@@ -153,6 +153,11 @@
 #ui .bar > u { display: block; height: 100%; border-radius: 3px; background: var(--hp); transition: width 240ms ease-out; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 #ui .bar.mp > u { background: var(--mp); }
 #ui .bar.low > u { background: var(--low); }
+#ui .tabs { flex: none; display: flex; gap: 4px; margin-bottom: 8px; border-bottom: 1px solid var(--gold-line); }
+#ui .tab { flex: 1 1 auto; min-height: 46px; padding: 4px 6px; font: 500 15px/1.2 Cinzel, serif; text-align: center; border: 1px solid var(--gold-faint); border-bottom: 0; border-radius: 3px 3px 0 0; }
+#ui .tab.on { color: var(--gold-hi); font-weight: 700; border-color: var(--gold-line); background: linear-gradient(180deg, rgba(222, 184, 104, 0.34), rgba(222, 184, 104, 0.1)); }
+#ui .tab.off:not(.on) { color: #87817c; }
+#ui .none { margin: 0; padding: 18px 14px; font-size: 17px; color: var(--dim); }
 #ui .menu-grid .row { min-height: 56px; background-color: rgba(255, 240, 210, 0.03); border-color: rgba(216, 182, 108, 0.13); }
 #ui .menu-grid .row.sel { border-color: rgba(230, 198, 128, 0.5); }
 #ui .menu-grid .row-label { font: 500 16px/1.2 Cinzel, serif; letter-spacing: 0.02em; }
@@ -217,7 +222,7 @@
 @keyframes ui-flash { from { opacity: 0.9; } to { opacity: 0; } }
 #ui .toasts { position: absolute; left: 0; right: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; }
 #ui .toast { padding: 11px 24px 12px; max-width: 460px; text-align: center; white-space: pre-line; animation: ui-rise 170ms ease-out; }
-#ui .place { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; animation: ui-place 3400ms ease both; background: radial-gradient(closest-side, rgba(6, 5, 14, 0.55), rgba(6, 5, 14, 0.3) 55%, transparent); padding: 34px 20px; }
+#ui .place { position: absolute; margin-top: 84px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; animation: ui-place 3400ms ease both; background: radial-gradient(closest-side, rgba(6, 5, 14, 0.55), rgba(6, 5, 14, 0.3) 55%, transparent); padding: 34px 20px; }
 #ui .place-name { font: 700 30px/1.15 Cinzel, serif; letter-spacing: 0.08em; text-align: center; color: var(--gold-hi); text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85), 0 0 22px rgba(0, 0, 0, 0.8); }
 #ui .place-rule { position: relative; width: min(250px, 66vw); height: 9px; background: linear-gradient(90deg, transparent, var(--gold) 30%, transparent 46%, transparent 54%, var(--gold) 70%, transparent) 50% / 100% 1px no-repeat; }
 #ui .place-rule::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; background: var(--gold-hi); transform: rotate(45deg); }
@@ -292,6 +297,7 @@
 #ui .unit.active, #ui .unit.target { background: linear-gradient(90deg, rgba(222, 184, 104, 0.32), rgba(222, 184, 104, 0.05)); border-color: rgba(230, 198, 128, 0.5); }
 #ui .unit.can { border-color: rgba(230, 198, 128, 0.28); }
 #ui .unit.low .hp i { color: #ffbe5c; }
+#ui .unit.inside .face { filter: brightness(0.35) saturate(1.6) hue-rotate(40deg); }
 #ui .unit.ko b, #ui .unit.ko .hp i { color: #f08066; }
 #ui .unit.ko .face { filter: grayscale(1) brightness(0.55); }
 #ui .tools { position: absolute; left: 50%; bottom: calc(280px + var(--sb)); width: min(calc(100% - 16px), 560px); transform: translateX(-50%); display: flex; gap: 6px; pointer-events: none; }
@@ -361,3 +367,37 @@
   #ui .say-text { height: calc(3 * 1.36em); }
   #ui .catch.place-right { padding-bottom: calc(146px + var(--sb)); }
 }
+
+/* the map in the corner */
+#ui .minimap { position: absolute; top: calc(66px + var(--st)); right: calc(8px + var(--sr)); padding: 5px; border: 1px solid rgba(232, 200, 130, 0.45); border-radius: 8px; background: rgba(10, 10, 22, 0.34); line-height: 0; pointer-events: auto; opacity: 0.82; transition: opacity 160ms; cursor: pointer; }
+#ui .minimap.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+#ui .minimap.big { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); background: rgba(10, 10, 22, 0.62); opacity: 0.96; }
+#ui.paged .minimap { visibility: hidden; }
+
+/* a boss's name as the fight opens */
+#ui .boss-title { position: absolute; left: 0; right: 0; top: 52%; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 16px 12px; background: linear-gradient(90deg, transparent, rgba(8, 4, 14, 0.66) 25%, rgba(8, 4, 14, 0.66) 75%, transparent); animation: boss-in 2300ms both; }
+#ui .boss-title b { font: 700 clamp(25px, 7.6vw, 44px)/1.12 Cinzel, serif; letter-spacing: 0.05em; color: #ffeecb; text-align: center; text-shadow: 0 0 22px rgba(255, 110, 70, 0.75), 0 2px 3px #000; animation: boss-word 1100ms cubic-bezier(0.1, 0.8, 0.2, 1) both; }
+#ui .boss-title i { width: min(72%, 380px); height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); animation: boss-rule 800ms ease-out both; }
+@keyframes boss-in { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }
+@keyframes boss-word { from { letter-spacing: 0.5em; opacity: 0; filter: blur(7px); } }
+@keyframes boss-rule { from { transform: scaleX(0); } }
+/* a Dawn or Shard Art: who calls it, and its name */
+#ui .cutin { position: absolute; left: 0; right: 0; top: 30%; height: 172px; animation: cut-fade var(--ms) both; }
+#ui .cutin .band { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(0 16%, 100% 0, 100% 84%, 0 100%); background: repeating-linear-gradient(97deg, rgba(255, 236, 190, 0.16) 0 2px, transparent 2px 34px), linear-gradient(90deg, #2a3f8c, #6a4aa0 55%, #d8924a); background-size: 300% 100%, 100% 100%; animation: cut-rush var(--ms) linear both; }
+#ui .cutin.pair .band { background: repeating-linear-gradient(97deg, rgba(255, 246, 210, 0.22) 0 2px, transparent 2px 34px), linear-gradient(90deg, #a8482c, #f0a840 50%, #a8482c); background-size: 300% 100%, 100% 100%; }
+#ui .cutin .who { position: absolute; top: 6px; right: 10%; animation: cut-from-right 380ms cubic-bezier(0.1, 0.9, 0.2, 1) both; }
+#ui .cutin .who canvas { width: 160px; height: 160px; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgba(255, 240, 200, 0.7)); }
+#ui .cutin .w1 { right: auto; left: 10%; animation-name: cut-from-left; }
+#ui .cutin b { position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font: 700 clamp(26px, 8vw, 44px)/1 Cinzel, serif; color: #fff6dc; -webkit-text-stroke: 6px #1a1020; paint-order: stroke fill; letter-spacing: 0.04em; animation: boss-word 420ms 120ms both; }
+@keyframes cut-fade { 0%, 100% { opacity: 0; transform: scaleY(0.05); } 12%, 84% { opacity: 1; transform: none; } }
+@keyframes cut-rush { from { background-position: 0 0, 0 0; } to { background-position: 100% 0, 0 0; } }
+@keyframes cut-from-right { from { transform: translateX(70vw); } }
+@keyframes cut-from-left { from { transform: translateX(-70vw); } }
+#ui .credits { position: absolute; inset: 0; z-index: 20; overflow: hidden; text-align: center; touch-action: none; pointer-events: auto; }
+#ui .credits .roll { position: absolute; left: 0; right: 0; top: 0; padding: 0 30px; will-change: transform; }
+#ui .credits { -webkit-mask-image: linear-gradient(#0000, #000 9%, #000 52%, #0000 62%); mask-image: linear-gradient(#0000, #000 9%, #000 52%, #0000 62%); }
+#ui .credits h1 { margin: 0; font: 700 38px/1.25 Cinzel, serif; letter-spacing: 0.08em; color: #ffe9b0; text-shadow: 0 2px 3px #000a, 0 0 26px rgba(255, 190, 90, 0.55); }
+#ui .credits h2 { margin: 0 0 4px; font: 700 20px/1.4 Cinzel, serif; color: #ffdf98; text-shadow: 0 1px 3px #000c, 0 0 12px #0008; }
+#ui .credits p { margin: 0 auto; max-width: 420px; font-size: 18px; line-height: 1.5; color: #fff; text-shadow: 0 1px 3px #000d, 0 0 10px #000a; }
+#ui .credits .the-end { position: absolute; left: 0; right: 0; top: 22%; font: 700 46px/1.2 Cinzel, serif; letter-spacing: 0.08em; color: #ffefc0; text-shadow: 0 2px 4px #0009, 0 0 34px rgba(255, 180, 80, 0.7); animation: ui-verse 1800ms ease-out both; }
+#ui .credits .hint { position: absolute; left: 0; right: 0; top: 34%; bottom: auto; color: #fff; text-shadow: 0 1px 3px #000c; }

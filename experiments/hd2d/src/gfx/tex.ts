@@ -242,6 +242,42 @@ const carpet = (main: Ramp, trim: Ramp, seed: number) =>
     return [pick(main, 0.35 + w + (d < 11 ? 0.18 : 0), x, y), 0.5];
   });
 
+/** Black rock with old bone standing out of it, a column every half tile. */
+const ribbed = (rock: Ramp, bone: Ramp, seed: number) =>
+  paint(G, G, 3, (x, y) => {
+    const n = fbm(x / 16, y / 16, 4, seed, 8);
+    const at = (((x + Math.sin((y / G) * Math.PI * 2) * 5) % 64) + 64) % 64;
+    const d = Math.abs(at - 32) / (12 + (n - 0.5) * 9);
+    if (d > 1) return [pick(rock, n * 1.1 - 0.05 - (d < 1.25 ? 0.3 : 0), x, y), n * 0.4];
+    const round = Math.sqrt(1 - d * d);
+    return [pick(bone, round * 0.55 + (at < 32 ? 0.2 : 0) + (fbm(x / 4, y / 32, 3, seed + 3, 32) - 0.5) * 0.7, x, y), 0.45 + round * 0.5];
+  });
+
+/** Banks of cloud, lit from above. */
+const clouds = (ramp: Ramp, seed: number) =>
+  paint(G, G, 0.9, (x, y) => {
+    const n = fbm(x / 32, y / 16, 5, seed, 8);
+    const above = fbm(x / 32, (y + G - 5) / 16, 5, seed, 8);
+    return [pick(ramp, 0.42 + (n - above) * 3.4 + (n - 0.5) * 0.9, x, y), n];
+  });
+
+/** A night sky to walk on. */
+const stars = (ramp: Ramp, seed: number) =>
+  paint(G, G, 0.2, (x, y) => {
+    const n = fbm(x / 32, y / 32, 4, seed, 8);
+    let c = pick(ramp, n * 1.2 - 0.1, x, y);
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < 4; i++) {
+        const sx = i * 32 + 4 + Math.floor(hash2(i, j, seed) * 24);
+        const sy = j * 32 + 4 + Math.floor(hash2(i, j, seed + 1) * 24);
+        const [dx, dy] = [Math.abs(x - sx), Math.abs(y - sy)];
+        const big = hash2(i, j, seed + 2) < 0.35 ? 3 : 1;
+        if (dx + dy === 0) c = 0xfffbe8;
+        else if ((dx === 0 || dy === 0) && dx + dy <= big) c = big === 3 ? 0xffe8b0 : 0x8890d8;
+      }
+    return [c, 0.5];
+  });
+
 // ------------------------------------------------------------------ cut-outs (leaves, tufts, flowers)
 
 /** A cluster of leaves on a transparent square. */
@@ -355,6 +391,13 @@ const MAKE: Record<string, () => Pix> = {
   lumberFloor: () => planks([0x4a3220, 0x6a4a2e, 0x84603c, 0x9e764a, 0xb48c5a], 111, 12, 96),
   clay: () => plaster([0x5e3422, 0x7c4830, 0x985e40, 0xb27650, 0xca9066], 109),
   cloth: () => plaster([0xa03030, 0xb84040, 0xcc5450, 0xdc6c62], 110),
+  leather: () => plaster([0x3a2418, 0x55361f, 0x6e4828, 0x875c34, 0x9c7042], 114),
+  panes: () => paint(64, 64, 1.4, (x, y) => {
+    const [u, v] = [x % 32, y % 32];
+    if (u < 3 || v < 3) return [u === 0 || v === 0 ? 0x2c3a34 : 0x50645a, 1];
+    const d = (u * 2 + v + (x >> 5) * 9) % 40;
+    return [d < 5 ? 0xd8f4ec : d < 9 ? 0xa8d4d0 : v > 20 ? 0x6a9c98 : 0x7eb0ac, 0.3];
+  }),
   linen: () => plaster([0xb8b0a0, 0xd0c8b8, 0xe4decf, 0xf4f0e4], 112),
   blue: () => plaster([0x28406e, 0x34548a, 0x446aa4, 0x5a84bc], 113),
   books: () => paint(128, 64, 1.2, (x, y) => {
@@ -395,9 +438,18 @@ const MAKE: Record<string, () => Pix> = {
   duskFloor: () => blocks([0x100a1a, 0x1c142a, 0x2a203c, 0x3a2e50, 0x4c3e66, 0x62527e], 144, 64, 64, 0.8),
   duskFace: () => blocks([0x0a0612, 0x161022, 0x241a34, 0x342848, 0x46385e, 0x5c4c78], 145, 64, 32, 1.4),
   canvas: () => plaster([0x6a5a44, 0x847254, 0x9c8a68, 0xb4a27e, 0xc8b894], 146),
-  lavaRock: () => rocky([0x140a0a, 0x241412, 0x361e1a, 0x4a2a22], 147, 2.4, 9),
+  lavaRock: () => rocky([0x180e0e, 0x2a1a18, 0x402823, 0x583a30, 0x704e40], 147, 2.4, 9),
+  ashRock: () => rocky([0x241a1e, 0x3a2c2e, 0x52403e, 0x6a544c, 0x846a5c, 0xa08674], 148, 3, 7),
   glass: () => rocky([0x4a9a94, 0x6ab8ae, 0x8ad2c6, 0xaee6da, 0xd2f6ec], 148, 0.6, 6),
   blackglass: () => rocky([0x08060e, 0x120e1c, 0x1e182c, 0x30283e, 0x5a4c78], 149, 1.4, 5),
+  // chapter 10
+  hollow: () => rocky([0x1e1822, 0x2e2632, 0x403440, 0x54444e, 0x6a585e, 0x867270], 151, 1.8, 7),
+  hollowFace: () => ribbed([0x16101c, 0x241a2a, 0x34283a, 0x46384a, 0x5a4a58, 0x74626a], [0x6a5a6e, 0x8c7a88, 0xae9ca2, 0xccbcb8, 0xe6dace, 0xf8f0e2], 152),
+  bone: () => plaster([0x7c6c78, 0x9a8a90, 0xb8a8a6, 0xd0c2b8, 0xe6dacc, 0xf6eee0], 153),
+  wyrmscales: () => shingles([0x120822, 0x201038, 0x301a52, 0x42266e, 0x58368c, 0x7850b4], 154),
+  dreamFloor: () => plaster([0x7468a4, 0x877cb8, 0x9a90ca, 0xaca2d8, 0xc0b8e6, 0xdcd4f4], 155),
+  dreamFace: () => clouds([0x5a4c98, 0x7a68b4, 0xa084c4, 0xc8a0c8, 0xe8bccc, 0xfadcd8], 156),
+  starfloor: () => stars([0x14163c, 0x1c2050, 0x262a64, 0x32367a, 0x3e4290], 157),
   leafyGround: () => grassy([0x3a3020, 0x4a4026, 0x5a502c, 0x4a5a2c, 0x5a6c32, 0x6a7c3a], [0x4a5a2c, 0x8a6a34, 0x9a5a2c], 150),
 };
 
@@ -428,19 +480,24 @@ export function pix(name: string): Pix {
   }
   return p;
 }
+/** Pictures drawn elsewhere (warm.ts) and handed over; and letting go of one here. */
+export const madePix = () => pixCache.entries();
+export const givePix = (name: string, p: Pix) => void (pixCache.has(name) || pixCache.set(name, p));
+export const dropPix = (name: string) => void pixCache.delete(name);
 export const hasPix = (name: string) => name in MAKE;
 export const definePix = (name: string, f: () => Pix) => (MAKE[name] = f);
 export { paint, pick, planks, blocks, shingles, rocky, plaster, grassy, dirt, cobble, grain, carpet, sandy };
 
-/** Normal map bytes from a height field (wrapping). */
-export function normals(h: Float32Array, w: number, hh: number, bump: number, wrap = true): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(w * hh * 4);
+/** Normal map bytes from a height field (wrapping). `part` redoes one rectangle of an earlier result. */
+export function normals(h: Float32Array, w: number, hh: number, bump: number, wrap = true, part?: { out: Uint8Array<ArrayBuffer>; x0: number; y0: number; x1: number; y1: number }): Uint8Array<ArrayBuffer> {
+  const out = part?.out ?? new Uint8Array(w * hh * 4);
+  const { x0, y0, x1, y1 } = part ?? { x0: 0, y0: 0, x1: w, y1: hh };
   const X = wrap ? (x: number) => (x + w) % w : (x: number) => clamp(x, 0, w - 1);
   const Y = wrap ? (y: number) => (y + hh) % hh : (y: number) => clamp(y, 0, hh - 1);
-  for (let y = 0; y < hh; y++) {
+  for (let y = y0; y < y1; y++) {
     const u = Y(y - 1) * w;
     const d = Y(y + 1) * w;
-    for (let x = 0; x < w; x++) {
+    for (let x = x0; x < x1; x++) {
       const dx = (h[y * w + X(x - 1)] - h[y * w + X(x + 1)]) * bump;
       const dy = (h[u + x] - h[d + x]) * bump;
       const l = 1 / Math.sqrt(dx * dx + dy * dy + 1);

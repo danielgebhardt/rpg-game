@@ -27,6 +27,8 @@ export interface Env {
   lights: Light[];
   /** bloom strength 0..2, and vignette 0..1 */
   bloom: number;
+  /** brightness where things begin to bloom (default 0.5; pale places need more) */
+  bloomAt?: number;
   vignette: number;
   /** grading: shadows and highlights are pulled toward these colours by `gradeK` 0..1; saturation 1 = as is */
   shadowTint: number;
@@ -61,6 +63,10 @@ export interface DrawOpts {
   fog?: number;
   fogColor?: number;
   flipX?: boolean;
+  /** out of focus: 0 = sharp, 3 = soft, 8 = a smudge */
+  blur?: number;
+  /** only the lowest part of the sprite, 0..1 of its height */
+  cut?: number;
 }
 
 export interface Sprite {

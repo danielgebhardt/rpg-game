@@ -14,12 +14,22 @@ export interface MatOpts extends PatchOpts {
   opacity?: number;
 }
 
+/** the bytes of a texture and its normals, worked out ahead of time by warm.ts */
+export interface TexBytes {
+  map: Uint8Array<ArrayBuffer>;
+  normal: Uint8Array<ArrayBuffer>;
+}
+const ready = new Map<string, TexBytes>();
+export const giveTexture = (name: string, b: TexBytes) => void (texCache.has(name) || ready.set(name, b));
+export const madeTextures = () => texCache.entries();
 const texCache = new Map<string, { map: THREE.Texture; normal: THREE.Texture; p: Pix }>();
 export function texture(name: string) {
   let t = texCache.get(name);
   if (!t) {
     const p = pix(name);
-    t = { p, map: dataTex(rgba(p), p.w, p.h, true), normal: dataTex(normals(p.height, p.w, p.h, p.bump * 1.6), p.w, p.h, false) };
+    const b = ready.get(name);
+    ready.delete(name);
+    t = { p, map: dataTex(b?.map ?? rgba(p), p.w, p.h, true), normal: dataTex(b?.normal ?? normals(p.height, p.w, p.h, p.bump * 1.6), p.w, p.h, false) };
     texCache.set(name, t);
   }
   return t;
@@ -73,6 +83,8 @@ export class Geo {
   private nm = new THREE.Matrix3();
   /** colour multiplier applied to everything added */
   tint: [number, number, number] = [1, 1, 1];
+  /** whether what is added next throws a shadow; small things on walls needn't, and shadows are drawn many times over at night */
+  cast = true;
 
   push(x: number, y: number, z: number, ry = 0, s = 1, rx = 0, rz = 0) {
     this.stack.push(this.m.clone());
@@ -86,7 +98,7 @@ export class Geo {
     return this;
   }
 
-  buf(m: THREE.Material, cast = true): Buf {
+  buf(m: THREE.Material, cast = this.cast): Buf {
     const key = m.uuid + cast;
     let b = this.bufs.get(key);
     if (!b) {
@@ -111,7 +123,7 @@ export class Geo {
 
   /** Four corners: top-left, top-right, bottom-right, bottom-left as seen from the front. uv in tiles (w x h from [u0,v0]). */
   quad(m: THREE.Material, a: V3, b: V3, c: V3, d: V3, o: { uv?: [number, number, number, number]; full?: boolean; shade?: Shade; cast?: boolean; n?: V3 } = {}) {
-    const bf = this.buf(m, o.cast ?? true);
+    const bf = this.buf(m, o.cast ?? this.cast);
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     let n: V3 = o.n ?? [e2[1] * e1[2] - e2[2] * e1[1], e2[2] * e1[0] - e2[0] * e1[2], e2[0] * e1[1] - e2[1] * e1[0]];
@@ -204,19 +216,44 @@ export class Geo {
   }
 
   build(parent: THREE.Object3D) {
-    for (const b of this.bufs.values()) {
-      if (!b.pos.length) continue;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
-      const mesh = new THREE.Mesh(g, b.m);
-      mesh.castShadow = b.cast;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-    }
+    for (const b of this.bufs.values())
+      for (const q of pieces(b)) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(q.nor, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(q.col, 3));
+        g.computeBoundingSphere();
+        // leaves and grass sway
+        g.boundingSphere!.radius += 0.6;
+        const mesh = new THREE.Mesh(g, b.m);
+        mesh.castShadow = b.cast;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+      }
     this.bufs.clear();
   }
+}
+/** Large ones are cut into squares of the map, so only what is near the picture is drawn. */
+const TILE = 14;
+const MANY = 3000;
+function pieces(b: Buf): Pick<Buf, 'pos' | 'nor' | 'uv' | 'col'>[] {
+  const n = b.pos.length / 9;
+  if (!n) return [];
+  if (n < MANY) return [b];
+  const at = new Map<number, Pick<Buf, 'pos' | 'nor' | 'uv' | 'col'>>();
+  const put = (to: number[], from: number[], i: number, k: number) => {
+    for (let j = i * k; j < (i + 1) * k; j++) to.push(from[j]);
+  };
+  for (let i = 0; i < n; i++) {
+    const key = Math.floor(b.pos[i * 9] / TILE) * 1000 + Math.floor(b.pos[i * 9 + 2] / TILE);
+    let q = at.get(key);
+    if (!q) at.set(key, (q = { pos: [], nor: [], uv: [], col: [] }));
+    put(q.pos, b.pos, i, 9);
+    put(q.nor, b.nor, i, 9);
+    put(q.uv, b.uv, i, 6);
+    put(q.col, b.col, i, 9);
+  }
+  return [...at.values()];
 }
 const frac = (v: number) => v - Math.floor(v);

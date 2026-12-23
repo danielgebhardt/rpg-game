@@ -7,7 +7,7 @@ import type { Cell } from '../../core/world/legend';
 import type { MapDef } from '../../core/data/maps';
 import { clamp, fbm, hash2, lerp, smooth, vnoise } from './noise';
 import { dataTex, normals, pix, type Pix } from './tex';
-import { patch, U } from './patch';
+import { NIGHT_AT, patch, U } from './patch';
 
 /** tiles of scenery drawn outside the map on each side */
 export const PAD = 9;
@@ -16,13 +16,17 @@ export const PAD = 9;
 const BASE: Record<string, string> = {
   grass: 'grass', grass2: 'grass2', flowers: 'grass2', path: 'path', sand: 'sand', sand2: 'sand', cave: 'cave', wood: 'wood', stone: 'stone', stoneDark: 'stoneDark', carpet: 'carpet', forest: 'forest',
   ash: 'ash', moor: 'moor', moor2: 'moor2', bog: 'bog', snow: 'snow', snow2: 'snow2', ice: 'ice', sunken: 'sunken', kiln: 'kiln', kiln2: 'kiln', slag: 'slag', forgeFloor: 'forgeFloor', glassFloor: 'glassFloor',
-  vale: 'vale', vale2: 'vale2', valeflowers: 'vale2', parquet: 'parquet', crypt: 'crypt', duskFloor: 'duskFloor', dock: 'lumberFloor', lamplit: 'stone', moorwood: 'moor2', glasswood: 'kiln', lava: 'lavaRock',
-  mountain: 'mountain', ashpeak: 'lavaRock', moorpeak: 'mountain', glasspeak: 'glass',
+  vale: 'vale', vale2: 'vale2', valeflowers: 'vale2', parquet: 'parquet', crypt: 'crypt', duskFloor: 'duskFloor', dock: 'lumberFloor', lamplit: 'sand', moorwood: 'moor2', glasswood: 'kiln', lava: 'lavaRock',
+  hollow: 'hollow', wyrmscales: 'wyrmscales', dreamFloor: 'dreamFloor', starfloor: 'starfloor',
+  mountain: 'mountain', ashpeak: 'ashRock', moorpeak: 'mountain', glasspeak: 'glass',
 };
 /** floors with straight edges */
-const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor']);
+export const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor', 'wyrmscales', 'starfloor']);
 export const PEAKS = new Set(['mountain', 'ashpeak', 'moorpeak', 'glasspeak']);
-export const isWater = (c: Cell | undefined) => !!c && (c.base === 'water' || c.base === 'bridgeH' || c.base === 'bridgeV' || c.base === 'dock');
+/** Set by the diorama on bridges that cross lava. */
+type Crossing = Cell & { fire?: boolean };
+export const isLava = (c: Crossing | undefined) => !!c && (c.base === 'lava' || !!c.fire);
+export const isWater = (c: Crossing | undefined) => !!c && !c.fire && (c.base === 'water' || c.base === 'bridgeH' || c.base === 'bridgeV' || c.base === 'dock');
 
 export interface Land {
   W: number;
@@ -30,13 +34,17 @@ export interface Land {
   at(x: number, y: number): Cell;
   /** the plain ground of this map, used under houses, walls and out past the edge */
   plain: string;
+  /** tiles painted with a texture of their own */
+  paint?: Record<string, string>;
+  /** a dungeon seen as an island: no ground past its walls */
+  cut?: boolean;
   height(x: number, z: number): number;
   water: boolean;
   lava: boolean;
 }
 
 /** Cells that are drawn as buildings or walls, so the ground under them is the map's own. */
-const BUILT = /^(roof|house|window|brick|cave(Top|Face)|tower(Top|Face)|keep|slate|vesper|canvas|ice(Top|Face)|sunken(Top|Face)|slag(Top|Face)|forge(Top|Face)|mirror(Top|Face)|glass(Top|Face)|manor(Top|Face)|crypt(Top|Face)|dusk(Top|Face)|void)/;
+const BUILT = /^(roof|house|window|brick|cave(Top|Face)|tower(Top|Face)|keep|slate|vesper|canvas|ice(Top|Face)|sunken(Top|Face)|slag(Top|Face)|forge(Top|Face)|mirror(Top|Face)|glass(Top|Face)|manor(Top|Face)|crypt(Top|Face)|dusk(Top|Face)|hollow(Top|Face)|dream(Top|Face)|void)/;
 export const built = (c: Cell) => BUILT.test(c.base) && !BASE[c.base];
 
 export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; obj?: string } | null, plain: string): Land {
@@ -73,7 +81,7 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
     };
   };
   const wf = field(isWater);
-  const lf = field((c) => c.base === 'lava');
+  const lf = field(isLava);
   const pf = field((c) => PEAKS.has(c.base));
   // how far north until open ground: peaks standing in front of a road stay low
   const room = new Float32Array((W + PAD * 2) * (H + PAD * 2));
@@ -107,7 +115,7 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
       const f = wf.f(x, z) + (vnoise(x * 1.3, z * 1.3, 9) - 0.5) * 0.28;
       y -= smooth(0.3, 0.8, f) * 0.75;
     }
-    if (lf.any) y -= smooth(0.3, 0.8, lf.f(x, z) + (vnoise(x * 1.5, z * 1.5, 9) - 0.5) * 0.25) * 0.45;
+    if (lf.any) y -= smooth(0.3, 0.8, lf.f(x, z) + (vnoise(x * 1.5, z * 1.5, 9) - 0.5) * (map.kind === 'world' ? 0.9 : 0.25)) * 0.45;
     if (pf.any) {
       const f = pf.f(x, z);
       if (f > 0.05) {
@@ -131,6 +139,42 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
   return { W, H, at, plain, height, water: wf.any, lava: lf.any };
 }
 
+export interface Painted {
+  key: string;
+  names: string[];
+  cellTex: Int16Array;
+  occG: Float32Array;
+  dark: Float32Array;
+  ids: Int16Array;
+  hgt: Float32Array;
+  rgb: Uint8Array<ArrayBuffer>;
+  nrm: Uint8Array<ArrayBuffer>;
+}
+/** The last grounds painted, newest at the end, and any painted ahead of time (warm.ts). On the way back into a map, or
+ *  when a gate opens, only the squares that changed are painted again. */
+const kept: Painted[] = [];
+/** bytes: a town takes about 25 million, a room 12 */
+const ROOM = 100e6;
+const sizeOf = (p: Painted) => p.rgb.length * 3.5;
+export function keepGround(p: Painted) {
+  const i = kept.findIndex((q) => q.key === p.key);
+  if (i >= 0) kept.splice(i, 1);
+  kept.push(p);
+  for (let n = kept.reduce((a, q) => a + sizeOf(q), 0); n > ROOM && kept.length > 1; ) n -= sizeOf(kept.shift()!);
+}
+/** One painted ahead of time. It may push out grounds of maps nobody is near, but none of the `wanted`. */
+export function giveGround(p: Painted, wanted: Set<string>) {
+  if (hasGround(p.key)) return;
+  let n = kept.reduce((a, q) => a + sizeOf(q), sizeOf(p));
+  for (let i = 0; i < kept.length && n > ROOM; )
+    if (wanted.has(kept[i].key.split(',')[0])) i++;
+    else n -= sizeOf(kept.splice(i, 1)[0]);
+  if (n <= ROOM) kept.unshift(p);
+}
+/** Hand over every ground painted so far. */
+export const takeGrounds = () => kept.splice(0);
+export const hasGround = (key: string) => kept.some((q) => q.key === key);
+
 /** Paint the ground picture and build its mesh. `shade` darkens under things (0..1 per tile, sampled smoothly). */
 export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number) => number): THREE.Mesh {
   const big = (land.W + PAD * 2) * (land.H + PAD * 2) > 2600;
@@ -139,8 +183,10 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const ph = land.H + PAD * 2;
   const tw = pw * S;
   const th = ph * S;
-  const names: string[] = [];
-  const list: Pix[] = [];
+  const key = [map.id, map.kind, map.theme, land.plain, land.water, tw, th, JSON.stringify(land.paint ?? 0)].join();
+  const old = kept.find((q) => q.key === key) ?? null;
+  const names: string[] = old ? [...old.names] : [];
+  const list: Pix[] = names.map((n) => pix(n));
   const idOf = (n: string) => {
     let i = names.indexOf(n);
     if (i < 0) {
@@ -150,7 +196,8 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
     }
     return i;
   };
-  const plainTex = BASE[land.plain] ?? land.plain;
+  const tex = (b: string) => land.paint?.[b] ?? BASE[b] ?? b;
+  const plainTex = tex(land.plain);
   const cellTex = new Int16Array(pw * ph);
   const occG = new Float32Array(pw * ph);
   // indoors and underground there is only darkness beyond the walls
@@ -171,18 +218,32 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   for (let y = 0; y < ph; y++)
     for (let x = 0; x < pw; x++) {
       const c = land.at(x - PAD, y - PAD);
-      let n = built(c) ? plainTex : isWater(c) ? 'bed' : (BASE[c.base] ?? c.base);
+      let n = built(c) ? plainTex : isWater(c) ? 'bed' : isLava(c) ? 'lavaRock' : tex(c.base);
       if (n === 'path' && roads) n = 'cobble';
       cellTex[y * pw + x] = idOf(n);
       occG[y * pw + x] = occ(x - PAD, y - PAD);
     }
   const hard = names.map((n) => HARD.has(n));
   const bed = names.indexOf('bed');
-  const rock = names.map((n) => n === 'mountain' || n === 'lavaRock' || n === 'glass');
-  const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : 'sand') : -1;
-  const rgb = new Uint8Array(tw * th * 4);
-  const hgt = new Float32Array(tw * th);
-  const ids = new Int16Array(tw * th);
+  const rock = names.map((n) => n === 'mountain' || n === 'lavaRock' || n === 'ashRock' || n === 'glass');
+  const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : map.kind === 'cave' && !map.theme && !/^(grotto|cove)/.test(map.id) ? 'mountain' : 'sand') : -1;
+  // the squares to paint: everything, or what changed since last time and a margin round it
+  let [x0, y0, x1, y1] = [0, 0, tw, th];
+  if (old) {
+    let [a0, b0, a1, b1] = [pw, ph, -1, -1];
+    for (let y = 0; y < ph; y++)
+      for (let x = 0; x < pw; x++) {
+        const i = y * pw + x;
+        if (cellTex[i] === old.cellTex[i] && occG[i] === old.occG[i] && dark[i] === old.dark[i]) continue;
+        [a0, b0, a1, b1] = [Math.min(a0, x), Math.min(b0, y), Math.max(a1, x), Math.max(b1, y)];
+      }
+    // peaks are coloured by their height, which reaches further
+    const by = map.kind === 'world' ? 7 : 2;
+    [x0, y0, x1, y1] = a1 < 0 ? [0, 0, 0, 0] : [Math.max(0, a0 - by) * S, Math.max(0, b0 - by) * S, Math.min(pw, a1 + by + 1) * S, Math.min(ph, b1 + by + 1) * S];
+  }
+  const rgb = old?.rgb ?? new Uint8Array(tw * th * 4);
+  const hgt = old?.hgt ?? new Float32Array(tw * th);
+  const ids = old?.ids ?? new Int16Array(tw * th);
   // warp the tile borders: a coarse wobble plus fine raggedness, looked up from small tables for speed
   const N = 256;
   const wob = new Float32Array(N * N);
@@ -196,9 +257,9 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const organic = names.map((n) => /^(grass|forest|moor|vale|snow|ash|kiln|sand)/.test(n));
   const tone = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) tone[y * N + x] = clamp((fbm(x / 16, y / 16, 3, 123, 16) - 0.5) * 1.7 + 0.5);
-  for (let y = 0; y < th; y++) {
+  for (let y = y0; y < y1; y++) {
     const cy = Math.floor(y / S);
-    for (let x = 0; x < tw; x++) {
+    for (let x = x0; x < x1; x++) {
       const cx = Math.floor(x / S);
       let id = cellTex[cy * pw + cx];
       const q = (Math.floor(y * k32) % N) * N + (Math.floor(x * k32) % N);
@@ -211,12 +272,12 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
       ids[y * tw + x] = id;
     }
   }
-  for (let y = 0; y < th; y++) {
-    for (let x = 0; x < tw; x++) {
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
       const o = y * tw + x;
       let id = ids[o];
       // a beach between grass and water
-      if (sandId >= 0 && id !== bed && !hard[id] && id !== sandId) {
+      if (sandId >= 0 && id !== bed && !hard[id] && id !== sandId && !(rock[id] && map.kind === 'world')) {
         const r = Math.round(S * 0.3);
         if (ids[Math.min(th - 1, y + r) * tw + x] === bed || ids[Math.max(0, y - r) * tw + x] === bed || ids[y * tw + Math.min(tw - 1, x + r)] === bed || ids[y * tw + Math.max(0, x - r)] === bed) id = sandId;
       }
@@ -235,14 +296,14 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
       // soft shade beside walls, trees and houses
       const gx = clamp(x / S - 0.5, 0, pw - 1.001);
       const gy = clamp(y / S - 0.5, 0, ph - 1.001);
-      const x0 = Math.floor(gx);
-      const y0 = Math.floor(gy);
-      const fx = gx - x0;
-      const fy = gy - y0;
-      const a = occG[y0 * pw + x0] * (1 - fx) * (1 - fy) + occG[y0 * pw + x0 + 1] * fx * (1 - fy) + occG[(y0 + 1) * pw + x0] * (1 - fx) * fy + occG[(y0 + 1) * pw + x0 + 1] * fx * fy;
+      const gx0 = Math.floor(gx);
+      const gy0 = Math.floor(gy);
+      const fx = gx - gx0;
+      const fy = gy - gy0;
+      const a = occG[gy0 * pw + gx0] * (1 - fx) * (1 - fy) + occG[gy0 * pw + gx0 + 1] * fx * (1 - fy) + occG[(gy0 + 1) * pw + gx0] * (1 - fx) * fy + occG[(gy0 + 1) * pw + gx0 + 1] * fx * fy;
       m *= 1 - a * 0.5;
       if (inside) {
-        const d = dark[y0 * pw + x0] * (1 - fx) * (1 - fy) + dark[y0 * pw + x0 + 1] * fx * (1 - fy) + dark[(y0 + 1) * pw + x0] * (1 - fx) * fy + dark[(y0 + 1) * pw + x0 + 1] * fx * fy;
+        const d = dark[gy0 * pw + gx0] * (1 - fx) * (1 - fy) + dark[gy0 * pw + gx0 + 1] * fx * (1 - fy) + dark[(gy0 + 1) * pw + gx0] * (1 - fx) * fy + dark[(gy0 + 1) * pw + gx0 + 1] * fx * fy;
         m *= Math.max(0, 1 - d * 1.2);
       }
       // meadows drift between cool and sunburnt
@@ -261,18 +322,18 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   }
   // snow and bare rock by height on peaks
   if (rock.some(Boolean) && map.kind === 'world') {
-    for (let y = 0; y < th; y += 1)
-      for (let x = 0; x < tw; x += 1) {
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
         const o = y * tw + x;
         if (names[ids[o]] !== 'mountain') continue;
         const wx = x / S - PAD;
         const wz = y / S - PAD;
-        if ((x & 3) === 0 && (y & 3) === 0) {
+        if ((x & 1) === 0 && (y & 1) === 0) {
           const h = land.height(wx, wz) + (hash2(x, y, 6) - 0.5) * 0.3 + (vnoise(wx * 1.7, wz * 1.7, 61) - 0.5) * 1.1;
           const c = h > 2.75 ? 1 : h < 0.7 ? 2 : 0;
           if (c)
-            for (let j = 0; j < 4; j++)
-              for (let i = 0; i < 4; i++) {
+            for (let j = 0; j < 2; j++)
+              for (let i = 0; i < 2; i++) {
                 const q = Math.min(th - 1, y + j) * tw + Math.min(tw - 1, x + i);
                 const v = c === 1 ? [226, 236, 248] : [92, 116, 56];
                 const t = c === 1 ? 0.85 : 0.5;
@@ -284,7 +345,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const step = map.kind === 'world' ? 0.4 : 0.5;
   const nx = Math.round(pw / step);
   const nz = Math.round(ph / step);
-  const g = new THREE.PlaneGeometry(pw, ph, nx, nz).rotateX(-Math.PI / 2).translate(land.W / 2, 0, land.H / 2);
+  const g: THREE.BufferGeometry = new THREE.PlaneGeometry(pw, ph, nx, nz).rotateX(-Math.PI / 2).translate(land.W / 2, 0, land.H / 2);
   const pos = g.getAttribute('position');
   const uv = g.getAttribute('uv');
   for (let i = 0; i < pos.count; i++) {
@@ -292,7 +353,21 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
     uv.setY(i, 1 - uv.getY(i));
   }
   g.computeVertexNormals();
-  const m = new THREE.MeshLambertMaterial({ map: dataTex(rgb, tw, th, true, false), normalMap: dataTex(normals(hgt, tw, th, 1, false), tw, th, false, false) });
+  if (inside && land.cut) {
+    // nothing past the walls: what lies beyond is not ground
+    const ix = g.getIndex()!;
+    const keep: number[] = [];
+    for (let i = 0; i < ix.count; i += 3) {
+      const [a, b, c] = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+      const cx = Math.floor((pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3 + PAD);
+      const cy = Math.floor((pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3 + PAD);
+      if (dark[clamp(cy, 0, ph - 1) * pw + clamp(cx, 0, pw - 1)] < 1) keep.push(a, b, c);
+    }
+    g.setIndex(keep);
+  }
+  const nrm = normals(hgt, tw, th, 1, false, old ? { out: old.nrm, x0, y0, x1, y1 } : undefined);
+  keepGround({ key, names, cellTex, occG, dark, ids, hgt, rgb, nrm });
+  const m = new THREE.MeshLambertMaterial({ map: dataTex(rgb, tw, th, true, false), normalMap: dataTex(nrm, tw, th, false, false) });
   patch(m);
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;
@@ -327,7 +402,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
     // only where this map has the right liquid nearby
     const cx = Math.floor(x0 + (i + 0.5) * step);
     const cz = Math.floor(z0 + (j + 0.5) * step);
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (kind === 'lava' ? land.at(cx + a, cz + b).base === 'lava' : isWater(land.at(cx + a, cz + b))) return true;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (kind === 'lava' ? isLava(land.at(cx + a, cz + b)) : isWater(land.at(cx + a, cz + b))) return true;
     return false;
   };
   for (let j = 0; j < nz; j++)
@@ -354,8 +429,8 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
         float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
         void main(){ vec2 p = floor(vP.xz*16.0)/16.0; float a = n(p*1.4+vec2(uTime*0.08,uTime*0.05)); float b = n(p*3.1-vec2(uTime*0.12,0.0)+a*2.0);
-          float v = a*0.6+b*0.5; vec3 c = mix(vec3(0.10,0.01,0.0), vec3(1.6,0.22,0.02), smoothstep(0.36,0.58,v)); c = mix(c, vec3(3.6,1.7,0.35), smoothstep(0.62,0.82,v));
-          c += vec3(2.4,0.7,0.1)*smoothstep(0.12,0.0,vD); gl_FragColor = vec4(c,1.0);
+          float v = a*0.6+b*0.5; vec3 c = mix(vec3(0.10,0.01,0.0), vec3(0.85,0.10,0.01), smoothstep(0.36,0.58,v)); c = mix(c, vec3(1.25,0.36,0.04), smoothstep(0.62,0.82,v));
+          c = mix(c*0.45, c, smoothstep(0.02,0.10,vD)); c += vec3(0.9,0.22,0.03)*smoothstep(0.05,0.0,abs(vD-0.05)-n(p*4.0)*0.03); gl_FragColor = vec4(c,1.0);
 #include <fog_fragment>
         }`,
     });
@@ -363,8 +438,10 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
   }
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, roughness: 0.22, metalness: 0 });
   const skyC = new THREE.Color(sky);
+  // no open sky to shine in it underground
+  const dim = map.kind === 'world' || map.kind === 'town' ? 1 : 0.5;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, { uSky: { value: skyC } });
+    Object.assign(s.uniforms, U, { uSky: { value: skyC }, uDim: { value: dim } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aDepth; varying float vD; varying vec3 vP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aDepth; vP = position;');
@@ -372,7 +449,8 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
       .replace(
         '#include <common>',
         `#include <common>
-        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky;
+        varying float vD; varying vec3 vP; uniform float uTime; uniform vec3 uSky; uniform float uDim; uniform float uNightX;
+        ${NIGHT_AT}
         float wh(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
         float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y); }
         float wave(vec2 p){ return wn(p*1.1+vec2(uTime*0.22,uTime*0.1))*0.6 + wn(p*2.7-vec2(uTime*0.3,-uTime*0.16))*0.4; }`,
@@ -388,7 +466,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         float foam = smoothstep(0.10 + 0.05*sin(uTime*1.3 + wp.x*1.5 + wp.y), 0.02, vD + (w0-0.5)*0.12);
         float line = smoothstep(0.02,0.0,abs(vD - 0.17 - 0.03*sin(uTime*1.1+wp.x*2.0) + (w0-0.5)*0.16));
         wc = mix(wc, vec3(0.92,0.98,1.0), max(foam*0.85, line*0.4));
-        diffuseColor.rgb = wc;
+        diffuseColor.rgb = wc * uDim;
         diffuseColor.a = mix(0.45, 0.93, deep) + foam*0.4;`,
       )
       .replace(
@@ -401,6 +479,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         '#include <opaque_fragment>',
         `float gl = smoothstep(0.80,0.86, wn(wp*9.0+vec2(uTime*0.7,uTime*0.4))) * smoothstep(0.55,0.7,w0);
         outgoingLight += vec3(1.0,0.93,0.8)*gl*0.9*(0.3+0.7*dot(reflectedLight.directDiffuse, vec3(0.6)));
+        if (uNightX < 1e5) outgoingLight *= mix(vec3(1.0), vec3(0.16, 0.24, 0.48), nightAt(vP));
         #include <opaque_fragment>`,
       );
   };

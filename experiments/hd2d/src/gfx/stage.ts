@@ -30,6 +30,8 @@ export interface Mood {
   wind: number;
   /** a lamp the party carries */
   lantern: number;
+  /** night lies east of this column, softly over about two tiles */
+  nightX?: number;
 }
 
 export const DAY: Mood = {
@@ -73,6 +75,8 @@ export class Stage {
   sharp = 3.2;
   soft = 11;
   blur = 1;
+  /** how much of the blur reaches the bare sky (0 keeps stars as points) */
+  skyBlur = 1;
   shakeT = 0;
   shakeAmp = 0;
   emitters: Emitter[] = [];
@@ -97,11 +101,16 @@ export class Stage {
   shadowSpan = 13;
   private slow = 0;
   private frames = 0;
+  private drawn = 0;
+  /** frames left to draw with every shadow, after a change of scene */
+  private fresh = 3;
   private lastT = 0;
   autoQuality = true;
 
   constructor(parent: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
+    // asking for errors makes the page wait for every shader; only the checks on this machine need to know
+    this.renderer.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.NoToneMapping;
@@ -113,6 +122,8 @@ export class Stage {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.035;
     this.sun.shadow.radius = 2.2;
+    this.sun.shadow.autoUpdate = false;
+    this.lamp.shadow.autoUpdate = false;
     this.lamp.castShadow = true;
     this.lamp.shadow.mapSize.set(512, 512);
     this.lamp.shadow.bias = -0.004;
@@ -126,10 +137,10 @@ export class Stage {
     }
     const mk = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
       new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-    const cam = { uNear: { value: 1 }, uFar: { value: 140 }, uFocusD: { value: 20 }, uSharp: { value: 3 }, uSoft: { value: 10 }, uBlur: { value: 1 } };
-    const coc = `uniform sampler2D tDepth; uniform float uNear,uFar,uFocusD,uSharp,uSoft,uBlur;
+    const cam = { uNear: { value: 1 }, uFar: { value: 140 }, uFocusD: { value: 20 }, uSharp: { value: 3 }, uSoft: { value: 10 }, uBlur: { value: 1 }, uSkyBlur: { value: 1 } };
+    const coc = `uniform sampler2D tDepth; uniform float uNear,uFar,uFocusD,uSharp,uSoft,uBlur,uSkyBlur;
       float viewZ(vec2 uv){ float d = texture2D(tDepth, uv).x; return (uNear*uFar)/(uFar - d*(uFar-uNear)); }
-      float coc(vec2 uv){ float z = viewZ(uv) - uFocusD; float a = max(0.0, abs(z) - uSharp*(z<0.0?0.8:1.0)); return clamp(a/(uSoft*(z<0.0?0.62:1.0)),0.0,1.0)*uBlur; }`;
+      float coc(vec2 uv){ float z = viewZ(uv) - uFocusD; float a = max(0.0, abs(z) - uSharp*(z<0.0?0.8:1.0)); return clamp(a/(uSoft*(z<0.0?0.62:1.0)),0.0,1.0)*uBlur*(texture2D(tDepth, uv).x >= 1.0 ? uSkyBlur : 1.0); }`;
     this.mPre = mk(`varying vec2 vUv; uniform sampler2D tMap; ${coc}
       void main(){ vec3 c = min(texture2D(tMap, vUv).rgb, vec3(12.0)); gl_FragColor = vec4(c, coc(vUv)); }`, { tMap: { value: null }, tDepth: { value: null }, ...cam });
     this.mDof = mk(`varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uPx;
@@ -227,6 +238,7 @@ export class Stage {
     this.scene.fog = new THREE.Fog(m.fog, 10, 60);
     U.uCloud.value = m.cloud;
     U.uWind.value = m.wind;
+    U.uNightX.value = m.nightX ?? 1e6;
     this.lamp.intensity = m.lantern;
     this.lamp.visible = m.lantern > 0;
     const u = this.mOut.uniforms;
@@ -344,6 +356,13 @@ export class Stage {
     const focus = this.dist;
     if (fog) fog.near = focus + m.fogNear;
     if (fog) fog.far = focus + m.fogFar;
+    // shadows are the dearest part: the sun's and the lamp's are redrawn on alternate frames, the lamp's only where it is lit
+    const all = !this.autoQuality;
+    const n = this.drawn++;
+    const every = this.scale < 0.8 ? 4 : 2;
+    this.sun.shadow.needsUpdate = all || n % every === 0 || this.fresh > 0;
+    this.lamp.shadow.needsUpdate = m.lantern > 0 && (all || n % every === 1 || this.fresh > 0);
+    this.fresh = Math.max(0, this.fresh - 1);
     const r = this.renderer;
     r.info.reset();
     r.setRenderTarget(this.rt);
@@ -358,6 +377,7 @@ export class Stage {
       u.uSharp.value = this.sharp;
       u.uSoft.value = this.soft;
       u.uBlur.value = this.blur;
+      u.uSkyBlur.value = this.skyBlur;
     }
     this.pass(this.mPre, this.half);
     this.mDof.uniforms.tMap.value = this.half.texture;
@@ -411,5 +431,6 @@ export class Stage {
   settle() {
     this.frames = 0;
     this.slow = 16;
+    this.fresh = 3;
   }
 }

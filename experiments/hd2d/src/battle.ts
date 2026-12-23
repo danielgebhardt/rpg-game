@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ITEMS } from '../core/data/items';
 import { ELEMENT_TINT, shiftTint, SKILLS, type Element } from '../core/data/skills';
+import { MAPS } from '../core/data/maps';
 import { currentMusic, playMusic, sfx } from '../core/game/audio';
 import { artPartner, canAct, canUseSkill, rewards, runRound, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../core/game/battle';
 import { allOutActs } from '../core/game/allout';
@@ -12,10 +13,11 @@ import { mechBrace } from '../core/game/bossmech';
 import { LABEL_MS, readMs } from '../core/game/readtime';
 import { spForXp } from '../core/data/shards';
 import { game } from '../core/game/session';
-import { addItem, gainShardSp, gainXp, hasFlag, setFlag } from '../core/game/state';
+import { addItem, gainShardSp, gainXp, hasFlag, levelCap, setFlag } from '../core/game/state';
 import { isNight } from '../core/game/night';
 import { Anim, inOut, linear, outBack, outQuad } from './anim';
 import { arena, CX, CZ, type Bg } from './arena';
+import { TIDE } from './arenakit';
 import { fighter, monster, type Pose } from './cast';
 import { Fx, type V } from './fx';
 import type { Diorama } from './gfx/diorama';
@@ -23,6 +25,7 @@ import { clamp, lerp } from './gfx/noise';
 import { Sprite3D, STRETCH } from './gfx/sprite';
 import { U } from './gfx/patch';
 import type { Mood, Stage } from './gfx/stage';
+import { greatOf, heavy, playArt } from './arts';
 import { BattleUI } from './ui/battleui';
 import type { UI } from './ui/ui';
 import type { BattleReq, Result } from './world';
@@ -42,11 +45,22 @@ interface View {
   phase: number;
   aura?: number;
   sink: number;
+  /** how high it hovers */
+  air: number;
+  /** on the way into a foe's jaws: 0 free, 1 gone, and where those jaws are */
+  gulp: number;
+  jaws?: V;
+  /** squashed by a blow or a leap: 0 none */
+  squash: number;
   keys: string[];
 }
-type Shown = { hp: number; mp: number; status: Status };
+type Shown = { hp: number; mp: number; status: Status; inside?: boolean };
 
 const FXC: Record<string, number> = { fire: 0xff7030, ice: 0x80e0ff, bolt: 0xffee60, holy: 0xfff0b0, dark: 0xa040ff, heal: 0x70ff9a, buff: 0xffc060, poison: 0xa050e0, sleep: 0x90a0ff, meteor: 0xffb050, smoke: 0xb0b0b8, steal: 0xffe080 };
+/** how steeply the camera looks down */
+const PITCH = 0.42;
+/** bodies that never touch the ground, and how high they keep */
+const FLYING: Record<string, number> = { bat: 0.42, pixie: 0.4, wisp: 0.42, harpy: 0.3, wraith: 0.2, eye: 0.34, imp: 0.18, livingdark: 0.1, magpie: 0.4, fallenspark: 0.3, codex: 0.24, lanternthief: 0.14 };
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 export class BattleView {
@@ -66,7 +80,7 @@ export class BattleView {
   private phase: TidePhase = 'twilight';
   private baseMood!: Mood;
   private tideK = { dawn: 0, dusk: 0 };
-  private cam = { x: 0, zoom: 1, pitch: 0.46, yaw: 0, gx: 0, gz: 1, gy: 0 };
+  private cam = { x: 0, zoom: 1, pitch: PITCH, yaw: 0, gx: 0, gz: 1, gy: 0 };
   private hover?: { mesh: THREE.Mesh; v: View };
   private turn?: THREE.Mesh;
   on = false;
@@ -86,10 +100,11 @@ export class BattleView {
     this.phase = 'twilight';
     this.tideK = { dawn: 0, dusk: 0 };
     this.shown = { hero: [], enemy: [] };
-    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide }));
+    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide, lights: req.lights }));
+    this.towns = 0;
     const prev = currentMusic();
     playMusic(req.music ?? (b.boss ? 'boss' : 'battle'));
-    this.dio = arena((req.bg ?? 'field') as Bg, isNight(st));
+    this.dio = arena((req.lights ? 'cradle' : (req.bg ?? 'field')) as Bg, isNight(st), undefined, MAPS[st.map]);
     s.scene.add(this.dio.group);
     s.emitters = this.dio.emitters;
     this.baseMood = this.dio.mood;
@@ -111,7 +126,7 @@ export class BattleView {
     const c0 = { ...this.cam };
     void this.anim.run(b.boss ? 1900 : 900, (k) => {
       this.cam.zoom = lerp(c0.zoom, 1, k);
-      this.cam.pitch = lerp(c0.pitch, 0.46, k);
+      this.cam.pitch = lerp(c0.pitch, PITCH, k);
       this.cam.yaw = lerp(c0.yaw, 0, k);
       this.cam.x = lerp(c0.x, 0, k);
     }, inOut);
@@ -143,7 +158,7 @@ export class BattleView {
     spr.scale.setScalar(scale);
     this.stage.scene.add(spr);
     const sh = spr.sheet;
-    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, keys: [] };
+    return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, air: 0, gulp: 0, squash: 0, keys: [] };
   }
 
   private placeFoes() {
@@ -167,20 +182,28 @@ export class BattleView {
       const boss = !!e.enemy?.boss;
       const w = spr.sheet.fw / spr.sheet.ppu;
       const h = (spr.sheet.fh / spr.sheet.ppu) * STRETCH;
-      const scale = Math.min(0.74, (boss ? (n > 1 && e.enemy?.twin ? 3.4 : 5) : n > 2 ? 2.5 : 3.1) / w, (boss ? 5.6 : 3.2) / h);
-      const v = this.view(spr, x, z, scale);
+      const scale = Math.min(0.74, (boss ? (n > 3 ? 2.55 : n > 1 && e.enemy?.twin ? 3.4 : 5) : n > 2 ? 2.5 : 3.1) / w, (boss ? 5.6 : 3.2) / h);
+      // nobody stands half outside the picture
+      const half = (w * scale) / 2;
+      x = Math.max(x, CX - (z > CZ + 1 ? 3.55 : 3.75) + half * 0.92);
+      // but a giant may: it reaches as far as the party
+      const giant = e.enemy?.giant;
+      const big = giant ? Math.min(6.6 / w, 7.4 / h) : scale;
+      if (giant) (x = CX - 2.05), (z = CZ - 1.3);
+      const v = this.view(spr, x, z, big);
       if (e.reserve) (spr.visible = false), (v.gone = true);
+      v.air = FLYING[e.enemy?.art ?? ''] ?? 0;
       return v;
     });
   }
 
   private placeHeroes() {
     const hs = this.b.heroes;
-    const step = hs.length > 3 ? 1.75 : 1.95;
+    const step = hs.length > 3 ? 2.5 : 2.3;
     this.heroes = hs.map((h, i) => {
       const { sheet } = fighter(h.id);
       const spr = new Sprite3D(sheet, { self: 0.2, blob: 1.1 });
-      const v = this.view(spr, CX + 2.55 + (i % 2) * 0.55, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
+      const v = this.view(spr, CX + 2.6 + (i % 2) * 0.75, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
       v.tall = 2.1;
       v.wide = 1.4;
       if (h.hp <= 0) v.pose = 'ko';
@@ -192,13 +215,19 @@ export class BattleView {
     return side === 'hero' ? this.heroes[idx] : this.foes[idx];
   }
   private mid(v: View, k = 0.5): V {
-    return { x: v.x + v.dx, y: v.tall * k, z: v.z + 0.12 };
+    return { x: v.x + v.dx, y: v.tall * k + v.air, z: v.z + 0.12 };
   }
 
   // ------------------------------------------------------------------ every frame
 
   update(dt: number) {
-    const ms = dt * 1000 * this.speed;
+    let ms = dt * 1000 * this.speed;
+    // a hard blow holds the picture for a moment
+    if (this.stop > 0) {
+      this.stop -= ms;
+      ms *= 0.06;
+    }
+    this.punch *= Math.exp(-ms / 130);
     this.anim.tick(ms);
     this.fx.tick(ms);
     this.frame(ms);
@@ -216,14 +245,15 @@ export class BattleView {
     const k = 1 - Math.exp(-ms / 170);
     this.cam.gy = lerp(this.cam.gy, this.cam.gx, k);
     this.gzNow = lerp(this.gzNow, this.cam.gz, k);
-    s.dist = (w / 2 / (tan * s.camera.aspect)) * this.cam.zoom * this.gzNow;
+    s.dist = (w / 2 / (tan * s.camera.aspect)) * this.cam.zoom * this.gzNow * (1 - this.punch);
     s.pitch = this.cam.pitch;
     s.yaw = this.cam.yaw + Math.sin(t / 5200) * 0.022;
     s.camera.updateProjectionMatrix();
     const per = s.cssH / (2 * s.dist * tan);
     const top = 84;
     const bot = this.bui?.panelTop() || s.cssH * 0.7;
-    const off = (s.cssH / 2 - (top + bot) / 2) / per;
+    // the fight stands a little below the middle, so the place behind it is seen
+    const off = (s.cssH / 2 - (top + (bot - top) * (port ? 0.57 : 0.55))) / per;
     s.lift = -off;
     s.target.set(CX + 0.35 + this.cam.x + this.cam.gy, 1.0, CZ);
     U.uFocus.value.set(CX, 1, CZ);
@@ -241,6 +271,14 @@ export class BattleView {
       else if (v.pose === 'cast') f = e < 160 ? 0 : 1 + (Math.floor(e / 140) % (n - 1));
       v.spr.setFrame(f0 + Math.min(f, n - 1));
       const jump = v.pose === 'victory' ? Math.abs(Math.sin(t / 190 + i)) * 0.22 : 0;
+      v.spr.visible = v.gulp < 1;
+      if (v.gulp > 0 && v.jaws) {
+        const k = v.gulp;
+        v.spr.scale.setScalar(v.scale * (1 - 0.72 * k));
+        v.spr.position.set(lerp(v.x, v.jaws.x, k), lerp(0, v.jaws.y, k) + Math.sin(k * Math.PI) * 1.1, lerp(v.z, v.jaws.z, k));
+        return;
+      }
+      v.spr.scale.setScalar(v.scale);
       v.spr.position.set(v.x + v.dx, this.dio.height(v.x, v.z) + jump, v.z);
     });
     this.foes.forEach((v, i) => {
@@ -248,8 +286,10 @@ export class BattleView {
       const e = this.b.enemies[i];
       const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase) * 0.018;
       const charge = e.charging ? Math.sin(t / 45) * 0.02 : 0;
-      v.spr.scale.set(v.scale * (1 - a * 0.7), v.scale * (1 + a) * (1 - v.sink), v.scale);
+      const soft = e.enemy?.art === 'slime' ? 3.2 : 1;
+      v.spr.scale.set(v.scale * (1 - a * 0.7 * soft + v.squash * 0.16), v.scale * (1 + a * soft - v.squash * 0.14) * (1 - v.sink), v.scale);
       v.spr.position.set(v.x + v.dx + charge, this.dio.height(v.x, v.z), v.z);
+      if (v.air) v.spr.lift((v.air + Math.sin(t / 430 + v.phase * 3) * 0.12) * (1 - v.sink * 2.6));
       if (v.aura !== undefined && Math.random() < 0.3) this.fx.emit(1, { x: v.x, y: v.tall * 0.4, z: v.z - 0.1 }, v.aura, { spread: { x: v.wide * 0.45, y: v.tall * 0.4, z: 0.1 }, up: 0.8, v: 0.2, life: 900, size: 0.11, glow: 2.4 });
       if (e.charging && Math.random() < 0.5) this.fx.emit(1, this.mid(v, 0.4), 0xff6040, { spread: { x: v.wide * 0.6, y: v.tall * 0.5, z: 0.2 }, inward: 1.6, v: 0.1, life: 500, size: 0.1, glow: 2.6 });
     });
@@ -262,14 +302,17 @@ export class BattleView {
     this.placeIcons();
   }
   private gzNow = 1;
+  /** ms left of a held picture, and how far the camera has been knocked in */
+  private stop = 0;
+  private punch = 0;
 
   private placeIcons() {
     if (!this.bui) return;
     const put = (side: Unit['side'], v: View, i: number) => {
       const key = `${side}${i}`;
       if (v.gone || !v.keys.length) return this.bui.icons(key, 0, 0, []);
-      const p = this.stage.project(v.x + v.dx, v.tall * (side === 'hero' ? 1.02 : 1.0) + 0.12, v.z);
-      this.bui.icons(key, clamp(p.x, 40, this.stage.cssW - 40), Math.max(96, p.y), v.keys, this.shown[side][i]?.status.doom || undefined);
+      const p = this.stage.project(v.x + v.dx, v.tall * (side === 'hero' ? 1.02 : 1.0) + v.air + 0.12, v.z);
+      this.bui.icons(key, clamp(p.x, 40, this.stage.cssW - 40), Math.max(96, p.y), v.keys, this.shown[side][i]?.status.doom || (side === 'enemy' ? this.b.enemies[i].m?.eyes : undefined) || undefined);
     };
     this.heroes.forEach((v, i) => put('hero', v, i));
     this.foes.forEach((v, i) => put('enemy', v, i));
@@ -308,6 +351,7 @@ export class BattleView {
     const m = { ...this.baseMood };
     const mix = (a: number, b: number, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
     const { dawn, dusk } = this.tideK;
+    TIDE.value.set(dawn, dusk);
     // a dark place keeps its dark
     const f = new THREE.Color(m.fog);
     const lit = clamp((f.r + f.g + f.b) * 1.2, 0.12, 1);
@@ -335,8 +379,9 @@ export class BattleView {
     const b = this.b;
     await this.wait(300);
     const names = b.enemies.filter((e) => !e.reserve).map((e) => e.enemy!.name);
-    this.bui.message(b.boss ? `${names[0]} attacks!` : names.length > 1 ? 'Monsters appeared!' : `A ${names[0]} appeared!`);
-    await this.wait(b.boss ? 1500 : 900);
+    if (b.boss) this.bui.title(names, 2300 / this.speed);
+    this.bui.message(b.boss ? '' : names.length > 1 ? 'Monsters appeared!' : `A ${names[0]} appeared!`);
+    await this.wait(b.boss ? 2100 : 900);
     this.allIcons();
     for (const line of b.opening ?? []) {
       this.bui.message(line);
@@ -361,7 +406,7 @@ export class BattleView {
   }
 
   private syncShown() {
-    const f = (u: Unit) => ({ hp: u.hp, mp: u.mp, status: { ...u.status } });
+    const f = (u: Unit) => ({ hp: u.hp, mp: u.mp, status: { ...u.status }, inside: !!u.inside });
     this.shown = { hero: this.b.heroes.map(f), enemy: this.b.enemies.map(f) };
   }
 
@@ -524,7 +569,7 @@ export class BattleView {
     if (kind !== 'enemy' && kind !== 'ally' && kind !== 'deadAlly') return 0;
     const side = kind === 'enemy' ? 'enemy' : 'hero';
     const units = side === 'enemy' ? this.b.enemies : this.b.heroes;
-    const list = units.filter((u) => (kind === 'deadAlly' ? u.hp <= 0 : u.hp > 0)).map((u) => u.idx);
+    const list = units.filter((u) => (kind === 'deadAlly' ? u.hp <= 0 : u.hp > 0 && !u.inside)).map((u) => u.idx);
     const views = side === 'enemy' ? this.foes : this.heroes;
     const hit = (x: number, y: number) => {
       let best = -1;
@@ -624,6 +669,7 @@ export class BattleView {
         case 'msg':
         case 'fail':
           await this.labelRead();
+          if (e.t === 'msg') this.turnFor(e.text);
           this.bui.message(e.text);
           await this.read(e.text, e.t === 'msg' && e.long);
           this.bui.message('');
@@ -663,6 +709,12 @@ export class BattleView {
           this.fx.glow(this.mid(v), v.aura, v.wide * 1.6, 600);
           break;
         }
+        case 'swallow':
+          await this.swallow(e);
+          break;
+        case 'light':
+          await this.lightTown();
+          break;
         case 'escape':
           sfx('run');
           if (e.foe) {
@@ -679,6 +731,63 @@ export class BattleView {
     }
     await this.labelRead();
     this.bui.message('');
+  }
+
+  /** A hero is drawn into a foe's jaws, or thrown clear of them. */
+  private async swallow(e: Extract<Ev, { t: 'swallow' }>) {
+    const v = this.heroes[e.idx];
+    const foe = this.foes[e.by];
+    v.jaws = { ...this.mid(foe, 0.52), z: foe.z + 0.3 };
+    sfx(e.on ? 'dark' : 'holy');
+    this.stage.shake(0.14, 320);
+    const at = v.jaws;
+    if (e.on) {
+      this.fx.emit(46, at, 0x9a48ff, { spread: { x: 1.8, y: 1.4, z: 0.4 }, inward: 2.8, v: 0.2, life: 560, size: 0.13, glow: 2.4, drag: 0.2 });
+      await this.anim.run(460, (k) => (v.gulp = k * k), linear);
+      await this.anim.run(150, (k) => (foe.squash = Math.sin(k * Math.PI)), linear);
+    } else {
+      this.rest(e.idx);
+      this.fx.emit(40, at, 0xffe8b0, { v: 4, up: 1.2, life: 520, size: 0.12, glow: 3 });
+      this.fx.glow(at, 0xffd890, 4, 420);
+      await this.anim.run(400, (k) => (v.gulp = 1 - k), outQuad);
+      void this.fx.quad('ring', { x: v.x, y: 0.08, z: v.z }, 2.6, 1.9, 0xffe0a0, 360, { flat: true });
+    }
+    v.gulp = e.on ? 1 : 0;
+    this.shown.hero[e.idx].inside = e.on;
+    this.icons('hero', e.idx);
+    this.icons('enemy', e.by);
+    this.bui.refresh(this.active);
+  }
+
+  /** towns whose lamps burn over the last battle so far */
+  private towns = 0;
+  /** Another town's lamps come on, far up round the rim of the dark, and the place grows a little warmer for it. */
+  private async lightTown() {
+    const n = this.towns++;
+    const side = n % 2 ? 1 : -1;
+    const k = Math.ceil(n / 2);
+    const at = { x: CX + 0.6 + side * k * 0.92, y: 6.1 - k * k * 0.1, z: CZ - 5.4 };
+    sfx('holy');
+    const halo = this.fx.card('glow', 0.1, 0.1, 0xffb850);
+    halo.position.set(at.x, at.y, at.z);
+    // behind the foe, however big it is
+    (halo.material as THREE.Material).depthTest = true;
+    for (const [dx, dy] of [[-0.2, -0.04], [0, 0.07], [0.17, -0.02]]) {
+      const lamp = this.fx.card('glow', 0.34, 0.34, 0xfff0c0);
+      (lamp.material as THREE.Material).depthTest = true;
+      lamp.position.set(at.x + dx, at.y + dy, at.z + 0.05);
+    }
+    this.fx.emit(24, at, 0xffd070, { spread: { x: 0.3, y: 0.2, z: 0.1 }, v: 0.7, life: 1100, size: 0.1, glow: 3 });
+    this.fx.light({ x: CX, y: 3.4, z: CZ }, 0xffc870, 30, 900);
+    const from = { ...this.baseMood };
+    const mix = (a: number, b: number, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+    const to = { ...from, sun: mix(from.sun, 0xffd090, 0.16), sky: mix(from.sky, 0xb890a0, 0.12), fog: mix(from.fog, 0x4a2c38, 0.12), back: mix(from.back, 0x3a2030, 0.1), ambient: from.ambient + 0.035, sunPower: from.sunPower + 0.07 };
+    void this.anim.run(700, (q) => {
+      halo.scale.setScalar(0.1 + 1.5 * q);
+      this.baseMood = { ...to, sun: mix(from.sun, to.sun, q), sky: mix(from.sky, to.sky, q), ambient: lerp(from.ambient, to.ambient, q), sunPower: lerp(from.sunPower, to.sunPower, q) };
+      this.light();
+    }, outQuad);
+    await this.wait(620);
   }
 
   private async labelRead() {
@@ -709,6 +818,8 @@ export class BattleView {
       } else {
         this.setPose(v, e.fx === 'defend' ? 'ready' : 'cast');
         await this.slide(v, -0.6, 140);
+        const g = greatOf(e.label);
+        if (g && !this.auto) await this.cutIn(g.name, g.pair ? g.pair.map((id) => id) : [this.b.heroes[e.idx].id], !!g.pair);
         if (e.fx !== 'defend') await this.castGlow(v, FXC[e.fx] ?? 0xffffff);
       }
     } else {
@@ -718,9 +829,23 @@ export class BattleView {
         v.spr.flash(0, 0);
         await this.wait(60);
       }
-      if (weapon) await this.anim.run(150, (k) => (v.dx = -0.25 * Math.sin(k * Math.PI) + 0.7 * k * k), linear);
+      if (weapon) {
+        // gathers itself, then springs
+        await this.anim.run(120, (k) => ((v.squash = Math.sin(k * 1.57)), (v.dx = -0.28 * k)), outQuad);
+        await this.anim.run(110, (k) => ((v.squash = 1 - 1.7 * k), (v.dx = -0.28 + 1.25 * k * k)), linear);
+        void this.anim.run(220, (k) => (v.squash = -0.7 * (1 - k)));
+      }
       else await this.castGlow(v, FXC[e.fx] ?? 0xffffff);
     }
+    const great = e.side === 'hero' ? greatOf(e.label) : undefined;
+    const wound = e.side === 'enemy' && this.wound(e.idx, e.label);
+    const scene = { stage: this.stage, fx: this.fx, anim: this.anim, pts: e.targets.map((t) => this.mid(this.at(t.side, t.idx))), heroes: this.heroes.filter((h) => h.pose !== 'ko').map((h) => this.mid(h)) };
+    if (great) {
+      this.cam.gz = 1.06;
+      this.cam.gx = 0;
+      await playArt(great.id, scene);
+    }
+    if (wound) void heavy(scene, FXC[e.fx] ?? 0xff8060);
     if (e.fx === 'defend') sfx('buff');
     else await this.effect(e.fx, e.targets, e.side);
     void this.slide(v, 0, e.side === 'hero' ? 200 : 260).then(() => e.side === 'hero' && this.rest(e.idx));
@@ -732,11 +857,49 @@ export class BattleView {
     }
   }
 
+  /** whether this is the blow a boss has been winding up for (its own, or one of its phases') */
+  private wound(idx: number, label: string) {
+    const d = this.b.enemies[idx].enemy;
+    return !!label && !!d && [d.charge, ...(d.phases ?? []).map((p) => p.charge)].some((c) => !!c && SKILLS[c.skill]?.name === label);
+  }
+
+  /** A boss passing into another phase throws it off in a burst. */
+  private turnFor(text: string) {
+    const i = this.b.enemies.findIndex((u) => u.enemy?.phases?.some((p) => p.text === text));
+    const v = this.foes[i];
+    if (!v || v.gone) return;
+    sfx('encounter');
+    this.stop = 90;
+    this.punch = 0.07;
+    this.stage.shake(0.2, 620);
+    const at = this.mid(v);
+    const c = v.aura ?? 0xff6a48;
+    for (let k = 0; k < 3; k++) void this.wait(k * 120).then(() => this.fx.quad('ring', { ...at, y: 0.1 }, 7 + k * 2, 5 + k * 1.5, k % 2 ? 0xffe0b0 : c, 620, { flat: true }));
+    this.fx.glow(at, c, v.wide * 1.5, 620);
+    this.fx.emit(90, at, c, { spread: { x: v.wide * 0.35, y: v.tall * 0.35, z: 0.2 }, v: 4.5, up: 1, life: 800, size: 0.12, glow: 3, drag: 2 });
+    void this.anim.run(620, (k) => v.spr.flash(0xffffff, 0.8 * (1 - k))).then(() => v.spr.flash(0, 0));
+  }
+
+  /** The heroes behind a great move, across the picture for a moment. */
+  private async cutIn(name: string, ids: string[], pair: boolean) {
+    sfx('buff');
+    this.bui.message('');
+    this.bui.cutIn(name, ids, pair, 1100 / this.speed);
+    await this.wait(1000);
+  }
+
   private async castGlow(v: View, color: number) {
     const at = { x: v.x + v.dx, y: 0.05, z: v.z };
     this.fx.emit(26, { ...at, y: 0.3 }, color, { spread: { x: 0.6, y: 0.2, z: 0.4 }, up: 2.6, v: 0.3, life: 520, size: 0.09, glow: 2.6 });
     this.fx.light(this.mid(v), color, 16, 420);
     await this.fx.quad('ring', { ...at, y: 0.08 }, 2.6, 1.9, color, 340, { flat: true });
+  }
+
+  /** for picture tools: plays an effect by itself */
+  show(fx: string, targets: { side: Unit['side']; idx: number }[], from: Unit['side']) {
+    const g = SKILLS[fx];
+    if (g) return this.act({ t: 'act', side: from, idx: 0, label: g.name, fx: g.fx, targets: g.target === 'allies' ? this.heroes.map((_, idx) => ({ side: 'hero' as const, idx })) : targets });
+    return this.effect(fx, targets, from);
   }
 
   private async effect(fx: string, targets: { side: Unit['side']; idx: number }[], from: Unit['side']) {
@@ -803,7 +966,7 @@ export class BattleView {
         this.ui.flash(0xfffce0, 110);
         vs.forEach((v, i) => {
           for (let k = 0; k < 3; k++) void F.quad('bolt', { x: pts[i].x + (k - 1) * 0.3, y: 3.6, z: pts[i].z + 0.3 }, 2.6, 7.4, k ? 0xffd040 : 0xa0d0ff, 300 + k * 60);
-          F.glow({ ...pts[i], y: 0.6 }, 0xfff0a0, size(v) * 1.8, 420);
+          F.glow({ ...pts[i], y: 0.6 }, 0xc0a050, size(v) * 1.5, 420);
           F.emit(30, { ...foot(v), y: 0.2 }, 0xfff080, { v: 4, up: 1.6, g: 8, life: 480, size: 0.07, glow: 4 });
         });
         this.stage.shake(0.12, 260);
@@ -908,9 +1071,15 @@ export class BattleView {
       void this.anim.run(220, (k) => {
         v.spr.flash(0xffffff, 0.85 * (1 - k * 1.6));
         v.dx = a - Math.sin(k * Math.PI * 3) * 0.13 * (1 - k);
-      }).then(() => v.spr.flash(0, 0));
+        v.squash = Math.sin(k * Math.PI) * (big ? 0.9 : 0.45);
+      }).then(() => (v.spr.flash(0, 0), (v.squash = 0)));
     }
-    if (big) this.stage.shake(0.13, 220);
+    if (big) {
+      this.stage.shake(0.13, 220);
+      this.stop = 70;
+      this.punch = 0.045;
+      if (side === 'enemy') this.fx.emit(14, this.mid(v), 0xfff4d0, { v: 6, life: 260, size: 0.09, glow: 4, drag: 4 });
+    }
   }
 
   private async ko(side: Unit['side'], idx: number) {
@@ -990,6 +1159,9 @@ export class BattleView {
     if (u.m?.barrier) keys.unshift('barrier');
     if (u.m?.rewind) keys.unshift('rewind');
     if (u.m?.echo) keys.unshift('echo');
+    if (u.m?.eyes) keys.unshift('eyes');
+    if (u.m?.gulp) keys.unshift('swallow');
+    if (s?.inside) keys.splice(0, keys.length, 'inside');
     v.keys = keys;
   }
 
@@ -1000,7 +1172,10 @@ export class BattleView {
     const ui = this.ui;
     this.bui.autoStop(false);
     syncHeroes(this.b);
-    if (r === 'win') {
+    if (r === 'win' && req.onward) {
+      takeStolen().forEach((d) => addItem(st, d, 1));
+      await this.wait(900);
+    } else if (r === 'win') {
       playMusic('victory');
       this.heroes.forEach((v, i) => this.b.heroes[i].hp > 0 && this.setPose(v, 'victory'));
       this.cam.gx = 0.9;
@@ -1009,7 +1184,7 @@ export class BattleView {
       st.gold += rw.gold;
       await ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
       const lv: string[] = [];
-      for (const h of st.party) lv.push(...gainXp(h, rw.xp));
+      for (const h of st.party) lv.push(...gainXp(h, rw.xp, levelCap(st)));
       for (const m of lv) {
         sfx('levelup');
         this.heroes.forEach((v, i) => this.b.heroes[i].hp > 0 && m.includes(this.b.heroes[i].name) && this.fx.emit(40, { x: v.x, y: 0.3, z: v.z }, 0xffe080, { spread: { x: 0.5, y: 0.2, z: 0.3 }, up: 3, life: 1000, size: 0.2, shape: 1 }));

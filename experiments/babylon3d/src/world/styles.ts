@@ -21,6 +21,8 @@ export interface WallStyle {
   uv?: number;
   /** windows let into the far walls: pane colour */
   window?: number;
+  /** battlements along the top */
+  crenel?: boolean;
 }
 export interface Style {
   mood: Mood;
@@ -35,8 +37,14 @@ export interface Style {
   air: { kind: Air; rate?: number; color?: number }[];
   /** carried by the party in the dark */
   lantern?: { color: number; power: number; range: number };
+  /** high above the ground: no land around the floor, only sky below (sky.ts) */
+  aloft?: boolean;
   /** colour of the crystals growing here */
   crystal?: number;
+  /** grounds painted another way here than elsewhere */
+  /** leaves by moonlight, on a map that is always dark */
+  moonlit?: boolean;
+  kinds?: Record<string, Partial<GroundKind>>;
 }
 
 const G = (tex: Tex, color: number, z: number, o: Partial<GroundKind> = {}): GroundKind => ({ tex, color, z, ...o });
@@ -44,7 +52,7 @@ const G = (tex: Tex, color: number, z: number, o: Partial<GroundKind> = {}): Gro
 export const KINDS: Record<string, GroundKind> = {
   water: G('sand', 0xb0a070, 0),
   lava: G('dirt', 0x4a2c28, 0),
-  bog: G('dirt', 0x585a3a, 1, { color2: 0x6a7040 }),
+  bog: G('dirt', 0x585a3a, 1, { color2: 0x6a7040, loose: true }),
   grass: G('grass', 0x84bc58, 2, { color2: 0xb0cc60, scale: 3.4 }),
   grass2: G('grass', 0x68a44c, 3, { color2: 0x8cb858, scale: 3 }),
   flowers: G('grass', 0x86c850, 3, { color2: 0xb8dc60, scale: 3 }),
@@ -58,7 +66,7 @@ export const KINDS: Record<string, GroundKind> = {
   ashpeak: G('dirt', 0x6e5c58, 3),
   snow: G('snow', 0xeef4ff, 2, { color2: 0xc8daf4, scale: 5 }),
   snow2: G('snow', 0xd4e2f6, 3, { color2: 0xb8cce8, scale: 4 }),
-  ice: G('mirror', 0xb4dcf4, 4, { color2: 0x8cc4ec, scale: 6 }),
+  ice: G('ice', 0xc4e4f8, 4, { color2: 0x8cc4ec, scale: 5 }),
   sand: G('sand', 0xecd8a0, 4, { color2: 0xf8ecc0, scale: 4 }),
   sand2: G('sand', 0xd8c08a, 5, { color2: 0xc8ae78, scale: 4 }),
   kiln: G('dirt', 0xc08a64, 2, { color2: 0x9a644a, scale: 4 }),
@@ -90,7 +98,12 @@ export const KINDS: Record<string, GroundKind> = {
 };
 
 const DAY: Mood = { sun: 0xfff0cc, sunPower: 2.15, sunDir: [0.5, -0.95, 0.5], sky: 0xb8d6ff, ground: 0x8a9a60, ambient: 0.92, fog: 0xc4e0f4, fogNear: 30, fogFar: 90, dome: [0x3a7edc, 0xaed8fa, 0xe4f0e0], clouds: 1, exposure: 1.04, contrast: 1.16, bloom: 0.22, vignette: 1.5, saturation: 4, shadowSpan: 13, shadowDark: 0.28 };
-const NIGHT: Mood = { ...DAY, sun: 0x9ab4ff, sunPower: 0.95, sky: 0x4a62b8, ground: 0x2c3050, ambient: 0.62, fog: 0x1a2450, dome: [0x0a1030, 0x24346c, 0x1a2450], stars: 1, clouds: 0.3, exposure: 1.2, bloom: 0.45, vignette: 2.6, saturation: 6 };
+const NIGHT: Mood = { ...DAY, sun: 0x8ca8ff, sunPower: 0.88, sky: 0x4260c4, ground: 0x242c50, ambient: 0.6, fog: 0x1a2450, dome: [0x0a1030, 0x24346c, 0x1a2450], stars: 1, clouds: 0.3, exposure: 1.2, bloom: 0.45, vignette: 2.6, saturation: -6 };
+/** Snow throws the moonlight back: paler, less blue, or it turns violet. */
+const NIGHT_SNOW: Partial<Mood> = { sun: 0xc4d4f4, sunPower: 0.8, sky: 0x7088b8, ground: 0x4a5880, ambient: 0.56, fog: 0x24345c, saturation: -6 };
+const mixed = (a: number, b: number, k: number) => [16, 8, 0].reduce((v, i) => v | (Math.round(((a >> i) & 255) * (1 - k) + ((b >> i) & 255) * k) << i), 0);
+/** the Vesper Vale keeps the last of its autumn glow */
+const NIGHT_VALE: Partial<Mood> = { sun: 0xf0c8b8, sunPower: 1.25, sky: 0x8a78b8, ground: 0x6a5048, ambient: 0.74, fog: 0x3a2c58, dome: [0x1a1440, 0x6a4478, 0x3a2c58] };
 const CAVE: Mood = { sun: 0xb8c8f0, sunPower: 0.95, sunDir: [0.4, -1, 0.35], sky: 0x8a9ccc, ground: 0x4a3c5c, ambient: 0.62, fog: 0x0e1024, fogNear: 26, fogFar: 52, exposure: 1.2, contrast: 1.18, bloom: 0.55, vignette: 2.8, saturation: 10, shadowSpan: 12, shadowDark: 0.22 };
 const ROOM: Mood = { sun: 0xffdca8, sunPower: 1.45, sunDir: [0.55, -1, 0.5], sky: 0xffe2c0, ground: 0x8a6048, ambient: 0.72, fog: 0x120c14, fogNear: 60, fogFar: 120, exposure: 1.08, contrast: 1.14, bloom: 0.2, vignette: 2.4, saturation: 8, shadowSpan: 9, shadowDark: 0.3 };
 const HALL: Mood = { ...CAVE, sun: 0xffecd0, sunPower: 1.5, sky: 0xb8c4e8, ground: 0x7a7080, ambient: 0.75, fog: 0x14141e, bloom: 0.36, vignette: 2.3, exposure: 1.1 };
@@ -102,10 +115,12 @@ const WATER: Liquid = { kind: 'water', deep: 0x1c5cae, shallow: 0x58bcd8 };
 const LAVA: Liquid = { kind: 'lava', deep: 0xffa060, shallow: 0xffc060 };
 
 type S = Partial<Style> & { m?: Partial<Mood> };
+/** Places with a look of their own, on top of their kind and theme (filled by src/marks/). */
+export const PLACES: Record<string, S> = {};
 const THEME: Record<string, S> = {
   ash: { m: { sun: 0xffb070, sunPower: 1.75, sky: 0xc08a80, ground: 0x6a3a30, ambient: 0.85, fog: 0x8a4a3a, fogNear: 28, fogFar: 80, dome: [0x3a1a24, 0xd0582c, 0x7a3426], bloom: 0.4, vignette: 2.1 }, air: [{ kind: 'embers', rate: 0.6 }, { kind: 'ash' }], liquid: LAVA },
   moor: { m: { sun: 0xd0c8f4, sunPower: 1.4, sky: 0x9a90c0, ground: 0x5a5a4c, ambient: 0.82, fog: 0x7a7494, fogNear: 24, fogFar: 62, vignette: 2.2, saturation: 0 }, air: [{ kind: 'mist', rate: 1.6, color: 0x9a94b8 }, { kind: 'motes', color: 0xc8a0e8, rate: 0.5 }], liquid: { ...WATER, deep: 0x3a4a5a, shallow: 0x6a7a7c } },
-  snow: { m: { sun: 0xfff0e0, sunPower: 1.6, sky: 0xb8d0f8, ground: 0x98a8d0, ambient: 0.86, fog: 0xc0d0ea, fogNear: 26, fogFar: 74, exposure: 0.96, saturation: 6, shadowDark: 0.42 }, air: [{ kind: 'snow', rate: 1.2 }], liquid: { ...WATER, deep: 0x2a5a9a, shallow: 0x90d0ec } },
+  snow: { m: { sun: 0xffe8d0, sunPower: 1.35, sky: 0xa8c4f4, ground: 0x8898c8, ambient: 0.68, fog: 0xc0d0ea, fogNear: 26, fogFar: 74, exposure: 0.9, saturation: 10, shadowDark: 0.36 }, air: [{ kind: 'snow', rate: 1.2 }], liquid: { ...WATER, deep: 0x2a5a9a, shallow: 0x90d0ec } },
   coast: { air: [{ kind: 'dust', rate: 0.5 }], liquid: { ...WATER, deep: 0x1878b8, shallow: 0x50d8d8 } },
   kiln: { m: { sun: 0xffd0a0, sky: 0xe8b8a0, ground: 0x9a6048, fog: 0xe0a888, dome: [0x7a5a8a, 0xf0a080, 0xe0a888], saturation: 10 }, air: [{ kind: 'embers', rate: 0.4 }, { kind: 'sparkle', rate: 0.6, color: 0xffd0a0 }], liquid: LAVA },
   vale: { m: { sun: 0xffd890, sunPower: 2, sunDir: [0.75, -0.75, 0.35], sky: 0xd0c8e8, ground: 0x9a7a48, fog: 0xe8d0a8, dome: [0x5a78c0, 0xf0d0a0, 0xf0dcb8], saturation: 10 }, air: [{ kind: 'leaves', rate: 1.2 }, { kind: 'dust' }] },
@@ -117,7 +132,7 @@ const THEME: Record<string, S> = {
   sunken: { m: { sun: 0x90f0e0, sunPower: 1.1, sky: 0x70c8c0, ground: 0x205058, ambient: 0.75, fog: 0x08262e, bloom: 0.5 }, wall: { mat: 'brick', color: 0x6aa8a0, top: 0x1e4a50, trim: 0x4a8a84, trimMat: 'stone', high: 2.3, uv: 0.4 }, crystal: 0x50f0d0, air: [{ kind: 'bubbles', rate: 0.8 }, { kind: 'motes', color: 0x80ffe0, rate: 0.6 }], liquid: { ...WATER, deep: 0x0e4a5a, shallow: 0x3aa89a } },
   manor: { m: { sun: 0xffd8a0, sunPower: 1.1, sky: 0xc0a0b0, ground: 0x5a3438, ambient: 0.66, fog: 0x140a12, bloom: 0.45 }, wall: { mat: 'cloth', color: 0x7a3a50, top: 0x2c1620, trim: 0x5a3020, trimMat: 'wood', dado: { mat: 'wood', color: 0x70402a }, high: 2.4, window: 0x9ab0e0 }, shiny: 0x302018, air: [{ kind: 'dust', rate: 1.2 }] },
   crypt: { m: { sun: 0xb8d0e8, sunPower: 1, sky: 0x90a8c0, ground: 0x3c4450, ambient: 0.62, fog: 0x0c1218, bloom: 0.5 }, wall: { mat: 'brick', color: 0x8a94a4, top: 0x2a323c, trim: 0x5e6a78, trimMat: 'stone', high: 2.2, uv: 0.4 }, crystal: 0x90c8ff, air: [{ kind: 'mist', rate: 0.8, color: 0x7088a0 }, { kind: 'motes', color: 0xa0d0ff, rate: 0.6 }] },
-  dusk: { m: { sun: 0xa890f0, sunPower: 1, sky: 0x8878c8, ground: 0x342850, ambient: 0.66, fog: 0x0e0a1c, bloom: 0.55 }, wall: { mat: 'brick', color: 0x5a5088, top: 0x1c1830, trim: 0x8a78c0, high: 2.4, uv: 0.4, window: 0xa080ff }, crystal: 0xb080ff, shiny: 0x504878, air: [{ kind: 'motes', color: 0xb088ff, rate: 0.8 }], liquid: LAVA },
+  dusk: { m: { sun: 0xc0acff, sunPower: 1.5, sky: 0xa498e0, ground: 0x4c4070, ambient: 0.84, exposure: 1.28, fog: 0x0e0a1c, bloom: 0.55 }, wall: { mat: 'brick', color: 0x7468a4, top: 0x2a2444, trim: 0x8a78c0, high: 2.4, uv: 0.4, window: 0xa080ff }, crystal: 0xb080ff, shiny: 0x504878, air: [{ kind: 'motes', color: 0xb088ff, rate: 0.8 }], liquid: LAVA },
 };
 
 export function styleOf(map: MapDef, night: boolean): Style {
@@ -129,17 +144,23 @@ export function styleOf(map: MapDef, night: boolean): Style {
   else if (map.kind === 'interior') base = { mood: ROOM, wall: INN, air: [{ kind: 'dust', rate: 0.8 }] };
   else if (map.kind === 'cave') base = { mood: CAVE, rock: 0x9a90b4, rockTop: 0x3c3856, rockHigh: 2.4, crystal: 0x48d8f8, liquid: { ...WATER, deep: 0x103a70, shallow: 0x3a90b8 }, air: [{ kind: 'motes', color: 0x80d8ff, rate: 0.7 }, { kind: 'dust', rate: 0.5 }] };
   else base = { mood: HALL, wall: map.kind === 'tower' ? TOWER : KEEP, crystal: 0x70c0ff, liquid: { ...WATER, deep: 0x103a70, shallow: 0x3a90b8 }, air: [{ kind: 'dust', rate: 0.8 }] };
-  const { m, ...rest } = t;
+  const { m, ...rest } = { ...t, ...PLACES[map.id], m: { ...t.m, ...PLACES[map.id]?.m } };
   const s: Style = { ...base, ...rest, mood: { ...base.mood, ...(m ?? {}) } } as Style;
   if (map.kind === 'cave' && map.battleBg === 'mine') Object.assign(s, { rock: 0x9a8a80, rockTop: 0x3a322e, mood: { ...s.mood, sun: 0xffe0b8, sky: 0xa8a0a8, ground: 0x5a4434 } });
   // rooms of a themed land keep their homely light, a shade colder or warmer
   if (map.kind === 'interior' && map.battleBg === 'deep') s.mood = { ...s.mood, sun: 0x90c0e0, sky: 0x7098b0, ground: 0x204050 };
-  if (night && open) s.mood = { ...s.mood, ...NIGHT, shadowSpan: s.mood.shadowSpan };
+  if (night && open) {
+    s.mood = { ...s.mood, ...NIGHT, ...(map.theme === 'snow' ? NIGHT_SNOW : map.theme === 'vale' ? NIGHT_VALE : {}), shadowSpan: s.mood.shadowSpan };
+    // the sea goes dark with the sky
+    if (s.liquid?.kind === 'water') s.liquid = { ...s.liquid, deep: mixed(s.liquid.deep, 0x0a1a4a, 0.62), shallow: mixed(s.liquid.shallow, 0x2a4a9a, 0.6), foam: 0xa8bce8 };
+  }
   if (map.dark) {
     const k = s.mood;
-    s.mood = { ...k, sunPower: k.sunPower * (open ? 0.5 : 0.28), ambient: k.ambient * (open ? 0.62 : 0.6), exposure: 1.25, vignette: 3.2, bloom: 0.6, fogNear: open ? 20 : 25, fogFar: open ? 44 : 44, fog: open ? 0x101c24 : 0x05060e, ...(open ? { dome: undefined } : {}) };
-    s.lantern = { color: 0xffc888, power: 2.1, range: 7.5 };
+    s.mood = { ...k, sunPower: k.sunPower * (open ? 0.5 : 0.28), ambient: k.ambient * (open ? 0.62 : 0.76), exposure: 1.3, vignette: 3.2, bloom: 0.6, fogNear: open ? 20 : 25, fogFar: open ? 44 : 44, fog: open ? 0x101c24 : 0x05060e, ...(open ? { dome: undefined } : {}) };
+    s.lantern = { color: 0xffc888, power: 2.6, range: 9 };
   }
-  if (!open) s.mood.dome = undefined;
+  // indoors there is only the dark beyond the walls, whatever the sky outside
+  if (map.kind === 'interior' && !s.aloft) s.mood.fog = 0x0c0810;
+  if (!open && !s.aloft) s.mood.dome = undefined;
   return s;
 }

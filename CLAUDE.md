@@ -32,11 +32,15 @@
   Settings `partyBar`; `ui.topInset` keeps toasts below it.
 - Quest log: field menu Quests (`src/game/quests.ts` `questLog`, pure, from flags; tested in `tests/quests.test.ts`, `e2e/quests.ts`).
   A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
+- Bounty boards are drawn big and lit with a "!" while there is a notice to take or a reward to claim (`buildBoards` in WorldScene; prop `bountyboard` in HD-2D,
+  also on its corner map). A new board's script needs a line in `BOARD_SCRIPTS` (`src/data/bounties.ts`). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
 - Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
   WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
   element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
   (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.
+- Shops: Sell has a tab per kind of item (`choose`'s `tabs`, resolves as `TAB` + n) and lists stay where they were after a sale or purchase (`view`). HD-2D's `ui.ts`
+  has the same two options, used by its shop and The Long Noon's. Checked by `e2e/shop.ts`, `tools/sell.ts` in `experiments/hd2d` and `experiments/long-noon`.
 - Quick Heal (`src/game/quickheal.ts`): Purify on poisoned heroes first, then heals by HP per MP. Lyra's Teleport (L15, `fieldOnly`
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
@@ -128,6 +132,8 @@
   `brindle_dawn`, night ends) > `chapter10_done`, `game_clear`. It reads chapter 9's `morvane_home` / `morvane_kept`. Optional: `vg_supper`
   (40,000 gold), `vg_oil` (60,000), Tam's sister (`pim_quest` > `beat_neighbour` > `pim_found` > `pim_reward`) in Old Brindle (Brindle's rows mirrored, `oldbrindle`),
   the First Four, three bounties on Brindle's board.
+- Level cap: `levelCap(st)` in state.ts, 40 until `ch10_start`, then 50 (`gainXp` takes it; a hero at the cap keeps at most one level's worth of XP). Chapter 10's bosses are tuned for the
+  level each is met at, 42 to 46.
 - Credits: `src/game/credits.ts` (pure, `creditLines` from the save) rolled by `scenes/CreditsScene.ts` (`c.ending()`), then play goes on.
 - Boss mechanics of chapter 10 (bossmech.ts): `eyes` (blows shut them, open ones burn), `feast` (heals off sleepers), `borrow` (takes the heroes' Ward, Frost Ward and attack boosts for itself), `nightfall` (drags the Tide to
   Dusk, then strikes), `swallow` (a hero is `inside`, out of reach until it takes enough damage), and `Battle.lights` (towns light their lamps for
@@ -135,8 +141,12 @@
   name plate over a way in that isn't a warp (the well).
 - Monsters standing on a map (`look: 'mon:<id>'`) fill the tiles their sprite covers (`src/world/body.ts` `mapBodies`): solid and tappable all over,
   except doors, triggers, arrival tiles and any tile that would cut the map in two. Checked by `tests/body.test.ts`, `e2e/bigmonsters.ts`.
+- Tapped walks go round people who stroll about (`wander`): `findWalk` in `src/world/path.ts`, looked at again before each step (`wayClear`);
+  someone shutting the only way steps aside, and someone tapped waits for the party. Checked by `tests/walk.test.ts`, `e2e/walkround.ts`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
+  Later ranks strengthen that Art (`artAt` in bonds.ts: power, plus something of its own at rank 3), worked out from the flags so old saves count. Never read a
+  Dawn Art straight from `SKILLS` where its numbers or details matter: `skillFor(st, id)` in menus, `battleSkill(b, id)` in a battle. Checked by `tests/bondarts.test.ts`, `e2e/bonds.ts`.
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
   from any side, not as tile triggers you can walk around. `tests/arrivals.test.ts` fails if a trigger beside an entrance can be
   bypassed (unless an NPC on the map has the same talk script); `e2e/arrivals.ts` walks into Gullsnest Cove.
@@ -180,20 +190,46 @@
 
 ## The second game: Dawnshard II, The Long Noon (`src/noon/`)
 - The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
-- Its own page, `/rpg-game/experiments/long-noon/` (`experiments/long-noon/` is only the page and its build; the code is in `src/noon/`), until the
-  owner has finished the first game. Then `src/main.ts` can open `PickScene`. Until then change nothing the first game uses: `dist/` without
-  `experiments/` must build the same with and without `src/noon/` changes. It borrows engine, `ui/ui.ts`, audio and BootScene.
-- `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure; `art/` and `scenes/` draw. Keep them apart: the look may change engine.
+- It is drawn in HD-2D (the owner's pick). Story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
+  from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts) and must not edit it.
+- Its own page, `/rpg-game/experiments/long-noon/`, until the owner has finished the first game. Until then change nothing the first game uses: `dist/` without
+  `experiments/` must build the same with and without `src/noon/` changes.
+- `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure. Keep drawing out of them.
+- In `experiments/long-noon/src/`: `title.ts`, `roam.ts` (walking about), `dial.ts` (a battle), `places.ts` (a skin per region: ground, walls, trees; battlegrounds in `FIELDS`), `textures.ts`
+  (`n:*` textures, trees, props), `moods.ts` (light by story progress), `cast.ts` (people's builds), `art/boss*.ts` (sculpted bosses, joined in `foes.ts`; other foes are the small
+  sprites of `src/noon/art/foes*.ts`, lifted), `ui/` (menus, turn strip, HUD, `noon.css`). A new person needs a look in `src/noon/art/people.ts` and a build in `cast.ts`; a new boss a sculpture.
+- Its tools (after `npx vite build` there): `tools/shot.ts` (pictures of maps, fights, menus), `tools/foes.ts` (sculptures, no browser), `tools/cost.ts` (draw calls and triangles; keep maps under about 350k).
 - The Dial (`rules/battle.ts`): `current` = whose turn, `act` plays it and returns events, `forecast(b, n, plan)` = the strip, also as a preview of a
   move. Shade belongs to turn numbers (`shadeAt`: 3 of every 8, `cover` overrides); acting there sets the unit's `lit` until it acts again.
-- `scenes/RoamScene.ts` walks the maps (`data/maps.ts`, same characters as the first game's plus `foes`, `levers`, `shadows`): foes roam, chase on sight, are caught unawares from
-  behind (`edge`), and fall without a battle once outclassed (`OUTCLASS`). Levers toggle a flag; `gates` + `shadows` are the shadow bridges. Interactions must hold `busy` while text is up.
-- Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Menus, shop, campfire, callings and charms in `ui/menus.ts`. Saves: `save.ts`, keys `dawnshard2.*`.
+- Maps: one file per chapter (`data/maps.ts`, `maps2.ts`, ...), joined in `data/world.ts` (`NOON_MAPS`); scripts in `story/chN.ts`, joined in `story/scripts.ts`; foe art in `art/foes.ts`, `foes2.ts` to `foes10.ts`. A map's `skin` (`LOOKS` in `places.ts`: gold, flats, orchard, under, garden, maze, dream, palace, shore, tide, moon, cloud, sky, court, west, dusk, works, edge, home) gives it ground and walls of its own. `sea` maps are decks on open water, `night` marks columns
+  where it is always night, `bg` picks the battle backdrop, a foe's `flag`/`then` set a flag and run a script once it falls.
+- `roam.ts` walks the maps (same characters as the first game's plus `foes`, `levers`, `shadows`): foes roam, chase on sight, are caught unawares from
+  behind (`edge`), and fall without a battle once outclassed (`OUTCLASS`). Levers toggle a flag; `gates` + `shadows` are the shadow bridges (`span: 'light'` or `'leaf'` draws them as beams or leaves). Interactions must hold `busy` while text is up.
+  A tapped walk goes round people, plans again when one steps in the way, follows one who was tapped and wandered off, and squeezes past only when there is no way round (`plan`, `again`, `swap`; `e2e/noonpeople.ts`).
+- Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Saves: `save.ts`, keys `dawnshard2.*`.
 - Charms (`data/charms.ts`, the owner's pick): about 20 in the whole game, one per hero, each a rule and never a stat boost, from side quests and bosses, never shops; ranks cost sea glass
   from side content at campfires. Coded by id in battle.ts (`charm(u, id)`). No other accessories.
+- Campfire talks (`story/talks.ts`): three per pair of heroes, each opened by a story flag (`from`), marked `talk:<pair>:<n>`, picked under Talk at any campfire. The first teaches the pair's duet (a skill with `pair` in `data/skills.ts`,
+  id `maris-juno` and so on): usable when the other's turn is next on the strip (second talk: one turn may stand between), takes both turns and both pay MP, once a battle (third talk: twice). `partner`, `duetsNow` in battle.ts; `tests/noontalks.test.ts`, `e2e/noontalks.ts`.
+- A foe's own Dial rules are fields on `Foe` (`data/foes.ts`: `guarded`, `tolls`, `interest`, `flips`, `glare`, `startles`, `basks`, `thieves`, `lofty`, `murky`, `sips`, `copies`, `backward`, `precedence`, `vain`, `fussy`, `lengthens`, `night`, `hangs`, `rouses`, `leaps`, `wanes`, `crows`, `ties`, `grudges`, `scarce`), coded in battle.ts; give each boss a different one.
+  Anything that moves a turn must show in `forecast` too.
+- Boss balance is judged by `low` (the party's HP share at its worst moment, about 0.5-0.65) and `falls` in `tests/noonsim.ts`, not by HP at the end, which healing hides.
+- The cart between regions: `STOPS` in `story/ch4.ts`. Chapter 6's country has no stop of its own: its way in and out is a person in the orchard (`underDown`, `underUp`). Its tower's two floors (`nadir1`, `nadir2`)
+  move each other's bridges (`tests/noonmaps.test.ts` walks both).
+- Chapter 7 sends the party back to people of chapters 4 to 6: `invite(c, who)` (`story/invite.ts`) goes first in their scripts. The big house on its first map is built in `places.ts` (`palace`), not from tiles.
+- Chapter 8 is reached by ship: Bram's list on the harbour dock (`bramDock3` > `sailRound`), and he waits by the ship to go back. Several levers may share one flag (`mn8`, the winches of `moon1` and `moon2`:
+  each floor's bridges are half on the flag, half off it). The ship and the big thing on the beach are built in `places.ts` (`ship`, `aground`); their tiles (`&`) draw nothing. `lures` in a battle hang over turn numbers and show on the strip.
+- Chapter 9 is reached by talking to the Moon aboard her (`riseUp` in `story/ch9.ts`). Skins `cloud`, `sky`, `court`. A map's `rides` are kites on posts: tapping one carries the party to `on` or `off` by its wind flag (`wn9a..d`, turned at vanes, which are
+  levers), within the same map (`fly` in `roam.ts`, a jump in `tests/noonwalk.ts` and `e2e/noonplay.ts`); kites and vanes point the way the wind blows (`skinFor`). The palace's gongs (`ct9a..f`) move courtiers (`Q`) between doorways by `gates`.
+- Chapter 10, the last (`story/ch10.ts`, `maps10.ts`, `foes10.ts`, `art/boss8.ts`): starts from Halcyon on `cloudroad` (`sunDown`), warps to `westway`, the hub of its country (`dimpsey` south, `works1..3` north, `edge` west > `sunhouse1..3`).
+  The walk in the middle visits older maps (`stop1..4`, `STOPS`): people only there for it are NPCs with `showIf: stopN` in `maps2.ts` to `maps5.ts`, and it is left by `westway` and picked up again at its west sign. Skins `west`, `dusk`, `works`, `edge`, `home`; bridges `span: 'dye'`.
+  Boss rules `putsoff`, `dozes`, `stretches`, `tidies`, `unseen`, `dawnIn`. After `ch10_done`: `ui/credits.ts` has rolled, campfires offer "Wait for..." (`waitHere`: `hr_noon`, `hr_evening`, `hr_night`, light in `moods.ts`), and `story/after.ts` gives people new lines
+  (for good if they have no quest, else once, so no quest is blocked). `tests/noonch10.test.ts`, `e2e/noonch10.ts`.
+- An autosave is written after any script that set a flag (`run` in `roam.ts`), besides every map change and beaten foe.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
-- Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck. `tests/noonch1.test.ts` balance per chapter. `e2e/noonch1.ts` plays the
-  chapter from New Game to its last line. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts` (after `npm run build` and `npx tsx scripts/experiments.ts`).
+- Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays
+  a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts`
+  (opening screen, menus, test battles; all e2e after `npm run build` and `npx tsx scripts/experiments.ts`). `noonplay.ts` runs the page's clock twelve times as fast without drawing.
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

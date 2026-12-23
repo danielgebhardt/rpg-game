@@ -20,7 +20,7 @@ export function allOutAct(b: Battle, u: Unit): Action {
     if ((sk.kind !== 'phys' && sk.kind !== 'magic') || !canUse(b, u, sk)) continue;
     const opts = sk.target === 'enemies' ? [foes] : foes.map((f) => [f]);
     for (const ts of opts) {
-      const d = ts.reduce((n, t) => n + Math.min(t.hp, expected(b, u, t, sk)), 0) / Math.max(1, sk.time ?? 1);
+      const d = ts.reduce((n, t) => n + Math.min(t.hp, expected(b, u, t, sk)), 0) / Math.max(1, sk.time ?? 1) / (sk.pair ? 2 : 1);
       if (d > most) [most, best] = [d, { kind: 'skill', skill: id, target: ts[0].idx }];
     }
   }

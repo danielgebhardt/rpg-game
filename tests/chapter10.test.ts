@@ -9,7 +9,8 @@ import { questLog } from '../src/game/quests';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { CH10_OPEN, OIL_COST, SUPPER_COST, townLights } from '../src/game/scripts10';
 import { canCampRest } from '../src/game/scripts4';
-import { hasFlag, newGame, newHero, type GameState } from '../src/game/state';
+import { gainXp, hasFlag, levelCap, newGame, newHero, xpLeft, type GameState } from '../src/game/state';
+import { xpToNext } from '../src/data/classes';
 import { PAIRS, bondFlag, pairKey, talksOpen } from '../src/data/bonds';
 import { BOUNTIES10 } from '../src/data/bounties10';
 import { ENEMIES, TROOPS } from '../src/data/enemies';
@@ -26,39 +27,41 @@ import { CH9_HIGH, fight7, type Setup } from './sim7';
 /** Chapter 9's best (sim7.ts), then what the vigil's shop sells, then what the hollow and its four dreams give. */
 const SHOP = [...CH9_HIGH, 'vigilblade', 'lampstaff', 'watchmace', 'thresholdknife', 'vigilplate', 'vigilrobe', 'vigilcoat'];
 const DREAM = [...SHOP, 'ribleather', 'starwoven', 'firstlight', 'morningstaff', 'lullstone', 'lastlaugh'];
-/** Shard Points are full by now, and the level cap (40) came in chapter 9. */
+/** Shard Points are full by now. The party arrives at level 40 (chapter 9's cap) and is about 46 at the end. */
 const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 2200], lyra: ['shard3', 2200], tobin: ['shard5', 2200], vex: ['shard2', 2200] } } satisfies Partial<Setup>;
 /** the towns that light their lamps whatever the player did before */
 const FEWEST = townLights(newGame());
 
 describe('chapter 10 balance (four heroes)', () => {
-  it('the hollow is fair at the level cap, in what Brindle sells', () => {
+  it('the hollow is fair at the level each part is reached, in what Brindle sells', () => {
     for (const t of Object.keys(TROOPS10).filter((t) => t.startsWith('wy'))) {
-      const r = fight7(t, 10, { ...LATE, gear: SHOP, level: 40 });
+      const n = Number(t.slice(2));
+      const r = fight7(t, 10, { ...LATE, gear: SHOP, level: n <= 4 ? 40 : n >= 8 && n <= 10 ? 44 : 42 });
       expect(r.wins, t).toBe(10);
       expect(r.rounds, t).toBeGreaterThanOrEqual(1.8);
       expect(r.rounds, t).toBeLessThanOrEqual(7);
     }
   });
 
-  // A step above chapter 9 as retuned for this level (there, sims of 100: 90 to 97 wins, 69 to 81% of the party's HP left).
-  // Here: 91 to 99 wins, 58 to 75% left, 12 to 18 rounds; the First Four, a superboss, 88 wins.
-  // boss, gear, Tide it opens at, least wins of 40, fewest and most rounds
-  const bosses: [string, string[], number, number, number, number][] = [
-    ['boss_thousandeyed', SHOP, -60, 34, 9, 15],
-    ['boss_kinddream', DREAM, -60, 32, 9, 20],
-    ['boss_umbralwyrm', DREAM, -30, 33, 11, 18],
-    ['boss_wyrmunbound', DREAM, 0, 35, 11, 18],
-    ['boss_firstfour', DREAM, -60, 30, 9, 15],
-    ['boss_goodneighbour', SHOP, -60, 34, 9, 16],
-    ['bounty_gulpjaw', SHOP, -60, 35, 9, 15],
-    ['bounty_tallyman', SHOP, -60, 35, 10, 17],
-    ['bounty_unlitrider', DREAM, -60, 34, 10, 17],
+  // The measure is two chapter 9 fights the owner called good: the Answerer at 38 (sims of 100: 96 wins, 65% of the party's
+  // HP left) and the Rider in Black at 39 (91 wins, 76%). Here: 92 to 100 wins, 57 to 76% left, 12 to 15 rounds; the First
+  // Four, a superboss, 87 wins.
+  // boss, level it is met at, gear, Tide it opens at, least wins of 40, fewest and most rounds
+  const bosses: [string, number, string[], number, number, number, number][] = [
+    ['boss_thousandeyed', 42, SHOP, -60, 34, 9, 15],
+    ['boss_kinddream', 44, DREAM, -60, 32, 9, 20],
+    ['boss_umbralwyrm', 46, DREAM, -30, 33, 11, 18],
+    ['boss_wyrmunbound', 46, DREAM, 0, 35, 11, 18],
+    ['boss_firstfour', 46, DREAM, -60, 30, 9, 15],
+    ['boss_goodneighbour', 44, SHOP, -60, 34, 9, 16],
+    ['bounty_gulpjaw', 43, SHOP, -60, 35, 9, 15],
+    ['bounty_tallyman', 43, SHOP, -60, 35, 10, 17],
+    ['bounty_unlitrider', 45, DREAM, -60, 34, 10, 17],
   ];
   const play = (t: string, level: number, gear: string[], tide: number) => fight7(t, 40, { ...LATE, level, gear, tide, lights: t === 'boss_wyrmunbound' ? FEWEST : undefined, light: true });
-  for (const [t, gear, tide, least, few, most] of bosses)
-    it(`${t} is beatable at the cap, but not a walkover, and ends in time`, () => {
-      const r = play(t, 40, gear, tide);
+  for (const [t, level, gear, tide, least, few, most] of bosses)
+    it(`${t} is beatable at the level it is met at, but not a walkover, and ends in time`, () => {
+      const r = play(t, level, gear, tide);
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(few);
       expect(r.rounds).toBeLessThanOrEqual(most);
@@ -66,10 +69,45 @@ describe('chapter 10 balance (four heroes)', () => {
     });
 
   it('a party two levels short, or without a coin spent in Brindle, still has a fair chance against every story boss', () => {
-    for (const [t, gear, tide] of bosses.slice(0, 4)) {
-      expect(play(t, 38, gear, tide).wins, t).toBeGreaterThanOrEqual(26);
-      expect(play(t, 40, CH9_HIGH, tide).wins, t).toBeGreaterThanOrEqual(26);
+    for (const [t, level, gear, tide] of bosses.slice(0, 4)) {
+      expect(play(t, level - 2, gear, tide).wins, t).toBeGreaterThanOrEqual(26);
+      expect(play(t, level, CH9_HIGH, tide).wins, t).toBeGreaterThanOrEqual(26);
     }
+  });
+});
+
+describe('the level cap', () => {
+  const at = (level: number, ...flags: string[]) => {
+    const st = newGame();
+    st.flags.push(...flags);
+    return { st, h: newHero('kael', level) };
+  };
+
+  it('stays at 40 until chapter 10 begins, then goes up to 50', () => {
+    expect(levelCap(at(40).st)).toBe(40);
+    expect(levelCap(at(40, 'chapter9_done', 'ch10_open').st)).toBe(40);
+    expect(levelCap(at(40, 'ch10_start').st)).toBe(50);
+    const { st, h } = at(39);
+    gainXp(h, 500000, levelCap(st));
+    expect(h.level).toBe(40);
+    expect(xpLeft(st, h)).toBe('highest for now');
+  });
+
+  it('XP piled up at 40 is worth one level, not several', () => {
+    const { st, h } = at(40, 'ch10_start');
+    h.xp = 90000;
+    const said = gainXp(h, 2000, levelCap(st));
+    expect(h.level).toBe(41);
+    expect(said).toEqual(['Kael reached level 41!']);
+    expect(xpLeft(st, h)).toBe(`${xpToNext(41) - 2000} XP`);
+  });
+
+  it('nobody passes 50', () => {
+    const { st, h } = at(49, 'ch10_start');
+    gainXp(h, 900000, levelCap(st));
+    expect(h.level).toBe(50);
+    gainXp(h, 900000, levelCap(st));
+    expect(h.level).toBe(50);
   });
 });
 

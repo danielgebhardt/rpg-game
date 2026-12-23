@@ -74,10 +74,11 @@ worldPos.x+=(sin(dsWind.y*1.6+worldPos.x*.55+worldPos.z*.4)+.4*sin(dsWind.y*4.3+
 if(dsh<.975){float dsd=length((dsa-dsb*dsh)*vec3(1.,.8,1.));float dsn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(smoothstep(dsHole.w*.5,dsHole.w,dsd)<dsn*.98+.01)discard;}}`,
       ...(this.o.rock
         ? {
-            CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `{vec3 dsnn=normalize(vNormalW);float dss=smoothstep(.86,.62,dsnn.y);vec3 dsp=vPositionW*.42;
+            CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `{float dsl=dot(baseColor.rgb,vec3(.33));vec3 dsnn=normalize(vNormalW);float dss=smoothstep(.86,.62,dsnn.y);vec3 dsp=vPositionW*.42;
 if(dss>0.){vec3 dsc=mix(texture2D(dsRock,dsp.xy).rgb,texture2D(dsRock,dsp.zy+.37).rgb,smoothstep(.35,.65,abs(dsnn.x)/(abs(dsnn.x)+abs(dsnn.z)+.001)));
 float dsg=mix(.62,1.12,smoothstep(0.,dsRockC.w,vPositionW.y));vec3 dsk=mix(baseColor.rgb*2.3,dsRockC.rgb,dsRockT.a);baseColor.rgb=mix(baseColor.rgb,dsc*dsk*dsg,dss);}
-float dst=smoothstep(dsRockC.w*.55,dsRockC.w*.85,vPositionW.y)*(1.-dss);baseColor.rgb=mix(baseColor.rgb,mix(vec3(1.),texture2D(dsRock,dsp.xz).rgb,dsRockT.a)*dsRockT.rgb,dst);}`,
+if(dsRockT.a>.5){float dsm=smoothstep(.03,.2,vPositionW.y/dsRockC.w)*(1.-dss);baseColor.rgb=mix(baseColor.rgb,texture2D(dsRock,dsp.xz).rgb*dsRockC.rgb*.62,dsm);}
+float dst=smoothstep(dsRockC.w*.55,dsRockC.w*.85,vPositionW.y)*(1.-dss);if(dsRockT.a<.5)dst*=smoothstep(.12,.26,dsl);baseColor.rgb=mix(baseColor.rgb,mix(vec3(1.),texture2D(dsRock,dsp.xz).rgb,dsRockT.a)*dsRockT.rgb,dst);}`,
           }
         : {}),
     };
@@ -121,7 +122,7 @@ float big=n(q*.35+time*.08);col*=.88+.24*big;
 float sp=smoothstep(.75,.95,n(q*4.+vec2(time*1.3,time*.6)))*smoothstep(.6,.9,n(q*1.1-time*.3));col+=light*sp*.5;
 float edge=s+.05*sin(time*1.4+q.x*1.7+q.y*2.3)+.10*(n(q*3.+time*.4)-.5);float fo=smoothstep(.20,.13,edge)+smoothstep(.035,.0,abs(edge-.31))*.55;col=mix(col,foam*(light*.55+.45),clamp(fo,0.,1.)*kind.z);
 float ld=length(p-lampP.xyz);col+=lampC*lampP.w*.18/(1.+ld*ld*.35)*(1.+3.*smoothstep(.12,.0,c));
-}else{float m=n(q*1.1+vec2(time*.10,-time*.07))*.6+n(q*2.7-time*.13)*.4;float cr=smoothstep(.02,.30,c)*smoothstep(.30,.62,m);col=mix(vec3(1.5,.62,.12),vec3(.95,.17,.03),smoothstep(.2,.75,m));col=mix(col,vec3(.16,.05,.05),cr*.88);col+=vec3(.9,.45,.1)*smoothstep(.16,.02,s)*.5;col=mix(col*deep,col,.7);}
+}else{float m=n(q*1.1+vec2(time*.10,-time*.07))*.6+n(q*2.7-time*.13)*.4;float cr=smoothstep(.02,.30,c)*smoothstep(.30,.62,m);col=mix(vec3(1.02,.66,.2),vec3(.86,.25,.05),smoothstep(.2,.75,m));col=mix(col,vec3(.16,.05,.05),cr*.88);col+=vec3(.3,.2,.05)*smoothstep(.16,.02,s);}
 float f=clamp((fz-fog.x)/(fog.y-fog.x),0.,1.);col=mix(col,fogc,f);gl_FragColor=vec4(col*col,a);}`;
 
 export interface Liquid {

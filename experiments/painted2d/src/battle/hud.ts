@@ -102,7 +102,7 @@ export class Hud {
       const k = keys.join() + (s.status.doom ?? '');
       if (c.st.dataset.k !== k) {
         c.st.dataset.k = k;
-        badges(c.st, keys.slice(0, 3), s.status);
+        badges(c.st, keys.slice(0, 4), s.status);
       }
     });
   }
@@ -118,6 +118,13 @@ export class Hud {
   }
   teachTide(on: boolean) {
     this.tide.classList.toggle('teach', on);
+  }
+
+  /** A boss's name across the picture, for as long as its entrance takes. */
+  banner(name: string) {
+    const b = el('div', 'bossname', this.box);
+    el('b', '', b, name);
+    setTimeout(() => b.remove(), 2300);
   }
 
   message(text: string) {

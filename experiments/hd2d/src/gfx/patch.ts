@@ -9,7 +9,22 @@ export const U = {
   uFadeR: { value: 1.5 },
   uCloud: { value: 0 },
   uWind: { value: 1 },
+  /** night lies east of this column (Mood.nightX); far away = nowhere */
+  uNightX: { value: 1e6 },
 };
+
+/** how much of the night lies at world x: soft over about two tiles, with a wavering border */
+export const NIGHT_AT = `float nightAt(vec3 w){ return smoothstep(-1.0, 1.0, w.x - uNightX + 0.35 * sin(w.z * 0.9) + 0.2 * sin(w.z * 2.3 + 1.0)); }`;
+/** three's lights, noting how much came from lamps before the sun is added */
+const SUN = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
+const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(SUN, `vec3 lampLit = reflectedLight.directDiffuse;\n${SUN}`);
+/** then: sun and sky fade past the border, and lamps stay as bright as they were */
+export const NIGHTFALL = `if (uNightX < 1e5) {
+          float nk = nightAt(vW);
+          vec3 lampOnly = min(lampLit, reflectedLight.directDiffuse);
+          reflectedLight.directDiffuse = lampOnly + (reflectedLight.directDiffuse - lampOnly) * mix(vec3(1.0), vec3(0.10, 0.16, 0.36), nk);
+          reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.30, 0.40, 0.72), nk);
+        }`;
 
 export interface PatchOpts {
   /** 'leaf': sways in a treetop; 'tuft': bends from its root (uses the vertex colour's alpha-free `aSway`) */
@@ -65,7 +80,8 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts = {}): T {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vW; uniform float uTime; uniform vec3 uFocus; uniform float uFadeR; uniform float uCloud;
+        varying vec3 vW; uniform float uTime; uniform vec3 uFocus; uniform float uFadeR; uniform float uCloud; uniform float uNightX;
+        ${NIGHT_AT}
         float cHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float cNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(cHash(i), cHash(i+vec2(1,0)), f.x), mix(cHash(i+vec2(0,1)), cHash(i+vec2(1,1)), f.x), f.y); }`,
@@ -88,9 +104,17 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts = {}): T {
             : ''
         }`,
       )
+      .replace('#include <lights_fragment_begin>', LIGHTS)
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
+        #if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+        { // right beside a lamp, pale things (snow, plaster) keep their texture instead of burning out
+          float hot = max(max(lampLit.r, lampLit.g), lampLit.b);
+          if (hot > 0.9) reflectedLight.directDiffuse -= lampLit * (1.0 - (0.9 + (hot - 0.9) / (1.0 + (hot - 0.9) * 1.6)) / hot);
+        }
+        #endif
+        ${NIGHTFALL}
         if (uCloud > 0.0) {
           vec2 cp = vW.xz * 0.075 + vec2(uTime * 0.035, uTime * 0.018);
           float c = cNoise(cp) * 0.65 + cNoise(cp * 2.3 + 7.0) * 0.35;

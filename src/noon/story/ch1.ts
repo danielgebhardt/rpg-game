@@ -3,29 +3,31 @@ import { CALLINGS, type CallingId } from '../data/callings';
 import { CHARMS } from '../data/charms';
 import { ITEMS } from '../data/items';
 import { addItem, has, newHero, rest, set } from '../rules/state';
-import type { Ctx, Script } from './ctx';
+import { waitHere } from './ch10';
+import { WAIT_HERE, type Ctx, type Script } from './ctx';
+import { playTalk, talkName, talksFor } from './talks';
 
-const got = async (c: Ctx, id: string, n = 1) => {
+export const got = async (c: Ctx, id: string, n = 1) => {
   addItem(c.st, id, n);
   c.sfx('chest');
   await c.say(`Received ${n > 1 ? `${n} x ` : ''}${ITEMS[id].name}.`);
 };
 /** A charm, and what it does: there are few enough that each is worth a sentence. */
-const charm = async (c: Ctx, id: string) => {
+export const charm = async (c: Ctx, id: string) => {
   const first = !Object.keys(c.st.charms).length;
   c.st.charms[id] = 1;
   c.sfx('chest');
   await c.say(`Received the ${CHARMS[id].name}. ${CHARMS[id].rule(CHARMS[id].power[0])}`);
   if (first) await c.say('It is a charm. Each hero can carry one: choose who under Charms in the menu. Sea glass makes a charm stronger, at a campfire.');
 };
-const teach = async (c: Ctx, id: CallingId, from: string) => {
+export const teach = async (c: Ctx, id: CallingId, from: string) => {
   if (c.st.callings.includes(id)) return;
   c.st.callings.push(id);
   c.sfx('levelup');
   await c.say(`${from} has taught you the ${CALLINGS[id].name} calling. Take it up at any campfire.`);
 };
 /** Different lines as the chapter goes on: the first whose flag is set speaks. */
-const by = (c: Ctx, who: string, lines: [string, string][], otherwise: string) => c.say(lines.find(([f]) => has(c.st, f))?.[1] ?? otherwise, who);
+export const by = (c: Ctx, who: string | undefined, lines: [string, string][], otherwise: string) => c.say(lines.find(([f]) => has(c.st, f))?.[1] ?? otherwise, who);
 
 export const CH1: Record<string, Script> = {
   intro: async (c) => {
@@ -44,7 +46,6 @@ export const CH1: Record<string, Script> = {
     c.toast('Quests are in the menu');
   },
   bram: (c) => by(c, 'Bram', [
-    ['ch1_done', 'A place where it never gets dark. I have met people who would pay for that. Never met one who asked who they were buying it from.'],
     ['smudge', 'Your friend is standing where my shadow goes. No, stay, stay. I wasn\'t using it.'],
     ['met_tobin', 'Orrin and I shared a boat once. He is the only man I know who apologises to lamps.'],
   ], 'The chapel is up the hill, with the big door. Take the hook. The gulls have been peculiar.'),
@@ -170,7 +171,15 @@ export const CH1: Record<string, Script> = {
     set(c.st, 'saw_headland');
     await c.say('The lighthouse is lit. It is always lit. But that is not the colour of a lamp.', 'Maris');
   },
-  campfire: (c) => c.camp(),
+  campfire: async (c) => {
+    for (;;) {
+      const talks = talksFor(c.st);
+      const r = await c.camp(talks.map((t) => ({ name: talkName(t), title: t.title })));
+      if (r === WAIT_HERE) return waitHere(c);
+      if (r < 0) return;
+      await playTalk(c, talks[r]);
+    }
+  },
   /** the door from outside, before it is unbarred */
   lightDoor: async (c) => {
     await c.say('Barred from the inside. There is a note, held on with a fish hook.');
@@ -268,11 +277,11 @@ export const CH1: Record<string, Script> = {
     await c.say('You\'re not going to say I\'m too young?', 'Maris');
     await c.say('I was going to say take a hat.', 'Bram');
     c.sfx('inn');
-    await c.say('End of chapter 1. The ship isn\'t ready yet, but the headland still is, if anything is left undone.');
+    await c.say('End of chapter 1. When you are ready to sail, find Bram on the south jetty. Finish anything left undone first, or come back for it later.');
   },
 };
 
-async function sleep(c: Ctx) {
+export async function sleep(c: Ctx) {
   await c.fadeOut(500);
   c.sfx('inn');
   for (const p of c.st.party) rest(p);

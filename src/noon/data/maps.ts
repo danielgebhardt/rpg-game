@@ -16,30 +16,49 @@ export interface FoeSpot {
   hideIf?: string;
   /** stands still and is fought by talking to it: a boss or a bounty */
   still?: string;
+  /** beating it sets this, then plays that script */
+  flag?: string;
+  then?: string;
 }
 export interface NoonMap extends Omit<MapDef, 'npcs'> {
   npcs: (NpcDef & { look: string })[];
   foes?: FoeSpot[];
+  /** several may share a flag: any of them turns it */
   levers?: { x: number; y: number; flag: string }[];
+  /**
+   * kites on posts, that carry the party over a gap the way the wind blows: to `on` while `flag` is set, to `off` while it
+   * isn't, nowhere if there is nothing that way. `axis`: which way it pulls (x: on = east, y: on = south).
+   */
+  rides?: { x: number; y: number; flag: string; axis: 'x' | 'y'; on?: [number, number]; off?: [number, number] }[];
   /** gate cells that are shadows lying over a gap */
   shadows?: { x: number; y: number }[];
+  /** what its `shadows` are, when they aren't shadows */
+  span?: 'light' | 'leaf' | 'dye';
+  /** the backdrop of its battles, when its kind doesn't say enough */
+  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night' | 'moon' | 'shore' | 'cloud' | 'court' | 'west' | 'works' | 'home';
+  /** how its tiles are drawn (art/tiles.ts) */
+  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream' | 'shore' | 'tide' | 'moon' | 'cloud' | 'sky' | 'court' | 'west' | 'dusk' | 'works' | 'edge' | 'home';
+  /** ships and rafts: open water all round */
+  sea?: boolean;
+  /** columns where it is always night */
+  night?: { x: number; w: number };
   /** campfires here let the party rest and change callings */
   camp?: boolean;
 }
 
 /** A shadow over these cells while `flag` is set (or, with `not`, while it isn't). */
-const bridge = (flag: string, cells: [number, number][], not = false) => cells.map(([x, y]) => ({ x, y, flag, to: not ? ' ' : '.' }));
-const at = (cells: [number, number][]) => cells.map(([x, y]) => ({ x, y }));
+export const bridge = (flag: string, cells: [number, number][], not = false) => cells.map(([x, y]) => ({ x, y, flag, to: not ? ' ' : '.' }));
+export const at = (cells: [number, number][]) => cells.map(([x, y]) => ({ x, y }));
 const POOL: [number, number][] = [[8, 6], [9, 6], [10, 6], [24, 21], [24, 22]];
 const L1 = { a: [[5, 11], [5, 12]], b: [[11, 11], [11, 12]], c: [[11, 5], [11, 6]] } as Record<string, [number, number][]>;
 const L2 = { a: [[10, 11], [10, 12]], b: [[7, 15], [8, 15], [9, 15]], c: [[4, 6], [4, 7], [5, 7]], d: [[11, 8], [12, 8]], e: [[12, 6], [12, 7]] } as Record<string, [number, number][]>;
 
 /** Spells a gate's starting state into the rows: a shadow that is there until its lever is pulled. */
-function open(rows: string[], cells: [number, number][]) {
+export function open(rows: string[], cells: [number, number][]) {
   return rows.map((r, y) => [...r].map((c, x) => (cells.some(([a, b]) => a === x && b === y) ? '.' : c)).join(''));
 }
 
-export const NOON_MAPS: Record<string, NoonMap> = {
+export const MAPS1: Record<string, NoonMap> = {
   portwyn: {
     id: 'portwyn', name: 'Port Wyn', kind: 'town', music: 'noonTown', battleBg: 'field',
     rows: [
@@ -79,6 +98,7 @@ export const NOON_MAPS: Record<string, NoonMap> = {
       { id: 'boy', x: 19, y: 16, look: 'nw_boy', wander: true, talk: 'boy' },
       { id: 'nell', x: 9, y: 25, look: 'nw_nell', dir: 'left', talk: 'nell' },
       { id: 'dockhand', x: 23, y: 25, look: 'nw_sailor', dir: 'down', talk: 'dockhand' },
+      { id: 'bram_dock', x: 20, y: 26, look: 'nw_bram', dir: 'right', talk: 'sailOut', showIf: 'ch1_done' },
       { id: 'farmer', x: 9, y: 9, look: 'nw_farmer', talk: 'farmer' },
       { id: 'watch', x: 24, y: 2, look: 'nw_guard', dir: 'left', talk: 'watch' },
     ],
@@ -93,6 +113,8 @@ export const NOON_MAPS: Record<string, NoonMap> = {
     chests: [{ id: 'n_dock', x: 27, y: 26, item: 'coolwater' }, { id: 'n_beach', x: 2, y: 22, item: 'seaglass' }],
     triggers: [{ x: 22, y: 1, script: 'notYet', unless: 'met_tobin' }, { x: 23, y: 1, script: 'notYet', unless: 'met_tobin' }],
     objects: [{ x: 17, y: 13, script: 'lockedHouse' }, { x: 28, y: 13, script: 'lockedHouse' }, { x: 11, y: 16, script: 'well' }],
+    // for a game that was closed in the middle of the last scene
+    arrive: [{ script: 'homeAgain', if: 'first_morning', unless: 'ch10_done' }],
   },
   pw_home: {
     id: 'pw_home', name: 'Bram\'s house', kind: 'interior', music: 'noonTown', battleBg: 'field',
@@ -108,7 +130,7 @@ export const NOON_MAPS: Record<string, NoonMap> = {
       '#.........#',
       '#####X#####',
     ],
-    npcs: [{ id: 'bram', x: 5, y: 3, look: 'nw_bram', talk: 'bram' }],
+    npcs: [{ id: 'bram', x: 5, y: 3, look: 'nw_bram', talk: 'bram', hideIf: 'ch1_done' }],
     warps: [], exit: { to: 'portwyn', tx: 7, ty: 14 },
     chests: [{ id: 'n_home', x: 9, y: 8, item: 'tonic', count: 2 }], triggers: [],
     objects: [{ x: 2, y: 2, script: 'bookshelf' }, { x: 3, y: 2, script: 'bookshelf' }],

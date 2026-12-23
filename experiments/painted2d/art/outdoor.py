@@ -1,9 +1,13 @@
 """outdoor atlas. python outdoor.py [name prefixes...]: renders only those again, the rest come from the cache."""
-import os, pickle, sys, time
+import os, pickle, re, sys, time
 from props import *
 
 CACHE = os.environ.get('PAINT_CACHE', '/tmp/paintcache')
 F = ['#ff5a6a', '#ff8a4a', '#ffd84a', '#fff4e0', '#b080ff', '#6aa8ff', '#ff9ad0']
+AMBER = ['#6a3c34', '#94582f', '#bc7e38', '#d6a24a', '#e8c878']
+RUSSET = ['#54303a', '#804038', '#a85a3c', '#c67e4a', '#dcaa70']
+OLIVE = ['#3c4a3c', '#5e6a40', '#868848', '#aca654', '#d0c47c']
+FC = [['#e07880', '#f0b0a8'], ['#ecc45c', '#f4eed8'], ['#f4eee0', '#f0c8d4'], ['#ac90d8', '#8ca4dc'], ['#84a4e0', '#f0ecdc'], ['#e8a4bc', '#d8788c']]
 LIST = {
     **{f'tree_{i}': (lambda i=i: oak(i, h=[1.35, 1.25, 1.45, 1.5, 1.5][i], w=[.8, .74, .72, .82, .7][i])) for i in range(5)},
     **{f'pine_{i}': (lambda i=i: pine(i, h=[2.5, 2.2, 2.7][i], w=[.62, .6, .58][i])) for i in range(3)},
@@ -14,8 +18,12 @@ LIST = {
     'sign': sign, 'well': well, 'crate': crate, 'barrel': barrel, 'pot': pot, 'lamp': lamp, 'torch': torch, 'grave': grave, 'statue': statue,
     'counter': counter, 'chest': chest, 'chestOpen': lambda: chest(True), 'boat': boat, 'crystal': crystal, 'shrine': shrine, 'campfire': campfire, 'cart': cart,
     'log': log, 'stump': stump, 'lilypad': lilypad,
-    **{f'tuft_{i}': (lambda i=i: tuft(i, n=[46, 34, 56, 40, 28, 60][i], h=[.3, .24, .36, .28, .2, .32][i], r=[.13, .11, .16, .15, .1, .19][i])) for i in range(6)},
-    **{f'flower_{i}': (lambda i=i: tuft(i + 10, n=22, h=[.26, .3, .24, .32, .26, .3][i], r=.13, flowers=([[F[0], F[1]], [F[2], F[3]], [F[3], F[6]], [F[4], F[5]], [F[5], F[3]], [F[6], F[0]]][i], 7, .062))) for i in range(6)},
+    **{f'tuft_{i}': (lambda i=i: tuft(i, n=[60, 44, 70, 54, 38, 80][i], h=[.24, .2, .29, .23, .17, .25][i], r=[.16, .13, .19, .18, .12, .23][i])) for i in range(6)},
+**{f'flower_{i}': (lambda i=i: wildflowers(i, FC[i], [.17, .15, .14, .18, .16, .17][i], 11, .058, [.24, .27, .22, .28, .24, .27][i])) for i in range(6)},
+    **{f'tuftdry_{i}': (lambda i=i: tuft(i + 20, [['#a07c40', '#b8924c', '#d0ae62', '#e6cc8a'], ['#98784a', '#b08c50', '#c8a864', '#e0c688'], ['#a88444', '#c0984a', '#d8b464', '#ecd490']][i], n=[60, 50, 70][i], h=[.25, .2, .29][i], r=[.16, .13, .19][i])) for i in range(3)},
+    **{f'tuftmoor_{i}': (lambda i=i: tuft(i + 30, [['#66704e', '#7c8458', '#989868', '#b8b284'], ['#6c6a58', '#868064', '#a09874', '#bcb490'], ['#5e6c54', '#74805c', '#90966c', '#b0b088']][i], n=[60, 50, 70][i], h=[.26, .21, .3][i], r=[.16, .13, .19][i])) for i in range(3)},
+    'flower_6': lambda: wildflowers(6, ['#f2ece0', '#ecc86c', '#e8a0a8'], .42, 30, .052, .27), 'flower_7': lambda: wildflowers(7, ['#a494d8', '#7c9cd4', '#f2ece0'], .44, 30, .050, .29),
+    'deco_town_0': haystack, 'deco_town_1': signpost, 'deco_town_2': beehive, 'deco_town_3': laundry, 'deco_town_4': cartwheel, 'deco_town_5': birdbath, 'deco_town_6': scarecrow, 'deco_town_7': woodpile, 'deco_town_8': flowercart,
     **{f'reed_{i}': (lambda i=i: reed(i)) for i in range(3)},
     **{f'pebble_{i}': (lambda i=i: rock(30 + i, [(.12, .09, .07), (.09, .08, .06), (.14, .1, .08), (.1, .1, .05)][i], [S1, S2, '#a89880', S3][i], None, 5, 50)) for i in range(4)},
     **{f'fern_{i}': (lambda i=i: fern(i, L0=[.42, .36, .48][i])) for i in range(3)},
@@ -25,10 +33,11 @@ LIST = {
     'gnarl_0': lambda: bare(1, '#4a4450', moss=['#26302a', '#4c5c38', '#84904a']), 'gnarl_1': lambda: bare(4, '#4c4654', moss=['#2c2a38', '#5a5068', '#8a7a90']),
     'snowpine_0': lambda: pine(0, snow=True), 'snowpine_1': lambda: pine(1, h=2.2, snow=True), 'snowpine_2': lambda: pine(2, h=2.7, w=.58, snow=True),
     'palm_0': lambda: palm(0), 'palm_1': lambda: palm(1),
-    'glasstree_0': lambda: oak(1, ['#1a3c6a', '#3a86b0', '#70d0d8', '#c0f4e8', '#fff0fa'], bark='#6a7088'), 'glasstree_1': lambda: oak(2, ['#4a2a6a', '#9a5aa8', '#f08ab0', '#ffc8b8', '#fff6d8'], bark='#7a6880'),
-    'glasspine_0': lambda: pine(0, ['#123a5a', '#2a7a98', '#60c8c8', '#b8f4e0', '#ffffff']), 'glasspine_1': lambda: pine(1, ['#3a2a68', '#7a58b0', '#c890e0', '#f8c8ec', '#ffffff']),
-    'goldtree_0': lambda: oak(0, ['#5a2418', '#b04a1c', '#e88a28', '#ffc850', '#fff0a0']), 'goldtree_1': lambda: oak(3, ['#4a1c20', '#9a3020', '#d85a28', '#f89a3c', '#ffe088']), 'goldtree_2': lambda: oak(4, ['#5a3a14', '#a87820', '#e0b030', '#fce060', '#fff8b8']),
-    'whitetree': lambda: oak(2, ['#6a78a8', '#a8b4d8', '#e0e4f4', '#ffffff', '#fffaf0'], bark='#c8c0c8'),
+    'glasstree_0': lambda: oak(1, ['#35607e', '#5488a0', '#7aacb8', '#a4c8cc', '#d0dedc'], bark='#74808e', mix_=[(.3, ['#4c5c86', '#7080a8', '#949fc2', '#b8c0d6', '#d8dae4'])], contrast=.85),
+    'glasstree_1': lambda: oak(2, ['#5c4a78', '#866a98', '#b08cae', '#d0b0bc', '#e8d8cc'], bark='#7e7488', mix_=[(.3, ['#7a5470', '#a87488', '#cc989c', '#e0bcb0', '#ecdccc'])], contrast=.85),
+    'glasspine_0': lambda: pine(0, ['#2c5872', '#487e92', '#6ea4ac', '#9cc4c4', '#cadcd8']), 'glasspine_1': lambda: pine(1, ['#504a78', '#746a9c', '#9a8cb8', '#beb0cc', '#dcd2dc']),
+    'goldtree_0': lambda: oak(0, AMBER, mix_=[(.30, RUSSET), (.22, OLIVE)]), 'goldtree_1': lambda: oak(3, RUSSET, mix_=[(.35, AMBER), (.12, OLIVE)]), 'goldtree_2': lambda: oak(4, OLIVE, mix_=[(.45, AMBER), (.12, RUSSET)]),
+    'whitetree': lambda: oak(2, ['#68749a', '#929cba', '#b8bece', '#d2d4d8', '#e6e2d8'], bark='#b8b0b4', contrast=.9),
     'hedge': lambda: hedge(), 'blackrose': lambda: bush(3, ['#0c1c1c', '#1c3a30', '#2f5a40', '#5a8050', '#8aa868'], berries='#5a1a4a', w=.42),
     'drift': lambda: drift(), 'coral_0': lambda: coral(0), 'coral_1': lambda: coral(1),
     'vines': lambda: vines(),
@@ -74,6 +83,23 @@ def vines():
     return [leaves('v', P.astype(np.float32), N.astype(np.float32), .1, ramp(GREENS[1], (P[:, 2] - .3) * .45 + rng.normal(size=len(P)) * .12 + .2), 2, 'leaf', .4)]
 
 
+def picture(objs, s, samples=20):
+    """renders; a first object called 'mound' is the ground under the subject, and fades out raggedly toward its rim"""
+    p = render(objs, 'world', s, samples=samples)
+    if not objs[0].name.startswith('mound'): return p
+    q = render(objs[1:], 'world', s, samples=2)
+    h, w = p.c.shape[:2]
+    A = np.zeros((h, w), np.float32); dy, dx = round(p.ay - q.ay), round(p.ax - q.ax); a = q.c[..., 3]
+    A[dy:dy + a.shape[0], dx:dx + a.shape[1]] = a[:h - dy, :w - dx]
+    d = objs[0].dimensions
+    yy, xx = np.mgrid[:h, :w].astype(np.float32)
+    rr = np.hypot((xx - p.ax) / (d[0] / 2 * s), (p.ay - yy) / .75 / (d[1] / 2 * s))
+    rr = rr + noise(h, w, 9, 3) * .06 + noise(h, w, 22, 4) * .07
+    f = np.clip((.97 - rr) / .30, 0, 1); f = f * f * (3 - 2 * f)
+    p.c[..., 3] = np.maximum(A, p.c[..., 3] * f)
+    return p
+
+
 def run(name, table, only=(), size=2048, kw=lambda n: {}, extra=None, q=90):
     os.makedirs(f'{CACHE}/{name}', exist_ok=True)
     S = {}
@@ -84,10 +110,11 @@ def run(name, table, only=(), size=2048, kw=lambda n: {}, extra=None, q=90):
             continue
         t = time.time()
         reset(); light()
-        o = dict(kw(n)); s = o.pop('s', 128); grow = o.pop('grow', 1); sm = o.pop('samples', 20)
+        o = dict(kw(n)); s = o.pop('s', 128); grow = o.pop('grow', 1); sm = o.pop('samples', 20); fade = o.pop('fade', 1)
         try:
-            S[n] = trim(paint(render(f(), 'world', s * grow, samples=sm), seed=len(n), **o))
+            S[n] = trim(paint(picture(f(), s * grow, sm), seed=len(n), **o))
             S[n].s = s
+            if fade != 1: S[n].c[..., 3] *= fade
         except Exception as e:
             print('FAILED', n, repr(e), flush=True); continue
         pickle.dump(S[n], open(p, 'wb'))
@@ -96,7 +123,19 @@ def run(name, table, only=(), size=2048, kw=lambda n: {}, extra=None, q=90):
     return S
 
 
+TREES = 'tree|pine|bush|snowp|palm|glass|gold|white|hedge|blackr'
+
+
+def KW(n):
+    if n.startswith(('glasst', 'glassp')): return {**KW('tree'), 'fade': .88}
+    if re.match(TREES, n): return {'stroke': 2.4, 'edge': .22, 'broken': .02, 'detail': .45, 'sat': 1.0, 'contrast': 1.0, 'temp': .06}
+    if n.startswith('deco'): return {'stroke': 2.0, 'edge': .35, 'broken': .02, 'detail': .5, 'sat': 1.04, 'contrast': 1.02}
+    if re.match('tuft|flower|reed|pebble|fern|mush|lily', n): return {'stroke': 1.8, 'detail': .55, 'edge': .16, 'broken': .03, 'sat': 1.02, 'contrast': 1.0}
+    if re.match('rock|bould|rubb|grave|statue|shrine|well|drift', n): return {'broken': .018, 'stroke': 2.4, 'edge': .5}
+    return {}
+
+
 if __name__ == '__main__':
-    S = run('outdoor', LIST, sys.argv[1:], kw=lambda n: {'stroke': 2.2, 'detail': .5} if re.match('tuft|flower|reed|pebble|fern|mush|lily', n) else {'broken': .018, 'stroke': 2.4, 'edge': .5} if re.match('rock|bould|rubb|grave|statue|shrine|well|drift', n) else {}) if (re := __import__('re')) else 0
+    S = run('outdoor', LIST, sys.argv[1:], kw=KW)
     big = {k: p for k, p in S.items() if p.c.shape[0] > 200}
     sheet(big, '/tmp/out_big.png', cols=9); sheet({k: p for k, p in S.items() if k not in big and (not sys.argv[1:] or any(k.startswith(o) for o in sys.argv[1:]))}, '/tmp/out_small.png', cols=10)

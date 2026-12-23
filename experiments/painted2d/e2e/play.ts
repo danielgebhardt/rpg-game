@@ -57,8 +57,9 @@ const talked = await page.evaluate(`(() => { const w = window.__p2d.world(); con
 await page.waitForTimeout(700);
 ok(`talk opens (${talked})`, await h((h) => h.ui.busy));
 await page.screenshot({ path: 'shots/p-talk.png' });
-for (let i = 0; i < 25 && (await h((h) => h.ui.busy)); i++) {
-  await page.touchscreen.tap(195, 740);
+// a script may pause between lines (a rest, a fade): done when the world is free too
+for (let i = 0; i < 80 && (await h((h) => h.ui.busy || (h.world() as unknown as { busy: boolean }).busy)); i++) {
+  if (await h((h) => h.ui.busy)) await page.touchscreen.tap(195, 740);
   await page.waitForTimeout(250);
 }
 

@@ -8,7 +8,7 @@
  * (beat_gloamheart), Maud's locket (maud_told), the Greyfen bounty board. Campfires hold the Bond talks.
  */
 import { CLASSES } from '../data/classes';
-import { PAIRS, TALKS, bondFlag, talksOpen, type BondTalk } from '../data/bonds';
+import { PAIRS, TALKS, artGrowth, bondFlag, talksOpen, type BondTalk } from '../data/bonds';
 import { ITEMS } from '../data/items';
 import { MAPS } from '../data/maps';
 import { SKILLS } from '../data/skills';
@@ -29,7 +29,7 @@ async function give(c: Ctx, item: string, n = 1) {
   await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
 }
 
-/** One campfire talk: the lines, then the bond grows (and the pair learns their Dawn Art). */
+/** One campfire talk: the lines, then the bond grows (and the pair learns their Dawn Art, or it gets stronger). */
 async function talk(c: Ctx, t: BondTalk) {
   for (const [who, text] of t.lines) await c.say(text, who);
   flag(c, bondFlag(t.pair, t.rank));
@@ -45,6 +45,9 @@ async function talk(c: Ctx, t: BondTalk) {
       await c.say('A Dawn Art is a move two heroes make together. It shows in both heroes\' Skills, and can be used while the Dawn Tide is at Dawn.', '');
       await c.say('Both heroes spend their turn and pay the MP, and the Art uses up the Tide, like a Shard Art.', '');
     }
+  } else if (art) {
+    c.flash(0xffe0a0);
+    for (const line of artGrowth(art, t.rank)) await c.say(line, '');
   }
 }
 

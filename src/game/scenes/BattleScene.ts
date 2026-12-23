@@ -16,9 +16,9 @@ import { allOutActs } from '../allout';
 import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
-import { heroArts } from '../../data/bonds';
+import { heroArts, skillFor } from '../../data/bonds';
 import { game } from '../session';
-import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../state';
+import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, levelCap, setFlag } from '../state';
 
 /** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
 const CMD_ROW = 20;
@@ -803,7 +803,7 @@ export class BattleScene extends Phaser.Scene {
       }
       if (pick === 1) {
         const ids = [...heroSkills(u.hero!), ...heroArts(st, u.id)];
-        const sk = ids.map((id) => SKILLS[id]);
+        const sk = ids.map((id) => skillFor(st, id));
         // tap a skill once to read what it does, tap it again to use it
         const r = await this.ui.choose(
           sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),
@@ -1473,7 +1473,7 @@ export class BattleScene extends Phaser.Scene {
       st.gold += rw.gold;
       await this.ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
       const lv: string[] = [];
-      for (const h of st.party) lv.push(...gainXp(h, rw.xp));
+      for (const h of st.party) lv.push(...gainXp(h, rw.xp, levelCap(st)));
       for (const m of lv) {
         sfx('levelup');
         await this.ui.say(m);

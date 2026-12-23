@@ -1,5 +1,6 @@
 /** The title screen: a painted sky from night to dawn round the broken crystal, and the way into the game. */
 import './title.css';
+import { CHAPTERS } from '../chapters';
 import { MAPS } from '@game/data/maps';
 import { playMusic, sfx, unlockAudio } from '@game/game/audio';
 import { applySettings } from '@game/game/session';
@@ -17,7 +18,10 @@ import { fmtTime } from '../ui/menus';
 const PROLOGUE = ['For three hundred years the Dawnshard, a crystal of living light, kept the Long Night out of the land of Aldmere.', '', 'Then, one quiet autumn night, the sky split open...'];
 
 /** `ending`: arrives here from the end of the story, with a thank-you first. */
-export function createTitle(assets: Assets, start: (mode: 'new' | 'manual' | 'auto') => void, ending = false): Scene & { ready: Promise<void> } {
+/** a new game, a saved one, or the start of a chapter (1 to 9) with a ready-made party */
+export type TitleChoice = 'new' | Slot | number;
+
+export function createTitle(assets: Assets, start: (mode: TitleChoice) => void, ending = false): Scene & { ready: Promise<void> } {
   return new TitleScene(assets, start, ending);
 }
 
@@ -36,7 +40,7 @@ class TitleScene implements Scene {
   /** broken pieces circling the crystal */
   private bits = Array.from({ length: 13 }, (_, i) => ({ g: 1 + (i % SPLINTERS), a: (i / 13) * 6.28 + rnd(-0.2, 0.2), r: rnd(0.2, 0.46), s: rnd(0.07, 0.2), v: rnd(0.05, 0.13), p: rnd(0, 6), y: rnd(-0.12, 0.12) }));
 
-  constructor(assets: Assets, private start: (mode: 'new' | 'manual' | 'auto') => void, private ending: boolean) {
+  constructor(assets: Assets, private start: (mode: TitleChoice) => void, private ending: boolean) {
     ui.hud(false);
     applySettings();
     el('h1', '', this.box, GAME_NAME);
@@ -76,12 +80,17 @@ class TitleScene implements Scene {
       const holder = el('div', '', acts);
       const info = latestSave();
       if (info) this.card(acts, info);
-      const r = await list([{ label: 'New Game' }, { label: 'Continue', disabled: !save }], { parent: holder, start: save ? 1 : 0, cancel: false });
+      const r = await list([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Chapters' }], { parent: holder, start: save ? 1 : 0, cancel: false });
       acts.remove();
       if (r === 0) {
         if (save && !(await ui.ask('Start a new game? Your saved game stays until you save over it. The autosave will be replaced.'))) continue;
         await this.prologue();
         return this.leave('new');
+      }
+      if (r === 2) {
+        const n = await ui.choose(CHAPTERS.map((c, i) => ({ label: `${i + 1}. ${c.name}`, right: `Lv ${c.level ?? 1}` })), { title: 'Start at chapter' });
+        if (n < 0 || !(await ui.ask(`Start here with a ready-made party?${n === 8 ? ' This one opens on its story: finish it in the main game first.' : ''}${save ? ' Your saved game stays until you save over it. The autosave will be replaced.' : ''}`))) continue;
+        return this.leave(n + 1);
       }
       const slot = await this.pickSlot();
       if (!slot) continue;
@@ -138,7 +147,7 @@ class TitleScene implements Scene {
     await new Promise((r) => setTimeout(r, 750));
   }
 
-  private async leave(mode: 'new' | 'manual' | 'auto') {
+  private async leave(mode: TitleChoice) {
     this.fadeTo = 1;
     await new Promise((r) => setTimeout(r, 420));
     this.destroy();
@@ -154,7 +163,9 @@ class TitleScene implements Scene {
     this.burst = Math.max(0, this.burst - dt * 0.9);
     this.fx.k = Math.min(1.5, Math.max(0.8, W / 390));
     this.fx.cam = (x, y) => [x, y];
-    const cx = W / 2;
+    // on an upright phone the tree leans out of the way and the crystal hangs clear of it
+    const tall = W < H;
+    const cx = W * (tall ? 0.565 : 0.5);
     const cy = H * 0.42 + Math.sin(T * 0.8) * 6;
     const u = Math.min(W, H * 0.6);
     const beat = 0.85 + 0.15 * Math.sin(T * 1.5);
@@ -169,7 +180,8 @@ class TitleScene implements Scene {
     const draw = (l: NonNullable<typeof layers>[number]) => {
       const k = Math.max((W * 1.16) / bd!.w, H / bd!.h);
       const w = bd!.w * k;
-      p.image(l.key, W / 2 - w / 2 + sway * l.depth * W * 0.045, (H - bd!.h * k) / 2 + l.y * k, w, l.h * k, { lit: 0.15, add: l.add });
+      const room = Math.max(0, (w - W) / 2 - W * 0.05);
+      p.image(l.key, W / 2 - w / 2 - (tall && l.depth >= 0.7 ? Math.min(room, W * 0.07) : 0) + sway * l.depth * W * 0.045, (H - bd!.h * k) / 2 + l.y * k, w, l.h * k, { lit: 0.15, add: l.add });
     };
     if (layers) layers.filter((l) => l.depth < 0.5).forEach(draw);
     else this.sky(p, W, H, T);

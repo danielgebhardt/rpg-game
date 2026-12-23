@@ -3,7 +3,7 @@ import { paintFloor, type Floor } from '../arena';
 import { rng } from '../clock';
 import { B, scene } from '../engine';
 
-export type Tex = Floor | 'plaster' | 'shingle' | 'slate' | 'cloth' | 'books';
+export type Tex = Floor | 'plaster' | 'shingle' | 'slate' | 'cloth' | 'books' | 'ice';
 const S = 256;
 const done = new Map<Tex, B.DynamicTexture>();
 
@@ -70,6 +70,36 @@ const DRAW: Partial<Record<Tex, Draw>> = {
       g.fillStyle = grey(R(200, 255), 0.35);
       g.fillRect(0, i, S, 2);
     }
+  },
+  ice: (g, R) => {
+    g.fillStyle = 'rgb(226,236,246)';
+    g.fillRect(0, 0, S, S);
+    const wrap = (f: (dx: number, dy: number) => void) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) f(dx, dy); };
+    for (let i = 0; i < 26; i++) {
+      const x = R(0, S), y = R(0, S), r = R(20, 70), c = R(0, 1) < 0.5 ? '150,186,220' : '255,255,255';
+      wrap((dx, dy) => {
+        const q = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        q.addColorStop(0, `rgba(${c},.34)`);
+        q.addColorStop(1, `rgba(${c},0)`);
+        g.fillStyle = q;
+        g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      });
+    }
+    // cracks: a pale line with a dark one beside it, branching
+    const crack = (x: number, y: number, a: number, len: number, w: number) => {
+      const pts = [[x, y]];
+      for (let i = 0; i < len; i++) { a += R(-0.5, 0.5); x += Math.cos(a) * 13; y += Math.sin(a) * 13; pts.push([x, y]); if (w > 0.9 && R(0, 1) < 0.25) crack(x, y, a + (R(0, 1) < 0.5 ? 1 : -1) * R(0.6, 1.2), len * 0.4, w * 0.6); }
+      wrap((dx, dy) => {
+        for (const [o, c] of [[1.2, 'rgba(80,130,180,.5)'], [0, 'rgba(255,255,255,.9)']] as [number, string][]) {
+          g.strokeStyle = c;
+          g.lineWidth = w;
+          g.beginPath();
+          pts.forEach(([u, v], i) => (i ? g.lineTo(u + dx + o, v + dy + o) : g.moveTo(u + dx + o, v + dy + o)));
+          g.stroke();
+        }
+      });
+    };
+    for (let i = 0; i < 5; i++) crack(R(0, S), R(0, S), R(0, 6.3), 9, 1.6);
   },
   books: (g, R) => {
     g.fillStyle = 'rgb(52,34,26)';

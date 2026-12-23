@@ -34,6 +34,18 @@ export interface Info {
   head?: string;
 }
 
+/** What `choose` returns for a tab: `TAB` plus its place in the row. */
+export const TAB = 1000;
+
+/** Tabs over a list. A dim one has nothing in it, but can still be looked at. */
+export interface Tabs {
+  names: string[];
+  at: number;
+  dim?: boolean[];
+  /** what an empty list says */
+  none?: string;
+}
+
 export interface ChooseOpts {
   title?: string;
   start?: number;
@@ -54,6 +66,10 @@ export interface ChooseOpts {
   keep?: boolean;
   /** columns (keyboard left and right move across them) */
   cols?: number;
+  /** where the list is scrolled to: read when it opens and set when a row is picked, so a list shown again stays put */
+  view?: { top: number };
+  /** a row of tabs over the list (left and right move along it): one that is picked resolves as TAB + its number */
+  tabs?: Tabs;
   /** extra class names for the list */
   cls?: string;
 }
@@ -262,6 +278,21 @@ export class UI {
       } else {
         o.host.append(list);
       }
+      const tabs = o.tabs;
+      if (tabs) {
+        const bar = h('div', 'tabs');
+        bar.setAttribute('role', 'tablist');
+        tabs.names.forEach((name, i) => {
+          const b = bar.appendChild(h('button', `tab${i === tabs.at ? ' on' : ''}${tabs.dim?.[i] ? ' off' : ''}`, name));
+          b.type = 'button';
+          b.tabIndex = -1;
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', `${i === tabs.at}`);
+          b.addEventListener('click', () => i !== tabs.at && pickTab(i));
+        });
+        list.before(bar);
+        if (!items.length && tabs.none) list.append(h('p', 'none', tabs.none));
+      }
       let sel = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
       let over = false;
       let picked = false;
@@ -313,6 +344,8 @@ export class UI {
         sel = i;
         els[sel]?.classList.add('sel');
         if (notify) {
+          // first, as a longer description leaves the list less room
+          showInfo();
           // not scrollIntoView, which can scroll the whole page behind the list too
           const e = els[sel];
           if (e) {
@@ -320,7 +353,6 @@ export class UI {
             if (top < list.scrollTop) list.scrollTop = top;
             else if (top + e.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + e.offsetHeight - list.clientHeight;
           }
-          showInfo();
           o.onMove?.(sel);
         }
       };
@@ -328,6 +360,7 @@ export class UI {
         if (over) return;
         over = true;
         picked = v >= 0;
+        if (o.view) o.view.top = list.scrollTop;
         pop();
         resolve(v);
       };
@@ -336,6 +369,11 @@ export class UI {
         if (items[sel].disabled) return sfx('bump');
         sfx('confirm');
         done(sel);
+      };
+      const pickTab = (i: number) => {
+        if (over) return;
+        sfx('cursor');
+        done(TAB + i);
       };
       const cancel = () => {
         if (o.cancel === false || over) return;
@@ -347,6 +385,7 @@ export class UI {
         (k) => {
           if (k === 'ok') return pick();
           if (k === 'cancel') return cancel();
+          if (tabs && (k === 'left' || k === 'right')) return pickTab((tabs.at + (k === 'left' ? -1 : 1) + tabs.names.length) % tabs.names.length);
           if (!items.length) return;
           const d = { up: -cols, down: cols, left: cols > 1 ? -1 : -5, right: cols > 1 ? 1 : 5 }[k];
           let n = sel + d;
@@ -362,6 +401,10 @@ export class UI {
           } else leave(outer);
         },
       );
+      if (items.length && o.view) {
+        showInfo();
+        list.scrollTop = o.view.top;
+      }
       if (items.length) move(sel);
     });
   }

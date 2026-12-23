@@ -228,9 +228,10 @@ export const ui = {
     drawHud();
   },
 
-  /** The name of the place, large, for a moment. */
+  /** The name of the place, large, for a moment; '' only takes the last one away. */
   setLocation(name: string) {
     root().querySelector('.place')?.remove();
+    if (!name) return;
     const p = el('div', 'place', null, name);
     root().prepend(p);
     setTimeout(() => p.remove(), 3500);

@@ -2,7 +2,7 @@
  * Turn-based battles, seen from the side: monsters on the left, the party on the right. The rules are the main game's
  * (src/game/battle.ts); this scene picks actions and plays the events back on a painted, lit stage.
  */
-import { heroArts } from '@game/data/bonds';
+import { heroArts, skillFor } from '@game/data/bonds';
 import { ITEMS } from '@game/data/items';
 import { spForXp } from '@game/data/shards';
 import { skillFacts } from '@game/data/skillinfo';
@@ -19,8 +19,10 @@ import { assets as store } from '../engine/assets';
 import { drawRig, loadMonster, monsterPose, personPose, place, rigView, type Action as Anim } from '../engine/rig';
 import { ui } from '../ui';
 import { airOf, ambience, envOf, loadBackdrop, type Backdrop } from './backdrop';
-import { Fx, mix, rnd } from './fx';
+import { beam, Fx, mix, rnd } from './fx';
 import { FX_COLOR, fxOn, isMagic, type FxHost, type Pt } from './fxon';
+import { marksBehind, marksFront, wardThread, type Marked } from './marks';
+import { loadProps } from './props';
 import { Hud, statusKeys, type Shown } from './hud';
 import { EASE, Timeline } from './timeline';
 
@@ -65,6 +67,10 @@ interface Actor {
   seed: number;
   /** the light of the element it has learned to resist */
   aura?: number;
+  /** the light of its weak spot, while that moves about */
+  hue?: number;
+  /** what it is under, as its badges say */
+  mark: Marked;
   /** picked out as a target */
   lit: boolean;
 }
@@ -154,7 +160,7 @@ class BattleScene implements Scene {
 
   private async load(assets: Assets) {
     const ids = [...new Set(this.b.enemies.map((e) => e.id))];
-    await Promise.all([assets.atlas('heroes').then((ok) => ok || assets.atlas('people'))]);
+    await Promise.all([assets.atlas('heroes').then((ok) => ok || assets.atlas('people')), loadProps(assets)]);
     const [bd, ...mons] = await Promise.all([loadBackdrop(assets, `bg-${this.o.bg}`, this.air), ...ids.map((id) => loadMonster(id))]);
     this.bd = bd;
     const rigs = new Map(ids.map((id, i) => [id, mons[i]]));
@@ -162,6 +168,7 @@ class BattleScene implements Scene {
       const m = rigs.get(u.id)!;
       const a = this.actor('enemy', i, m.name, 'battle');
       a.tint = u.shift ? strong(shiftTint(u.shift.cycle[0])) : m.tint;
+      a.hue = u.shift ? shiftTint(u.shift.cycle[0]) : undefined;
       a.h = m.size;
       a.alpha = u.reserve ? 0 : 1;
       return a;
@@ -175,7 +182,7 @@ class BattleScene implements Scene {
   }
 
   private actor(side: Unit['side'], idx: number, rig: string, view: string): Actor {
-    return { side, idx, rig, view, x: 0, y: 0, unit: 60, h: 1.5, r: 30, ox: 0, oy: 0, sx: 1, sy: 1, alpha: 1, flash: 0, flashColor: 0xffffff, anim: 'idle', at: 0, dur: 0, hold: false, seed: idx * 1.9 + (side === 'hero' ? 0.6 : 0), lit: false };
+    return { side, idx, rig, view, x: 0, y: 0, unit: 60, h: 1.5, r: 30, ox: 0, oy: 0, sx: 1, sy: 1, alpha: 1, flash: 0, flashColor: 0xffffff, anim: 'idle', at: 0, dur: 0, hold: false, seed: idx * 1.9 + (side === 'hero' ? 0.6 : 0), lit: false, mark: { x: 0, y: 0, h: 0, r: 0, k: 1, keys: [], shell: 0, barrier: 0 } };
   }
 
   // ------------------------------------------------------------------ layout
@@ -252,7 +259,7 @@ class BattleScene implements Scene {
       const depth = 0.86 + 0.26 * ((y - F * 0.6) / (F * 0.4));
       const unit = Math.min(w * 0.21, F * 0.142) * depth;
       const e = this.extent(a);
-      Object.assign(a, { x: cx + w * ((hs.length > 2 ? 0.275 : 0.3) + (i % 2 ? 0.045 : -0.025) * (hs.length > 2 ? 2 : 1)), y, unit, h: Math.min(1.7, -e.t) * unit, r: 0.4 * unit });
+      Object.assign(a, { x: cx + w * ((hs.length > 2 ? 0.27 : 0.3) + (i % 2 ? 0.045 : -0.03) * (hs.length > 2 ? 2 : 1)), y, unit, h: Math.min(1.7, -e.t) * unit, r: 0.4 * unit });
     });
   }
 
@@ -301,12 +308,16 @@ class BattleScene implements Scene {
     if (this.air.indoor) {
       const [px, py] = this.toScreen(W * 0.74, F * 0.62);
       lamps.unshift({ x: px, y: py, r: W * 0.85, color: 0xffd9a8, k: 0.62 - 0.4 * Math.max(0, this.view.lean), z: 130 });
+      // and at Dusk a cold light picks the foes out of the dark
+      const dusk = Math.max(0, -this.view.lean);
+      const [ex, ey] = this.toScreen(W * 0.3, F * 0.6);
+      if (dusk > 0.02) lamps.unshift({ x: ex, y: ey, r: W * 0.8, color: 0xc8ccff, k: 0.75 * dusk, z: 150 });
     }
     // several lights at once share their strength, and the place darkens round a bright spell
     const spells = fx.lights((x, y) => this.toScreen(x, y));
     const sum = spells.reduce((n, l) => n + l.k, 0);
     for (const l of spells) l.k *= 0.42 / Math.max(1, sum / 3.2);
-    this.dim += (Math.min(1, sum / 2.4) * 0.42 - this.dim) * Math.min(1, dt * 9);
+    this.dim += (Math.min(1, sum / 2.2) * 0.5 - this.dim) * Math.min(1, dt * 9);
     env.ambientK *= 1 - this.dim;
     env.sunK *= 1 - this.dim;
     env.bloom -= this.dim * 0.5;
@@ -317,6 +328,9 @@ class BattleScene implements Scene {
     const bd = this.bd;
     const drift = Math.sin(T * 0.17) * W * 0.018;
     const k = Math.max((W * 1.25) / bd.w, (F * 1.12) / bd.h, (F * 0.62) / (bd.h - bd.horizon));
+    // the Tide tints the whole place: honey at Dawn, violet at Dusk
+    const ln = this.view.lean;
+    const glaze = mix(mix(this.air.glaze ?? 0xffffff, ln > 0 ? 0xffdca0 : 0x6a58b8, Math.abs(ln) * (ln > 0 ? 0.4 : 0.62)), 0x3a2c5c, this.dim * 0.75);
     const layer = (l: Backdrop['layers'][number]) => {
       const z = 1 + (cam.z - 1) * (0.25 + 0.75 * l.depth);
       // what stands in front is spread to the sides, where it frames the fight instead of hiding it
@@ -324,7 +338,7 @@ class BattleScene implements Scene {
       const top = F * 0.46 - bd.horizon * k + l.y * k;
       const y = (top - F * 0.6 - cam.y * l.depth) * z + F * 0.6 + this.joltNow[1] * l.depth;
       const x = W / 2 - w / 2 - (cam.x + drift) * l.depth * z + this.joltNow[0] * l.depth;
-      p.image(l.key, x, y, w, l.h * k * z, { lit: l.depth ? 0.55 : 0.3, add: l.add, alpha: l.add ? (this.air.indoor ? 0.72 : 0.55) : 1 });
+      p.image(l.key, x, y, w, l.h * k * z, { lit: l.depth ? 0.55 : 0.3, tint: glaze, add: l.add, alpha: l.add ? (this.air.glaze ? 0.34 : this.air.indoor ? 0.6 : 0.5) : 1 });
     };
     for (const l of bd.layers) if (l.depth <= 1) layer(l);
     // the ground sinks into the dark behind the commands
@@ -338,13 +352,14 @@ class BattleScene implements Scene {
     const all = [...this.actors.enemy, ...this.actors.hero].filter((a) => a.alpha > 0.01).sort((a, b) => a.y + a.oy - b.y - b.oy);
     for (const a of all) {
       const [x, y] = this.toScreen(a.x + a.ox, a.y + a.oy);
-      p.shadow(x, y - 1, a.r * 1.15 * cam.z, a.r * 0.3 * cam.z, 0.5 * a.alpha);
+      p.shadow(x, y - 1, a.r * 1.2 * cam.z, a.r * 0.32 * cam.z, 0.42 * a.alpha);
+      p.shadow(x, y - 1, a.r * 0.72 * cam.z, a.r * 0.17 * cam.z, 0.5 * a.alpha);
     }
     for (const a of all) this.drawActor(p, a, T);
     if (lean < -0.02)
       for (let i = 0; i < 5; i++) p.glow(W * ((i * 0.27 + T * 0.012) % 1.3) - W * 0.1, F * (0.7 + 0.08 * Math.sin(i * 2 + T * 0.3)), W * 0.42, 0x5a34c0, -lean * 0.16, { sy: 0.3 });
     fx.draw(p, (x, y) => this.toScreen(x, y));
-    for (const l of bd.layers) if (l.depth > 1) layer(l);
+    if (!this.air.open) for (const l of bd.layers) if (l.depth > 1) layer(l);
     if (this.view.white > 0.01) p.rect(0, 0, W, this.H, this.whiteColor, this.view.white);
     p.end();
   }
@@ -353,10 +368,10 @@ class BattleScene implements Scene {
   private rays(p: Painter, T: number, k: number) {
     const { W, F } = this;
     for (let i = 0; i < 5; i++) {
-      const a = (this.air.indoor ? 0.17 : 0.09) * k * (0.7 + 0.3 * Math.sin(T * 0.6 + i * 1.7));
+      const a = (this.air.indoor ? 0.1 : 0.09) * k * (0.7 + 0.3 * Math.sin(T * 0.6 + i * 1.7));
       p.sprite('#shaft', W * (0.02 + i * 0.2), F * 0.36, 1, { rot: -0.42 - i * 0.035, sx: (W * (0.16 + (i % 2) * 0.12)) / 128, sy: (F * 1.05) / 256, tint: 0xffd684, alpha: a, add: true, lit: 0 });
     }
-    p.glow(0, 0, W * 0.9, 0xffc860, (this.air.indoor ? 0.3 : 0.12) * k);
+    p.glow(0, 0, W * 0.9, 0xffc860, (this.air.indoor ? 0.16 : 0.12) * k);
   }
 
   private drawActor(p: Painter, a: Actor, T: number) {
@@ -376,15 +391,38 @@ class BattleScene implements Scene {
     const loop = a.dur === 0;
     const pose = a.side === 'hero' ? personPose(a.anim, loop ? (a.anim === 'walk' ? time * 2.6 : time) : Math.min(1, t), 'side', a.seed) : monsterPose(rigView(a.rig, a.view), time, a.seed, a.anim, Math.min(1, t));
     const m = place(x, y, u, { flip: a.side === 'hero', sx: a.sx, sy: a.sy });
-    if (a.aura !== undefined) {
-      const g = 0.75 + 0.2 * Math.sin(T * 3.5);
-      p.glow(x, y - a.h * 0.5 * cam.z, Math.max(a.r, a.h * 0.5) * 1.9, a.aura, g);
+    if (a.side === 'hero' && a.anim === 'idle' && this.b.heroes[a.idx].id === 'lyra') pose.weapon = { rot: 0.34 }; // her staff clear of her face
+    const mk = a.mark;
+    if (mk.keys.length) {
+      Object.assign(mk, { x, y, h: a.h * cam.z, r: a.r * cam.z, k: this.fx.k * cam.z });
+      marksBehind(p, mk, T);
     }
+    // wrapped in a colour: what it has learned, where it is weak, or a wind-up about to land
+    const windup = mk.keys.includes('charge');
+    const halo = windup && Math.sin(T * 3.5) > 0 ? 0xff5a1c : (a.aura ?? a.hue ?? (windup ? 0xff5a1c : undefined));
+    if (halo !== undefined) {
+      const g = (a.aura !== undefined || windup ? 0.85 : 0.6) * (0.85 + 0.15 * Math.sin(T * (windup ? 7 : 2.6))) * a.alpha;
+      p.glow(x, y - a.h * 0.5 * cam.z, Math.max(a.r, a.h * 0.5) * 1.7 * cam.z, halo, g * 0.8);
+      p.glow(x, y, a.r * 2 * cam.z, halo, g, { sy: 0.3 });
+      const wide = 1 + 0.05 + 0.012 * Math.sin(T * 3);
+      drawRig(p, a.rig, a.view, place(x, y + a.h * cam.z * 0.02, u, { flip: a.side === 'hero', sx: a.sx * wide, sy: a.sy * wide }), pose, { alpha: Math.min(1, g * 1.1), flash: 1, flashColor: halo, lit: 0, blur: 3 });
+    }
+    const winding = windup ? 0.1 + 0.12 * Math.sin(T * 7) : 0;
     const pulse = a.lit ? 0.18 + 0.14 * Math.sin(T * 7) : 0;
-    const flash = Math.max(a.flash, pulse);
+    const flash = Math.max(a.flash, pulse, winding);
     if (a.lit) p.sprite('#ring', x, y, 1, { sx: (a.r * 1.5) / 100, sy: (a.r * 0.42) / 100, tint: 0xffe2a0, alpha: 0.75 + 0.25 * Math.sin(T * 7), add: true, lit: 0 });
     const asleep = this.shown[a.side][a.idx]?.status.sleep;
-    drawRig(p, a.rig, a.view, m, pose, { alpha: a.alpha, tint: asleep ? mix(a.tint ?? 0xffffff, 0x7088ff, 0.35) : a.tint, flash, flashColor: a.flash >= pulse ? a.flashColor : 0xffe8b0 });
+    drawRig(p, a.rig, a.view, m, pose, { alpha: a.alpha, tint: asleep ? mix(a.tint ?? 0xffffff, 0x7088ff, 0.35) : a.tint, flash, flashColor: a.flash >= Math.max(pulse, winding) ? a.flashColor : pulse ? 0xffe8b0 : 0xff7030 });
+    if (mk.keys.length) {
+      if (mk.keys.includes('echo')) for (const s of [-1, 1]) drawRig(p, a.rig, a.view, place(x + s * (7 + 4 * Math.sin(T * 2.5)) * this.fx.k, y, u, { sx: a.sx, sy: a.sy }), pose, { alpha: 0.22 * a.alpha, tint: 0xc890ff, flash: 0.4, flashColor: 0xb070ff });
+      marksFront(p, mk, T);
+    }
+    if (a.side === 'enemy' && this.b.enemies[a.idx].m?.def.ward)
+      this.actors.enemy.forEach((o, i) => {
+        if (o === a || o.alpha < 0.5 || this.shownHp('enemy', i) <= 0) return;
+        const [ox, oy] = this.toScreen(o.x + o.ox, o.y + o.oy - o.h * 0.55);
+        wardThread(p, ox, oy, x, y - a.h * 0.5 * cam.z, T + i * 0.4, this.fx.k);
+      });
     if (a === this.actors.hero[this.active]) {
       const py = y - a.h * cam.z - 14 + Math.sin(T * 5) * 3;
       p.dot('star', x, py, 16 * this.fx.k, 0xffe2a0, 1, { add: true });
@@ -402,7 +440,7 @@ class BattleScene implements Scene {
     return this.actors[side][idx];
   }
   private pt(a: Actor): Pt {
-    return { x: a.x + a.ox, y: a.y + a.oy - a.h * 0.5, foot: a.y + a.oy, r: Math.max(a.r, 26 * this.fx.k) };
+    return { x: a.x + a.ox, y: a.y + a.oy - a.h * 0.5, foot: a.y + a.oy, r: Math.max(a.r, 26 * this.fx.k), h: a.h };
   }
   private shake(px: number, ms: number) {
     this.jolt = { px: px * this.fx.k, until: this.tl.now + ms, ms };
@@ -456,7 +494,8 @@ class BattleScene implements Scene {
     const a = this.view2(side, idx);
     const id = side + idx;
     if (s.hp <= 0) {
-      a.aura = undefined;
+      a.aura = a.hue = undefined;
+      a.mark.keys = [];
       return this.hud.tag(id, [], s.status);
     }
     const keys = statusKeys(s.status);
@@ -466,7 +505,9 @@ class BattleScene implements Scene {
     if (u.m?.barrier) keys.unshift('barrier');
     if (u.m?.rewind) keys.unshift('rewind');
     if (u.m?.echo) keys.unshift('echo');
-    this.hud.tag(id, keys, s.status);
+    Object.assign(a.mark, { keys, shell: u.shell ?? 0, barrier: u.m?.barrier?.left ?? 0 });
+    // a hero's lesser ailments stay on their card, so the party isn't buried under badges
+    this.hud.tag(id, side === 'hero' ? keys.filter((k) => k === 'doom' || k === 'bound' || k === 'marked') : keys, s.status);
   }
   private allTags() {
     this.b.heroes.forEach((_, i) => this.tags('hero', i));
@@ -480,7 +521,7 @@ class BattleScene implements Scene {
     cam.z = 1.16;
     cam.x = -this.W * 0.1;
     void this.tl.to(this.view, { fade: 0 }, 420);
-    void this.tl.to(cam, { z: 1, x: 0 }, 1100, EASE.out);
+    if (!b.boss) void this.tl.to(cam, { z: 1, x: 0 }, 1100, EASE.out);
     this.actors.hero.forEach((a, i) => {
       if (this.b.heroes[i].hp <= 0) return;
       a.ox = this.W * 0.3;
@@ -489,8 +530,9 @@ class BattleScene implements Scene {
     });
     await this.wait(350);
     const names = b.enemies.filter((e) => !e.reserve).map((e) => e.enemy!.name);
-    this.hud.message(b.boss ? `${names[0]} attacks!` : names.length > 1 ? 'Monsters appeared!' : `A ${names[0]} appeared!`);
-    await this.wait(900);
+    if (b.boss) await this.entrance(b.enemies.findIndex((e) => e.enemy!.boss));
+    else this.hud.message(names.length > 1 ? 'Monsters appeared!' : `A ${names[0]} appeared!`);
+    await this.wait(b.boss ? 250 : 900);
     this.allTags();
     for (const line of b.opening ?? []) {
       this.hud.message(line);
@@ -509,6 +551,39 @@ class BattleScene implements Scene {
       this.allTags();
     }
     if (!this.dead) await this.finish();
+  }
+
+  /** A boss comes on: its name across the picture, a slow push in, and a roar that shakes the ground. */
+  private async entrance(idx: number) {
+    const a = this.actors.enemy[idx];
+    const twins = this.b.enemies.filter((e) => e.enemy!.twin && !e.reserve).map((e) => e.enemy!.name);
+    const all = twins.length > 1 ? twins : [this.b.enemies[idx].enemy!.name];
+    this.hud.banner(all.length > 2 ? this.b.enemies[idx].enemy!.name : all.join(' and '));
+    Object.assign(this.cam, { x: (a.x - this.W / 2) * 0.35, z: 1.1 });
+    void this.tl.to(this.cam, { x: (a.x - this.W / 2) * 0.55, y: -this.F * 0.02, z: 1.24 }, 1000, EASE.out);
+    await this.wait(620);
+    this.roar(idx);
+    await this.wait(620);
+    void this.tl.to(this.cam, { x: 0, y: 0, z: 1 }, 620, EASE.io);
+    await this.wait(420);
+  }
+
+  /** The foe swells, the air rings and the ground shakes. */
+  private roar(idx: number, color = 0xffe0b0) {
+    const a = this.actors.enemy[idx];
+    const q = this.pt(a);
+    const k = this.fx.k;
+    sfx('encounter');
+    this.play(a, 'cast', 620);
+    void this.tl.to(a, { sx: 1.07, sy: 1.07 }, 130, EASE.out).then(() => this.tl.to(a, { sx: 1, sy: 1 }, 460, EASE.io));
+    for (let i = 0; i < 3; i++) this.fx.ring(q.x, q.y, 20, (a.h / k) * 1.25, color, 0.7, { delay: i * 0.1, alpha: 0.4 });
+    this.fx.dust(q.x, q.foot, 12, 0xcdbfa8, 3);
+    this.shake(8, 520);
+  }
+
+  /** The words of a boss's new phase, if that is what this message is. */
+  private phaseOf(text: string) {
+    return this.b.enemies.findIndex((e) => e.enemy?.phases?.some((p) => p.text === text));
   }
 
   private async tideTutorial() {
@@ -656,7 +731,7 @@ class BattleScene implements Scene {
         return { kind: 'attack', target: t };
       }
       if (pick === 1) {
-        const sk = [...heroSkills(u.hero!), ...heroArts(st, u.id)].map((id) => SKILLS[id]).filter((s) => !s.fieldOnly);
+        const sk = [...heroSkills(u.hero!), ...heroArts(st, u.id)].map((id) => skillFor(st, id)).filter((s) => !s.fieldOnly);
         if (!sk.length) {
           ui.toast(`${u.name} has no skills yet.`);
           continue;
@@ -805,6 +880,17 @@ class BattleScene implements Scene {
         case 'msg':
         case 'fail':
           await this.labelRead();
+          {
+            const boss = e.t === 'msg' && e.long ? this.phaseOf(e.text) : -1;
+            if (boss >= 0) {
+              const c = this.actors.enemy[boss].tint ?? 0xffd0a0;
+              this.host.whiten(mix(c, 0xffffff, 0.4), 0.55, 420);
+              this.focus(this.actors.enemy[boss].x, 1.13);
+              this.fx.light(this.actors.enemy[boss].x, this.pt(this.actors.enemy[boss]).y, 380, c, 2.4, 1);
+              this.roar(boss, c);
+              void this.tl.to(this.cam, { x: 0, z: 1 }, 600, EASE.io, 700);
+            }
+          }
           this.hud.message(e.text);
           await this.waitRead(e.text, e.t === 'msg' && e.long);
           this.hud.message('');
@@ -889,14 +975,17 @@ class BattleScene implements Scene {
       void this.wait(1100).then(() => a.anim === 'defend' && this.play(a, 'idle'));
       await this.wait(240);
     } else if (e.side === 'hero') {
+      const pair = Object.values(SKILLS).find((k) => k.pair && k.name === e.label)?.pair;
+      if (pair) await this.together(e.idx, pair);
       if (melee && targets.length) {
         // run in, strike, and be on the way back while the numbers fly
         const near = targets.length > 1 ? mid + this.W * 0.16 : targets[0].x + targets[0].r + 20 * fx.k;
         this.play(a, 'walk');
+        fx.dust(a.x, a.y, 5);
         this.focus(mid, 1.1);
         await tl.to(a, { ox: near - a.x, oy: (targets[0].y - a.y) * 0.45 }, 230, EASE.io);
         this.play(a, 'attack', 460);
-        await this.wait(165);
+        await this.wait(180);
         await fxOn(this.host, e.fx as 'attack', targets.map((t) => this.pt(t)), 'hero', this.pt(a));
         void this.wait(170).then(() => {
           if (a.anim !== 'ko') this.play(a, 'idle');
@@ -914,13 +1003,22 @@ class BattleScene implements Scene {
       }
     } else {
       a.flashColor = 0xfff0d8;
-      a.flash = 0.7;
+      a.flash = 0.35;
       void tl.to(a, { flash: 0 }, 220);
       if (melee && targets.length) {
         this.focus((a.x + mid) / 2, 1.07);
         this.play(a, 'attack', 560);
-        void tl.to(a, { ox: Math.max(0, Math.min(this.W * 0.22, mid - targets[0].r - a.r - a.x)), oy: -10 * fx.k }, 230, EASE.in, 90);
+        // small ones run right up; big ones lean in with their weight
+        const big = a.h > this.F * 0.27;
+        const reach = Math.max(0, Math.min(this.W * (big ? 0.17 : 0.5), mid - targets[0].r - a.r * 0.8 - a.x));
+        fx.dust(a.x, a.y, big ? 7 : 4, 0xcdbfa8, big ? 2 : 1);
+        void tl.to(a, { ox: -12 * fx.k }, 120, EASE.out);
+        void tl.to(a, { ox: reach, oy: targets.length > 1 || big ? 0 : (targets[0].y - a.y) * 0.7 }, 170, EASE.in, 130);
         await this.wait(300);
+        if (big) {
+          fx.dust(a.x + a.r * 0.6, a.y, 10, 0xcdbfa8, 2.4);
+          this.shake(6, 200);
+        }
         await fxOn(this.host, e.fx as 'attack', targets.map((t) => this.pt(t)), 'enemy', this.pt(a));
         void tl.to(a, { ox: 0, oy: 0 }, 300);
       } else {
@@ -937,6 +1035,46 @@ class BattleScene implements Scene {
       await this.wait(120);
       this.hud.message('');
     }
+  }
+
+  /** A Dawn Art: both heroes step up, their light meets between them and the morning breaks over the field. */
+  private async together(idx: number, pair: string[]) {
+    const { fx, tl } = this;
+    const by = this.actors.hero[idx];
+    const other = this.b.heroes.find((h) => h.idx !== idx && pair.includes(h.id) && h.hp > 0);
+    const mate = other && this.actors.hero[other.idx];
+    if (!mate) return;
+    sfx('holy');
+    this.play(by, 'cast', 1500);
+    this.play(mate, 'cast', 1500);
+    void tl.to(mate, { ox: -22 * fx.k }, 140).then(() => tl.to(mate, { ox: 0 }, 260, EASE.io, 1250));
+    this.gather(this.pt(mate), 0xffd480);
+    const p = this.pt(by);
+    const q = this.pt(mate);
+    const x = (p.x + q.x) / 2 - 44 * fx.k;
+    const y = (p.y + q.y) / 2 - 46 * fx.k;
+    void tl.to(this.view, { lean: 1 }, 300);
+    fx.shape(1.1, (pt, u) => {
+      const a = Math.sin(Math.min(1, u * 1.05) * Math.PI) ** 0.7;
+      const [cx, cy] = this.toScreen(x, y);
+      for (const s of [p, q]) {
+        const [sx, sy] = this.toScreen(s.x, s.y - s.h * 0.1);
+        beam(pt, sx, sy, cx, cy, 22 * fx.k, 0xffc860, a * 0.8);
+        beam(pt, sx, sy, cx, cy, 7 * fx.k, 0xffffff, a);
+      }
+      for (let i = 0; i < 12; i++) {
+        const an = i * 0.5236 + u * 0.7;
+        const l = (60 + 110 * u + (i % 2) * 40) * fx.k;
+        beam(pt, cx, cy, cx + Math.cos(an) * l, cy + Math.sin(an) * l, 16 * fx.k, 0xffd98a, a * 0.55);
+      }
+      pt.glow(cx, cy, (36 + 40 * u) * fx.k, 0xffd080, a * 0.7);
+      pt.dot('star', cx, cy, (60 + 50 * a) * fx.k, 0xfff0c0, a, { add: true, rot: u });
+    });
+    fx.ring(x, y, 10, 150, 0xffdf98, 0.8, { delay: 0.35, alpha: 0.6 });
+    fx.light(x, y, 420, 0xffd080, 2.6, 1.2);
+    await this.wait(560);
+    this.host.whiten(0xffe8b8, 0.4, 420);
+    void tl.to(this.view, { lean: this.leanOf(this.b.tide) }, 700, EASE.io, 900);
   }
 
   /** Light and motes drawn in around a caster. */
@@ -956,7 +1094,7 @@ class BattleScene implements Scene {
     const a = this.view2(side, idx);
     if (this.shownHp(side, idx) <= 0 && a.anim === 'ko') return;
     a.flashColor = side === 'hero' ? 0xff6a5a : 0xffffff;
-    a.flash = 0.95;
+    a.flash = 0.75;
     void this.tl.to(a, { flash: 0 }, 210, EASE.out);
     this.play(a, 'hurt', hard ? 420 : 320);
     void this.tl.to(a, { sx: hard ? 0.86 : 0.93, sy: hard ? 1.1 : 1.05 }, 50).then(() => this.tl.to(a, { sx: 1, sy: 1 }, 260, EASE.back));
@@ -978,16 +1116,29 @@ class BattleScene implements Scene {
     }
     const q = this.pt(a);
     const boss = !!this.b.enemies[idx].enemy?.boss;
-    a.flashColor = 0xd9a0ff;
-    void this.tl.to(a, { flash: 1 }, 120);
+    a.flashColor = boss ? 0xffe6c0 : 0xd9a0ff;
+    void this.tl.to(a, { flash: boss ? 0.3 : 0.6 }, 120);
     if (boss) {
+      this.focus(a.x, 1.14);
+      this.play(a, 'hurt', 1500);
       // it comes apart in bursts of light
       for (let i = 0; i < 5; i++) {
         this.fx.flash(q.x + rnd(-1, 1) * a.r, q.y + rnd(-0.4, 0.4) * a.h, 60, 0xffe0b0, 0.4, 1, i * 0.12);
         this.fx.light(q.x, q.y, 300, 0xffd0a0, 1.6, 0.4, i * 0.12);
       }
+      for (let i = 0; i < 9; i++) {
+        const an = (i / 9) * 6.28 + rnd(-0.3, 0.3);
+        const len = rnd(0.7, 1.25) * Math.max(a.h, 150 * this.fx.k);
+        this.fx.shape(1 - i * 0.06, (p, u) => {
+          const [x, y] = this.toScreen(q.x, q.y);
+          const l = len * Math.min(1, u * 1.8);
+          beam(p, x, y, x + Math.cos(an + u * 0.3) * l, y + Math.sin(an + u * 0.3) * l, 30 * this.fx.k * u, 0xffdf9a, 0.8 * (1 - u * u));
+        }, i * 0.07);
+      }
       this.shake(10, 900);
-      await this.wait(620);
+      await this.wait(560);
+      void this.tl.to(a, { flash: 1 }, 110);
+      await this.wait(110);
       this.host.whiten(0xfff0d8, 0.6, 500);
     }
     for (let i = 0; i < (boss ? 60 : 26); i++)
@@ -995,6 +1146,7 @@ class BattleScene implements Scene {
     this.fx.light(q.x, q.y, 240, 0xc890ff, 1.8, 0.7);
     await this.tl.to(a, { alpha: 0, sy: 1.18, sx: 0.8 }, 420, EASE.in);
     a.sx = a.sy = 1;
+    if (boss) void this.tl.to(this.cam, { x: 0, z: 1 }, 520);
     this.refresh();
   }
 
@@ -1018,6 +1170,7 @@ class BattleScene implements Scene {
     const t = strong(tint);
     if (a.tint === t) return;
     a.tint = t;
+    a.hue = tint;
     const q = this.pt(a);
     sfx('buff');
     this.fx.flash(q.x, q.y, (a.r / this.fx.k) * 1.8, tint, 0.6, 1);
@@ -1051,8 +1204,14 @@ class BattleScene implements Scene {
       st.gold += rw.gold;
       await ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
       const lv: string[] = [];
-      for (const h of st.party) lv.push(...gainXp(h, rw.xp));
+      const up: Record<string, Actor> = {};
+      for (const [i, h] of st.party.entries()) {
+        const got = gainXp(h, rw.xp);
+        for (const m of got) up[m] = this.actors.hero[i];
+        lv.push(...got);
+      }
       for (const m of lv) {
+        if (up[m]) this.levelUp(up[m]);
         sfx('levelup');
         await ui.say(m);
       }
@@ -1076,6 +1235,15 @@ class BattleScene implements Scene {
     if (r !== 'lose' && this.prevMusic) playMusic(this.prevMusic);
     this.destroy();
     this.done(r);
+  }
+
+  private levelUp(a: Actor) {
+    const { fx } = this;
+    const q = this.pt(a);
+    fx.shaft(q.x, q.foot, 84, 0xffc860, 1.3, 0.8);
+    for (let i = 0; i < 3; i++) fx.ring(q.x, q.foot, 26, 40, 0xffe09a, 0.9, { flat: 0.32, delay: i * 0.16, dy: -(q.h / fx.k) * 1.1 });
+    for (let i = 0; i < 16; i++) fx.put(i % 3 ? 'spark' : 'star', q.x + rnd(-1, 1) * q.r, q.foot - rnd(0, 0.4) * q.h, { t: -rnd(0, 0.5), vy: -rnd(50, 140) * fx.k, size: rnd(7, 15), color: 0xffe6a0, life: rnd(0.7, 1.2), vr: 1 });
+    fx.light(q.x, q.y, 260, 0xffd080, 2, 1.2);
   }
 
   destroy() {

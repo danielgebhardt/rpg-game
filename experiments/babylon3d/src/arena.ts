@@ -6,6 +6,7 @@ import { B, hex, lamps, scene, setMood, shadows, sky as skyLight, sun, V, type L
 import { clock, lerp, onTick, rng } from './clock';
 import { ambient, puff, type Air } from './fx';
 import { prop } from './models';
+import { LEAVES, MOONLEAF } from './world/kit';
 import type { BattleBg } from './types';
 
 export interface Arena {
@@ -218,7 +219,7 @@ const DEFS: Record<BattleBg, Def> = {
       { of: ROCKS, n: 7, r: [6, 15], h: [0.5, 1.2] },
       { of: T('mg_CommonTree_', 1, 5), n: 30, r: [11, 27], h: [4.5, 7], arc: 6.28, sides: true },
       { of: T('np_BirchTree_', 1, 3), n: 8, r: [11, 22], h: [4, 5.5], arc: 6.28, sides: true },
-      { of: ['hx_mountain_A_grass_trees', 'hx_mountain_B_grass', 'hx_mountain_C_grass_trees', 'hx_hills_A_trees', 'hx_hills_B'], n: 15, r: [55, 85], h: [6, 13], arc: 3, shadow: false, sink: 1 },
+      { of: T('np_Rock_Snow_', 1, 7), n: 16, r: [58, 86], h: [9, 17], tint: [0xc8d4ec, 0xb0c0e0], arc: 3, shadow: false, sink: 1 },
     ],
     air: [{ kind: 'petals', rate: 0.8 }, { kind: 'dust', rate: 0.6 }],
   },
@@ -321,6 +322,33 @@ const DEFS: Record<BattleBg, Def> = {
     strew: [{ of: T('np_PineTree_Snow_', 1, 5), n: 26, r: [9, 24], h: [4, 7.5], arc: 6.28, sides: true }, { of: T('np_Rock_Snow_', 1, 7), n: 14, r: [5.5, 14], h: [0.5, 2] }, { of: T('np_Bush_Snow_', 1, 2), n: 10, r: [5, 11], h: [0.5, 0.9] }, { of: ['np_TreeStump_Snow', 'np_WoodLog_Snow'], n: 4, r: [5, 8], h: [0.5, 0.7] }, { of: T('np_Rock_Snow_', 1, 7), n: 18, r: [50, 84], h: [9, 18], tint: [0xe8f0ff], arc: 3, shadow: false }],
     air: [{ kind: 'snow', rate: 1.4 }],
   },
+  ice: {
+    mood: { sun: 0xd8ecff, sunPower: 0.95, sunDir: [0.35, -1, 0.35], sky: 0x8cb8ec, ground: 0x4a70a0, ambient: 0.74, fog: 0x18304e, fogNear: 10, fogFar: 34, exposure: 1.12, contrast: 1.18, bloom: 0.5, vignette: 2.5, saturation: 8, shadowSpan: 10, shadowDark: 0.3 },
+    floor: 'mirror', tones: [0x9cc4e8, 0x88b0dc, 0x6890c4], hills: 1.4, dust: 0xe8f6ff,
+    strew: [
+      { of: ROCKS, n: 26, r: [8.5, 13], h: [2.8, 6.5], tint: [0x9cc8f0, 0x80b0e0, 0xb8dcf8], arc: 4.4, sink: 0.6 },
+      { of: T('np_Rock_Snow_', 1, 7), n: 12, r: [5, 9], h: [0.4, 1.2] },
+      { of: CRYSTALS, n: 16, r: [5.4, 9.5], h: [0.8, 2.8], tint: [0xb0e0ff], glow: 0x3890d8, arc: 4.4, tilt: 0.3 },
+    ],
+    air: [{ kind: 'sparkle', rate: 1.2 }, { kind: 'mist', rate: 1, color: 0x90b8e8 }],
+    lamps: [
+      { at: [-3.8, 1.8, 4.6], color: 0x60c0ff, power: 1.7, range: 11 },
+      { at: [4, 1.6, 5], color: 0x90a0ff, power: 1.4, range: 11 },
+    ],
+    shafts: { color: 0xc8e8ff, n: 4, alpha: 0.24 },
+    extra: (k) => {
+      const m = k.mat(0xa8d4f8, 0x183858, 0.86);
+      m.specularColor = hex(0xffffff);
+      for (let i = 0; i < 52; i++) {
+        const a = k.r() * Math.PI * 2, d = lerp(4.8, 13, k.r()), len = lerp(0.8, 4.4, k.r());
+        const c = B.MeshBuilder.CreateCylinder('icicle', { height: len, diameterTop: len * 0.24, diameterBottom: 0.01, tessellation: 6, subdivisions: 1 }, scene);
+        c.convertToFlatShadedMesh();
+        c.material = m;
+        c.position.set(Math.sin(a) * d, 8.4 - len / 2 + k.r(), Math.cos(a) * d + 1);
+        c.parent = k.root;
+      }
+    },
+  },
   deep: {
     mood: { sun: 0x80f0e0, sunPower: 0.9, sunDir: [0.3, -1, 0.3], sky: 0x58b0a8, ground: 0x184048, ambient: 0.7, fog: 0x0a2c34, fogNear: 9, fogFar: 34, exposure: 1.2, contrast: 1.18, bloom: 0.55, vignette: 2.6, saturation: 12, shadowSpan: 10 },
     floor: 'slabs', tones: [0x6aa098, 0x4a8a78, 0x2c5a60], hills: 0.6, dust: 0x70c0b0,
@@ -409,8 +437,15 @@ const DEFS: Record<BattleBg, Def> = {
 
 // ------------------------------------------------------------------ building
 
-export async function buildArena(bg: BattleBg): Promise<Arena> {
-  const d = DEFS[bg] ?? DEFS.field;
+/** The same place under the moon (chapter 5's long night). */
+const moonlit = (m: Mood): Mood => {
+  const mix = (a: number, b: number, k: number) => parseInt(B.Color3.Lerp(hex(a), hex(b), k).toHexString().slice(1), 16);
+  return { ...m, sun: 0xa4baff, sunPower: Math.max(1.1, m.sunPower * 0.62), sky: mix(m.sky, 0x4a66d0, 0.75), ground: mix(m.ground, 0x20284a, 0.6), ambient: Math.max(0.72, m.ambient * 0.78), fog: 0x1c2a58, dome: [0x060a24, 0x32488c, 0x1c2a58], stars: 1, clouds: 0.35, exposure: 1.15, bloom: 0.45, vignette: 2.3, saturation: 4 };
+};
+
+export async function buildArena(bg: BattleBg, night = false): Promise<Arena> {
+  const def = DEFS[bg] ?? DEFS.field;
+  const d: Def = night && def.mood.dome && bg !== 'dusk' ? { ...def, mood: moonlit(def.mood), air: [...(def.air ?? []).filter((a) => a.kind !== 'petals'), { kind: 'fireflies', rate: 1 }] } : def;
   // coloured light on coloured things turns everything one hue: keep the tint of a place mostly in its air
   const pale = (c: number, k: number) => { const q = B.Color3.Lerp(hex(c), B.Color3.White(), k); return parseInt(q.toHexString().slice(1), 16); };
   const mood: Mood = d.mood.dome && bg !== 'dusk' && bg !== 'ash' ? { ...d.mood } : { ...d.mood, sun: pale(d.mood.sun, 0.4), sky: pale(d.mood.sky, 0.45), ground: pale(d.mood.ground, 0.15) };
@@ -446,7 +481,7 @@ export async function buildArena(bg: BattleBg): Promise<Arena> {
     const col: number[] = [];
     const uv: number[] = [];
     const idx: number[] = [];
-    const [c0, c1, c2] = d.tones.map(hex);
+    const [c0, c1, c2] = d.tones.map((c) => (d === def ? hex(c) : B.Color3.Lerp(hex(c), hex(0x1c3064), 0.45)));
     const tile = d.tile ?? 4;
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       // finer in the middle
@@ -509,6 +544,7 @@ export async function buildArena(bg: BattleBg): Promise<Arena> {
         if (!q) slots.set(key, (q = { m: [], c: [], glow: o.glow, shadow: o.shadow !== false }));
         q.m.push(...M.asArray());
         const t = hex(o.tint ?? 0xffffff).scale(o.boost ?? 1);
+        if (d !== def && LEAVES.test(name)) t.multiplyInPlace(MOONLEAF);
         q.c.push(t.r, t.g, t.b, 1);
       }).catch(() => undefined));
     },
