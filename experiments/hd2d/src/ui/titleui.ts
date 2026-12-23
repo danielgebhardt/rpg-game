@@ -39,7 +39,7 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
         return { kind: 'new' };
       }
       if (r === 2) {
-        const n = await ui.choose(CHAPTERS.map((c, i) => ({ label: `${i + 1}. ${c.name}`, ...(i >= 8 ? { sub: i === 8 ? 'Opens on its story: finish it in the main game first' : 'The end of the story: finish chapter 9 first' } : {}), right: c.level ? `Lv ${c.level}` : 'Lv 1' })), { title: 'Start at chapter' });
+        const n = await ui.choose(CHAPTERS.map((c, i) => ({ label: `${i + 1}. ${c.name}`, ...(i >= 8 ? { sub: i === 8 ? 'It tells the story: finish chapter 8 yourself first' : 'The end of the story: finish chapter 9 first' } : {}), right: c.level ? `Lv ${c.level}` : 'Lv 1' })), { title: 'Start at chapter' });
         if (n < 0 || !(await ui.ask('Visit this chapter with a ready-made party? Nothing in a visit is saved, and your own game stays as it is.'))) continue;
         return { kind: 'chapter', n: n + 1 };
       }

@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -31,12 +31,6 @@ const hurtAndOpen = async () => {
   for (let i = 0; i < 10 && (await top()) !== 'choose'; i++) await sleep(150);
   await sleep(300);
 };
-/** centre of main-menu row i (menu sits under the party cards: 30 px a card, rows 16 px tall) */
-const rowAt = async (i: number) => {
-  const { x, n } = await page.evaluate(() => ({ x: (window as any).__rpg.world.ui.panelX as number, n: (window as any).__rpg.world.ctx().st.party.length as number }));
-  const menuY = 34 + n * 30 + 10 + 4;
-  return { x: x + 30, y: menuY + 6 + i * 16 + 8 };
-};
 const closeMenu = async () => {
   for (let i = 0; i < 6 && (await top()); i++) {
     await page.keyboard.press('x');
@@ -53,14 +47,15 @@ try {
   await sleep(800);
   await page.keyboard.press('z');
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('world'), null, { timeout: 10000 });
-  for (let i = 0; i < 10 && (await top()); i++) { await page.keyboard.press('z'); await sleep(250); }
+  // the opening talk can start a moment after the map: wait for it and click through
+  await sleep(1500);
+  for (let i = 0; i < 30 && (await top()); i++) { await page.keyboard.press('z'); await sleep(250); }
   await page.evaluate(() => { (window as any).__noEnc = true; });
 
   // before Tobin: row 1 is Skills, so tapping it heals nobody
   await hurtAndOpen();
-  const r1 = await rowAt(1);
   const before = await party();
-  await tapGame(page, r1.x, r1.y);
+  await tapRow(page, 'Skills');
   await sleep(500);
   await shot('quickheal-01-before-tobin');
   if ((await party())[0].hp !== before[0].hp) fail('something healed before Tobin joined');
@@ -79,8 +74,7 @@ try {
   await hurtAndOpen();
   await shot('quickheal-02-menu');
   const hurt = await party();
-  const r2 = await rowAt(1);
-  await tapGame(page, r2.x, r2.y);
+  await tapRow(page, 'Quick Heal');
   await sleep(600);
   await shot('quickheal-03-healed');
   const after = await party();

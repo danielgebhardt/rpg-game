@@ -57,13 +57,13 @@ try {
   await key('x', 600); // field menu
   await key('z', 600); // Items
   const before = await labels('world');
-  const rows = before.filter((l) => l.x > 80);
+  const rows = before.filter((l) => l.y > 90);
   ok(rows.length >= 4, `the Items list shows ${rows.length} rows of 18 items`, `Items list rows: ${JSON.stringify(before)}`);
   await drag(rows[0].x + 20, rows[rows.length - 1].y + 4, rows[0].y + 4);
-  const after = (await labels('world')).filter((l) => l.x > 80);
+  const after = (await labels('world')).filter((l) => l.y > 90);
   ok(after[0]?.t !== rows[0].t, `swiping up scrolls the Items list (top was ${rows[0].t}, now ${after[0]?.t})`, `Items list did not scroll: ${JSON.stringify(after.map((l) => l.t))}`);
   await drag(after[0].x + 20, after[0].y + 4, after[0].y + 4 + 200);
-  const back = (await labels('world')).filter((l) => l.x > 80);
+  const back = (await labels('world')).filter((l) => l.y > 90);
   ok(back[0]?.t === rows[0].t, 'swiping down scrolls back to the top', `top after swiping down: ${back[0]?.t}`);
   // a swipe must not pick anything
   ok((await ev(() => (window as any).__rpg.world.ui.top)) === 'choose', 'a swipe does not pick an item', 'a swipe closed or picked from the list');

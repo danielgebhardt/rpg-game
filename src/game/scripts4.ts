@@ -90,7 +90,7 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
       if (pick === opts.length - 2) {
         if (saveGame(c.st)) {
           c.sfx('chest');
-          await c.say('Your journey was saved.', '');
+          c.toast('Game saved.');
         } else await c.say('The game could not be saved.', '');
         continue;
       }

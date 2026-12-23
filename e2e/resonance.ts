@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -59,8 +59,7 @@ try {
   });
   await key('m', 600);
   // Shards is the 5th row (Items, Quick Heal, Skills, Equip, Shards) under the four party cards
-  const x = await page.evaluate(() => (window as any).__rpg.world.ui.panelX as number);
-  await tapGame(page, x + 30, 34 + 4 * 30 + 14 + 6 + 4 * 16 + 8);
+  await tapRow(page, 'Shards');
   await sleep(600);
   await shot('res-00-list');
   await key('z', 500); // Ember Shard

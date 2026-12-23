@@ -7,17 +7,20 @@ import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../../c
 import { SKILLS, type Skill } from '../../core/data/skills';
 import { skillFacts } from '../../core/data/skillinfo';
 import { sfx } from '../../core/game/audio';
-import { questLog, questTag } from '../../core/game/quests';
-import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../../core/game/quickheal';
-import { game, settings, updateSettings } from '../../core/game/session';
+import { questLog, questTag, type QuestEntry } from '../../core/game/quests';
+import { changes, DODGE_TEXT, gain, longChanges, shortChanges } from '../../core/game/gear';
+import { CONTROLS } from '../../core/game/keys';
+import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem } from '../../core/game/useitem';
+import { quickHeal, quickHealMessage, quickHealUnlocked } from '../../core/game/quickheal';
+import { game, settingRows, settings, updateSettings } from '../../core/game/session';
 import { switchLook } from '../../core/look';
-import { addItem, allHeroes, attune, autosave, canEquip, equip, gearDelta, heroSkills, heroStats, isVisiting, saveGame, shardHolder, shardsAtHand, shardSp, statsWith, xpLeft, type Hero } from '../../core/game/state';
+import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, isVisiting, saveGame, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../../core/game/state';
 import { arrival, teleportBlock, teleportTowns } from '../../core/game/teleport';
 import { ICONS, type IconName } from './icons';
 import { bar, heroRows, Screen, stat } from './screen';
 import { figure } from './sprites';
 import { delta } from './shop';
-import { h, type UI } from './ui';
+import { h, TAB, type UI } from './ui';
 
 export function fmtTime(sec: number) {
   const hr = Math.floor(sec / 3600);
@@ -31,7 +34,9 @@ export interface FieldMenuResult {
 }
 
 const DAWN = 0xffe08a;
-const DONE = 0x8d8780;
+const DONE = 0xa39d95;
+const GOOD = 0xa5dc7c;
+const BAD = 0xf0907a;
 
 export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuResult> {
   const st = game();
@@ -41,6 +46,8 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
     let start = 0;
     for (;;) {
       s.page(place, '', `Time ${fmtTime(st.playtime)}`);
+      // messages at the foot, clear of the party's HP
+      ui.root.classList.add('home');
       // the party, for a look: a tap on a hero opens their status
       const party = s.box('party');
       let tapped = -1;
@@ -66,12 +73,14 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
         ['Settings', 'settings'],
       ];
       const r = await ui.choose(opts.map(([label, i]) => ({ label, icon: ICONS[i] })), { host: s.box('body fit'), cls: 'menu-grid', cols: 2, start });
+      ui.root.classList.remove('home');
       if (tapped >= 0) {
         await statusMenu(s, tapped);
         continue;
       }
       if (r < 0) return {};
       start = r;
+      if (['Quick Heal', 'Save'].includes(opts[r][0])) ui.root.classList.add('home');
       switch (opts[r][0]) {
         case 'Items':
           await itemsMenu(s);
@@ -111,14 +120,15 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
       }
     }
   } finally {
+    ui.root.classList.remove('home');
     s.close();
   }
 }
 
-/** Choose a hero from full party cards. */
-function pickHero(s: Screen, title: string, sub = '', filter?: (m: Hero) => boolean) {
+/** Choose a hero from full party cards. `why` says why one can't be picked ('' if they can). */
+function pickHero(s: Screen, title: string, sub = '', why?: (m: Hero) => string) {
   s.page(title, sub);
-  const rows = heroRows(filter);
+  const rows = heroRows(why);
   return s.ui.choose(rows, { host: s.box('body fit'), start: Math.max(0, rows.findIndex((r) => !r.disabled)) });
 }
 
@@ -128,6 +138,7 @@ export const itemIcon = (it: Item) => ICONS[({ use: 'item', weapon: 'weapon', ar
 async function itemsMenu(s: Screen) {
   const st = game();
   let start = 0;
+  const view = { top: 0 };
   for (;;) {
     const ids = Object.keys(st.inv).filter((i) => ITEMS[i]);
     ids.sort((a, b) => ORDER.indexOf(ITEMS[a].kind) - ORDER.indexOf(ITEMS[b].kind));
@@ -137,26 +148,19 @@ async function itemsMenu(s: Screen) {
     }
     s.page('Items');
     const host = s.box('body');
-    const why = (it: Item) => (it.kind === 'key' ? 'A key item.' : it.kind !== 'use' ? 'Put it on from Equip.' : it.battleOnly ? 'Only in battle.' : '');
+    const why = (it: Item) => itemBlock(st, it);
     const pick = await s.ui.choose(
       ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: !!why(ITEMS[i]) })),
-      { host, infoHost: s.info(), start, tapSelects: true, action: 'Use', info: (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: why(ITEMS[ids[i]]) }) },
+      { host, infoHost: s.info(), start, view, tapSelects: true, action: 'Use', info: (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: why(ITEMS[ids[i]]) }) },
     );
     if (pick < 0) return;
     start = pick;
     const it = ITEMS[ids[pick]];
-    const fx = it.effect ?? {};
-    const who = await pickHero(s, it.name, 'Use it on whom?', (m) => (fx.revive ? m.hp <= 0 : m.hp > 0));
+    const who = await pickHero(s, it.name, 'Use it on whom?', (m) => itemNoNeed(it, m));
     if (who < 0) continue;
-    const m = st.party[who];
-    const hs = heroStats(m);
-    if (fx.revive) m.hp = Math.max(1, Math.round(hs.hp * fx.revive));
-    if (fx.hp) m.hp = Math.min(hs.hp, m.hp + fx.hp);
-    if (fx.mp) m.mp = Math.min(hs.mp, m.mp + fx.mp);
-    if (fx.cure) m.poison = false;
-    addItem(st, it.id, -1);
-    sfx('heal');
-    s.ui.toast(`${CLASSES[m.id].hero}: HP ${m.hp}/${hs.hp}, MP ${m.mp}/${hs.mp}`);
+    const said = useItem(st, it, st.party[who]);
+    sfx(said ? 'heal' : 'bump');
+    if (said) s.ui.toast(said);
   }
 }
 
@@ -169,15 +173,16 @@ function fieldBlock(s: Skill, caster: Hero) {
     if (why) return why;
     if (!teleportTowns(st, MAPS[st.map]).length) return 'No other town visited yet.';
   }
+  if (caster.hp <= 0) return `${CLASSES[caster.id].hero} has fallen.`;
   if (caster.mp < s.mp) return 'Not enough MP.';
-  return '';
+  return s.id === 'teleport' ? '' : skillWasted(game(), s);
 }
 
 /** The field Skills list. Returns where to go if a Teleport was cast. */
 async function skillsMenu(s: Screen): Promise<FieldMenuResult['warp']> {
   const st = game();
   const ui = s.ui;
-  const who = await pickHero(s, 'Skills', 'Whose skills?', (m) => m.hp > 0);
+  const who = await pickHero(s, 'Skills', 'Whose skills?');
   if (who < 0) return;
   const caster = st.party[who];
   const name = CLASSES[caster.id].hero;
@@ -216,19 +221,13 @@ async function skillsMenu(s: Screen): Promise<FieldMenuResult['warp']> {
     }
     const targets = k.target === 'allies' ? st.party.filter((m) => m.hp > 0) : [];
     if (k.target === 'ally' || k.target === 'deadAlly') {
-      const t = await pickHero(s, k.name, 'Cast it on whom?', (m) => (k.target === 'deadAlly' ? m.hp <= 0 : m.hp > 0));
+      const t = await pickHero(s, k.name, 'Cast it on whom?', (m) => skillNoNeed(k, m));
       if (t < 0) continue;
       targets.push(st.party[t]);
     }
-    caster.mp -= k.mp;
-    for (const m of targets) {
-      const hs = heroStats(m);
-      if (k.kind === 'heal') m.hp = Math.min(hs.hp, m.hp + healAmount(k, caster));
-      if (k.status === 'cure') m.poison = false;
-      if (k.status === 'revive') m.hp = Math.max(1, Math.round(hs.hp * 0.4));
-    }
+    const said = castInField(k, caster, targets);
     sfx('heal');
-    ui.toast(targets.map((m) => `${CLASSES[m.id].hero}: HP ${m.hp}/${heroStats(m).hp}`).join('\n'));
+    ui.toast(said);
   }
 }
 
@@ -241,7 +240,6 @@ async function equipMenu(s: Screen) {
   const slots = ['weapon', 'armor', 'accessory'] as const;
   let start = 0;
   for (;;) {
-    const cur = heroStats(m);
     s.page(CLASSES[m.id].hero, `${CLASSES[m.id].className}, level ${m.level}`);
     s.box('sheet').append(statGrid(m));
     const slot = await ui.choose(
@@ -251,17 +249,16 @@ async function equipMenu(s: Screen) {
     if (slot < 0) return;
     start = slot;
     const sl = slots[slot];
-    const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(m.id, i));
     const now = m.equip[sl];
-    const ids: (string | undefined)[] = [undefined, ...opts];
-    // each row shows the change to the slot's main stat; the box below has every stat that changes
-    const main = sl === 'weapon' ? 'atk' : sl === 'armor' ? 'def' : null;
+    // the best for this hero first, then the empty slot
+    const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(m.id, i));
+    const worth = new Map(opts.map((i) => [i, gain(m, sl, i)]));
+    opts.sort((a, b) => worth.get(b)! - worth.get(a)!);
+    const ids: (string | undefined)[] = [...opts, undefined];
+    // each row shows what changes most for this hero; the box below has every stat that changes
     const rows = ids.map((id) => {
-      const label = id ? ITEMS[id].name : now ? `Take off ${ITEMS[now].name}` : 'Leave empty';
-      const after = statsWith(m, sl, id);
-      const keys: (keyof typeof cur)[] = main ? [main] : ['atk', 'def', 'mag', 'spd', 'hp', 'mp'];
-      const parts = keys.filter((k) => after[k] !== cur[k]).map((k) => `${after[k] > cur[k] ? '+' : '−'}${Math.abs(after[k] - cur[k])} ${k.toUpperCase()}`);
-      return { label, icon: id ? itemIcon(ITEMS[id]) : ICONS.close, right: parts.length ? parts.slice(0, 2).join(' ') + (parts.length > 2 ? '…' : '') : 'same' };
+      const g = id ? worth.get(id)! : gain(m, sl, id);
+      return { label: id ? ITEMS[id].name : now ? `Take off ${ITEMS[now].name}` : 'Leave empty', icon: id ? itemIcon(ITEMS[id]) : ICONS.close, right: shortChanges(changes(m, sl, id), 2).replace(/ (?=[+-])/g, ', ').replaceAll('-', '−') || 'same', rightColor: g > 0.01 ? GOOD : g < -0.01 ? BAD : undefined };
     });
     s.page(`${CLASSES[m.id].hero}'s ${sl}`, `Now: ${now ? ITEMS[now].name : 'nothing'}`);
     const host = s.box('body');
@@ -269,11 +266,10 @@ async function equipMenu(s: Screen) {
       host,
       infoHost: s.info(),
       tapSelects: true,
-      start: opts.length ? 1 : 0,
       action: (i) => (ids[i] ? 'Equip' : 'Remove'),
       info: (i) => {
         const id = ids[i];
-        const change = !id && !now ? 'The slot is empty.' : delta(gearDelta(m, sl, id)) || 'No change.';
+        const change = !id && !now ? 'The slot is empty.' : delta(longChanges(changes(m, sl, id))) || 'No change.';
         return { head: id ? ITEMS[id].name : now ? 'Take it off' : 'Empty', text: id ? ITEMS[id].desc : now ? `Take off the ${ITEMS[now].name}.` : 'Leave the slot empty.', facts: change };
       },
     });
@@ -386,7 +382,14 @@ function shardCard(id: string, page: 1 | 2, preview?: string) {
   return card;
 }
 
-/** Quest log: side quests and bounties taken on, open first; the box below says where to go next. */
+/** The tabs of the quest log. */
+const QUEST_TABS: { name: string; has: (e: QuestEntry) => boolean }[] = [
+  { name: 'Quests', has: (e) => e.kind === 'quest' && e.state !== 'done' },
+  { name: 'Bounties', has: (e) => e.kind === 'bounty' && e.state !== 'done' },
+  { name: 'Done', has: (e) => e.state === 'done' },
+];
+
+/** Quest log: side quests and bounties taken on, a tab for each; the box below says where to go next. */
 async function questsMenu(s: Screen) {
   const log = questLog(game());
   if (!log.length) {
@@ -394,18 +397,22 @@ async function questsMenu(s: Screen) {
     return;
   }
   const open = log.filter((e) => e.state !== 'done').length;
-  s.page('Quests', `${open} open`);
-  const host = s.box('body');
-  const infoHost = s.info();
+  const lists = QUEST_TABS.map((t) => log.filter(t.has));
+  let tab = Math.max(0, lists.findIndex((l) => l.length));
   let start = 0;
   for (;;) {
+    const list = lists[tab];
+    s.page('Quests', `${open} open`);
     // tapping a row describes it below; tapping it again does nothing more, Back closes
     const r = await s.ui.choose(
-      log.map((e) => ({ label: e.title, right: questTag(e), color: e.state === 'done' ? DONE : e.state === 'report' ? DAWN : undefined })),
-      { host, infoHost, start, tapSelects: true, info: (i) => ({ head: log[i].title, text: log[i].step, facts: `From ${log[i].from}` }) },
+      list.map((e) => ({ label: e.title, right: e.state === 'report' ? questTag(e) : undefined, rightColor: DAWN })),
+      { host: s.box('body'), infoHost: s.info(), start, tapSelects: true, tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length), none: 'Nothing here.' }, info: (i) => ({ head: list[i].title, text: list[i].step, facts: `From ${list[i].from}` }) },
     );
     if (r < 0) return;
-    start = r;
+    if (r >= TAB) {
+      tab = r - TAB;
+      start = 0;
+    } else start = r;
   }
 }
 
@@ -427,7 +434,7 @@ async function statusMenu(s: Screen, who = -1) {
   bars.append(stat('HP', m.hp, hs.hp), stat('MP', m.mp, hs.mp, 'mp'));
   const g = statGrid(m);
   g.style.margin = '';
-  p.append(g);
+  p.append(g, h('p', 'stat-note', DODGE_TEXT));
   const xp = p.appendChild(h('div', 'stat'));
   xp.style.cssText = 'grid-template-columns:auto 1fr;margin-bottom:14px';
   xp.append(h('span', '', 'Next level'), h('i', '', xpLeft(st, m)), bar(Math.min(m.xp, xpToNext(m.level)), xpToNext(m.level), 'mp'));
@@ -439,7 +446,12 @@ async function statusMenu(s: Screen, who = -1) {
   line('Accessory', gear(m.equip.accessory));
   line('Attuned', m.attuned ? `${SHARDS[m.attuned.id].name} (${m.attuned.sp} SP)` : 'None');
   line('Skills', heroSkills(m).map((k) => SKILLS[k].name).join(', ') || 'None yet');
-  await new Promise<void>((resolve) => {
+  await closed(s, p);
+}
+
+/** Waits until a page that is only read is closed; up and down scroll it. */
+function closed(s: Screen, p: HTMLElement) {
+  return new Promise<void>((resolve) => {
     const pop = s.ui.modal((k) => {
       if (k === 'up' || k === 'down') return p.scrollBy({ top: k === 'up' ? -80 : 80 });
       if (k !== 'cancel' && k !== 'ok') return;
@@ -456,33 +468,26 @@ const near = (v = 1) => VIEWS.reduce((b, o, k) => (Math.abs(o[1] - v) < Math.abs
 
 async function settingsMenu(s: Screen) {
   let start = 0;
+  const view = { top: 0 };
   for (;;) {
     const c = settings();
     const on = (b: boolean) => (b ? 'On' : 'Off');
     s.page('Settings');
-    const r = await s.ui.choose(
-      [
-        { label: 'Music', right: on(c.music) },
-        { label: 'Sound', right: on(c.sound) },
-        { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
-        { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
-        { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
-        { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
-        { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver) },
-        ...(isVisiting() ? [] : [{ label: 'Look', sub: 'Carry on from here in the original 2D', right: 'HD-2D' }]),
-      ],
-      { host: s.box('body fit'), start },
-    );
+    const rows = [
+      ...settingRows(),
+      { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false), next: () => ({ minimap: c.minimap === false }) },
+      { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0], next: () => ({ view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }) },
+      { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver), next: () => ({ saver: !c.saver }) },
+      ...(isVisiting() ? [] : [{ label: 'Look', sub: 'Carry on from here in the original 2D', right: 'HD-2D' }]),
+      { label: 'Controls', sub: 'Every tap and key', right: '›' },
+    ];
+    const r = await s.ui.choose(rows, { host: s.box('body fit'), start, view });
     if (r < 0) return;
     start = r;
-    if (r === 0) updateSettings({ music: !c.music });
-    if (r === 1) updateSettings({ sound: !c.sound });
-    if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
-    if (r === 3) updateSettings({ partyBar: !c.partyBar });
-    if (r === 4) updateSettings({ minimap: c.minimap === false });
-    if (r === 5) updateSettings({ view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] });
-    if (r === 6) updateSettings({ saver: !c.saver });
-    if (r === 7 && (await s.ui.ask('Switch to the original 2D look? The game autosaves and carries on from this spot.'))) {
+    const row = rows[r];
+    if ('next' in row && row.next) updateSettings(row.next());
+    else if (row.label === 'Controls') await controlsPage(s);
+    else if (await s.ui.ask('Switch to the original 2D look? The game autosaves and carries on from this spot.')) {
       if (autosave(game())) {
         await s.ui.fade(true, 250);
         switchLook(1, '2d', true);
@@ -491,4 +496,17 @@ async function settingsMenu(s: Screen) {
       s.ui.toast('Could not save, so nothing was switched.');
     }
   }
+}
+
+/** Every tap and key, on one page. */
+async function controlsPage(s: Screen) {
+  s.page('Controls');
+  const p = s.box('body fit sheet');
+  for (const { head, lines } of CONTROLS) {
+    p.append(h('h4', 'sec', head));
+    const dl = p.appendChild(h('dl', 'keys'));
+    for (const [what, does] of lines) dl.append(h('dt', '', what), h('dd', '', does));
+  }
+  p.append(h('p', 'stat-note', 'Pinch the screen, or turn the wheel while walking, to see more or less of the world.'));
+  await closed(s, p);
 }
