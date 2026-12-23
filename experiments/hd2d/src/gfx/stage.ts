@@ -109,6 +109,8 @@ export class Stage {
 
   constructor(parent: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
+    // asking for errors makes the page wait for every shader; only the checks on this machine need to know
+    this.renderer.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.NoToneMapping;

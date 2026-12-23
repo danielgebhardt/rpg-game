@@ -29,6 +29,7 @@ import { Minimap, type MapMark } from './ui/minimap';
 import { openFieldMenu } from './ui/fieldmenu';
 import { innFlow, shopFlow } from './ui/shop';
 import type { UI } from './ui/ui';
+import { warmAround } from './warm';
 
 const STEP_MS = 185;
 const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -130,6 +131,7 @@ export class World {
     this.stage.settle();
     void this.ui.fade(false, 420);
     if (this.map.kind !== 'world') this.ui.place(this.map.name);
+    warmAround(st);
     if (o.intro) void this.runScript('intro');
     else {
       autosave(st);
@@ -820,6 +822,7 @@ export class World {
       this.stopWalk();
       return this.runScript(t.script);
     }
+    if (m.kind === 'world' && (pl.x + pl.y) % 4 === 0) warmAround(st);
     const c = this.cell(pl.x, pl.y);
     const zone = m.zones?.find((z) => pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1);
     if (zone && c.enc > 0 && !(window as unknown as { __noEnc?: boolean }).__noEnc) {

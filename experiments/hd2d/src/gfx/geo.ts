@@ -14,12 +14,22 @@ export interface MatOpts extends PatchOpts {
   opacity?: number;
 }
 
+/** the bytes of a texture and its normals, worked out ahead of time by warm.ts */
+export interface TexBytes {
+  map: Uint8Array<ArrayBuffer>;
+  normal: Uint8Array<ArrayBuffer>;
+}
+const ready = new Map<string, TexBytes>();
+export const giveTexture = (name: string, b: TexBytes) => void (texCache.has(name) || ready.set(name, b));
+export const madeTextures = () => texCache.entries();
 const texCache = new Map<string, { map: THREE.Texture; normal: THREE.Texture; p: Pix }>();
 export function texture(name: string) {
   let t = texCache.get(name);
   if (!t) {
     const p = pix(name);
-    t = { p, map: dataTex(rgba(p), p.w, p.h, true), normal: dataTex(normals(p.height, p.w, p.h, p.bump * 1.6), p.w, p.h, false) };
+    const b = ready.get(name);
+    ready.delete(name);
+    t = { p, map: dataTex(b?.map ?? rgba(p), p.w, p.h, true), normal: dataTex(b?.normal ?? normals(p.height, p.w, p.h, p.bump * 1.6), p.w, p.h, false) };
     texCache.set(name, t);
   }
   return t;
