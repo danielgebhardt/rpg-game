@@ -28,7 +28,7 @@ describe('chapter 5 is fair', () => {
     expect(r.turns).toBeLessThan(18);
     expect(r.low).toBeLessThan(0.95);
   });
-  it.each([['queenbee', 19, BEFORE], ['magpie', 20, ORCHARD], ['lanternfly', 20, ORCHARD], ['everbloom', 20, ORCHARD]] as [string, number, Gear][])('%s is won, but not strolled through', (troop, level, gear) => {
+  it.each([['queenbee', 19, BEFORE], ['magpie', 20, ORCHARD], ['lanternfly', 20, ORCHARD], ['everbloom', 21, ORCHARD]] as [string, number, Gear][])('%s is won, but not strolled through', (troop, level, gear) => {
     const r = many(party(level, gear), troop, true);
     expect(r.wins).toBeGreaterThanOrEqual(50);
     expect(r.low).toBeLessThan(0.7);

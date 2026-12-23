@@ -188,7 +188,7 @@ export const FOES: Record<string, Foe> = {
     phases: [{ below: 0.45, text: 'The Lantern Fly\'s lamp burns blue.', moves: ['f_lamplight', 'f_swoop', 'f_haze', 'attack'], power: 1.12 }],
   },
   everbloom: {
-    id: 'everbloom', level: 20, name: 'The Everbloom', hp: 3300, atk: 239, mag: 214, def: 46, mdef: 44, spd: 13, weak: ['ice', 'dark'], resist: ['light'], boss: true, basks: 0.035, xp: 1400, gold: 1200,
+    id: 'everbloom', level: 20, name: 'The Everbloom', hp: 3300, atk: 268, mag: 240, def: 46, mdef: 44, spd: 13, weak: ['ice', 'dark'], resist: ['light'], boss: true, basks: 0.035, xp: 1400, gold: 1200,
     moves: ['f_thorns', 'f_root', 'f_pollen', 'attack'],
     charge: { skill: 'f_fullbloom', every: 5, text: 'Every petal on the Everbloom leans back.' },
     phases: [{ below: 0.5, text: 'The Everbloom opens wider. It didn\'t know it could.', moves: ['f_thorns', 'f_root', 'f_unfurl', 'f_pollen'], power: 1.1 }],

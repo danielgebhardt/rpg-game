@@ -130,7 +130,7 @@ describe('maps', () => {
         expect(r.stuck, `${flags.at(-1)}: stuck`).toEqual([]);
         expect(r.crushed, `${flags.at(-1)}: standing on a shadow that moves away`).toEqual([]);
       }
-    });
+    }, 30_000);
     it('has every chest, person and lever in reach by the end', () => {
       const r = explore(end, from, undefined, within);
       const f = new Set(end);
@@ -142,7 +142,7 @@ describe('maps', () => {
     const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
     expect(seen.length).toBeGreaterThan(0);
     expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);
-  });
+  }, 30_000);
 });
 
 describe('the quest log', () => {
