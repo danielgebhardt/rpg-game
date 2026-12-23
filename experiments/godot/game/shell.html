@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#161022">
+<title>Dawnshard: the paper book</title>
+<style>
+html,body{margin:0;height:100%;background:#161022;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;outline:none;touch-action:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:radial-gradient(#3a2650,#161022 70%);color:#fff0d2;font:italic 20px Georgia,serif;transition:opacity .6s;text-align:center}
+#load h1{font-size:44px;margin:0;color:#ffd27a;font-weight:400;letter-spacing:.06em}
+#bar{width:min(60vw,280px);height:12px;border-radius:8px;background:#0d0916;overflow:hidden;box-shadow:0 1px 0 #6a4a80}
+#bar i{display:block;height:100%;width:0;background:#e8b04a;border-top:3px solid #ffe2a0;box-sizing:border-box}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load"><h1>Dawnshard</h1><div id="bar"><i></i></div><div id="msg">Cutting the paper...</div></div>
+<script src="core.js"></script>
+<script src="net.js"></script>
+<script src="$GODOT_URL"></script>
+<script>
+const cfg = $GODOT_CONFIG, eng = new Engine(cfg), fill = document.querySelector('#bar i'), msg = document.getElementById('msg'), box = document.getElementById('load');
+globalThis.DSReady = () => { box.style.opacity = 0; setTimeout(() => box.remove(), 700); };
+const miss = Engine.getMissingFeatures({ threads: false });
+if (miss.length) msg.textContent = 'This browser is missing: ' + miss.join(', ');
+else eng.startGame({ onProgress(a, b) { if (b > 0) fill.style.width = Math.min(100, (a / b) * 100) + '%'; } }).then(() => { msg.textContent = 'Opening the book...'; }, (e) => { msg.textContent = String(e); });
+</script>
+</body>
+</html>
