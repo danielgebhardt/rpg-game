@@ -32,6 +32,12 @@ export interface Foe {
   moth?: boolean;
   /** whoever stands in the shade when its turn comes may fall asleep */
   drowse?: boolean;
+  /** hides behind the others: takes only this share of a hit while any of them stands */
+  guarded?: number;
+  /** every so many turns of the whole battle it strikes, at everyone who stands in the sun */
+  tolls?: { every: number; power: number; warn: string; text: string };
+  /** grows stronger by this much each of its turns */
+  interest?: number;
   /** winds up one turn and lets go on the next, about every `every` turns */
   charge?: { skill: string; every: number; text: string };
   phases?: FoePhase[];
@@ -88,6 +94,36 @@ export const FOES: Record<string, Foe> = {
     charge: { skill: 'f_deadcalm', every: 5, text: 'The last of the air goes out of the sails.' },
     phases: [{ below: 0.5, text: 'The Doldrum spreads itself out across the sun.', moves: ['f_sag', 'f_damp', 'f_later', 'f_yawn'], power: 1.12, shadeLen: 5 }],
   },
+  // chapter 3
+  eft: { id: 'eft', level: 11, name: 'Pale Eft', hp: 150, atk: 50, mag: 34, def: 24, mdef: 26, spd: 16, weak: ['fire', 'light'], resist: ['ice'], moves: ['attack', 'f_nip', 'f_splash'], xp: 62, gold: 34 },
+  ooze: { id: 'ooze', level: 11, name: 'Tank Ooze', hp: 190, atk: 50, mag: 50, def: 50, mdef: 16, spd: 9, weak: ['ice', 'bolt'], moves: ['attack', 'f_gulp', 'f_splash'], xp: 66, gold: 36 },
+  wasp: { id: 'wasp', level: 11, name: 'Gilt Wasp', hp: 105, atk: 52, mag: 30, def: 20, mdef: 22, spd: 22, weak: ['ice', 'dark'], resist: ['light'], moves: ['attack', 'f_sting', 'f_nip'], xp: 56, gold: 38 },
+  helm: { id: 'helm', level: 12, name: 'Empty Helmet', hp: 210, atk: 72, mag: 20, def: 44, mdef: 20, spd: 12, weak: ['bolt', 'dark'], resist: ['light'], moves: ['attack', 'f_salute', 'f_pounce'], xp: 78, gold: 46 },
+  cog: { id: 'cog', level: 12, name: 'Loose Cog', hp: 120, atk: 54, mag: 24, def: 36, mdef: 20, spd: 20, weak: ['bolt'], moves: ['attack', 'f_nip', 'f_grind'], xp: 58, gold: 34 },
+  lens: { id: 'lens', level: 12, name: 'Lens Eye', hp: 140, atk: 24, mag: 62, def: 24, mdef: 40, spd: 14, weak: ['dark', 'ice'], resist: ['light', 'fire'], moves: ['f_glint', 'f_focus', 'f_glint'], xp: 74, gold: 42 },
+  jar: { id: 'jar', level: 12, name: 'Cracked Jar', hp: 125, atk: 44, mag: 58, def: 18, mdef: 34, spd: 15, weak: ['light', 'fire'], resist: ['dark'], moves: ['f_gloom', 'attack', 'f_yawn'], xp: 66, gold: 38 },
+  sunguard: { id: 'sunguard', level: 12, name: 'Sun Guard', hp: 330, atk: 60, mag: 24, def: 40, mdef: 26, spd: 12, weak: ['dark', 'bolt'], resist: ['light'], moves: ['attack', 'f_salute', 'f_shield'], xp: 90, gold: 60 },
+  aurel: {
+    id: 'aurel', level: 13, name: 'Captain Aurel', hp: 820, atk: 72, mag: 56, def: 38, mdef: 34, spd: 15, weak: ['dark', 'ice'], resist: ['light'], boss: true, guarded: 0.25, xp: 380, gold: 300,
+    moves: ['f_brightedge', 'f_dazzle', 'attack', 'f_muster'],
+    phases: [{ below: 0.45, text: 'Captain Aurel throws his helmet away. His face is very red.', moves: ['f_brightedge', 'f_sweep', 'attack', 'f_dazzle'], power: 1.15 }],
+  },
+  drain: {
+    id: 'drain', level: 13, name: 'The Drain', hp: 1600, atk: 100, mag: 78, def: 30, mdef: 28, spd: 14, weak: ['fire', 'light'], resist: ['ice'], boss: true, xp: 420, gold: 0,
+    moves: ['f_gulp', 'f_suck', 'attack', 'f_ripple'],
+    phases: [{ below: 0.4, text: 'The Drain opens all the way.', moves: ['f_gulp', 'f_suck', 'f_backwash', 'attack'], power: 1.12 }],
+  },
+  taxman: {
+    id: 'taxman', level: 14, name: 'The Collector', hp: 1800, atk: 86, mag: 42, def: 46, mdef: 26, spd: 14, weak: ['bolt', 'dark'], resist: ['fire', 'light'], boss: true, interest: 0.05, xp: 460, gold: 0,
+    moves: ['f_levy', 'f_stamp', 'attack', 'f_coins'],
+    phases: [{ below: 0.35, text: 'The Collector prints a long red receipt.', moves: ['f_levy', 'f_stamp', 'f_coins', 'f_grind'] }],
+  },
+  engine: {
+    id: 'engine', level: 14, name: 'The One Clock', hp: 1950, atk: 76, mag: 66, def: 40, mdef: 34, spd: 14, weak: ['bolt', 'dark'], resist: ['light', 'fire'], boss: true, xp: 640, gold: 600,
+    tolls: { every: 12, power: 2.1, warn: 'The great hand stands at three minutes to twelve.', text: 'Twelve. The light comes straight down.' },
+    moves: ['f_hand', 'f_grind', 'f_glint', 'attack'],
+    phases: [{ below: 0.5, text: 'The One Clock loses a spring, and starts to run fast.', moves: ['f_hand', 'f_grind', 'f_pendulum', 'attack'], power: 1.1, shadeLen: 2 }],
+  },
   gnomon: {
     id: 'gnomon', level: 12, name: 'The Gnomon', hp: 1700, atk: 62, mag: 58, def: 40, mdef: 34, spd: 17, weak: ['dark'], resist: ['light', 'fire'], boss: true, xp: 260, gold: 300,
     moves: ['f_slam', 'f_sweep', 'attack', 'f_wind'],
@@ -106,6 +142,9 @@ export const TROOPS: Record<string, string[]> = {
   imp2: ['imp', 'imp'], imp3: ['imp', 'imp', 'imp'], impray: ['imp', 'ray'], ray2: ['ray', 'ray'], cannon1: ['cannon'], cannon2: ['cannon', 'imp'], owl2: ['owl', 'owl'], snail2: ['snail', 'snail'], snail3: ['snail', 'owl', 'snail'],
   owlsnail: ['owl', 'snail'], idler2: ['idler', 'idler'], idler3: ['idler', 'ray', 'idler'], idlerimp: ['imp', 'idler'], idlercannon: ['idler', 'cannon'], lure1: ['lure'], lure2: ['lure', 'lure'],
   bosun: ['bosun'], mooneel: ['mooneel'], longsleep: ['longsleep'], doldrum: ['doldrum'],
+  eft2: ['eft', 'eft', 'eft'], ooze2: ['ooze', 'ooze', 'ooze'], eftooze: ['eft', 'ooze', 'eft'], wasp2: ['wasp', 'wasp', 'wasp'], wasp3: ['wasp', 'ooze', 'wasp'],
+  helm2: ['helm', 'helm', 'helm'], helm3: ['helm', 'lens', 'helm', 'cog'], cog3: ['cog', 'cog', 'cog', 'cog'], helmlens: ['helm', 'lens', 'helm'], lens2: ['lens', 'cog', 'lens'], jar3: ['jar', 'jar', 'jar'], helmjar: ['jar', 'helm', 'jar', 'jar'], coglens: ['cog', 'lens', 'cog'],
+  aurel: ['sunguard', 'aurel', 'sunguard'], drain: ['drain'], taxman: ['taxman'], engine: ['engine'],
   oldpinch: ['oldpinch'], wickmoth: ['wickmoth'],
 };
 

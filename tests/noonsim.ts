@@ -39,6 +39,12 @@ export function choose(b: Battle, u: Unit, sharp: boolean): Action {
     }
     // the moth goes for whoever is in the sun: step into the shade when it's one turn away
     if (b.foes.some((f) => f.foe!.moth && f.hp > 0) && !inShade(b) && shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
+    // a clock about to strike: be in the shade when it does
+    const strike = b.foes.find((f) => f.hp > 0 && f.foe!.tolls)?.foe!.tolls!.every;
+    if (strike && strike - (b.turn % strike) <= 5 && !inShade(b)) {
+      if (shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
+      if (has('parasol') && !shadeAt(b, b.turn + 2)) return cast('parasol');
+    }
     // this one puts to sleep whoever is in the shade
     if (b.foes.some((f) => f.foe!.drowse) && inShade(b) && !shadeAt(b, b.turn + 1) && canWait(b, u)) return { kind: 'wait' };
     if (b.boss && has('ward') && !u.status.defUp) return cast('ward');
