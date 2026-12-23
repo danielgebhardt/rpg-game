@@ -6,6 +6,7 @@ import type Phaser from 'phaser';
 import { applySettings } from '../../game/session';
 import { latest } from '../save';
 import { noon, setNoon } from '../session';
+import { SCRIPTS } from '../story/scripts';
 import '../songs';
 import { DialScene } from './dial';
 import { RoamScene } from './roam';
@@ -20,7 +21,7 @@ export function openNoon(from: Phaser.Scene, resume = false) {
     all.add('noonroam', RoamScene);
     all.add('noondial', DialScene);
     // test hooks: the running save, and a way to put another in its place
-    Object.assign((window as unknown as { __rpg: Record<string, unknown> }).__rpg, { noon, setNoon });
+    Object.assign((window as unknown as { __rpg: Record<string, unknown> }).__rpg, { noon, setNoon, noonScripts: SCRIPTS });
   }
   common(from);
   applySettings();

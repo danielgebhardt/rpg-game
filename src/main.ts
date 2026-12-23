@@ -61,7 +61,7 @@ function boot() {
   });
   // the phone's Back button stays in a game that is being played
   const on = (k: string) => game.scene.isActive(k);
-  handleBack(() => on('world') || on('battle') || on('gameover') || on('credits'));
+  handleBack(() => on('world') || on('battle') || on('gameover') || on('credits') || on('noonroam') || on('noondial'));
   // Settings > Battle speed (the first game's battles)
   game.events.once('ready', () => {
     const battle = game.scene.getScene('battle');

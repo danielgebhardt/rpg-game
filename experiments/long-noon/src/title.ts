@@ -10,18 +10,21 @@ import { U } from '../../hd2d/src/gfx/patch';
 import { Sprite3D } from '../../hd2d/src/gfx/sprite';
 import { DAY, type Stage } from '../../hd2d/src/gfx/stage';
 import { HERO_IDS } from '../../../src/noon/data/heroes';
-import { NOON_MAPS } from '../../../src/noon/data/world';
-import type { NoonState } from '../../../src/noon/rules/state';
+import { newGame, type NoonState } from '../../../src/noon/rules/state';
 import { LOOK_NAME, switchLook } from '../../../src/look';
 import { latest } from '../../../src/noon/save';
+import { afterDefeat, bringInto, NEW_GAME, pickSave, placeName } from '../../../src/noon/savemenu';
+import { letGo } from '../../../src/back';
 import { person, WALK } from './cast';
+import { saveWindows } from './ui/menus';
 
 const ROWS = [
   '~~~~~~~~~~~~~~~~~~~~~', '~~~~~~~~~~~~~~~~~~~~~', '~~~~~~~~~~~~~~~~~~~~~', '~~~~~~~~~~~~~~~~~~~~~', '~~~~~~~~~~~~~~~~~~~~~', '~~~~~~~~~~~~~~~~~~~~~', 'q~~~~~~~~~~~~~~~~~~~q',
   '..~~~~~~~~~~~~~~~~~..', '.T.~~~~~~~~~~~~~~..T.', '...,.~~~~~~~~~~~.....', 'T.,,....~~~~......,.T', '..b........,.....b...', '.T..,...........,..T.', '........,............', '.b.....,.......,...b.',
 ];
 
-export type Pick = 'continue' | 'new' | 'trial';
+/** The game to play, or the test battles. */
+export type Pick = NoonState | 'trial';
 
 export class TitleView {
   on = false;
@@ -96,7 +99,7 @@ function saveCard(st: NoonState) {
     e.append(figure(u.id, 56), `Lv ${u.level}`);
   }
   const at = c.appendChild(h('div', 'where'));
-  at.append(h('span', '', NOON_MAPS[st.map]?.name.split(':')[0] ?? ''), h('span', '', fmtTime(st.playtime)));
+  at.append(h('span', '', placeName(st.map)), h('span', '', fmtTime(st.playtime)));
   return c;
 }
 
@@ -105,19 +108,24 @@ export async function titleMenu(ui: UI, version: string, lost: boolean): Promise
   el.append(h('h1', 'logo', 'DAWNSHARD II'), h('p', 'tagline', 'The Long Noon'), h('div', 'version', version));
   playMusic('noonTitle');
   try {
-    if (lost) await ui.say('You wake up a little earlier than you meant to. Everything since your last save has yet to happen.');
+    const win = saveWindows(ui);
+    if (lost) {
+      const st = await afterDefeat(win);
+      if (st) return st;
+    }
     for (;;) {
       const mine = latest();
       const menu = el.appendChild(h('div', 'title-menu'));
       const host = menu.appendChild(h('div', 'panel'));
       if (mine) menu.append(saveCard(mine));
-      const opts = [...(mine ? ['Continue'] : []), 'New Game', 'Test battles', 'Look', 'Other game'];
+      const opts = [...(mine ? ['Continue'] : []), 'New Game', ...(mine ? [] : ['Bring in a game']), 'Test battles', 'Look', 'Other game'];
       const r = opts[await ui.choose(opts.map((label) => ({ label, right: label === 'Look' ? LOOK_NAME.hd2d : undefined })), { host, cancel: false })];
       menu.remove();
       unlockAudio();
       if (r === 'Other game') {
         // the opening screen is the first game's page, two folders up
         await ui.fade(true, 250);
+        await letGo();
         window.location.assign('../../');
         return new Promise(() => {});
       }
@@ -127,9 +135,13 @@ export async function titleMenu(ui: UI, version: string, lost: boolean): Promise
         switchLook(2, '2d', false);
         return new Promise(() => {});
       }
-      if (r === 'Continue') return 'continue';
+      if (r === 'Continue') {
+        const st = await pickSave(win);
+        if (st) return st;
+      }
+      if (r === 'Bring in a game') await bringInto(win);
       if (r === 'Test battles') return 'trial';
-      if (r === 'New Game' && (!mine || (await ui.ask('Start again from the beginning? Your autosave will be replaced. A game you saved yourself stays until you save over it.')))) return 'new';
+      if (r === 'New Game' && (!mine || (await ui.ask(NEW_GAME)))) return newGame();
     }
   } finally {
     void leave(el, 400);
