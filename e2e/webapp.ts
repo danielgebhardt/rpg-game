@@ -1,7 +1,7 @@
 /**
  * Checks the built web app as GitHub Pages serves it (under /rpg-game/): Chrome reports no
- * installability errors, the service worker takes control, and the game boots offline.
- * Usage: npm run build && npx tsx e2e/webapp.ts
+ * installability errors, the service worker takes control, and both games boot offline.
+ * Usage: npm run build && npx tsx scripts/experiments.ts && npx tsx e2e/webapp.ts
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -21,6 +21,7 @@ const ctx = await chromium.launchPersistentContext(profile, {
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   viewport: { width: 412, height: 915 },
 });
+await ctx.addInitScript('window.__noPick = true');
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -45,7 +46,7 @@ try {
   // a look experiment (scripts/experiments.ts) goes straight to the network and stays out of the game's cache
   const cached = () => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)))).flat());
   const before = await cached();
-  if (before.some((u) => u.includes('/experiments/'))) fail('experiments are precached');
+  if (before.some((u) => u.includes('/experiments/') && !/\/(long-noon|hd2d)\//.test(u))) fail('experiments are precached');
   await page.goto(new URL('experiments/e2e-probe/', url).href);
   if ((await page.title()) !== 'probe') fail('the service worker answered for an experiment');
   await page.evaluate(() => fetch('asset.txt').then((r) => r.text()));
@@ -58,6 +59,17 @@ try {
   await booted();
   await sleep(500);
   console.log('ok: boots offline');
+  // the second game was never opened on this phone, and still works without a connection
+  await page.goto(new URL('experiments/long-noon/', url).href);
+  await page.waitForFunction(() => (window as any).__rpg?.title?.on && document.querySelector('#ui .title-menu .row'), null, { timeout: 20000 });
+  await page.evaluate(() => document.fonts.ready);
+  console.log('ok: the second game boots offline too');
+  await page.goto(new URL('experiments/hd2d/', url).href);
+  await page.waitForFunction(() => (window as any).__hd?.title.on && document.querySelector('#ui .title-menu .row'), null, { timeout: 20000 });
+  console.log('ok: and the first game in HD-2D');
+  await page.goto(url);
+  await booted();
+  console.log('ok: and the first game after it');
   if (errors.length) fail(errors.join(' | '));
 } finally {
   await ctx.close();

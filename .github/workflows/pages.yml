@@ -30,10 +30,10 @@ jobs:
         run: npm test
       - name: Build web app
         run: npm run build
-      # experiments/<name>/ -> /experiments/<name>/ (scripts/experiments.ts). Never stops the game's own deploy.
+      # experiments/<name>/ -> /experiments/<name>/ (scripts/experiments.ts). A look experiment that fails is left out; the second game
+      # (long-noon) has to build, or nothing is deployed.
       - name: Add the look experiments
-        continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: npx tsx scripts/experiments.ts
       - uses: actions/upload-pages-artifact@v5
         with:

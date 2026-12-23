@@ -19,15 +19,7 @@ await finish(async () => {
   await until('window.__rpg?.title.on', 'opening screen');
   await shot('1-open');
 
-  // the top half opens the first game
-  await press('A tale of Aldmere');
-  await page.waitForURL(srv.url, { timeout: 10_000 });
-  await until(`window.__rpg?.game?.scene?.isActive('title')`, 'first game after picking it');
-  await page.goto(`${srv.url}experiments/long-noon/`);
-  await until('window.__rpg?.title.on', 'opening screen again');
-  await sleep(100);
-  await press('DAWNSHARD II');
-  await top('choose', 'the second game');
+  await top('choose', 'the title menu');
   await press('Test battles');
   await sleep(100);
 

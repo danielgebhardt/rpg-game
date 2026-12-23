@@ -31,6 +31,7 @@ describe('look', () => {
   it('finds the pages from the main page and from a game page', () => {
     expect(lookUrl(1, 'hd2d', true, '/rpg-game/')).toBe('./experiments/hd2d/#resume');
     expect(lookUrl(1, '2d', true, '/rpg-game/experiments/hd2d/')).toBe('../../#resume');
+    expect(lookUrl(1, '2d', false, '/rpg-game/experiments/hd2d/')).toBe('../../#title');
     expect(lookUrl(2, 'hd2d', false, '/rpg-game/')).toBe('./experiments/long-noon/');
     expect(lookUrl(2, '2d', true, '/rpg-game/experiments/long-noon/')).toBe('../../#resume2');
   });

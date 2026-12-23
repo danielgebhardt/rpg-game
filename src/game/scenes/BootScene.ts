@@ -5,14 +5,14 @@ import { buildTileset, T, TILE_COLS, type Tileset } from '../../art/tiles';
 import { CLASSES } from '../../data/classes';
 import { ENEMIES } from '../../data/enemies';
 import { PixelCanvas } from '../../engine/pixel';
-import { takeResume } from '../../look';
+import { takeResume, takeTitle } from '../../look';
 import { applySettings, setGame } from '../session';
 import { latestSave, loadGame } from '../state';
 import { addSheet, addTexture, buildFont, FONT, FONT_BIG } from '../../engine/textures';
 
 export let TILESET: Tileset;
 
-/** Draws every texture in code, then opens the title screen. */
+/** Draws every texture in code, then the opening screen that picks a game. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -41,7 +41,9 @@ export class BootScene extends Phaser.Scene {
       applySettings();
       setGame(st);
       this.scene.start('world', {});
-    } else this.scene.start('title');
+    } else if (takeTitle() === 1) this.scene.start('title', { open: true });
+    // test hook: the first game's checks start at its own title screen
+    else this.scene.start((window as unknown as { __noPick?: boolean }).__noPick ? 'title' : 'pick');
   }
 
   private uiTextures() {

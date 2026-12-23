@@ -335,8 +335,7 @@ export const nurse = () => page.evaluate(() => {
 export async function enter(row: 'Continue' | 'New Game') {
   await until('window.__rpg?.title.on', 'opening screen');
   await sleep(100);
-  await press('DAWNSHARD II');
-  await top('choose', 'the second game\'s menu');
+  await top('choose', 'the title menu');
   await press(row);
   await until('window.__rpg.world.active', row);
 }

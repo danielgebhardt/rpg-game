@@ -33,6 +33,8 @@ export interface NoonState {
   x: number;
   y: number;
   dir: Dir;
+  /** a scene that has begun, or is about to, and isn't over: a save made meanwhile plays it when it is continued */
+  then?: string;
   playtime: number;
   savedAt?: number;
   /** what the corner map has seen of each dungeon floor */

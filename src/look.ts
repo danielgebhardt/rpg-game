@@ -9,6 +9,8 @@ export type GameNo = 1 | 2;
 const KEY = 'dawnshard.look.v1';
 /** The second game's 2D version is not in the build yet: turn this on with it. */
 export const SECOND_2D: boolean = false;
+/** To the title of a game on the main page, past the opening screen that picks one. */
+const TITLE: Record<GameNo, string> = { 1: '#title', 2: '#title2' };
 /** Added to a page's address to go straight into the newest autosave instead of the title. */
 const RESUME: Record<GameNo, string> = { 1: '#resume', 2: '#resume2' };
 
@@ -40,7 +42,7 @@ export const otherLook = (l: Look): Look => (l === '2d' ? 'hd2d' : '2d');
 /** The page a game is on in a look, from the main page or from one under experiments/. */
 export function lookUrl(game: GameNo, look: Look, resume = false, path = location.pathname): string {
   const root = path.includes('/experiments/') ? '../../' : './';
-  return root + (look === '2d' ? '' : game === 1 ? 'experiments/hd2d/' : 'experiments/long-noon/') + (resume ? RESUME[game] : '');
+  return root + (look === '2d' ? '' : game === 1 ? 'experiments/hd2d/' : 'experiments/long-noon/') + (resume ? RESUME[game] : look === '2d' ? TITLE[game] : '');
 }
 
 /**
@@ -53,8 +55,11 @@ export function switchLook(game: GameNo, look: Look, resume: boolean) {
 }
 
 /** Which game this page was asked to carry on with (0: none). Asked once: a reload afterwards opens the title. */
-export function takeResume(): GameNo | 0 {
-  const g = location.hash === RESUME[1] ? 1 : location.hash === RESUME[2] ? 2 : 0;
+export const takeResume = () => take(RESUME);
+/** Which game's title this page was asked for (0: none). */
+export const takeTitle = () => take(TITLE);
+function take(of: Record<GameNo, string>): GameNo | 0 {
+  const g = location.hash === of[1] ? 1 : location.hash === of[2] ? 2 : 0;
   if (g) history.replaceState(null, '', location.pathname + location.search);
   return g;
 }
