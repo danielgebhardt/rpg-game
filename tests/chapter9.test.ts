@@ -77,7 +77,7 @@ describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)
     const small = all.filter(([t]) => !/^(boss|bounty)/.test(t));
     const each = small.reduce((s, [, ids]) => s + xpOf(ids), 0) / small.length;
     let need = 0;
-    for (let L = 33; L < 36; L++) need += Math.floor(18 * L ** 1.85 + 12);
+    for (let L = 37; L < 40; L++) need += Math.floor(18 * L ** 1.85 + 12);
     expect(big + each * 7 * 10).toBeGreaterThan(need);
   });
 });
