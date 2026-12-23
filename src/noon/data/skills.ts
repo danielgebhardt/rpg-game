@@ -1,0 +1,108 @@
+/** The Long Noon: skills and spells. Pure data; rules/battle.ts reads it. */
+export type Element = 'fire' | 'ice' | 'bolt' | 'light' | 'dark';
+export type Target = 'enemy' | 'enemies' | 'ally' | 'allies' | 'self' | 'deadAlly';
+export type Fx = 'slash' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark' | 'heal' | 'buff' | 'poison' | 'sleep' | 'steal' | 'smoke' | 'meteor' | 'bite';
+export type StatusId = 'poison' | 'sleep' | 'atkUp' | 'defUp' | 'slow';
+
+export interface Skill {
+  id: string;
+  name: string;
+  mp: number;
+  target: Target;
+  /** 'phys' is ATK against DEF, 'magic' is MAG against magic defense, 'heal' restores HP by MAG */
+  kind: 'phys' | 'magic' | 'heal' | 'status';
+  /** 1 = a plain attack (heals: times MAG) */
+  power: number;
+  element?: Element;
+  fx: Fx;
+  status?: StatusId | 'cure' | 'revive';
+  /** chance 0..1 that a status lands */
+  chance?: number;
+  hits?: number;
+  /** how long until the user's next turn: 1 is usual, 0.5 comes round twice as fast */
+  time?: number;
+  /** moves the target's next turn: 0.3 = later by 30% of its usual wait, -0.3 = sooner */
+  push?: number;
+  /** times the damage when the user stands in the sun / in the shade */
+  inSun?: number;
+  inShade?: number;
+  /** covers this many of the coming turns with shade (negative: burns the shade off them) */
+  shade?: number;
+  desc: string;
+  /** usable outside battle */
+  field?: boolean;
+}
+
+const list: Skill[] = [
+  // Warrior
+  { id: 'power', name: 'Power Strike', mp: 4, target: 'enemy', kind: 'phys', power: 1.7, time: 1.2, fx: 'slash', desc: 'A heavy blow at one foe.' },
+  { id: 'shove', name: 'Shield Shove', mp: 4, target: 'enemy', kind: 'phys', power: 0.8, push: 0.35, fx: 'slash', desc: 'Knocks one foe back, so its turn comes later.' },
+  { id: 'cleave', name: 'Cleave', mp: 6, target: 'enemies', kind: 'phys', power: 0.85, fx: 'slash', desc: 'Sweeps across every foe.' },
+  { id: 'warcry', name: 'War Cry', mp: 7, target: 'allies', kind: 'status', power: 0, status: 'atkUp', fx: 'buff', desc: 'Raises the whole party\'s attack for 3 turns each.' },
+  { id: 'noonblade', name: 'Noon Blade', mp: 9, target: 'enemy', kind: 'phys', power: 1.7, element: 'light', inSun: 1.5, fx: 'holy', desc: 'A blow of light that is far stronger in the sun.' },
+  // Mage
+  { id: 'fire', name: 'Fire', mp: 4, target: 'enemy', kind: 'magic', power: 1.5, element: 'fire', fx: 'fire', desc: 'Fire magic on one foe.' },
+  { id: 'frost', name: 'Frost', mp: 4, target: 'enemy', kind: 'magic', power: 1.5, element: 'ice', fx: 'ice', desc: 'Ice magic on one foe.' },
+  { id: 'spark', name: 'Spark', mp: 4, target: 'enemy', kind: 'magic', power: 1.5, element: 'bolt', fx: 'bolt', desc: 'Lightning on one foe.' },
+  { id: 'slumber', name: 'Slumber', mp: 5, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.55, fx: 'sleep', desc: 'May put each foe to sleep. A hit wakes it. Bosses never sleep.' },
+  { id: 'blaze', name: 'Blaze', mp: 10, target: 'enemies', kind: 'magic', power: 1.15, element: 'fire', fx: 'fire', desc: 'Fire magic on every foe.' },
+  { id: 'umbral', name: 'Umbral Bolt', mp: 10, target: 'enemy', kind: 'magic', power: 1.8, element: 'dark', inShade: 1.4, fx: 'dark', desc: 'Dark magic on one foe, stronger from the shade.' },
+  // Cleric
+  { id: 'heal', name: 'Heal', mp: 4, target: 'ally', kind: 'heal', power: 1.8, fx: 'heal', desc: 'Restores one ally\'s HP.', field: true },
+  { id: 'purify', name: 'Purify', mp: 3, target: 'ally', kind: 'status', power: 0, status: 'cure', time: 0.6, fx: 'heal', desc: 'Cures poison, sleep and slowness.', field: true },
+  { id: 'ward', name: 'Ward', mp: 7, target: 'allies', kind: 'status', power: 0, status: 'defUp', fx: 'buff', desc: 'Takes a quarter off every hit on the party for 3 turns each.' },
+  { id: 'mendall', name: 'Mend All', mp: 11, target: 'allies', kind: 'heal', power: 1.15, fx: 'heal', desc: 'Restores the whole party\'s HP.', field: true },
+  { id: 'raise', name: 'Raise', mp: 12, target: 'deadAlly', kind: 'status', power: 0.4, status: 'revive', time: 1.2, fx: 'holy', desc: 'Brings a fallen ally back with 40% HP.', field: true },
+  { id: 'parasol', name: 'Parasol', mp: 6, target: 'self', kind: 'status', power: 0, shade: 4, time: 0.6, fx: 'buff', desc: 'Covers the next 4 turns with shade, foes\' turns too.' },
+  // Thief
+  { id: 'quickcut', name: 'Quick Cut', mp: 3, target: 'enemy', kind: 'phys', power: 0.85, time: 0.5, fx: 'slash', desc: 'A light cut. Your next turn comes twice as soon.' },
+  { id: 'venom', name: 'Venom', mp: 4, target: 'enemy', kind: 'phys', power: 0.9, status: 'poison', chance: 0.8, fx: 'poison', desc: 'A poisoned cut that hurts again on each of its turns.' },
+  { id: 'hurry', name: 'Hurry', mp: 5, target: 'ally', kind: 'status', power: 0, push: -0.5, time: 0.7, fx: 'buff', desc: 'Brings an ally\'s next turn much closer.' },
+  { id: 'smoke', name: 'Smoke', mp: 7, target: 'enemies', kind: 'status', power: 0, push: 0.25, fx: 'smoke', desc: 'Every foe loses its place and acts later.' },
+  { id: 'backstab', name: 'Backstab', mp: 8, target: 'enemy', kind: 'phys', power: 1.5, inShade: 1.6, fx: 'slash', desc: 'A blow from hiding, far stronger from the shade.' },
+  // Lancer
+  { id: 'thrust', name: 'Long Thrust', mp: 4, target: 'enemy', kind: 'phys', power: 1.2, push: 0.2, fx: 'slash', desc: 'A thrust that sets one foe back a little.' },
+  { id: 'setspear', name: 'Set Spear', mp: 5, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.5, fx: 'buff', desc: 'Raises your own attack for 3 turns, and is quickly done.' },
+  { id: 'skewer', name: 'Skewer', mp: 8, target: 'enemy', kind: 'phys', power: 0.8, hits: 2, push: 0.2, fx: 'slash', desc: 'Two thrusts, and each one sets the foe back.' },
+  { id: 'vault', name: 'Vault', mp: 9, target: 'enemy', kind: 'phys', power: 2.6, time: 1.7, fx: 'slash', desc: 'A great leaping blow. Your next turn is a long way off.' },
+  { id: 'holdline', name: 'Hold the Line', mp: 10, target: 'enemies', kind: 'phys', power: 0.65, push: 0.25, fx: 'slash', desc: 'Sweeps every foe back.' },
+  // Bellringer
+  { id: 'toll', name: 'Toll', mp: 4, target: 'enemy', kind: 'magic', power: 1.1, element: 'bolt', push: 0.2, fx: 'bolt', desc: 'A peal that shakes one foe back.' },
+  { id: 'firstbell', name: 'First Bell', mp: 6, target: 'allies', kind: 'status', power: 0, push: -0.25, fx: 'buff', desc: 'Calls the whole party forward: everyone\'s turn comes sooner.' },
+  { id: 'lull', name: 'Lull', mp: 5, target: 'enemy', kind: 'status', power: 0, status: 'slow', chance: 1, fx: 'sleep', desc: 'Slows one foe for 3 of its turns.' },
+  { id: 'changes', name: 'Ring the Changes', mp: 10, target: 'enemy', kind: 'status', power: 0, push: 0.7, fx: 'bolt', desc: 'Sends one foe to the back of the line.' },
+  { id: 'vespers', name: 'Vespers', mp: 13, target: 'allies', kind: 'heal', power: 1, shade: 2, fx: 'holy', desc: 'Heals the party and brings two turns of shade.' },
+  // foes
+  { id: 'f_nip', name: 'Nip', mp: 0, target: 'enemy', kind: 'phys', power: 0.7, time: 0.6, fx: 'bite', desc: '' },
+  { id: 'f_sting', name: 'Sting', mp: 0, target: 'enemy', kind: 'phys', power: 0.9, status: 'poison', chance: 0.45, fx: 'poison', desc: '' },
+  { id: 'f_pounce', name: 'Pounce', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, time: 1.3, fx: 'bite', desc: '' },
+  { id: 'f_glint', name: 'Glint', mp: 0, target: 'enemy', kind: 'magic', power: 1.1, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_haze', name: 'Heat Haze', mp: 0, target: 'enemies', kind: 'magic', power: 0.6, element: 'fire', fx: 'fire', desc: '' },
+  { id: 'f_slam', name: 'Stone Slam', mp: 0, target: 'enemy', kind: 'phys', power: 1.45, push: 0.25, fx: 'slash', desc: '' },
+  { id: 'f_sweep', name: 'Long Hand', mp: 0, target: 'enemies', kind: 'phys', power: 0.75, fx: 'slash', desc: '' },
+  { id: 'f_scour', name: 'Scouring Light', mp: 0, target: 'enemies', kind: 'magic', power: 0.65, element: 'light', shade: -3, fx: 'holy', desc: '' },
+  { id: 'f_wind', name: 'Wind the Works', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
+  // twice as hard on anyone standing in the sun, and barely felt in the shade (rules/battle.ts `SEARING`)
+  { id: 'f_highnoon', name: 'High Noon', mp: 0, target: 'enemies', kind: 'magic', power: 1.5, element: 'light', fx: 'meteor', desc: '' },
+];
+
+export const SKILLS: Record<string, Skill> = Object.fromEntries(list.map((s) => [s.id, s]));
+
+const WHO: Record<Target, string> = { enemy: 'One foe', enemies: 'All foes', ally: 'One ally', allies: 'Whole party', self: 'Yourself', deadAlly: 'One fallen ally' };
+const NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightning', light: 'light', dark: 'dark' };
+
+/** The numbers under a skill's description. */
+export function skillFacts(s: Skill): string {
+  const out = [WHO[s.target]];
+  const x = (n: number) => `${Math.round(n * 100) / 100}x`;
+  if (s.kind === 'phys') out.push(`${x(s.power)} ATK${s.hits ? `, ${s.hits} hits` : ''}`);
+  if (s.kind === 'magic') out.push(`${x(s.power)} MAG`);
+  if (s.kind === 'heal') out.push(`heals ${x(s.power)} MAG`);
+  if (s.element) out.push(NAME[s.element]);
+  if (s.inSun) out.push(`${x(s.inSun)} more in the sun`);
+  if (s.inShade) out.push(`${x(s.inShade)} more in the shade`);
+  if (s.chance && s.chance < 1) out.push(`${Math.round(s.chance * 100)}% chance`);
+  if (s.time && s.time < 1) out.push('quick');
+  if (s.time && s.time > 1) out.push('slow to recover');
+  return out.join(' · ').replace(/·/g, '-');
+}
