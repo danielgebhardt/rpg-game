@@ -146,7 +146,7 @@ describe('maps', () => {
     const path = findPath({ x: 11, y: 16 }, { x: 11, y: 2 }, walk('world'), W.rows[0].length, W.rows.length, 5000);
     expect(path).not.toBeNull();
     const c1 = MAPS.cave1;
-    expect(findPath({ x: 7, y: 21 }, { x: 24, y: 18 }, walk('cave1'), c1.rows[0].length, c1.rows.length, 5000)).not.toBeNull();
+    expect(findPath({ x: 7, y: 21 }, { x: 24, y: 17 }, walk('cave1'), c1.rows[0].length, c1.rows.length, 5000)).not.toBeNull();
     const c2 = MAPS.cave2;
     expect(findPath({ x: 12, y: 13 }, { x: 12, y: 8 }, walk('cave2'), c2.rows[0].length, c2.rows.length, 5000)).not.toBeNull();
   });

@@ -426,9 +426,9 @@ export const MAPS7: Record<string, MapDef> = {
   },
   cu_inn: room('cu_inn', 'The Warm Pane', INN, [4, 4], [
     { id: 'culletInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'culletInn' },
-    { id: 'ravel', x: 9, y: 5, look: 'ravel', dir: 'left', talk: 'ravel' },
+    { id: 'ravel', x: 9, y: 5, look: 'ravel', dir: 'left', talk: 'ravel', hideIf: 'ch10_start+heart_vex' },
   ]),
-  cu_forge: room('cu_forge', 'Ansa\'s Forge', FORGEHALL, [15, 4], [{ id: 'ansa', x: 5, y: 3, look: 'ansa', dir: 'down', talk: 'ansa' }], {
+  cu_forge: room('cu_forge', 'Ansa\'s Forge', FORGEHALL, [15, 4], [{ id: 'ansa', x: 5, y: 3, look: 'ansa', dir: 'down', talk: 'ansa', hideIf: 'ch9_start' }], {
     chests: [{ id: 'cu_forge_chest', x: 10, y: 3, item: 'hiether', count: 2 }],
     objects: [4, 5, 6].map((x) => ({ x, y: 2, script: 'coldKiln', emptyIf: 'reforged', emptyTile: 'furnace' })),
   }),

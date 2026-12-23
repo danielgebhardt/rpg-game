@@ -10,7 +10,7 @@ export const TALKS9: BondTalk[] = [
     lines: [
       ['Tobin', 'Half the camp is writing letters. I offered to hold them. I have forty-one.'],
       ['Kael', 'Did you write one?'],
-      ['Tobin', 'To my mother. It says the food is good. It says I have made friends. I left out nearly everything else.'],
+      ['Tobin', 'To Sister Odile. It says the food is good. It says I have made friends. I left out nearly everything else.'],
       ['Kael', 'Mine was going to be to my father. Then I remembered.'],
       ['Tobin', 'Write it anyway. I bury people, Kael. I have never once seen a letter go to waste.'],
       ['Kael', '...Forty-two, then.'],

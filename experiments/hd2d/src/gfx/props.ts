@@ -494,13 +494,20 @@ export const PROPS: Record<string, Prop> = {
     const m = c.indoors ? W('lumberH') : W('stone');
     for (let k = 0; k < 5; k++) c.g.box(m, a.x, y, a.z + 0.4 - k * 0.2, 0.92, 0.14 * (k + 1), 0.21);
   },
+  /** A stairwell: the floor can't be cut open, so the steps are drawn smaller and darker towards the back, between walls. */
   stairsDown: (c, a) => {
     const y = c.h(a.x, a.z);
     const m = W('stone');
-    c.g.quad(flat(0x050408), [a.x - 0.42, y + 0.03, a.z - 0.42], [a.x + 0.42, y + 0.03, a.z - 0.42], [a.x + 0.42, y + 0.03, a.z + 0.42], [a.x - 0.42, y + 0.03, a.z + 0.42], { cast: false });
-    for (let k = 0; k < 4; k++) c.g.quad(m, [a.x - 0.4, y + 0.035 + 0.001 * k, a.z - 0.4 + k * 0.2], [a.x + 0.4, y + 0.035, a.z - 0.4 + k * 0.2], [a.x + 0.4, y + 0.035, a.z - 0.27 + k * 0.2], [a.x - 0.4, y + 0.035, a.z - 0.27 + k * 0.2], { shade: 0.95 - k * 0.24, cast: false });
-    for (const s of [-1, 1]) c.g.box(m, a.x + s * 0.47, y, a.z, 0.12, 0.2, 1);
-    c.g.box(m, a.x, y, a.z - 0.46, 1, 0.2, 0.12);
+    c.g.quad(flat(0x050408), [a.x - 0.44, y + 0.03, a.z - 0.46], [a.x + 0.44, y + 0.03, a.z - 0.46], [a.x + 0.44, y + 0.03, a.z + 0.5], [a.x - 0.44, y + 0.03, a.z + 0.5], { cast: false });
+    let z = a.z + 0.48;
+    for (let k = 0; k < 5; k++) {
+      const deep = 0.25 - k * 0.03;
+      const w = 0.41 - k * 0.055;
+      c.g.quad(m, [a.x - w, y + 0.036, z - deep * 0.66], [a.x + w, y + 0.036, z - deep * 0.66], [a.x + w, y + 0.036, z], [a.x - w, y + 0.036, z], { shade: 1.1 - k * 0.24, cast: false });
+      z -= deep;
+    }
+    for (const s of [-1, 1]) c.g.box(m, a.x + s * 0.5, y, a.z, 0.14, 0.34, 1);
+    c.g.box(m, a.x, y, a.z - 0.5, 1.14, 0.46, 0.14);
   },
   door: () => {},
   portcullis: (c, a) => {

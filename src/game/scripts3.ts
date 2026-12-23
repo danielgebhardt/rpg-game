@@ -5,10 +5,11 @@
  * keeperseal > chapter3_done. Bounties use bounty:<id>, bounty_slain:<id>, bounty_paid:<id>.
  */
 import { notice } from '../data/notice';
-import { BOUNTIES, bountiesOn, bountyStatus } from '../data/bounties';
+import { BOARD_TOWN, BOUNTIES, bountiesOn, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
 import { addItem, hasFlag, setFlag } from './state';
 import type { Ctx } from './scripts';
+import { chapterDone } from './chapterend';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -23,7 +24,6 @@ async function give(c: Ctx, item: string, n = 1) {
 /** Where Bram's ship waits at first: the beach south of Port Wyn. */
 export const SHIP_HOME = { x: 37, y: 22 };
 
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell' };
 
 /** Fight a bounty monster standing on the map. */
 export async function hunt(c: Ctx, id: string, growl: string) {
@@ -101,23 +101,29 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
     if (has(c, 'beat_pyreclaw') && !has(c, 'chapter3_done')) {
       flag(c, 'chapter3_done');
       await c.say('You killed it. You actually killed it. Listen: the wind has changed. The ash is blowing out to sea.', 'Headwoman Marra');
-      if (has(c, 'keeperseal')) {
+      // (a save from before the nest's scene followed the fight may not have been up to look)
+      if (!has(c, 'keeperseal')) {
+        flag(c, 'keeperseal');
+        await give(c, 'keeperseal');
+      }
+      {
         await c.say('We found this in the nest, pressed into the rock where the shard had been.', 'Kael');
         await c.say('A tower under a violet eye. That is the seal of the Keepers of Duskhold. There is only one Keeper left. Lord Morvane.', 'Headwoman Marra');
         await c.say('When I was a girl, the Keeper rode through every spring and blessed the fields. He was kind. Then one year he stopped coming, and the gates of Duskhold closed.', 'Headwoman Marra');
         await c.say('And now he seals roads and wakes dragons.', 'Lyra');
       }
-      await c.say('The shard isn\'t lost, though. I can still feel it, faintly. North of here, under the ridge.', 'Tobin');
+      await c.say('The shard isn\'t lost, though. I can still feel it, faintly. East of here, under the ridge.', 'Tobin');
       await c.say('Under the black glass? Then you want the old miners\' road. Hollow Mine runs beneath the ridge all the way to the Duskhold side. It\'s been shut since my father\'s day.', 'Headwoman Marra');
       await c.say('My father kept the key. I never could bring myself to throw it in the sea. Take it.', 'Headwoman Marra');
       flag(c, 'mine_key');
       await give(c, 'minekey');
-      await c.say('The mine mouth is north-east of here, at the foot of the ridge, past the end of the road. Rest first. You\'ve earned that much from us, and more.', 'Headwoman Marra');
+      await c.say('The mine mouth is east of here, at the foot of the ridge, past the end of the road. Rest first. You\'ve earned that much from us, and more.', 'Headwoman Marra');
+      await chapterDone(c, 3);
       return;
     }
     if (has(c, 'chapter3_done') && !has(c, 'mine_key')) {
       flag(c, 'mine_key');
-      await c.say('You\'ll need this for Hollow Mine. My father\'s key. The mine mouth is north-east of here, at the foot of the ridge, past the end of the road.', 'Headwoman Marra');
+      await c.say('You\'ll need this for Hollow Mine. My father\'s key. The mine mouth is east of here, at the foot of the ridge, past the end of the road.', 'Headwoman Marra');
       await give(c, 'minekey');
       return;
     }
@@ -126,7 +132,7 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
       return;
     }
     if (has(c, 'chapter3_done')) {
-      await c.say('Hollow Mine is north-east, at the foot of the ridge. Mind the deep tunnels. Old Bek swears they whisper.', 'Headwoman Marra');
+      await c.say('Hollow Mine is east, at the foot of the ridge. Mind the deep tunnels. Old Bek swears they whisper.', 'Headwoman Marra');
       return;
     }
     await c.say('Emberdeep is south-east, down the old road. Throw the frost at anything that burns, and turn the sluice wheels to drain the channels.', 'Headwoman Marra');
@@ -139,11 +145,23 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
     if (has(c, 'chapter3_done')) await c.say('Hollow Mine? I worked it, before they sealed it. The north shaft comes out on the Duskhold side. If it\'s still standing.', 'Old Miner Bek');
     else await c.say('Used to dig iron under the ridge. Hollow Mine, they called it. Shut it up when the deep tunnels started whispering.', 'Old Miner Bek');
   },
-  async pip(c) {
-    if (has(c, 'beat_pyreclaw')) await c.say('Did you really fight the dragon? Was it big? Was it bigger than the long hall? I KNEW it.', 'Pip');
-    else await c.say('Is the dragon going to eat us? Mama says no. Mama says no about everything.', 'Pip');
+  async cinderGirl(c) {
+    if (has(c, 'beat_pyreclaw')) await c.say('Did you really fight the dragon? Was it big? Was it bigger than the long hall? I KNEW it.', 'Nessa');
+    else await c.say('Is the dragon going to eat us? Mama says no. Mama says no about everything.', 'Nessa');
   },
   async oldhal(c) {
+    if (has(c, 'aldric_grave')) {
+      if (!has(c, 'hal_end')) {
+        flag(c, 'hal_end');
+        await c.say('We found him. The knight you saw. He tried the gate at Duskhold, and then he rode on to a house called Vesperholt, and he stood in front of a door there.', 'Kael');
+        await c.say('And held it?', 'Old Hal');
+        await c.say('...He held it. He\'s buried under a white tree. That\'s why he never rode back down.', 'Kael');
+        await c.say('Fifteen years I\'ve looked up that road of an evening. I can stop now, can\'t I. Thank you for coming to tell me, lad. Not many would.', 'Old Hal');
+        return;
+      }
+      await c.say('A white tree. I like that. I\'ve planted one by the gate. It\'ll hate the ash, but so do I, and I\'m still here.', 'Old Hal');
+      return;
+    }
     if (has(c, 'hal_told')) {
       await c.say('Your father, was it? I hope you find him, lad. Or what became of him.', 'Old Hal');
       return;
@@ -163,6 +181,7 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
     }
     if ((c.st.inv.keeperlamp ?? 0) > 0) {
       flag(c, 'barrow_reward');
+      if (!has(c, 'barrow_quest')) await c.say('I walked all the way here to pray at the Glass Barrow, and I hadn\'t the courage to go in. And you... what is that you are carrying?', 'Pilgrim');
       await c.say('The Keeper\'s Lamp... you went down there. You actually went down there.', 'Pilgrim');
       // the party keeps the lamp: the Drowned Lighthouse (chapter 5) is lit with it
       c.sfx('holy');
@@ -259,6 +278,7 @@ export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
     c.flash(0xffc080);
     await c.say('The great drake crashes down into its nest and does not rise. The roar of the caldera fades to a long, tired hiss.', '');
     if (inParty(c, 'tobin')) await c.say('The shard... I can feel where it was. Up there, on that rock.', 'Tobin');
+    await CH3.nestAltar(c);
   },
   async nestAltar(c) {
     if (!has(c, 'beat_pyreclaw')) {

@@ -24,13 +24,16 @@ export interface Bounty {
   board: string;
 }
 
+/** What each board's town is called. */
+export const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere', lastlight: 'Lastlight', brindle: 'Brindle' };
+
 export const BOUNTIES: Bounty[] = [
   {
     id: 'saltjaw',
     name: 'Saltjaw',
     troop: 'bounty_saltjaw',
     where: 'the beach south of Port Wyn',
-    blurb: 'A crab as big as a cart. Sank two fishing boats and ate half a pier. Shell like a castle wall: lightning cracks it.',
+    blurb: 'A crab as big as a cart. Sank two fishing boats and ate half a pier. Shell like a castle wall. The only crack in it is from the night of the thunderstorm.',
     gold: 1000,
     item: 'tidering',
     board: 'cinder',
@@ -60,7 +63,7 @@ export const BOUNTIES: Bounty[] = [
     name: 'Ironjaw',
     troop: 'bounty_ironjaw',
     where: 'the Whispering Deep in Hollow Mine',
-    blurb: 'A rockworm with a jaw of iron ore. It chewed through the mine\'s south gallery and three pit ponies. Lightning makes its plates ring.',
+    blurb: 'A rockworm with a jaw of iron ore. It chewed through the mine\'s south gallery and three pit ponies. Its plates hum whenever there\'s a storm coming.',
     gold: 1800,
     item: 'ironheart',
     board: 'greyfen',

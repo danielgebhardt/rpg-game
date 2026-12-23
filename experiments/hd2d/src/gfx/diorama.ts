@@ -120,8 +120,12 @@ export class Diorama {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (/^bridge/.test(this.cells[y][x].base) && near(x, y, 'lava') < near(x, y, 'water')) this.cells[y][x] = Object.assign({ ...this.cells[y][x] }, { fire: true });
     this.areas = skin.areas ?? areaExits(map, flags);
     this.exits = [...(skin.exits ?? exitGroups(map, flags)), ...this.areas];
-    // a way down that isn't at an edge: the arrow lies before it
-    for (const k of map.marks ?? []) if (!k.showIf || flags.has(k.showIf)) this.exits.push({ dir: 'up', cells: [{ x: k.x, y: k.y + 1 }] });
+    // a way down that isn't at an edge: the arrow lies before it, on the side it is walked in from
+    for (const k of map.marks ?? [])
+      if (!k.showIf || flags.has(k.showIf)) {
+        const side = k.dir === 'left' ? 1 : k.dir === 'right' ? -1 : 0;
+        this.exits.push(side ? { dir: k.dir, cells: [{ x: k.x + side, y: k.y }] } : { dir: 'up', cells: [{ x: k.x, y: k.y + 1 }] });
+      }
     for (const a of this.areas)
       if (a.sign) {
         this.cells[a.sign.y][a.sign.x] = { ...this.cells[a.sign.y][a.sign.x], obj: 'sign' };

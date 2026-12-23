@@ -400,7 +400,7 @@ export const MAPS8: Record<string, MapDef> = {
       { id: 'cmGirl', x: 18, y: 14, look: 'girl', wander: true, talk: 'cmGirl' },
       { id: 'cmWidow', x: 21, y: 6, look: 'oldwoman', wander: true, talk: 'cmWidow' },
       { id: 'cmGuard', x: 2, y: 8, look: 'guard', dir: 'down', talk: 'cmGuard' },
-      { id: 'mason', x: 17, y: 6, look: 'orla', dir: 'down', talk: 'mason' },
+      { id: 'mason', x: 17, y: 6, look: 'orla', dir: 'down', talk: 'mason', hideIf: 'ch10_start+cm_bell' },
       { id: 'cmPedlar', x: 26, y: 10, look: 'merchant', dir: 'left', talk: 'cmPedlar' },
     ],
     chests: [
@@ -426,10 +426,10 @@ export const MAPS8: Record<string, MapDef> = {
     { id: 'candleInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'candleInn' },
     { id: 'cmCook', x: 8, y: 6, look: 'woman', dir: 'left', talk: 'cmCook' },
   ]),
-  cm_hall: room('cm_hall', 'The Steward\'s House', HALL, 'candlemere', [15, 4], 'vesper', 'vale', [{ id: 'ansel', x: 5, y: 3, look: 'ansel', dir: 'down', talk: 'ansel' }], [
+  cm_hall: room('cm_hall', 'The Steward\'s House', HALL, 'candlemere', [15, 4], 'vesper', 'vale', [{ id: 'ansel', x: 5, y: 3, look: 'ansel', dir: 'down', talk: 'ansel', hideIf: 'ch9_start+!ch10_start' }], [
     { id: 'cm_hall_chest', x: 10, y: 3, item: 'hiether', count: 2 },
   ]),
-  cm_house: room('cm_house', 'Hesper\'s House', HOUSE, 'candlemere', [25, 4], 'vesper', 'vale', [{ id: 'hesper', x: 5, y: 3, look: 'hesper', dir: 'down', talk: 'hesper' }]),
+  cm_house: room('cm_house', 'Hesper\'s House', HOUSE, 'candlemere', [25, 4], 'vesper', 'vale', [{ id: 'hesper', x: 5, y: 3, look: 'hesper', dir: 'down', talk: 'hesper', hideIf: 'ch10_start+glass_reward' }]),
   cm_shop: room('cm_shop', 'Tallow & Twine', SHOP, 'candlemere', [4, 14], 'vesper', 'vale', [{ id: 'candleGrocer', x: 2, y: 3, look: 'merchant', dir: 'down', talk: 'candleGrocer' }]),
   cm_smith: room('cm_smith', 'The Old Armoury', SHOP, 'candlemere', [25, 14], 'vesper', 'vale', [{ id: 'candleSmith', x: 2, y: 3, look: 'man', dir: 'down', talk: 'candleSmith' }]),
 

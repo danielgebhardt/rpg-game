@@ -162,7 +162,7 @@ describe('the Long Night rules', () => {
     expect(nightTroop(st, MAPS.cave1, 'c1')).toBe('c1');
     expect(nightTide(st)).toBe(NIGHT_TIDE);
     expect(nightWash(st, MAPS.world)).toBe(true);
-    expect(nightWash(st, MAPS.thornveil)).toBe(false); // dark already
+    expect(nightWash(st, MAPS.thornveil)).toBe(true); // under its trees too
     expect(nightWash(st, MAPS.inn)).toBe(false);
     expect(nightMusic(st, MAPS.world)).toBe('longnight');
     expect(nightMusic(st, MAPS.wyn)).toBe(MAPS.wyn.music);
