@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ITEMS } from '../core/data/items';
 import { ELEMENT_TINT, shiftTint, SKILLS, type Element } from '../core/data/skills';
+import { MAPS } from '../core/data/maps';
 import { currentMusic, playMusic, sfx } from '../core/game/audio';
 import { artPartner, canAct, canUseSkill, rewards, runRound, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit } from '../core/game/battle';
 import { allOutActs } from '../core/game/allout';
@@ -16,6 +17,7 @@ import { addItem, gainShardSp, gainXp, hasFlag, setFlag } from '../core/game/sta
 import { isNight } from '../core/game/night';
 import { Anim, inOut, linear, outBack, outQuad } from './anim';
 import { arena, CX, CZ, type Bg } from './arena';
+import { TIDE } from './arenakit';
 import { fighter, monster, type Pose } from './cast';
 import { Fx, type V } from './fx';
 import type { Diorama } from './gfx/diorama';
@@ -47,6 +49,8 @@ interface View {
 type Shown = { hp: number; mp: number; status: Status };
 
 const FXC: Record<string, number> = { fire: 0xff7030, ice: 0x80e0ff, bolt: 0xffee60, holy: 0xfff0b0, dark: 0xa040ff, heal: 0x70ff9a, buff: 0xffc060, poison: 0xa050e0, sleep: 0x90a0ff, meteor: 0xffb050, smoke: 0xb0b0b8, steal: 0xffe080 };
+/** how steeply the camera looks down */
+const PITCH = 0.42;
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 export class BattleView {
@@ -66,7 +70,7 @@ export class BattleView {
   private phase: TidePhase = 'twilight';
   private baseMood!: Mood;
   private tideK = { dawn: 0, dusk: 0 };
-  private cam = { x: 0, zoom: 1, pitch: 0.46, yaw: 0, gx: 0, gz: 1, gy: 0 };
+  private cam = { x: 0, zoom: 1, pitch: PITCH, yaw: 0, gx: 0, gz: 1, gy: 0 };
   private hover?: { mesh: THREE.Mesh; v: View };
   private turn?: THREE.Mesh;
   on = false;
@@ -89,7 +93,7 @@ export class BattleView {
     const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide }));
     const prev = currentMusic();
     playMusic(req.music ?? (b.boss ? 'boss' : 'battle'));
-    this.dio = arena((req.bg ?? 'field') as Bg, isNight(st));
+    this.dio = arena((req.bg ?? 'field') as Bg, isNight(st), undefined, MAPS[st.map]);
     s.scene.add(this.dio.group);
     s.emitters = this.dio.emitters;
     this.baseMood = this.dio.mood;
@@ -111,7 +115,7 @@ export class BattleView {
     const c0 = { ...this.cam };
     void this.anim.run(b.boss ? 1900 : 900, (k) => {
       this.cam.zoom = lerp(c0.zoom, 1, k);
-      this.cam.pitch = lerp(c0.pitch, 0.46, k);
+      this.cam.pitch = lerp(c0.pitch, PITCH, k);
       this.cam.yaw = lerp(c0.yaw, 0, k);
       this.cam.x = lerp(c0.x, 0, k);
     }, inOut);
@@ -167,7 +171,10 @@ export class BattleView {
       const boss = !!e.enemy?.boss;
       const w = spr.sheet.fw / spr.sheet.ppu;
       const h = (spr.sheet.fh / spr.sheet.ppu) * STRETCH;
-      const scale = Math.min(0.74, (boss ? (n > 1 && e.enemy?.twin ? 3.4 : 5) : n > 2 ? 2.5 : 3.1) / w, (boss ? 5.6 : 3.2) / h);
+      const scale = Math.min(0.74, (boss ? (n > 3 ? 2.55 : n > 1 && e.enemy?.twin ? 3.4 : 5) : n > 2 ? 2.5 : 3.1) / w, (boss ? 5.6 : 3.2) / h);
+      // nobody stands half outside the picture
+      const half = (w * scale) / 2;
+      x = Math.max(x, CX - (z > CZ + 1 ? 3.55 : 3.75) + half * 0.92);
       const v = this.view(spr, x, z, scale);
       if (e.reserve) (spr.visible = false), (v.gone = true);
       return v;
@@ -176,11 +183,11 @@ export class BattleView {
 
   private placeHeroes() {
     const hs = this.b.heroes;
-    const step = hs.length > 3 ? 2.35 : 2.2;
+    const step = hs.length > 3 ? 2.5 : 2.3;
     this.heroes = hs.map((h, i) => {
       const { sheet } = fighter(h.id);
       const spr = new Sprite3D(sheet, { self: 0.2, blob: 1.1 });
-      const v = this.view(spr, CX + 2.45 + (i % 2) * 0.7, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
+      const v = this.view(spr, CX + 2.6 + (i % 2) * 0.75, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
       v.tall = 2.1;
       v.wide = 1.4;
       if (h.hp <= 0) v.pose = 'ko';
@@ -223,7 +230,8 @@ export class BattleView {
     const per = s.cssH / (2 * s.dist * tan);
     const top = 84;
     const bot = this.bui?.panelTop() || s.cssH * 0.7;
-    const off = (s.cssH / 2 - (top + bot) / 2) / per;
+    // the fight stands a little below the middle, so the place behind it is seen
+    const off = (s.cssH / 2 - (top + (bot - top) * (port ? 0.57 : 0.55))) / per;
     s.lift = -off;
     s.target.set(CX + 0.35 + this.cam.x + this.cam.gy, 1.0, CZ);
     U.uFocus.value.set(CX, 1, CZ);
@@ -308,6 +316,7 @@ export class BattleView {
     const m = { ...this.baseMood };
     const mix = (a: number, b: number, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
     const { dawn, dusk } = this.tideK;
+    TIDE.value.set(dawn, dusk);
     // a dark place keeps its dark
     const f = new THREE.Color(m.fog);
     const lit = clamp((f.r + f.g + f.b) * 1.2, 0.12, 1);
@@ -737,6 +746,11 @@ export class BattleView {
     this.fx.emit(26, { ...at, y: 0.3 }, color, { spread: { x: 0.6, y: 0.2, z: 0.4 }, up: 2.6, v: 0.3, life: 520, size: 0.09, glow: 2.6 });
     this.fx.light(this.mid(v), color, 16, 420);
     await this.fx.quad('ring', { ...at, y: 0.08 }, 2.6, 1.9, color, 340, { flat: true });
+  }
+
+  /** for picture tools: plays an effect by itself */
+  show(fx: string, targets: { side: Unit['side']; idx: number }[], from: Unit['side']) {
+    return this.effect(fx, targets, from);
   }
 
   private async effect(fx: string, targets: { side: Unit['side']; idx: number }[], from: Unit['side']) {
