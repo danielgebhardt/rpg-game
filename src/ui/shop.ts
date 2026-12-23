@@ -1,11 +1,11 @@
 /** Shops and inns. */
 import Phaser from 'phaser';
 import { CLASSES } from '../data/classes';
-import { ITEMS, SHOPS, type Item } from '../data/items';
+import { ITEMS, SHOPS, type Item, type ItemKind } from '../data/items';
 import { sfx } from '../game/audio';
 import { game } from '../game/session';
 import { addItem, canEquip, gearDelta, healAll, heroStats } from '../game/state';
-import { COLORS, DEPTH_UI, UI, wrap } from './ui';
+import { COLORS, DEPTH_UI, TAB, UI, wrap } from './ui';
 
 /** A small window with the party's gold, plus an info box; returns updaters and a destroy. */
 function shopChrome(ui: UI) {
@@ -25,6 +25,14 @@ function shopChrome(ui: UI) {
   void s;
   return { gold, info, destroy: () => objs.forEach((o) => o.destroy()) };
 }
+
+/** The tabs of the Sell list. */
+const SELL_TABS: { name: string; kind: ItemKind }[] = [
+  { name: 'Items', kind: 'use' },
+  { name: 'Weapons', kind: 'weapon' },
+  { name: 'Armor', kind: 'armor' },
+  { name: 'Extras', kind: 'accessory' },
+];
 
 /** Who can equip an item and how it changes their main stat. */
 function equipInfo(it: Item): string {
@@ -55,6 +63,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
       const top = await ui.choose(['Buy', 'Sell', 'Leave'], { x: ui.panelX, y: 8, w: 70, row: 16 });
       if (top === 0) {
         let start = 0;
+        const view = { top: 0 };
         for (;;) {
           const rows = list.map((i) => ({ label: ITEMS[i].name, right: `${ITEMS[i].price}`, disabled: ITEMS[i].price > st.gold }));
           const pick = await ui.choose(rows, {
@@ -64,6 +73,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
             maxRows: Math.min(9, rows.length),
             row: 16,
             start,
+            view,
             tapSelects: true,
             onMove: (i) => {
               const it = ITEMS[list[i]];
@@ -116,18 +126,42 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           }
         }
       } else if (top === 1) {
+        let tab = -1;
+        let start = 0;
+        const view = { top: 0 };
         for (;;) {
-          const ids = Object.keys(st.inv).filter((i) => ITEMS[i] && ITEMS[i].kind !== 'key' && ITEMS[i].price > 0);
-          if (!ids.length) {
+          const all = Object.keys(st.inv).filter((i) => ITEMS[i] && ITEMS[i].kind !== 'key' && ITEMS[i].price > 0);
+          if (!all.length) {
             chrome.info('You have nothing I can buy.');
             await ui.waitTap();
             break;
           }
+          const of = (t: number) => all.filter((i) => ITEMS[i].kind === SELL_TABS[t].kind);
+          const dim = SELL_TABS.map((_, t) => !of(t).length);
+          if (tab < 0) tab = dim.indexOf(false);
+          const ids = of(tab);
           const pick = await ui.choose(
             ids.map((i) => ({ label: `${ITEMS[i].name} x${st.inv[i]}`, right: `${Math.floor(ITEMS[i].price / 2)}` })),
-            { x: ui.panelX, y: 36, w: ui.panelW, maxRows: Math.min(9, ids.length), row: 16, tapSelects: true, onMove: (i) => chrome.info(`I'll give you ${Math.floor(ITEMS[ids[i]].price / 2)} G for that. Tap again to sell.`) },
+            {
+              x: ui.panelX,
+              y: 32,
+              w: ui.panelW,
+              maxRows: 9,
+              row: 16,
+              start,
+              view,
+              tabs: { names: SELL_TABS.map((t) => t.name), at: tab, dim },
+              tapSelects: true,
+              onMove: (i) => chrome.info(ids.length ? `I'll give you ${Math.floor(ITEMS[ids[i]].price / 2)} G for that. Tap again to sell.` : 'You have none of these to sell.'),
+            },
           );
           if (pick < 0) break;
+          if (pick >= TAB) {
+            tab = pick - TAB;
+            start = view.top = 0;
+            continue;
+          }
+          start = pick;
           const it = ITEMS[ids[pick]];
           const sure = await ui.choose([{ label: `Sell for ${Math.floor(it.price / 2)} G` }, { label: 'Cancel' }], { x: ui.panelX + ui.panelW - 110, y: 36, w: 110, title: it.name, row: 16 });
           if (sure !== 0) continue;

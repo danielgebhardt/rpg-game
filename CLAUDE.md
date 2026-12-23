@@ -37,6 +37,8 @@
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
   element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
   (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.
+- Shops: Sell has a tab per kind of item (`choose`'s `tabs`, resolves as `TAB` + n) and lists stay where they were after a sale or purchase (`view`). HD-2D's `ui.ts`
+  has the same two options, used by its shop and The Long Noon's. Checked by `e2e/shop.ts`, `tools/sell.ts` in `experiments/hd2d` and `experiments/long-noon`.
 - Quick Heal (`src/game/quickheal.ts`): Purify on poisoned heroes first, then heals by HP per MP. Lyra's Teleport (L15, `fieldOnly`
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
