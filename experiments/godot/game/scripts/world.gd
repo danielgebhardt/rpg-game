@@ -238,7 +238,7 @@ const CHANGING := ["crystal", "lever", "candleOut", "biglamp", "bellows", "mirro
 
 func _prop_mat(id: String) -> ShaderMaterial:
 	var mt := Art.prop_mat("props/" + id)
-	mt.set_shader_parameter("tall", 0.0 if id in LOW or id in FLAT or map.kind == "world" or map.kind == "interior" else 1.0)
+	mt.set_shader_parameter("tall", 0.0 if Art.meta["props/" + id].ground < 135 or id in LOW or id in FLAT or map.kind == "world" or map.kind == "interior" else 1.0)
 	return mt
 
 func _single(id: String, x: float, y: float, p := {}) -> void:
