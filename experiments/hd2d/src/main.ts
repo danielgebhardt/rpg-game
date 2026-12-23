@@ -1,3 +1,4 @@
+import { chapterStart } from './chapters';
 import '@fontsource/cinzel/latin-700.css';
 import { pauseAudioWhenHidden, playMusic, setMusicOn, setSoundOn } from '../core/game/audio';
 import { applySettings, game, setGame } from '../core/game/session';
@@ -30,6 +31,11 @@ async function start() {
       setGame(st);
       return world.enter();
     }
+  }
+  if (c.kind === 'chapter' && c.n > 1) {
+    const s = chapterStart(c.n);
+    setGame(s.st);
+    return world.enter({ then: s.then });
   }
   setGame(newGame());
   await ui.prologue(PROLOGUE);
@@ -67,6 +73,6 @@ function loop(t: number) {
 applySettings();
 pauseAudioWhenHidden();
 /** Hooks for the browser checks. */
-Object.assign(window, { __hd: { stage, ui, world, battle, title, game, setGame, newGame, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
+Object.assign(window, { __hd: { stage, ui, world, battle, title, game, setGame, newGame, chapterStart, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
 requestAnimationFrame(loop);
 void start();
