@@ -148,7 +148,7 @@ const lavafall = dear((k, b) => {
 const waterfall = (tint: number) => dear((k, b) => {
   // a cascade over ledges rather than one straight sheet
   const wet = k.m('mountain', { color: 0x8090a0 });
-  k.fall(b.x + 0.1, b.z + 0.1, 0.42, b.h * 0.5, b.h * 1.02, false, tint);
+  k.fall(b.x + 0.1, b.z + 0.1, 0.42, b.h * 0.5, b.h * 0.88, false, tint);
   k.g.rock(wet, b.x + 0.05, b.h * 0.42, b.z + 0.04, 0.5, 0.16, 0.24, b.n, 1);
   k.fall(b.x - 0.18, b.z + 0.3, 0.3, 0, b.h * 0.5, false, tint);
   k.fall(b.x + 0.26, b.z + 0.27, 0.46, 0, b.h * 0.52, false, tint);

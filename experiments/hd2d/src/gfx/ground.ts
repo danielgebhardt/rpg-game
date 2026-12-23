@@ -187,7 +187,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const hard = names.map((n) => HARD.has(n));
   const bed = names.indexOf('bed');
   const rock = names.map((n) => n === 'mountain' || n === 'lavaRock' || n === 'glass');
-  const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : 'sand') : -1;
+  const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : map.kind === 'cave' && !map.theme && !/^(grotto|cove)/.test(map.id) ? 'mountain' : 'sand') : -1;
   const rgb = new Uint8Array(tw * th * 4);
   const hgt = new Float32Array(tw * th);
   const ids = new Int16Array(tw * th);
