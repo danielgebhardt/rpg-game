@@ -2,23 +2,17 @@
  * The Long Noon, chapter 1, played from New Game to its last line with taps and real fights, side quests included.
  * Needs `npm run build` and `npx tsx scripts/experiments.ts` first. SPOILERS in its screenshots (--shots).
  */
-import { sleep, tapGame } from './lib';
-import { fail, finish, flag, go, hunt, key, leave, look, page, rest, settle, shot, srv, tell, to, until, walkBeside } from './noonplay';
+import { sleep } from './lib';
+import { enter, fail, finish, flag, go, hunt, key, leave, look, page, press, rest, settle, shot, srv, tell, to, top, until, walkBeside } from './noonplay';
 
 const camp = () => rest('headland', 23, 18);
 await finish(async () => {
   await page.goto(`${srv.url}experiments/long-noon/`);
-  await until(`window.__rpg?.game?.scene?.isActive('title')`, 'opening screen');
-  await sleep(500);
-  const h = await page.evaluate(() => (window as any).__rpg.game.scale.gameSize.height);
-  await tapGame(page, 100, h * 0.9);
-  await sleep(400);
+  await until('window.__rpg?.title.on', 'opening screen');
   await shot('00-pick');
-  await key('Enter');
-  await until(`window.__rpg.game.scene.isActive('roam') && window.__rpg.world?.ui?.top === 'say'`, 'the first line');
-  await sleep(1500);
-  await key('Enter', 'Enter', 'Enter');
-  await sleep(1500);
+  await enter('New Game');
+  await top('say', 'the first line');
+  await sleep(200);
   await shot('01-home');
   let s = await settle();
   flag(s, 'started');
@@ -54,26 +48,21 @@ await finish(async () => {
   await leave();
 
   // the menu, page by page
+  for (const [n, name] of ['Items', 'Gear', 'Heroes', 'Quests', 'Settings'].entries()) {
+    await key('x');
+    await top('choose', 'the menu');
+    if (!n) await shot('05-menu');
+    await press(name);
+    await sleep(60);
+    if (name === 'Gear' || name === 'Heroes') await key('Enter');
+    await sleep(60);
+    await shot(`06-${name.toLowerCase()}`);
+    await leave();
+  }
   await key('x');
-  await sleep(300);
-  await shot('05-menu');
-  await key('Enter');
-  await sleep(200);
-  await shot('06-items');
-  await key('Escape');
-  const pages = await page.evaluate(() => (window as any).__rpg.world.ui.top);
-  if (pages !== 'choose') fail('menu closed by itself');
-  await key('ArrowDown', 'ArrowDown', 'Enter', 'Enter');
-  await sleep(200);
-  await shot('07-gear');
-  await key('Escape', 'ArrowDown', 'Enter', 'Enter');
-  await sleep(200);
-  await shot('08-hero');
-  await key('Enter', 'ArrowDown', 'Enter');
-  await sleep(200);
-  await shot('09-quests');
-  await key('Escape', 'ArrowDown', 'Enter');
-  await sleep(300);
+  await top('choose', 'the menu');
+  await press('Save');
+  await sleep(60);
   if (!(await page.evaluate(() => localStorage.getItem('dawnshard2.save.v1')))) fail('Save did nothing');
   await leave();
   tell('leaving town', await look());
@@ -175,13 +164,9 @@ await finish(async () => {
 
   // close the page and come back
   await page.reload();
-  await until(`window.__rpg?.game?.scene?.isActive('title')`, 'opening screen again');
-  await sleep(500);
+  await until('window.__rpg?.title.on', 'opening screen again');
   await shot('18-continue');
-  await tapGame(page, 100, h * 0.9);
-  await sleep(400);
-  await key('Enter');
-  await until(`window.__rpg.game.scene.isActive('roam')`, 'Continue');
+  await enter('Continue');
   s = await settle();
   flag(s, 'ch1_done');
   if (await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('dawnshard.save') || k.startsWith('dawnshard.auto')))) fail('wrote a first-game save');

@@ -35,6 +35,8 @@ export interface NoonState {
   dir: Dir;
   playtime: number;
   savedAt?: number;
+  /** what the corner map has seen of each dungeon floor */
+  seen?: Record<string, string>;
 }
 
 export const MAX_LEVEL = 60;
