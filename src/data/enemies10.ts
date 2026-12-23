@@ -66,8 +66,8 @@ export const ENEMIES10: EnemyDef[] = [
 
   // ---------------------------------------------------------------- bounties from the vigil board
   // the Tallyman: counts you out, and shuts his ledger on you
-  e({ id: 'tallyman', name: 'The Tallyman', art: 'tallyman', tint: 0x3a4a3a, hp: 14700, atk: 339, def: 54, mag: 197, spd: 26, xp: 5040, gold: 0, weak: ['fire'], resist: ['dark'], tide: -12, moves: [['finalsum', 1], ['inkrain', 2], ['attack', 2]], boss: true,
-    mech: { barrier: { first: 4, every: 4, hp: 0.1, fuse: 2, skill: 'paidinfull', text: 'The Tallyman shuts his ledger round him.', breakText: 'The ledger bursts! Pages everywhere!', lastText: 'He draws a line under your names.' } },
+  e({ id: 'tallyman', name: 'The Tallyman', art: 'tallyman', tint: 0x3a4a3a, hp: 15400, atk: 353, def: 54, mag: 205, spd: 26, xp: 5040, gold: 0, weak: ['fire'], resist: ['dark'], tide: -12, moves: [['finalsum', 1], ['inkrain', 2], ['attack', 2]], boss: true,
+    mech: { barrier: { first: 4, every: 4, hp: 0.13, fuse: 2, skill: 'paidinfull', text: 'The Tallyman shuts his ledger round him.', breakText: 'The ledger bursts! Pages everywhere!', lastText: 'He draws a line under your names.' } },
     phases: [{ below: 0.55, text: 'He turns to a red page and starts again.', tint: 0x6a2a2a, power: 1.4, moves: [['inkrain', 3], ['attack', 2], ['finalsum', 1]] }], steal: 'antidote' }),
   // Gulpjaw: what the Wyrm does, but with a pond's worth of manners
   e({ id: 'gulpjaw', name: 'Gulpjaw', art: 'gulpjaw', tint: 0x5a8a5a, hp: 18200, atk: 457, def: 52, mag: 145, spd: 18, xp: 5040, gold: 0, weak: ['bolt', 'fire'], resist: ['ice'], moves: [['wetchew', 2], ['belch', 1], ['attack', 2]], boss: true,
