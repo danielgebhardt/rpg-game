@@ -81,7 +81,9 @@ export const MAPS3: Record<string, NoonMap> = {
       { id: 'ysolt3', x: 10, y: 19, look: 'nw_ysolt', talk: 'ysoltHome', showIf: 'ch3_done' },
     ],
     warps: [{ x: 30, y: 4, to: 'cistern1', tx: 17, ty: 31, dir: 'up' }, { x: 17, y: 0, to: 'solenne', tx: 21, ty: 39, dir: 'up' }, { x: 18, y: 0, to: 'solenne', tx: 22, ty: 39, dir: 'up' }],
-    chests: [{ id: 'n_har1', x: 33, y: 6, item: 'seaglass', count: 2 }, { id: 'n_har2', x: 2, y: 13, item: 'strongtonic', count: 2 }, { id: 'n_har3', x: 33, y: 24, gold: 180 }], triggers: [],
+    chests: [{ id: 'n_har1', x: 33, y: 6, item: 'seaglass', count: 2 }, { id: 'n_har2', x: 2, y: 13, item: 'strongtonic', count: 2 }, { id: 'n_har3', x: 33, y: 24, gold: 180 }],
+    // Teo speaks in every scene past the arch, so nobody goes through it without him
+    triggers: [{ x: 30, y: 5, script: 'notYet3', unless: 'teo_joined' }],
     gates: [
       { x: 17, y: 3, flag: 'north_open', to: '=' }, { x: 18, y: 3, flag: 'north_open', to: '=' }, { x: 17, y: 4, flag: 'north_open', to: '=' }, { x: 18, y: 4, flag: 'north_open', to: '=' },
       ...rebuilt('hb_kitchen', 4, 9, 6), ...rebuilt('hb_forge', 23, 7, 5), ...rebuilt('hb_clock', 5, 18, 4),

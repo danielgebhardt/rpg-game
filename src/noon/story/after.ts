@@ -41,7 +41,7 @@ const ONCE: Record<string, [text: string, who: string]> = {
   tansy: ['Did you SEE him? I\'d got the hat right!', 'Tansy'],
   thimble: ['She comes down to the kitchen for her tea. She washes up the cup. I have to go out of the room.', 'Thimble'],
   fettle: ['The wind drops, at sunset. I never knew that. It just has a bit of a sit down.', 'Fettle'],
-  hobbBack: ['Every morning. EVERY morning. Right under my window. I wouldn\'t change it for anything.', 'Hobb'],
+  hobbBack: ['Every morning. EVERY morning. Right under my window. I wouldn\'t change it for anything.', 'Lubbock'],
 };
 
 /** Puts the new words in front of the old scripts. */

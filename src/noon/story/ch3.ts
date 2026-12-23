@@ -76,6 +76,11 @@ export const CH3: Record<string, Script> = {
     if (r === 2) return c.warp('halfway', 16, 26, 'up');
     if (r === 3) return c.warp('portwyn', 22, 26, 'up');
   },
+  notYet3: async (c) => {
+    await c.say('It\'s pitch dark in there, and wet, and it goes in three directions.', 'Maris');
+    await c.say('The ticking isn\'t coming from in there, though. It\'s behind us. Over by the rubble.', 'Smudge');
+    await c.warp('oldharbour', 30, 7, 'down');
+  },
   teoMeet: async (c) => {
     await c.say('A young man is sitting on the ground in the shade, surrounded by clocks. There is one in each of his pockets. They are all ticking, and none of them together.');
     await c.say('Don\'t step on Tuesday.', 'Teo');

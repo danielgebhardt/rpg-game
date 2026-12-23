@@ -25,7 +25,7 @@ export async function lookUp(c: Ctx, who: Looker): Promise<boolean> {
   await c.say('When it gets dark tonight, would you look up? Just at first. There\'s only going to be one of them, and she\'s nervous.', 'Smudge');
   if (who === 'jory') await c.say('Is there going to be a STAR? I\'ve never seen a star. Tamsin says they\'re like salt. I\'ll look up NOW. I\'ll look up till my neck goes!', 'Jory');
   if (who === 'bedboy') {
-    await c.say('I look up all the time. I\'m in bed. It\'s all ceiling. Can they carry me out?', 'Corin');
+    await c.say('I look up all the time. I\'m in bed. It\'s all ceiling. Can they carry me out?', 'Ezra');
     await c.say('I\'ll carry you out myself.', 'Juno');
   }
   if (who === 'oldgent') {
@@ -337,7 +337,7 @@ export const CH10: Record<string, Script> = {
   stopSill: async (c) => {
     c.music('noonWalk');
     await c.say('Nobody in Sill says a word. The kilns go on ticking as they cool. The sun is standing by the well.');
-    await c.say('Well, don\'t just loom. You\'ll want to sit down. Dunn! A chair! The iron one!', 'Oda');
+    await c.say('Well, don\'t just loom. You\'ll want to sit down. Griff! A chair! The iron one!', 'Oda');
     await c.say('THANK YOU. I DO NOT BEND', NOON);
     await c.say('Oda looks past him, to where somebody in a gold cape is trying to be behind a string.');
     await c.say('You came, then.', 'Oda');
@@ -644,11 +644,15 @@ async function homeAgain(c: Ctx) {
   const { st } = c;
   c.music(null);
   await c.say('Four days after that, or possibly five, because it has been hard to stop looking at them, the Second Helping comes round the headland at first light.');
-  await c.say('The whole of Port Wyn is on the jetty, in its nightshirts. On the roof of the harbor office there is a rooster. He has stopped crowing, on principle, for more than a year.');
+  await c.say('The whole of Port Wyn is on the jetty, in its nightshirts.');
+  // he is wherever the party left him
+  await c.say(has(st, 'rooster_done') ? 'On the roof of the harbor office there is a rooster. He went back to crowing, when there was a breakfast to crow at. Then that stopped as well, and so did he, on principle.'
+    : has(st, 'got_rooster') ? 'Under Maris\'s arm there is a rooster. He has been round the whole world like that, and he hasn\'t crowed once, on principle.'
+      : 'And right at the edge of the headland, on his own, there is a rooster. He has been standing there, not crowing, on principle, for longer than anybody likes.');
   await c.say('He looks at the east. He looks at it for a good long time, first with one eye, and then with the other one.');
   c.sfx('door');
   await c.say('It is the loudest thing that anyone has ever heard.');
-  await c.say('THAT\'S my boy.', 'Hobb');
+  await c.say(has(st, 'rooster_done') ? 'THAT\'S my boy.' : 'THAT\'S my boy! ...WHERE\'S my boy?', 'Hobb');
   await c.say('Maris has got the almanac out. It is swollen up with salt, and there is jam on it. She finds the page. She looks at the sun, with one foot out of the water, and then at Teo.');
   await c.say('Six forty-one.', 'Teo');
   await c.say('Six forty-one. It says six forty-one. It\'s right. It\'s right to the MINUTE.', 'Maris');

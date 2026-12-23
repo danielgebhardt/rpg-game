@@ -24,17 +24,17 @@ export const CH7: Record<string, Script> = {
   hobbGo: async (c) => {
     if (!has(c.st, 'ch7_start')) {
       await c.say('It is a white carriage with gold on it. The driver has fallen asleep holding the reins, and wakes up with a small shout.');
-      await c.say('Sorry! Sorry. It\'s the light. It\'s gone all... I\'ve not been able to keep my eyes open since it went pink. I\'m Hobb. I\'m to fetch you to dinner.', 'Hobb');
+      await c.say('Sorry! Sorry. It\'s the light. It\'s gone all... I\'ve not been able to keep my eyes open since it went pink. I\'m Lubbock. I\'m to fetch you to dinner.', 'Lubbock');
       await c.say('Does she know that we\'ve just untied her last thread?', 'Maris');
-      await c.say('She said "They will be hungry, after all those stairs".', 'Hobb');
+      await c.say('She said "They will be hungry, after all those stairs".', 'Lubbock');
       await c.say('She\'s wide awake. She\'s hanging on so hard. I can feel it in my hands.', 'Smudge');
     }
-    if (!(await c.ask('To the palace, then?', 'Hobb'))) return c.say('I\'ll just shut my... I\'ll be here.', 'Hobb');
+    if (!(await c.ask('To the palace, then?', 'Lubbock'))) return c.say('I\'ll just shut my... I\'ll be here.', 'Lubbock');
     set(c.st, 'ch7_start');
     return c.warp('avenue', 23, 46, 'up');
   },
   hobbBack: async (c) => {
-    if (!(await c.ask('Back to the orchard? You can get anywhere from there. Dunn\'s cart comes by, as well.', 'Hobb'))) return;
+    if (!(await c.ask('Back to the orchard? You can get anywhere from there. Griff\'s cart comes by, as well.', 'Lubbock'))) return;
     return c.warp('orchard', 23, 41, 'up');
   },
   aveArrive: async (c) => {
@@ -97,7 +97,7 @@ export const CH7: Record<string, Script> = {
     if (has(st, 'maze_open')) return c.say('He\'s in the summerhouse, at the back of the maze, with the plan of the table in his waistcoat. He won\'t come out. He says that it isn\'t eight o\'clock.', 'Mrs. Thimble');
     if (has(st, 'met_thimble')) {
       const n = asked(c);
-      if (n < 3) return c.say(`${['Three cards still to go', 'One of them said yes! Two to go', 'Two of them! And one to go'][n]}. Oda is out on the Flats, Wenna will be with her patients in Eventide, and the lady from the statue lives in that place under the orchard. Hobb or Dunn will take you.`, 'Mrs. Thimble');
+      if (n < 3) return c.say(`${['Three cards still to go', 'One of them said yes! Two to go', 'Two of them! And one to go'][n]}. Oda is out on the Flats, Wenna will be with her patients in Eventide, and the lady from the statue lives in that place under the orchard. Lubbock or Griff will take you.`, 'Mrs. Thimble');
       await c.say('They came. They all came. There\'s one of them sitting on my mangle.', 'Mrs. Thimble');
       await c.say('It\'s very comfortable.', 'Tarry');
       await c.say('So now I\'ve a cook, and I\'ve guests. And I\'ve nowhere to put them. The Majordomo has got the seating.', 'Mrs. Thimble');
@@ -410,7 +410,7 @@ export const CH7: Record<string, Script> = {
     await c.say('For a while nobody can say anything at all. Then Captain Aurel, of all people, clears his throat.');
     await c.say('It can\'t be noon everywhere. That\'s only geography. If it\'s all on THIS side, then somewhere round the back of the world there\'s a coast that hasn\'t had a morning for four hundred and thirty days.', 'Captain Aurel');
     await c.say('...They\'ll have something to say to it, too.', 'Maris');
-    await c.say('End of chapter 7. Bram has a ship, in the Old Harbour, and has never been asked to sail round the back of the world. Dunn\'s cart will take you there from the orchard.');
+    await c.say('End of chapter 7. Bram has a ship, in the Old Harbour, and has never been asked to sail round the back of the world. Griff\'s cart will take you there from the orchard.');
   },
 };
 

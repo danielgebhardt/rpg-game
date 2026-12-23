@@ -133,12 +133,12 @@ export const CH9: Record<string, Script> = {
     if (has(st, 'ch9_done')) return c.say('It winked at me! It did! Everything went dark for just as long as a wink!', 'Posy');
     if (!has(st, 'saw_posy')) {
       set(st, 'saw_posy');
-      await c.say('I\'m five. This is Gerald. He\'s a balloon. I held on.', 'Posy');
+      await c.say('I\'m five. This is Kenneth. He\'s a balloon. I held on.', 'Posy');
       await c.say('Everyone lets go. They tell you to hold on, and then they\'re surprised.', 'Posy');
       await c.say('Does your mum know that you\'re here?', 'Juno');
       return c.say('She held on to ME. She\'s just there. She\'s Corrie\'s mum as well. She\'s looking for her shoes.', 'Posy');
     }
-    return c.say(has(st, 'met_hal9') ? 'Is it nice in there? Does it have a slide?' : 'Gerald thinks that the sun\'s a balloon that nobody held on to.', 'Posy');
+    return c.say(has(st, 'met_hal9') ? 'Is it nice in there? Does it have a slide?' : 'Kenneth thinks that the sun\'s a balloon that nobody held on to.', 'Posy');
   },
   loftWell: (c) => c.say('It isn\'t a well. It\'s a hole. A very long way down somebody very small is hanging out a sheet.'),
   board9: async (c) => {

@@ -15,10 +15,10 @@ export const CH5: Record<string, Script> = {
     set(c.st, 'ch5_start');
     set(c.st, 'saw_orchard');
     await c.say('The grass closes over your heads. It\'s warm, and gold, and it smells of apples. High up, very slowly, one of them turns to look at the sun. It\'s as big as a haystack.');
-    await c.say('It never stops growing, see. Never gets told to. I had a pip in my boot last time and I couldn\'t get the boot home.', 'Dunn');
+    await c.say('It never stops growing, see. Never gets told to. I had a pip in my boot last time and I couldn\'t get the boot home.', 'Griff');
     await c.say('It\'s wonderful. Nothing\'s finished, here.', 'Teo');
     await c.say('...No. Nothing is.', 'Smudge');
-    await c.say('West for Eventide. Wipe your feet. They\'re not well there, and they\'re very nice about it.', 'Dunn');
+    await c.say('West for Eventide. Wipe your feet. They\'re not well there, and they\'re very nice about it.', 'Griff');
   },
   orchardSign: (c) => c.say('WEST: EVENTIDE. NORTH: THE GRANDFATHER (A TREE). EAST: BEES. The word BEES has been underlined by several different people.'),
   picker: (c) => by(c, 'Apple Picker', [
@@ -88,7 +88,7 @@ export const CH5: Record<string, Script> = {
   },
   bedBoy: async (c) => {
     if (await lookUp(c, 'bedboy')) return;
-    return by(c, 'Corin', [
+    return by(c, 'Ezra', [
       ['ch5_done', 'I\'m going to be ELEVEN. Teo says it\'s Thursday! I\'ve been ten for AGES.'],
       ['honey_given', 'It tastes like a hot spoon! Look! I can shout! WENNA! I CAN SHOUT!'],
     ], 'I\'m ten. I was going to be eleven the day after. I\'m still going to be eleven the day after.');

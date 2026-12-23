@@ -130,7 +130,7 @@ export const CH1: Record<string, Script> = {
     await c.say('Maris! I rang seven o\'clock at seven o\'clock, and nobody came. Then I looked out of the window, and I wouldn\'t have come either.', 'Tobin');
     await c.say('Grandad says to show you this.', 'Maris');
     await c.say('...So it isn\'t only the bell. Late, and later. Not like the last time, though. I remember the last time. That was a door slamming. This is more like someone moving the furniture.', 'Tobin');
-    await c.say('Orrin keeps a log at the lighthouse. Every sunrise, to the minute, for thirty years. He sends it down on Wednesdays, and this Wednesday he didn\'t.', 'Tobin');
+    await c.say('Orrin keeps a log, up at the headland light. Not the old one out in the bay, there\'s nobody in that but fish. Every sunrise, to the minute, for thirty years. He sends it down on Wednesdays, and this Wednesday he didn\'t.', 'Tobin');
     await c.say('Would you look in on him? I\'d come, but if I leave the bell to itself, there\'ll be no hours left at all.', 'Tobin');
     set(st, 'met_tobin');
     await got(c, 'tonic', 3);
@@ -258,11 +258,11 @@ export const CH1: Record<string, Script> = {
     await c.say('That isn\'t light going out. That\'s light coming in.', 'Maris');
     await c.say('From over the edge of the sea. I\'ve sat up here four nights looking down that line. There\'s a glow at the end of it, and it doesn\'t set.', 'Orrin');
     await c.say('What\'s over there?', 'Maris');
-    await c.say('Solenne. The empire. It was always sunny, they said, the sailors. I thought they meant the weather.', 'Orrin');
+    await c.say('Solenne. The empire. It was always sunny, they said, the sailors. The further south you went the longer the days got, and longer again every time they came home. More than a year they\'ve been telling me that. I thought they meant the weather.', 'Orrin');
     await c.say('My person is there.', 'Smudge');
     await c.say('You remember?', 'Maris');
     await c.say('No. But it\'s the only place I\'ve ever heard of with nowhere for me to be.', 'Smudge');
-    await c.say('...Sunrise is late here because it is being kept somewhere else.', 'Maris');
+    await c.say('...Sunrise is late here because it is being kept somewhere else. And we\'re only the last to notice.', 'Maris');
     await c.say('Then somebody is keeping it.', 'Orrin');
     set(c.st, 'ch1_done');
     await c.fadeOut(900);

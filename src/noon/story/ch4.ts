@@ -13,8 +13,8 @@ const STOPS = [
 ] as const;
 const dunnGo = async (c: Ctx) => {
   const stops = STOPS.filter((s) => s.map !== c.st.map && (!('from' in s) || has(c.st, s.from)));
-  const s = stops[await c.choose([...stops.map((s) => s.name), 'Stay here'], 'Dunn')];
-  if (!s) return c.say('Suit yourself. The mule could do with a sit down.', 'Dunn');
+  const s = stops[await c.choose([...stops.map((s) => s.name), 'Stay here'], 'Griff')];
+  if (!s) return c.say('Suit yourself. The mule could do with a sit down.', 'Griff');
   set(c.st, 'ch4_start');
   return c.warp(s.map, s.x, s.y, s.dir);
 };
@@ -22,9 +22,9 @@ const dunnGo = async (c: Ctx) => {
 export const CH4: Record<string, Script> = {
   dunnCart: async (c) => {
     if (!has(c.st, 'ch4_start')) {
-      await c.say('You\'ll be the ones asking about the Flats. I\'m Dunn. I take salt in and bring glass out, and I don\'t have opinions about either.', 'Dunn');
+      await c.say('You\'ll be the ones asking about the Flats. I\'m Griff. I take salt in and bring glass out, and I don\'t have opinions about either.', 'Griff');
       await c.say('How far is it?', 'Maris');
-      await c.say('Half a day. It\'s always half a day, now.', 'Dunn');
+      await c.say('Half a day. It\'s always half a day, now.', 'Griff');
     }
     return dunnGo(c);
   },
@@ -34,9 +34,9 @@ export const CH4: Record<string, Script> = {
   flatsArrive: async (c) => {
     set(c.st, 'saw_flats');
     await c.say('White ground, as flat as a table, all the way to the edge of the sky. Something out in the middle of it is too bright to look at.');
-    await c.say('That\'s the tower. All lenses. It holds the sun by the scruff of its neck.', 'Dunn');
+    await c.say('That\'s the tower. All lenses. It holds the sun by the scruff of its neck.', 'Griff');
     await c.say('What was here before?', 'Teo');
-    await c.say('The sea was. Twice a day, and then it\'d go away again. You ask them in Sill. It\'s west, where the road bends. I just do salt.', 'Dunn');
+    await c.say('The sea was. Twice a day, and then it\'d go away again. You ask them in Sill. It\'s west, where the road bends. I just do salt.', 'Griff');
     await c.say('There isn\'t any shade at all. I\'m going to be very thin until teatime.', 'Smudge');
     await c.say('Walk behind me. I\'m wide.', 'Juno');
   },
@@ -239,7 +239,7 @@ export const CH4: Record<string, Script> = {
     await c.say('She built the only high ground on the Reach, and she never even noticed. All she wanted it for was to hold up the sun.', 'Juno');
     await c.say('We could keep the town. We could have the evening AND keep the town.', 'Oda');
     await c.say('She puts one hand on the thread, next to yours. It hums.');
-    await c.say('I haven\'t seen a sunset since I was married. Go on, then. Together. Before I think about it.', 'Oda');
+    await c.say('I haven\'t sat down and watched a sunset since I was married. Go on, then. Together. Before I think about it.', 'Oda');
     await c.fadeOut(900);
     c.shake();
     await c.say('It comes undone as easily as a shoelace.');
@@ -257,7 +257,7 @@ export const CH4: Record<string, Script> = {
     await c.say('You went and asked them. I didn\'t. I was so sure that I knew what they\'d say. ...The orchard is harder, Maris. The people in the orchard have already said thank you.', 'Halcyon');
     await c.say('She could have stopped us.', 'Juno');
     await c.say('She\'s counting on somebody else to.', 'Teo');
-    await c.say('End of chapter 4. Dunn\'s cart knows the way to the orchard. Sill still has a board, and somebody there may still be waiting for news.');
+    await c.say('End of chapter 4. Griff\'s cart knows the way to the orchard. Sill still has a board, and somebody there may still be waiting for news.');
   },
 };
 

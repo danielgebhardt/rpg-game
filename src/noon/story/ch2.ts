@@ -28,13 +28,23 @@ export const CH2: Record<string, Script> = {
   ch2Sea: async (c) => {
     await c.say('Nineteen days out of Port Wyn, south by south-east.');
     await c.say('The nights have been getting shorter. Yesterday\'s was about the length of a sandwich.', 'Maris');
+    await c.say('They\'ve been going that way for a year and more, down here. It\'s only been working its way north. Port Wyn was the last to hear about it, same as with hats.', 'Bram');
     await c.say('I don\'t like it. I used to be taller than you by teatime. Now there is no teatime.', 'Smudge');
     await c.say('Stand behind the mast when it\'s bad. There is always a bit behind the mast.', 'Maris');
     await c.say('Maris! Go to the bow and take me a sight of the sun, would you? Then come and tell me I\'m wrong.', 'Bram');
   },
   bramWheel: async (c) => {
     if (has(c.st, 'ch2_done')) {
-      await c.say('We\'re riding at anchor. That cutter\'s gone, but a rowing boat\'s come alongside. There\'s somebody on deck, trying to look like nobody.', 'Bram');
+      await by(c, 'Bram', [
+        ['ch10_done', 'Sun\'s up, tide\'s in, and the almanac\'s right. I hardly know what to do with my face.'],
+        ['ch8_done', 'You steer by her, and I\'d swear that she steers by you. I\'ve missed having somebody to talk to on the night watch.'],
+        ['ch7_done', 'Straight up over the mast, and not a scrap of shade on the whole deck. I\'ve put a blanket over the wheel. It was too hot to hold.'],
+        ['ch6_done', 'That\'s the prettiest thing I ever steered by, and it\'s no use to me at all. It doesn\'t MOVE.'],
+        ['ch5_done', 'The mast has got a shadow as long as the ship. I walked all the way down it this morning, for the exercise.'],
+        ['ch4_done', 'She\'s throwing a shadow on the water again. Only a small one. I\'ve been leaning over the side to look at it.'],
+        ['ch3_done', 'I heard those bells from out here. I took my hat off. I don\'t know why. I put it on again after.'],
+        ['ch3_start', 'She\'s riding at anchor, and she likes it here. I put the kettle on at noon. It\'s still noon, so I\'ve put it on again.'],
+      ], 'We\'re riding at anchor. That cutter\'s gone, but a rowing boat\'s come alongside. There\'s somebody on deck, trying to look like nobody.');
       if (has(c.st, 'ch3_start')) {
         const r = await c.choose(['The Old Harbour', 'Halfway', 'Port Wyn', 'Stay aboard'], 'Sail to');
         if (r === 0) return c.warp('oldharbour', 17, 30, 'up');
@@ -140,7 +150,7 @@ export const CH2: Record<string, Script> = {
   ], 'Everything on this side has been in flower since last spring. You\'d think that was nice. They\'re exhausted.'),
   lamplighter: (c) => by(c, 'Lamplighter', [
     ['wind_back', 'Two lamps blew out. I got to light them again! I took my time about it.'],
-  ], 'I lit the lamps fourteen months ago. Best day\'s work I ever did. Only day\'s work I ever did.'),
+  ], 'I lit the lamps thirteen months ago. Best day\'s work I ever did. Only day\'s work I ever did.'),
   lineKid: (c) => c.say('If I stand like this, I\'m up past my bedtime and also it isn\'t bedtime. Mum can\'t do a thing.', 'Wren'),
   halfWell: (c) => c.say('Half the bucket comes up warm.'),
   store2: async (c) => {

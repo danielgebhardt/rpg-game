@@ -13,7 +13,7 @@ const LINES: Record<Guest, (c: Ctx) => Promise<void>> = {
     await c.say('You could tell her that.', 'Maris');
     await c.say('To her FACE?', 'Oda');
     await c.say('I think that\'s what it\'s for.', 'Teo');
-    await c.say('...I\'ll want my good boots. Dunn! We\'re going up in the world!', 'Oda');
+    await c.say('...I\'ll want my good boots. Griff! We\'re going up in the world!', 'Oda');
   },
   wenna: async (c) => {
     await c.say('From HER. In her own hand. Look at that, she presses so hard. You can feel it from the back.', 'Wenna');

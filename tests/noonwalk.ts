@@ -29,7 +29,7 @@ export function stand(m: NoonMap, x: number, y: number, f: Set<string>) {
 }
 
 /** Scripts that walk the party back a few steps, and where to. */
-const TURNS_BACK: Record<string, { x: number; y: number }> = { notYet: { x: 22, y: 3 }, notYet2: { x: 6, y: 14 } };
+const TURNS_BACK: Record<string, { x: number; y: number }> = { notYet: { x: 22, y: 3 }, notYet2: { x: 6, y: 14 }, notYet3: { x: 30, y: 7 } };
 
 /** Every place the party can get to with these story flags, pulling levers as it likes, on these maps only (each lever anywhere doubles the walk). */
 export function explore(story: string[], from: { map: string; x: number; y: number; l?: string[] } = { map: 'pw_home', x: 7, y: 5 }, until?: string, within?: string[]) {
