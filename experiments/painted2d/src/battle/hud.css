@@ -1,0 +1,41 @@
+.bt { position: absolute; inset: 0; pointer-events: none }
+.bt .tide { position: absolute; top: calc(12px + var(--st)); left: 50%; transform: translateX(-50%); width: min(72%, 330px); height: 30px }
+.bt .tide .trk { position: absolute; left: 32px; right: 32px; top: 11px; height: 8px; border-radius: 5px; background: linear-gradient(90deg, #7a56f0, #4b3f86 27%, #38325c 50%, #8a6a3c 73%, #ffcf5c); box-shadow: 0 0 0 1px rgba(233, 201, 135, .55), 0 0 0 4px rgba(12, 9, 32, .55), 0 2px 10px #000 }
+.bt .tide .trk::before, .bt .tide .trk::after { content: ''; position: absolute; top: -3px; width: 1.5px; height: 14px; background: rgba(255, 255, 255, .7) } .bt .tide .trk::before { left: 25% } .bt .tide .trk::after { left: 75% }
+.bt .tide svg { position: absolute; top: 1px; width: 28px; height: 28px; filter: drop-shadow(0 1px 4px #000) } .bt .tide svg:first-child { left: 0 } .bt .tide svg:nth-child(2) { right: 0 }
+.bt .tide .mk { position: absolute; top: 50%; width: 15px; height: 15px; margin: -7.5px; transform: rotate(45deg); background: linear-gradient(135deg, #fff, #ffe09a); border-radius: 3px; box-shadow: 0 0 14px 3px rgba(255, 236, 180, .8), 0 0 0 1px #6a4a20; transition: left .3s ease-out }
+.bt .tide.teach .mk { animation: teach .5s 6 alternate } @keyframes teach { to { transform: rotate(45deg) scale(1.9) } }
+.bt .phase { position: absolute; top: 32px; left: 0; right: 0; text-align: center; font: 600 15px var(--title); letter-spacing: .28em; text-indent: .28em; color: #ffe39a; text-shadow: 0 0 14px rgba(255, 200, 90, .9), 0 1px 3px #000 } .bt .phase.dusk { color: #d3c0ff; text-shadow: 0 0 14px rgba(150, 90, 255, 1), 0 1px 3px #000 } .bt .phase.new { animation: phasein .6s ease-out }
+@keyframes phasein { from { transform: scale(2.4); opacity: 0 } }
+.bt .msg { position: absolute; top: calc(66px + var(--st)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 96%; padding: 10px 34px; text-align: center; font: 500 19px/1.25 var(--book); background: linear-gradient(90deg, transparent, rgba(20, 15, 48, .93) 13% 87%, transparent); text-shadow: 0 1px 3px #000; animation: fadein .14s }
+.bt .msg::before, .bt .msg::after { content: ''; position: absolute; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent) } .bt .msg::before { top: 0 } .bt .msg::after { bottom: 0 }
+
+.bt .foot { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 560px); padding: 0 8px calc(10px + var(--sb)); pointer-events: auto; display: flex; flex-direction: column; gap: 8px }
+.bt .foot::before { content: ''; position: absolute; left: 50%; width: 100vw; transform: translateX(-50%); top: -34px; bottom: 0; z-index: -1; background: linear-gradient(transparent, rgba(12, 9, 34, .5) 60px, rgba(9, 7, 26, .8)) }
+.bt .ps { display: flex; gap: 6px } .bt .ps > button { flex: 1; min-width: 0; max-width: 190px; padding: 7px 9px 8px !important; border-radius: 12px; min-height: 80px; background: linear-gradient(170deg, rgba(58, 48, 108, .82), rgba(22, 17, 50, .9)) !important; box-shadow: inset 0 0 0 1px rgba(233, 201, 135, .22); font-size: 14px !important; line-height: 1.15 !important; position: relative }
+.bt .ps b { font: 600 14.5px/1.2 var(--title); color: #fbeac4; display: block; overflow: hidden } .bt .ps .hp { font-size: 17px; font-weight: 700; font-variant-numeric: lining-nums } .bt .ps .hp small { font-size: 12.5px; color: var(--dim); font-weight: 500 } .bt .ps .mp { color: #a9d0ff; font-size: 13.5px; font-variant-numeric: lining-nums }
+.bt .ps > button.on { background: linear-gradient(170deg, rgba(150, 118, 70, .9), rgba(60, 42, 84, .95)) !important; box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 20px rgba(233, 201, 135, .3) } .bt .ps > button.down { filter: grayscale(.8) brightness(.7) } .bt .ps .low .hp { color: var(--low) }
+.bt .ps .st { position: absolute; right: 5px; top: 4px; display: flex; gap: 1px; transform: scale(.72); transform-origin: right top }
+.bt .cmds { min-height: 176px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px }
+.bt .cmds .list.grid .row { min-height: 60px; font-size: 16.5px !important; background: linear-gradient(180deg, rgba(78, 66, 138, .85), rgba(38, 30, 80, .92)) !important; box-shadow: inset 0 0 0 1px var(--line), 0 4px 12px rgba(0, 0, 0, .35) } .bt .cmds .list.grid .row.sel { background: linear-gradient(180deg, #f0d596, #bd8e55) !important; color: #2b1b10 !important }
+.bt .chips { display: flex; gap: 8px; min-height: 42px } .bt .chips .btn { flex: 1; min-height: 42px; font-size: 14px !important; padding: 4px 8px !important; border-radius: 21px; background: rgba(36, 28, 76, .8) !important }
+.bt .foes { color: var(--dim); text-align: center; font: 500 18px/1.4 var(--book); padding: 26px 10px }
+.bt .menu { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100px + var(--sb)); width: min(calc(100% - 16px), 544px); display: flex; flex-direction: column; gap: 8px; pointer-events: auto; animation: rise .16s }
+.bt .menu .pn { padding: 18px 12px 14px; display: flex; flex-direction: column; min-height: 0 } .bt .menu .info { min-height: 92px; padding: 13px 18px !important; display: block }
+.bt .menu .head { display: flex; align-items: center; gap: 10px; margin: 0 6px 8px } .bt .menu .head .ttl { margin: 0; flex: 1; text-align: left } .bt .menu .head .back { width: 44px; height: 44px }
+
+.bt .tag { position: absolute; left: 0; top: 0; display: flex; gap: 3px; will-change: transform } .bt .ic { width: 27px; height: 27px; position: relative; border-radius: 50%; background: radial-gradient(circle at 40% 30%, rgba(70, 56, 120, .95), rgba(16, 11, 38, .95)); box-shadow: 0 0 0 1px var(--c, #e9c987), 0 2px 8px rgba(0, 0, 0, .6), 0 0 10px -2px var(--c, #e9c987); flex: none } .bt .ic svg { position: absolute; inset: 4.5px; width: 18px; height: 18px; stroke: var(--c, #e9c987); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.bt .ic.big { width: 34px; height: 34px } .bt .ic.big svg { inset: 6px; width: 22px; height: 22px } .bt .ic.pulse { animation: warn .5s infinite alternate } @keyframes warn { to { transform: scale(1.3); box-shadow: 0 0 0 1.5px #ffd0a0, 0 0 24px 4px #ff6a30 } }
+.bt .ic i { position: absolute; right: -5px; bottom: -5px; font: 700 14px/17px var(--body); min-width: 17px; text-align: center; border-radius: 9px; background: #2a0f28; color: #ffd9f0; box-shadow: 0 0 0 1px var(--c) }
+.bt .pop { position: absolute; left: 0; top: 0; font: 600 34px/1 var(--title); font-variant-numeric: lining-nums; color: #fff8ea; white-space: nowrap; text-shadow: 0 0 3px #1a0a20, 0 2px 0 #2a1030, 0 0 14px rgba(20, 6, 30, .9), 0 3px 10px #000; will-change: transform }
+.bt .pop > span { display: block; transform: translate(-50%, -50%); animation: pop .95s ease-out both; text-align: center } .bt .pop small { display: block; font: 700 15px/1.1 var(--body); letter-spacing: .06em; color: #ffd98a }
+.bt .pop .crit { font-size: 46px; color: #ffe27a } .bt .pop .heal { color: #b4f7a8 } .bt .pop .mpc { color: #a8d8ff } .bt .pop .soft { font-size: 20px; color: #e2d4ff } .bt .pop .zz { font: italic 600 26px var(--book); color: #c0ccff } .bt .pop .res small { color: #b9bfd6 } .bt .pop .res { font-size: 28px; color: #d0cfe0 }
+@keyframes pop { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.5) } 14% { opacity: 1; transform: translate(-50%, -95%) scale(1.22) } 28% { transform: translate(-50%, -72%) scale(1) } 72% { opacity: 1; transform: translate(-50%, -84%) } 100% { opacity: 0; transform: translate(-50%, -140%) } }
+
+/* a phone on its side: the commands beside the party instead of above it */
+@media (max-height: 520px) and (orientation: landscape) {
+  .bt .foot { flex-direction: row; align-items: flex-end; width: min(100%, 840px) }
+  .bt .foot > * { flex: 1; min-width: 0 }
+  .bt .ps > button { min-height: 66px; padding: 4px 8px 6px !important }
+  .bt .cmds .list.grid .row { min-height: 44px }
+}
