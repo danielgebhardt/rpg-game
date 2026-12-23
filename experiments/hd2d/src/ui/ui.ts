@@ -442,14 +442,22 @@ export class UI {
     setTimeout(() => t.remove(), 3400);
   }
 
+  /** Closes or opens the curtain. While it is closed, dialogue shows on top of it (`#ui.dark`): scripts tell parts of the story there. */
   async fade(out: boolean, ms = 300, color = '#000') {
     const v = this.veil;
+    // closed already (a script's own fade, then a map change): stay closed rather than show the scene again
+    if (out && this.root.classList.contains('dark')) {
+      v.style.background = color;
+      return;
+    }
+    if (!out) this.root.classList.remove('dark');
     v.style.transition = 'none';
     if (out) v.style.background = color;
     v.style.opacity = out ? '0' : '1';
     void v.offsetWidth;
     v.style.transition = `opacity ${ms}ms ease-in-out`;
     v.style.opacity = out ? '1' : '0';
+    if (out) this.root.classList.add('dark');
     await delay(ms + 10);
   }
 

@@ -150,6 +150,7 @@
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
   from any side, not as tile triggers you can walk around. `tests/arrivals.test.ts` fails if a trigger beside an entrance can be
   bypassed (unless an NPC on the map has the same talk script); `e2e/arrivals.ts` walks into Gullsnest Cove.
+- `c.fadeOut` closes a black curtain under the windows (`fade` in WorldScene; `#ui.dark` in HD-2D's `ui.ts`, which The Long Noon shares), so lines said while the screen is black can be read. Checked by `e2e/curtain.ts`.
 - A script's `c.warp` restarts WorldScene and ends the script: pass a `then` script name to carry on in the new map.
 - `c.battle(troop, { loseOk: true })`: losing is part of the story (no game over; fallen heroes get 1 HP).
 - Ship: `state.ship` {x,y} on the world map and `state.sailing`; WorldScene moves it on water tiles only, landing on
