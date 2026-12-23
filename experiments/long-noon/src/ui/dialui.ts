@@ -98,6 +98,7 @@ export class DialUI {
         const u = (s.side === 'hero' ? this.b.heroes : this.b.foes)[s.idx];
         const e = h('div', `turn ${s.side} ${s.shade ? 'shade' : 'sun'}`);
         if (i === 0) e.classList.add('now');
+        if (s.lure) e.classList.add('lure');
         if (mark.some((m) => m.side === s.side && m.idx === s.idx)) e.classList.add('mark');
         const face = e.appendChild(h('div', 'who'));
         face.append(s.side === 'hero' ? portrait(u.id, 38) : foeFace(u.id));

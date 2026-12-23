@@ -17,7 +17,7 @@ import type { Skill, StatusId } from '../../../src/noon/data/skills';
 import { ITEMS } from '../../../src/noon/data/items';
 import { SKILLS } from '../../../src/noon/data/skills';
 import { allOutAct, autoAct, repeatAct } from '../../../src/noon/rules/auto';
-import { act, canAct, current, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import { act, canAct, current, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
 import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
 import { FXC, playEffect, type Figure } from './effects';
@@ -50,6 +50,8 @@ interface View extends Figure {
   /** the light its last turn left it in */
   foot?: THREE.Mesh;
   lit?: 'sun' | 'shade';
+  /** how much of a moon is showing */
+  face?: number;
 }
 type Mode = null | { kind: 'auto' | 'allout' } | { kind: 'repeat'; done: number[] };
 
@@ -93,6 +95,10 @@ export class DialView {
     this.fx = new Fx(s, this.anim);
     for (const h of req.state.party) this.calling[h.id] = h.main;
     this.place();
+    for (const u of b.foes) if (u.foe!.wanes) {
+      this.at(u).face = faceOf(u);
+      this.tint(this.at(u));
+    }
     this.dui = new DialUI(this.ui, b, () => this.shown);
     this.sync();
     s.sharp = 4.2;
@@ -267,7 +273,12 @@ export class DialView {
     v.lit = lit;
     if (v.foot) this.fx.drop(v.foot);
     v.foot = lit && this.fx.card(lit === 'sun' ? 'glow' : 'ring', Math.max(1.9, v.wide * 1.1), Math.max(1.3, v.wide * 0.7), lit === 'sun' ? 0xffc040 : 0x7048ff, true);
-    v.spr.mat.color.set(lit === 'shade' ? 0x9a90dc : 0xffffff);
+    this.tint(v);
+  }
+  /** The color of a figure: where it stands, and for a moon how much of it is turned this way. */
+  private tint(v: View) {
+    const m = v.spr.mat.color.set(v.lit === 'shade' ? 0x9a90dc : 0xffffff);
+    if (v.face !== undefined) m.multiply(new THREE.Color(0x3a3c78).lerp(new THREE.Color(0xffffff), v.face));
   }
 
   private icons(r: Ref) {
@@ -486,6 +497,11 @@ export class DialView {
           break;
         case 'light':
           this.light(e, e.lit);
+          break;
+        case 'face':
+          this.at(e).face = e.share;
+          this.tint(this.at(e));
+          await this.wait(240);
           break;
         case 'charge':
           show({ charging: e.on });

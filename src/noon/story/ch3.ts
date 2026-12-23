@@ -4,6 +4,7 @@ import { has, newHero, rest, set, type Hero } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
 import { hallaChair, seatStatue } from './chair';
 import type { Ctx, Script } from './ctx';
+import { sailRound } from './ch8';
 
 const pay = async (c: Ctx, gold: number) => {
   c.st.gold += gold;
@@ -66,7 +67,9 @@ export const CH3: Record<string, Script> = {
   },
   bramDock3: async (c) => {
     if (!has(c.st, 'teo_joined')) await c.say('Forty years I\'ve wanted to see Solenne. Nobody told me to bring a hat.', 'Bram');
-    const r = await c.choose(['Stay here', 'To the ship', 'To Halfway', 'To Port Wyn'], 'Bram');
+    const round = has(c.st, 'ch7_done');
+    const r = await c.choose(['Stay here', 'To the ship', 'To Halfway', 'To Port Wyn', ...(round ? [has(c.st, 'ch8_start') ? 'To the Dark Coast' : 'Round the back of the world'] : [])], 'Bram');
+    if (r === 4) return sailRound(c);
     if (r === 1) return c.warp('helping', 10, 15, 'up');
     if (r === 2) return c.warp('halfway', 16, 26, 'up');
     if (r === 3) return c.warp('portwyn', 22, 26, 'up');
