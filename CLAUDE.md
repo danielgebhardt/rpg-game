@@ -32,6 +32,8 @@
   Settings `partyBar`; `ui.topInset` keeps toasts below it.
 - Quest log: field menu Quests (`src/game/quests.ts` `questLog`, pure, from flags; tested in `tests/quests.test.ts`, `e2e/quests.ts`).
   A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
+- Bounty boards are drawn big and lit with a "!" while there is a notice to take or a reward to claim (`buildBoards` in WorldScene; prop `bountyboard` in HD-2D,
+  also on its corner map). A new board's script needs a line in `BOARD_SCRIPTS` (`src/data/bounties.ts`). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
 - Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
   WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,

@@ -4,6 +4,7 @@
  */
 import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
+import { boardCalls, boardsOf } from '../../data/bounties';
 import { ITEMS } from '../../data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
 import { areaExits, areaName, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
@@ -191,6 +192,8 @@ export class WorldScene extends Phaser.Scene {
         objs[y][x] = TILESET.index.sign;
         this.signs.set(`${x},${y}`, a);
       }
+    // the bounty board is drawn as a sprite of its own (buildBoards)
+    for (const b of boardsOf(m)) objs[b.y][b.x] = -1;
     this.exitOpen.clear();
     for (const g of this.exits)
       for (const c of g.cells) {
@@ -217,6 +220,8 @@ export class WorldScene extends Phaser.Scene {
     this.objLayer = (tmO.createLayer(0, tsO, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-5);
     void TILE_COLS;
     this.buildFiller(W, H);
+
+    this.buildBoards();
 
     // people
     this.npcs = [];
@@ -292,6 +297,25 @@ export class WorldScene extends Phaser.Scene {
 
     this.layoutCamera();
     playMusic(this.aboard() ? 'sea' : nightMusic(st, m));
+  }
+
+  /** Bounty boards: big, lit, and with a bobbing "!" while there is a notice to take or a reward to claim. */
+  private buildBoards() {
+    this.boards = boardsOf(this.map).map((b) => {
+      const x = b.x * T + 8;
+      const y = b.y * T + 16;
+      this.add.image(x, y, 'bountyBoard').setOrigin(0.5, 1).setDepth(y - 1);
+      const glow = this.add.image(x, y - 12, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setAlpha(0.45).setScale(1.1).setDepth(DEPTH_MARK);
+      this.tweens.add({ targets: glow, alpha: 0.28, yoyo: true, repeat: -1, duration: 1000, ease: 'Sine.inOut' });
+      const call = this.add.image(x, y - 25, 'boardCall').setOrigin(0.5, 1).setDepth(DEPTH_MARK + 1);
+      this.tweens.add({ targets: call, y: call.y - 3, yoyo: true, repeat: -1, duration: 500, ease: 'Sine.inOut' });
+      return { ...b, call };
+    });
+    this.refreshBoards();
+  }
+
+  private refreshBoards() {
+    for (const b of this.boards) b.call.setVisible(boardCalls(game(), b.board));
   }
 
   /** Re-draw gate tiles (rubble, a bridge) whose flag may have just been set. */
@@ -676,7 +700,9 @@ export class WorldScene extends Phaser.Scene {
 
   private tapAt(wx: number, wy: number) {
     const tx = Math.floor(wx / T);
-    const ty = Math.floor(wy / T);
+    let ty = Math.floor(wy / T);
+    // the top of a bounty board and its "!" stand over the tile behind it
+    if (!this.interactableAt(tx, ty) && this.boards.some((b) => b.x === tx && b.y === ty + 1)) ty++;
     const pl = this.player;
     if (tx === pl.x && ty === pl.y) {
       void this.interact();
@@ -880,6 +906,7 @@ export class WorldScene extends Phaser.Scene {
   private exitOpen = new Set<string>();
   /** signposts at the ways into neighbouring areas, by tile, and the name plates over them */
   private signs = new Map<string, AreaExit>();
+  boards: { x: number; y: number; board: string; call: Phaser.GameObjects.Image }[] = [];
   areaLabels: Phaser.GameObjects.BitmapText[] = [];
   exitMarks: { glow: Phaser.GameObjects.Image; arrow: Phaser.GameObjects.Image; group: ExitGroup }[] = [];
   private animateTiles() {
@@ -1234,6 +1261,7 @@ export class WorldScene extends Phaser.Scene {
       },
       refresh: () => {
         this.refreshGates();
+        this.refreshBoards();
         this.refreshNpcs();
         this.refreshParty();
       },

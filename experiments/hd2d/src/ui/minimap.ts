@@ -11,13 +11,13 @@ import { h, type UI } from './ui';
 export interface MapMark {
   x: number;
   y: number;
-  kind: 'exit' | 'chest' | 'person' | 'foe' | 'fire';
+  kind: 'exit' | 'chest' | 'person' | 'foe' | 'fire' | 'board';
 }
 
 const T = 8;
 /** how far the party sees */
 const SIGHT = 6;
-const MARK = { exit: '#ffe49a', chest: '#ffb640', person: '#8fd0ff', foe: '#ff6a5a', fire: '#ff9a50' };
+const MARK = { exit: '#ffe49a', chest: '#ffb640', person: '#8fd0ff', foe: '#ff6a5a', fire: '#ff9a50', board: '#fff4d0' };
 
 export class Minimap {
   private el = h('button', 'minimap hidden');
@@ -171,10 +171,16 @@ export class Minimap {
       g.beginPath();
       const [cx, cy] = [m.x + 0.5, m.y + 0.5];
       if (m.kind === 'chest') g.rect(cx - r * 0.85, cy - r * 0.7, r * 1.7, r * 1.4);
+      else if (m.kind === 'board') g.rect(cx - r, cy - r * 1.25, r * 2, r * 2.5);
       else if (m.kind === 'exit') (g.moveTo(cx, cy - r * 1.3), g.lineTo(cx + r * 1.3, cy), g.lineTo(cx, cy + r * 1.3), g.lineTo(cx - r * 1.3, cy), g.closePath());
       else g.arc(cx, cy, m.kind === 'foe' ? r * 1.15 : r * 0.85, 0, 7);
       g.fill();
       g.stroke();
+      // a sheet of paper with writing on it
+      if (m.kind === 'board') {
+        g.fillStyle = '#c0303a';
+        for (const d of [-0.62, 0, 0.62]) g.fillRect(cx - r * 0.55, cy + r * d - r * 0.14, r * 1.1, r * 0.28);
+      }
     }
     // the party: an arrow the way they face
     const a = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[dir] ?? 0;
