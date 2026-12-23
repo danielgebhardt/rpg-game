@@ -58,7 +58,8 @@ export const MAPS9: Record<string, NoonMap> = {
     npcs: [
       { id: 'aurel9', x: 21, y: 39, look: 'nw_aurel7', dir: 'up', talk: 'aurel9', hideIf: 'saw_loft' },
       { id: 'pim9', x: 25, y: 40, look: 'nw_baker', dir: 'left', talk: 'pim9', hideIf: 'saw_loft' },
-      { id: 'halA', x: 22, y: 10, look: 'nw_halcyon', dir: 'down', talk: 'halAfter', showIf: 'ch9_done' },
+      { id: 'halA', x: 22, y: 10, look: 'nw_halcyon', dir: 'down', talk: 'halAfter', showIf: 'ch9_done', hideIf: 'ch10_start' },
+      { id: 'halA2', x: 22, y: 10, look: 'nw_halcyon', dir: 'down', talk: 'halHome', showIf: 'ch10_done' },
       { id: 'likeA', x: 25, y: 10, look: 'nw_likeness', dir: 'down', talk: 'likeAfter', showIf: 'ch9_done' },
     ],
     foes: [{ id: 'k1', x: 12, y: 28, troop: 'gustkite', roam: 3 }, { id: 'k2', x: 30, y: 28, troop: 'sheepgust', roam: 3 }, { id: 'k3', x: 15, y: 21, troop: 'kite3', roam: 2 }, { id: 'k4', x: 33, y: 21, troop: 'brolly2', roam: 3 }, { id: 'k5', x: 36, y: 8, troop: 'brollykite', roam: 3 },

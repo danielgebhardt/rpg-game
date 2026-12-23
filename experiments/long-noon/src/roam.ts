@@ -38,6 +38,7 @@ import { moodOf } from './moods';
 import { scene, spans, type Ground } from './places';
 import { Hud } from './ui/hud';
 import { campMenu, fieldMenu, shop } from './ui/menus';
+import { rollCredits } from './ui/credits';
 
 const STEP = 175;
 const D: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -165,7 +166,9 @@ export class Roam {
 
   private flagKey() {
     const st = noon();
-    return [this.map.id, ...(this.map.gates ?? []).map((g) => g.flag), ...(this.map.levers ?? []).map((l) => l.flag), ...(this.map.objects ?? []).map((o) => o.emptyIf ?? '')].map((f, i) => (i ? (f && has(st, f) ? 1 : 0) : f)).join('');
+    // lamps that are lit at dusk
+    const hours = this.map.skin === 'dusk' ? ['hr_evening', 'hr_night'] : [];
+    return [this.map.id, ...hours, ...(this.map.gates ?? []).map((g) => g.flag), ...(this.map.levers ?? []).map((l) => l.flag), ...(this.map.objects ?? []).map((o) => o.emptyIf ?? '')].map((f, i) => (i ? (f && has(st, f) ? 1 : 0) : f)).join('');
   }
 
   private makeScene() {
@@ -964,6 +967,7 @@ export class Roam {
       sfx: (n) => sfx(n as Parameters<typeof sfx>[0]),
       toast: (s) => ui.toast(s),
       shake: () => this.stage.shake(0.16, 420),
+      credits: () => this.covered(() => rollCredits(ui)),
       flash: (c = 0xffffff) => ui.flash(c, 420),
     };
   }

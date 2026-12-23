@@ -9,6 +9,10 @@ export interface FoePhase {
   power?: number;
   /** turns of shade in every eight from now on */
   shadeLen?: number;
+  /** every turn is dark for this many turns, and then never again: whatever hurts it brings that a turn nearer, and it can't fall before then. The phase after this one starts there. */
+  dawnIn?: number;
+  /** its own rules from now on */
+  rule?: Partial<Foe>;
 }
 export interface Foe {
   id: string;
@@ -80,6 +84,16 @@ export interface Foe {
   grudges?: boolean;
   /** shade runs out: every turn a hero takes in it leaves less in each eight, and turns in the sun slowly bring it back */
   scarce?: boolean;
+  /** nothing hurts it yet: what it is owed lands all at once at the end of a turn it takes in the shade, and one in the sun lets it off this share */
+  putsoff?: { share: number; later: string; now: string };
+  /** asleep until the party has struck it this many times (its own turns quiet things down); then up for two turns, in a temper */
+  dozes?: { at: number; stirs: string; wakes: string; sleeps: string; snore: string };
+  /** taller for every turn anybody takes in the sun and shorter for every one in the shade, up to six: this much stronger for each, and harder to hurt */
+  stretches?: number;
+  /** each of its turns it puts away the skill the party used last: nobody can use it until this many others have been put away after it */
+  tidies?: number;
+  /** can't find anybody who stands in the shade; and a blow struck from the shade does only this share to it */
+  unseen?: number;
   /** each time it is hurt its next turn comes this much sooner */
   startles?: number;
   /** grows stronger by this much each of its turns */
@@ -322,6 +336,44 @@ export const FOES: Record<string, Foe> = {
     moves: ['f_scepter', 'f_wave9', 'f_poise', 'attack'],
     phases: [{ below: 0.6, text: 'The Likeness turns its head, to give you its good side. All of its sides are the same.', moves: ['f_scepter', 'f_wave9', 'f_noface', 'attack'], power: 1.06 }, { below: 0.28, text: 'A crack runs down the gold, from the crown to the chin. There is only light in there.', moves: ['f_scepter', 'f_portrait', 'f_noface', 'f_wave9'], power: 1.08 }],
   },
+  // chapter 10: the evening shift, out of practice, and what is in a dark house when nobody is
+  cricket: { id: 'cricket', level: 35, name: 'Rusty Cricket', hp: 780, atk: 300, mag: 330, def: 62, mdef: 64, spd: 24, weak: ['ice', 'dark'], resist: ['bolt'], moves: ['f_chirp', 'f_wrongnote', 'attack'], xp: 230, gold: 280 },
+  midges: { id: 'midges', level: 35, name: 'Cloud of Midges', hp: 720, atk: 335, mag: 200, def: 50, mdef: 58, spd: 29, weak: ['fire', 'light'], moves: ['f_bites', 'f_headheight', 'f_bites'], xp: 230, gold: 270 },
+  paintpot: { id: 'paintpot', level: 36, name: 'Spilled Scarlet', hp: 960, atk: 280, mag: 366, def: 66, mdef: 70, spd: 17, weak: ['ice', 'bolt'], resist: ['fire'], moves: ['f_splat', 'f_run10', 'f_splat'], xp: 250, gold: 310 },
+  brush: { id: 'brush', level: 36, name: 'Runaway Brush', hp: 860, atk: 378, mag: 220, def: 72, mdef: 56, spd: 22, weak: ['fire', 'dark'], resist: ['light'], moves: ['f_stroke', 'f_flick', 'attack'], xp: 250, gold: 300 },
+  coatdoor: { id: 'coatdoor', level: 37, name: 'Coat on the Door', hp: 1200, atk: 396, mag: 360, def: 78, mdef: 62, spd: 18, weak: ['light', 'fire'], resist: ['dark'], moves: ['f_sleeve', 'f_somebody', 'attack'], xp: 280, gold: 340 },
+  creak: { id: 'creak', level: 37, name: 'Creak', hp: 880, atk: 370, mag: 335, def: 66, mdef: 72, spd: 23, weak: ['bolt', 'light'], resist: ['dark'], moves: ['f_creak', 'f_stairthree', 'f_stairthree'], xp: 270, gold: 330 },
+  dustbunny: { id: 'dustbunny', level: 37, name: 'Dust Bunny', hp: 840, atk: 376, mag: 220, def: 60, mdef: 60, spd: 28, weak: ['fire', 'ice'], moves: ['f_fluff', 'attack', 'f_fluff'], xp: 260, gold: 320 },
+  fiveminutes: {
+    id: 'fiveminutes', level: 36, name: 'Five More Minutes', hp: 8000, atk: 430, mag: 420, def: 72, mdef: 72, spd: 19, weak: ['ice', 'dark'], resist: ['light', 'fire'], boss: true, xp: 3720, gold: 4600,
+    putsoff: { share: 0.25, later: 'It says that it will feel that later.', now: 'It is later, now.' },
+    moves: ['f_stall', 'f_water', 'f_kick10', 'attack'],
+    phases: [{ below: 0.5, text: 'Its eyes close. They open again, very wide, one at a time.', moves: ['f_stall', 'f_water', 'f_nottired', 'f_kick10'], power: 1.08 }],
+  },
+  nightowl: {
+    id: 'nightowl', level: 37, name: 'The Overslept Owl', hp: 8200, atk: 470, mag: 440, def: 74, mdef: 70, spd: 21, weak: ['fire', 'bolt'], resist: ['dark'], boss: true, xp: 3600, gold: 0,
+    dozes: { at: 5, stirs: 'It shifts its feet.', wakes: 'Two eyes open, as big as dinner plates.', sleeps: 'The eyes close, one and then the other.', snore: 'f_snore' },
+    moves: ['f_whoo', 'f_talons', 'f_wingbeat'],
+    phases: [{ below: 0.45, text: 'It tucks its head under the other wing.', moves: ['f_whoo', 'f_talons', 'f_wingbeat', 'attack'], power: 1.12 }],
+  },
+  longdog: {
+    id: 'longdog', level: 37, name: 'The Long Dog', hp: 8600, atk: 400, mag: 380, def: 70, mdef: 66, spd: 20, weak: ['light', 'ice'], resist: ['dark'], boss: true, stretches: 0.1, xp: 3660, gold: 0,
+    moves: ['f_bark', 'f_longbite', 'f_tailwag', 'attack'],
+    phases: [{ below: 0.45, text: 'Its ears go up. They are longer than the rest of it.', moves: ['f_bark', 'f_longbite', 'f_fetch', 'f_tailwag'], power: 1.08 }],
+  },
+  tidying: {
+    id: 'tidying', level: 38, name: 'The Tidying', hp: 9000, atk: 470, mag: 440, def: 80, mdef: 74, spd: 20, weak: ['fire', 'bolt'], resist: ['ice'], boss: true, tidies: 3, xp: 4080, gold: 5200,
+    moves: ['f_duster', 'f_fold', 'f_lid', 'f_sheets'],
+    phases: [{ below: 0.5, text: 'It pulls out every drawer that it has, to make more room.', moves: ['f_duster', 'f_fold', 'f_lid', 'f_sheets'], power: 1.08, rule: { tidies: 5 } }],
+  },
+  longnight: {
+    id: 'longnight', level: 39, name: 'The Long Night', hp: 10800, atk: 480, mag: 470, def: 78, mdef: 78, spd: 20, weak: ['light', 'fire'], resist: ['dark', 'ice'], boss: true, unseen: 0.3, xp: 5400, gold: 0,
+    moves: ['f_cold10', 'f_reach', 'f_overhead'],
+    phases: [
+      { below: 0.55, text: 'It gets into every corner, and under the doors. You can\'t see where it stops. A very long way off there is one gray line.', moves: ['f_threeam', 'f_whatif', 'f_cold10', 'f_overhead'], power: 1.36, dawnIn: 18, rule: { unseen: 0 } },
+      { below: 0, text: 'There is a bird, outside. Only one, and not very sure of itself.', moves: ['f_holdon', 'f_reach', 'f_cold10'], power: 0.75 },
+    ],
+  },
   majordomo: {
     id: 'majordomo', level: 24, name: 'The Majordomo', hp: 4700, atk: 296, mag: 220, def: 60, mdef: 54, spd: 16, weak: ['bolt', 'dark'], resist: ['light'], boss: true, precedence: true, xp: 1740, gold: 1500,
     moves: ['f_announce', 'f_cane', 'f_tray', 'attack'],
@@ -379,6 +431,9 @@ export const TROOPS: Record<string, string[]> = {
   gust3: ['gust', 'gust', 'gust'], kite3: ['kitelet', 'kitelet', 'kitelet'], sheep2: ['cloudsheep', 'cloudsheep'], brolly2: ['brolly', 'brolly'], gustkite: ['kitelet', 'gust', 'kitelet'], sheepgust: ['cloudsheep', 'gust'], brollykite: ['kitelet', 'brolly', 'kitelet'],
   court2: ['courtier', 'courtier', 'courtier'], courtband: ['courtier', 'fanfare', 'courtier'], spot2: ['sunspot', 'sunspot'], spotcourt: ['courtier', 'sunspot', 'courtier'], band2: ['fanfare', 'fanfare'],
   weathercock: ['weathercock'], bigkite: ['bigkite'], thunderhead: ['thunderhead'], likeness: ['likeness'],
+  cricket3: ['cricket', 'cricket', 'cricket'], midge3: ['midges', 'midges', 'midges'], cricketmidge: ['cricket', 'midges', 'cricket'], pot3: ['paintpot', 'paintpot', 'paintpot'], brush3: ['brush', 'brush', 'brush'], potbrush: ['paintpot', 'brush', 'paintpot'], cricketbrush: ['cricket', 'brush', 'cricket'],
+  coat3: ['coatdoor', 'coatdoor'], creak3: ['creak', 'creak', 'creak'], bunny3: ['dustbunny', 'dustbunny', 'dustbunny'], coatcreak: ['creak', 'coatdoor', 'creak'], bunnycoat: ['dustbunny', 'coatdoor', 'dustbunny'],
+  fiveminutes: ['fiveminutes'], nightowl: ['nightowl'], longdog: ['longdog'], tidying: ['tidying'], longnight: ['longnight'],
   majordomo: ['majordomo'], peacock: ['peacock'], hedgelion: ['hedgelion'], firstnight: ['firstnight'],
   oldpinch: ['oldpinch'], wickmoth: ['wickmoth'],
 };

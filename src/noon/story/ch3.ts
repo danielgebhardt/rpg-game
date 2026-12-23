@@ -1,4 +1,5 @@
 /** Chapter 3. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { lookUp } from './ch10';
 import { HEROES, type HeroId } from '../data/heroes';
 import { has, newHero, rest, set, type Hero } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
@@ -163,9 +164,12 @@ export const CH3: Record<string, Script> = {
     ['ch3_done', 'I heard a clock strike. I had forgotten that it makes one sit up straight.'],
   ], 'Her Radiance did it for us, you know. No more dark. No more nights. My mother lost two brothers in the Long Night. One doesn\'t say one is tired.'),
   sweeper: (c) => c.say(has(c.st, 'ch6_done') ? 'Look at that! One leaf. ONE. It blew in from the orchard. I\'m not going to sweep it up until tomorrow.' : 'No leaves. Haven\'t had a leaf since it stopped. I sweep because I like the noise.', 'Sweeper'),
-  sleepless: (c) => by(c, 'Old Man', [
-    ['ch3_done', 'I slept! Four hours! I dreamed about soup! It was wonderful soup!'],
-  ], 'Curtains are to be declared. I put a bucket on my head, to sleep. My wife says good night to the bucket.'),
+  sleepless: async (c) => {
+    if (await lookUp(c, 'oldgent')) return;
+    return by(c, 'Old Man', [
+      ['ch3_done', 'I slept! Four hours! I dreamed about soup! It was wonderful soup!'],
+    ], 'Curtains are to be declared. I put a bucket on my head, to sleep. My wife says good night to the bucket.');
+  },
   gateGuard: (c) => by(c, 'Guard', [
     ['north_open', 'It\'s stuck open. We\'ve all agreed.'],
   ], 'Nothing past here but the old harbour, and that\'s shut. It\'s all shade down there. You could catch your death.'),

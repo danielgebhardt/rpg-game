@@ -1,4 +1,5 @@
 /** Chapter 4. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { lookUp } from './ch10';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got } from './ch1';
 import { invite } from './invite';
@@ -78,10 +79,13 @@ export const CH4: Record<string, Script> = {
     await c.say('...Has it.', 'Teo');
     await c.say('He gets out a pencil, sits down on the floor, and is no use to anybody for some time.');
   },
-  jory: (c) => by(c, 'Jory', [
-    ['ch4_done', 'I ring it! I\'m the one who rings it! Two hours before, then one hour, then like MAD.'],
-    ['met_sill', 'I\'m going to be a tide watcher when I grow up. There isn\'t a tide. It\'s a very easy job.'],
-  ], 'If you put your ear on the ground you can hear it. Down under. It isn\'t gone. Nobody believes me.'),
+  jory: async (c) => {
+    if (await lookUp(c, 'jory')) return;
+    return by(c, 'Jory', [
+      ['ch4_done', 'I ring it! I\'m the one who rings it! Two hours before, then one hour, then like MAD.'],
+      ['met_sill', 'I\'m going to be a tide watcher when I grow up. There isn\'t a tide. It\'s a very easy job.'],
+    ], 'If you put your ear on the ground you can hear it. Down under. It isn\'t gone. Nobody believes me.');
+  },
   pip4: (c) => by(c, 'Bee', [
     ['ch4_done', 'I put my boots by the door. Not ON. Just by the door.'],
   ], 'Granny says I may go as far as the last house. It keeps getting further away. They keep building more!'),

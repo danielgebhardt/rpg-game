@@ -3,7 +3,8 @@ import { CALLINGS, type CallingId } from '../data/callings';
 import { CHARMS } from '../data/charms';
 import { ITEMS } from '../data/items';
 import { addItem, has, newHero, rest, set } from '../rules/state';
-import type { Ctx, Script } from './ctx';
+import { waitHere } from './ch10';
+import { WAIT_HERE, type Ctx, type Script } from './ctx';
 import { playTalk, talkName, talksFor } from './talks';
 
 export const got = async (c: Ctx, id: string, n = 1) => {
@@ -174,6 +175,7 @@ export const CH1: Record<string, Script> = {
     for (;;) {
       const talks = talksFor(c.st);
       const r = await c.camp(talks.map((t) => ({ name: talkName(t), title: t.title })));
+      if (r === WAIT_HERE) return waitHere(c);
       if (r < 0) return;
       await playTalk(c, talks[r]);
     }

@@ -40,7 +40,7 @@ describe('maps', () => {
   it('names only things that exist', () => {
     const scripts = maps.flatMap((m) => [...m.npcs.map((n) => n.talk), ...m.triggers.map((t) => t.script), ...(m.objects ?? []).map((o) => o.script), ...(m.arrive ?? []).map((a) => a.script), ...(m.foes ?? []).flatMap((f) => f.still ?? [])]);
     expect([...scripts, 'intro', 'leverFirst', 'ch1End'].filter((s) => !SCRIPTS[s])).toEqual([]);
-    expect(maps.flatMap((m) => m.npcs.map((n) => n.look)).filter((l) => l.startsWith('nw_') && l !== 'nw_rooster' && !PEOPLE[l])).toEqual([]);
+    expect(maps.flatMap((m) => m.npcs.map((n) => n.look)).filter((l) => l.startsWith('nw_') && !['nw_rooster', 'nw_noon'].includes(l) && !PEOPLE[l])).toEqual([]);
     expect(maps.flatMap((m) => (m.foes ?? []).map((f) => f.troop)).filter((t) => !TROOPS[t]?.every((f) => FOE_ART[f]))).toEqual([]);
     expect(maps.flatMap((m) => m.chests.flatMap((c) => c.item ?? [])).filter((i) => !ITEMS[i])).toEqual([]);
     expect(Object.values(SHOPS).flatMap((s) => s.stock).filter((i) => !ITEMS[i]?.price)).toEqual([]);
@@ -179,6 +179,26 @@ describe('maps', () => {
       name: 'chapter 9, the palace', from: { map: 'noon1', x: 18, y: 29 }, maps: ['noon1', 'noon2', 'noon3'], within: ['noon1', 'noon2', 'noon3'],
       steps: [[['beat_cock'], [at('noon3', 'likeness'), at('noon1', 'hal9')], []]], end: ['beat_cock'],
     },
+    {
+      name: 'chapter 10', from: { map: 'westway', x: 46, y: 22 }, maps: ['westway', 'dimpsey', 'dm_shop', 'dm_inn'], within: ['westway', 'dimpsey', 'dm_shop', 'dm_inn'],
+      steps: [
+        [['ch10_start'], [at('dimpsey', 'madder'), at('westway', 'noonA'), 'westway:12,5', 'westway:0,21'], []],
+        [['ch10_start', 'met_madder', 'b_owl', 'b_dog', 'cricket_quest'], [at('westway', 'nightowl'), at('westway', 'longdog'), at('westway', 'crickA'), at('dimpsey', 'crickC'), at('dimpsey', 'twill')], []],
+      ],
+      end: ['ch10_start', 'met_madder', 'crickets_done'],
+    },
+    {
+      name: 'chapter 10, the works', from: { map: 'works1', x: 18, y: 28 }, maps: ['works1', 'works2', 'works3'], within: ['works1', 'works2', 'works3'],
+      steps: [[['met_madder'], [at('works3', 'fiveminutes'), at('works2', 'crickB')], []]], end: ['met_madder'],
+    },
+    {
+      name: 'chapter 10, the end of the road', from: { map: 'edge', x: 9, y: 14 }, maps: ['edge', 'sunhouse1', 'sunhouse2', 'sunhouse3'], within: ['edge', 'sunhouse1', 'sunhouse2', 'sunhouse3'],
+      steps: [
+        [['stop4', 'house_open'], [at('sunhouse2', 'tidying'), at('edge', 'bramE'), at('edge', 'moonE')], [at('sunhouse3', 'longnight')]],
+        [['stop4', 'house_open', 'beat_tidy'], [at('sunhouse3', 'longnight')], []],
+      ],
+      end: ['stop4', 'house_open', 'beat_tidy'],
+    },
   ];
   it('every map belongs to a chapter here', () => {
     expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
@@ -259,13 +279,17 @@ describe('the quest log', () => {
       st.flags.push(f);
       expect(questLog(st)[0], f).toMatchObject({ title: 'The Top of the Sky', done: false });
     }
-    st.flags.push('ch9_done');
+    for (const f of ['ch9_done', 'ch10_start', 'saw_dimpsey', 'met_madder', 'colors_on', 'stop1', 'saw_edge', 'beat_tidy', 'beat_night']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Way Down', done: false });
+    }
+    st.flags.push('ch10_done');
     expect(questLog(st).filter((q) => !q.side && !q.done)).toEqual([]);
   });
   it('watches only flags that something sets', () => {
-    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'chair', 'ch7', 'ch8', 'ch9', 'invite'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
+    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'chair', 'ch7', 'ch8', 'ch9', 'ch10', 'invite'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
     const used = [...readFileSync('src/noon/story/quests.ts', 'utf8').matchAll(/(?:until|from): '([^']+)'/g)].map((m) => m[1]);
     // set by name, by paying for repairs, or one of a bounty's three flags
-    expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);
+    expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid|flag): '${f}'`).test(src))).toEqual([]);
   });
 });

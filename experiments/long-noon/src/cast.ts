@@ -1,9 +1,10 @@
 /** Sprite sheets of The Long Noon's people, heroes and foes: who they are built like, and what they carry. */
 import { HERO_IDS, HEROES } from '../../../src/noon/data/heroes';
 import { FOE_ART } from '../../../src/noon/art/foes';
-import { PEOPLE, rooster } from '../../../src/noon/art/people';
+import { PEOPLE, rooster, sunNear } from '../../../src/noon/art/people';
 import type { CallingId } from '../../../src/noon/data/callings';
 import { CALLINGS } from '../../../src/noon/data/callings';
+import type { PixelCanvas } from '../../../src/engine/pixel';
 import { definePerson, type Build } from '../../hd2d/src/art/chars';
 import { enhance } from '../../hd2d/src/art/monauto';
 import { fighter as anyFighter, person as anyone, WALK, type Pose } from '../../hd2d/src/cast';
@@ -128,6 +129,15 @@ const BUILD: Record<string, Partial<Build>> = {
   nw_odd: { ...woman, ...old, body: 'dress', hair: 'bun', mantle: true, stripes: true, scarf: true },
   nw_zeph: { ...woman, body: 'dress', hair: 'long', apron: 0xffffff },
   nw_likeness: { ...woman, body: 'dress', hair: 'long', mantle: true, cape: 0xf0c040 },
+  nw_madder: { ...woman, ...old, hair: 'tied', apron: 0xe07848, gloves: 0xc83828 },
+  nw_taper: { hair: 'swept', beard: 'moustache', mantle: true, prop: 'staff', belt: 0xffd070 },
+  nw_tibb: { ...old, hair: 'short', body: 'robe', mantle: true, prop: 'cane' },
+  nw_cricket: { ...child, hair: 'spiky', scarf: true },
+  nw_twill: { ...child, fem: true, body: 'dress', hair: 'spiky', mantle: true },
+  nw_flitt: { hair: 'swept', body: 'robe', mantle: true, cape: 0x2a1830, belt: 0xe04858 },
+  nw_nod: { ...woman, ...old, body: 'dress', hair: 'bun', apron: 0xf0f0ff },
+  nw_wimple: { ...child, body: 'robe', hair: 'spiky' },
+  nw_hark: { ...woman, body: 'dress', hair: 'tied', apron: 0xf4ecd8 },
   nw_penumbra: { ...woman, body: 'robe', hair: 'long', eyes: 0xf8f0ff, mantle: true },
 };
 const MAGIC = { maris: 0x80d0ff, juno: 0xffc860, teo: 0xa0ffc8, smudge: 0xb080ff };
@@ -140,13 +150,18 @@ for (const id of HERO_IDS) {
 }
 export const fighter = (id: string, calling: CallingId) => anyFighter(`${id}:${CALLINGS[calling].weapon}`);
 
-const birds = new Map<string, Sheet>();
+/** Whoever isn't built like a person: one picture, whichever way they face. */
+const ODD: Record<string, { art: () => PixelCanvas; px: number; lit?: boolean }> = { nw_rooster: { art: () => rooster()[0], px: 58 }, nw_noon: { art: sunNear, px: 46, lit: true } };
+const odd = new Map<string, Sheet>();
 export function person(look: string): Sheet {
-  if (look !== 'nw_rooster') return anyone(look);
-  let s = birds.get(look);
+  const o = ODD[look];
+  if (!o) return anyone(look);
+  let s = odd.get(look);
   if (!s) {
-    const c = enhance(rooster()[0]).canvas;
-    birds.set(look, (s = makeSheet(Array.from({ length: 18 }, () => c), 58, 1)));
+    const d = enhance(o.art());
+    const c = d.canvas;
+    // he shines by himself, so all of him glows a little
+    odd.set(look, (s = makeSheet(Array.from({ length: 18 }, () => c), o.px, 1, o.lit ? Array.from({ length: 18 }, () => c) : undefined)));
   }
   return s;
 }

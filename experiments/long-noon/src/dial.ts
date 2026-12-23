@@ -17,7 +17,7 @@ import type { Skill, StatusId } from '../../../src/noon/data/skills';
 import { ITEMS } from '../../../src/noon/data/items';
 import { SKILLS } from '../../../src/noon/data/skills';
 import { allOutAct, autoAct, repeatAct } from '../../../src/noon/rules/auto';
-import { act, canAct, current, duetsNow, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import { act, ATTACK, canAct, current, duetsNow, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
 import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
 import { FXC, playEffect, type Figure } from './effects';
@@ -50,12 +50,17 @@ interface View extends Figure {
   /** the light its last turn left it in */
   foot?: THREE.Mesh;
   lit?: 'sun' | 'shade';
+  /** how tall it has got to be, and is on its way to */
+  size?: number;
+  grow?: number;
   /** how much of a moon is showing */
   face?: number;
 }
 type Mode = null | { kind: 'auto' | 'allout' } | { kind: 'repeat'; done: number[] };
 
 const BLOWS = ['attack', 'slash', 'bite', 'steal', 'poison'];
+/** How big something that stretches is drawn. */
+const grown = (share: number) => 0.5 + share * 0.62;
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
 export class DialView {
@@ -84,7 +89,7 @@ export class DialView {
   async fight(req: DialReq): Promise<Result> {
     const s = this.stage;
     this.anim.clear();
-    Object.assign(this, { mode: null, last: {}, lastSkill: {}, active: -1, labelUntil: 0 });
+    Object.assign(this, { mode: null, last: {}, lastSkill: {}, active: -1, labelUntil: 0, morning: false });
     const b = (this.b = startBattle(req.state, req.troop, Math.random, req.edge));
     const before = currentMusic();
     playMusic(req.music ?? (b.boss ? 'noonBoss' : 'noonBattle'));
@@ -98,6 +103,11 @@ export class DialView {
     for (const u of b.foes) if (u.foe!.wanes) {
       this.at(u).face = faceOf(u);
       this.tint(this.at(u));
+    }
+    for (const u of b.foes) if (u.foe!.stretches) {
+      const v = this.at(u);
+      v.size = v.grow = grown(0);
+      v.tall *= v.size;
     }
     this.dui = new DialUI(this.ui, b, () => this.shown);
     this.sync();
@@ -223,9 +233,10 @@ export class DialView {
     this.foes.forEach((v, i) => {
       if (v.gone) return;
       const u = this.b.foes[i];
+      v.grow = lerp(v.grow ?? v.size ?? 1, v.size ?? 1, 1 - Math.exp(-ms / 260));
       const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase) * 0.018;
       const charging = this.shown.foe[i].charging;
-      v.spr.scale.set(v.scale * (1 - a * 0.7), v.scale * (1 + a) * (1 - v.sink), v.scale);
+      v.spr.scale.set(v.scale * (1 - a * 0.7), v.scale * v.grow * (1 + a) * (1 - v.sink), v.scale);
       v.spr.position.set(v.x + v.dx + (charging ? Math.sin(t / 45) * 0.02 : 0), this.dio.height(v.x, v.z) + (u.foe!.lofty ? 0.25 + Math.sin(t / 700 + v.phase) * 0.1 : 0), v.z);
       if (charging && Math.random() < 0.5) this.fx.emit(1, this.mid(v, 0.4), 0xff6040, { spread: { x: v.wide * 0.6, y: v.tall * 0.5, z: 0.2 }, inward: 1.6, v: 0.1, life: 500, size: 0.1, glow: 2.6 });
     });
@@ -257,14 +268,21 @@ export class DialView {
 
   /** Catch what the player sees up with the battle. */
   private sync() {
-    const of = (u: Unit): Shown => ({ hp: u.hp, mp: u.mp, shield: u.shield, status: { ...u.status }, charging: !!u.charging, guard: u.guard });
+    const of = (u: Unit): Shown => ({ hp: u.hp, mp: u.mp, shield: u.shield, status: { ...u.status }, charging: !!u.charging, guard: u.guard, owed: u.owed ?? 0, asleep: !!u.foe?.dozes && !u.awake });
     this.shown = { hero: this.b.heroes.map(of), foe: this.b.foes.map(of) };
     for (const u of [...this.b.heroes, ...this.b.foes]) {
       this.light(u, u.hp > 0 ? u.lit : undefined);
       this.icons(u);
     }
     this.dui.refresh(this.active);
+    if (this.b.dawn !== undefined && this.b.turn >= this.b.dawn && !this.morning) {
+      this.morning = true;
+      this.ui.flash(0xffe0b0, 900);
+      this.stage.setMood({ ...this.dio.mood, sun: 0xffc088, sunPower: 4, sunFrom: [0.8, 0.42, 0.4], sky: 0xb8a8e0, ground: 0xa87c60, fog: 0xffc8a0, back: 0xf0b090, ambient: 1.9, vignette: 0.3 });
+    }
   }
+  /** a night with an end to it has come to it */
+  private morning = false;
 
   /** The light under someone's feet shows where their last turn left them, and the figure is lit to match. */
   private light(r: Ref, lit?: 'sun' | 'shade') {
@@ -283,7 +301,7 @@ export class DialView {
 
   private icons(r: Ref) {
     const s = this.shown[r.side][r.idx];
-    this.at(r).keys = s.hp <= 0 ? [] : [...(s.charging ? ['charge'] : []), ...(s.guard ? ['shell'] : []), ...(['bound', 'marked', 'poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => s.status[k])];
+    this.at(r).keys = s.hp <= 0 ? [] : [...(s.charging ? ['charge'] : []), ...(s.guard ? ['shell'] : []), ...(s.asleep ? ['sleep'] : []), ...(['bound', 'marked', 'poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => s.status[k])];
   }
 
   // ------------------------------------------------------------------ the fight
@@ -368,7 +386,7 @@ export class DialView {
       }
       if (c === 'defend' || c === 'wait' || c === 'run') return { kind: c };
       if (c === 'attack') {
-        const target = await this.target('foe', false);
+        const target = await this.target('foe', false, planFor(b, u, ATTACK), ATTACK);
         if (target !== null) return { kind: 'attack', target };
       } else if (c === 'skill' || c === 'duet') {
         const id = await dui.skill(u, this.lastSkill[u.idx], c === 'duet' ? duetsNow(b, u) : undefined);
@@ -501,6 +519,26 @@ export class DialView {
         case 'face':
           this.at(e).face = e.share;
           this.tint(this.at(e));
+          await this.wait(240);
+          break;
+        case 'size': {
+          // the whole of it has to fit under the strip, so it starts out small
+          const v = this.at(e);
+          const was = v.size ?? 1;
+          v.size = grown(e.share);
+          v.tall *= v.size / was;
+          await this.wait(180);
+          break;
+        }
+        case 'owed':
+          show({ owed: e.amount });
+          if (e.amount) this.pop(e, 'Later!', 0x90b8ff);
+          await this.wait(200);
+          break;
+        case 'doze':
+          show({ asleep: e.on });
+          this.icons(e);
+          if (!e.on) this.stage.shake(0.12, 260);
           await this.wait(240);
           break;
         case 'charge':

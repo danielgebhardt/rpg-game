@@ -11,10 +11,11 @@ import { CHARMS } from '../../../../src/noon/data/charms';
 import { HEROES, type Stats } from '../../../../src/noon/data/heroes';
 import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../../../../src/noon/data/items';
 import { SKILLS, skillFacts, type Skill } from '../../../../src/noon/data/skills';
-import { addItem, carry, equip, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
+import { addItem, carry, equip, has, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
 import { save } from '../../../../src/noon/save';
 import { noon } from '../../../../src/noon/session';
 import { questLog } from '../../../../src/noon/story/quests';
+import { WAIT_HERE } from '../../../../src/noon/story/ctx';
 
 const NAMES: [string, keyof Stats][] = [['HP', 'hp'], ['MP', 'mp'], ['Attack', 'atk'], ['Magic', 'mag'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'spd']];
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
@@ -370,7 +371,7 @@ async function options(p: Pages) {
 
 // ------------------------------------------------------------------ the campfire and the shop
 
-/** Returns which talk was picked, or -1 when the party gets up again. */
+/** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. */
 export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>): Promise<number> {
   const st = noon();
   const page = async (f: (p: Pages) => Promise<void>) => {
@@ -381,11 +382,12 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       p.close();
     }
   };
-  const opts = ['Rest', ...(talks.length ? ['Talk'] : []), 'Callings', ...(Object.keys(st.charms).length ? ['Charms'] : []), 'Save', 'Leave'];
+  const opts = ['Rest', ...(talks.length ? ['Talk'] : []), 'Callings', ...(Object.keys(st.charms).length ? ['Charms'] : []), ...(has(st, 'ch10_done') ? ['Wait for...'] : []), 'Save', 'Leave'];
   for (let at = 0; ; ) {
     const r = await ui.choose(opts.map((label) => (label === 'Talk' ? { label, right: `${talks.length}` } : { label })), { title: 'Campfire', start: at });
     if (r < 0 || opts[r] === 'Leave') return -1;
     at = r;
+    if (opts[r] === 'Wait for...') return WAIT_HERE;
     if (opts[r] === 'Rest') {
       await dark();
       sfx('inn');

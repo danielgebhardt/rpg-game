@@ -8,7 +8,7 @@ import { SKILLS, skillFacts, type StatusId } from '../../../../src/noon/data/ski
 import { canRun, canUse, canWait, forecast, inShade, duetsLeft, duetsNow, planFor, skillCost, type Battle, type Plan, type Ref, type Side, type Unit } from '../../../../src/noon/rules/battle';
 import { foeFace } from '../cast';
 
-export interface Shown { hp: number; mp: number; shield: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean }
+export interface Shown { hp: number; mp: number; shield: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean; /** hurt that it has put off */ owed: number; asleep: boolean }
 export type Command = 'attack' | 'skill' | 'item' | 'defend' | 'wait' | 'run' | 'auto' | 'allout' | 'repeat' | 'duet';
 const CMDS = ['attack', 'skill', 'item', 'defend', 'wait', 'run'] as const;
 
@@ -81,7 +81,7 @@ export class DialUI {
       r.icons = keys.join();
       r.mini.innerHTML = keys.map((k) => BADGE[k]).join('');
     });
-    const names = this.b.foes.filter((_, i) => sh.foe[i].hp > 0).map((f) => f.name);
+    const names = this.b.foes.map((f, i) => ({ name: f.name, s: sh.foe[i] })).filter((f) => f.s.hp > 0).map(({ name, s }) => name + (s.owed ? `: ${s.owed} for later` : s.asleep ? ' (asleep)' : ''));
     if (names.join('|') === this.foeKey) return;
     this.foeKey = names.join('|');
     this.foes.replaceChildren(...names.map((n) => h('div', '', n)));
@@ -217,7 +217,7 @@ export class DialUI {
     const mate = (s: (typeof sk)[0]) => (s.pair ? this.b.heroes.find((x) => x !== u && s.pair!.includes(x.id)) : undefined);
     const r = await this.picker(
       `${u.name}'s skills`, `${inShade(this.b) ? 'Half cost in the shade  ' : ''}MP ${u.mp}/${u.mmp}`,
-      sk.map((s) => ({ label: mate(s) ? `${s.name} (${mate(s)!.name})` : s.name, right: `${skillCost(this.b, s, u)} MP`, disabled: !canUse(this.b, u, s) })),
+      sk.map((s) => ({ label: mate(s) ? `${s.name} (${mate(s)!.name})` : s.name, right: this.b.away.includes(s.id) ? 'In a drawer' : `${skillCost(this.b, s, u)} MP`, disabled: !canUse(this.b, u, s) })),
       (i) => {
         this.info(sk[i].desc, `${skillFacts(sk[i])}${mate(sk[i]) ? `\n${this.b.ranks[sk[i].id] > 1 ? `When ${mate(sk[i])!.name}'s turn is one of the next two` : `When ${mate(sk[i])!.name}'s turn is next`}. It uses both turns. ${['Done already in this battle', 'Once more in this battle', 'Twice in this battle'][duetsLeft(this.b, sk[i].id)]}.` : ''}`);
         // the strip shows what the skill would do to it

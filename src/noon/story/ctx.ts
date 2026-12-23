@@ -19,8 +19,12 @@ export interface Ctx {
   wait: (ms: number) => Promise<void>;
   music: (name: string | null) => void;
   sfx: (name: string) => void;
+  /** the last page: names and thanks, over the morning */
+  credits: () => Promise<void>;
   toast: (s: string) => void;
   shake: () => void;
   flash: (color?: number) => void;
 }
+/** what `camp` answers when the party would like another time of day */
+export const WAIT_HERE = -2;
 export type Script = (c: Ctx) => Promise<void>;

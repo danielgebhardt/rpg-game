@@ -117,6 +117,16 @@ export const PEOPLE: Record<string, Look> = {
   nw_odd: { hair: 0xd8d0d8, clothes: 0x7a5a98, pants: 0x3a6a70, skin: 0x8a5a40, accent: 0xf0c850 },
   nw_zeph: { hair: 0x3a2a30, clothes: 0xa8d0e8, pants: 0x7098c0, skin: 0x7a4e38, accent: 0xffffff },
   nw_likeness: { hair: 0xf8d060, clothes: 0xf8c840, pants: 0xe0a830, skin: 0xffe49a, accent: 0xfff0b0 },
+  // Dimpsey: people who work evenings
+  nw_madder: { hair: 0xd8c0c8, clothes: 0x7a4a7a, pants: 0x4a2a4a, skin: 0xc88868, accent: 0xe05038 },
+  nw_taper: { hair: 0x6a4a38, clothes: 0x3a3a68, pants: 0x28284a, skin: 0x9a6a48, accent: 0xffd070 },
+  nw_tibb: { hair: 0x2a3a20, clothes: 0x24243a, pants: 0x3a5a30, skin: 0x8ab060, accent: 0xffffff },
+  nw_cricket: { hair: 0x3a5a28, clothes: 0x34344e, pants: 0x4a6a34, skin: 0x9ac070, accent: 0xf4f0e0 },
+  nw_twill: { hair: 0xfffce0, clothes: 0xe8ecff, pants: 0xb8c4f0, skin: 0xfff0d0, accent: 0xfff8a0 },
+  nw_flitt: { hair: 0x2a2030, clothes: 0x3a2440, pants: 0x201828, skin: 0xb8a0b8, accent: 0xe04858 },
+  nw_nod: { hair: 0xc8c0d8, clothes: 0x8a90c8, pants: 0x5a5e90, skin: 0xd8a888, accent: 0xffffff },
+  nw_wimple: { hair: 0xb86a38, clothes: 0xd8e4f4, pants: 0xd8e4f4, skin: 0xe8b890, accent: 0x6a8ac8 },
+  nw_hark: { hair: 0x4a2a20, clothes: 0xc85a48, pants: 0x7a3a38, skin: 0x8a5a40, accent: 0xf4ecd8 },
   nw_penumbra: { hair: 0x5a4a78, clothes: 0x3a3058, pants: 0x241c3c, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xb0a0e0 },
 };
 
@@ -138,6 +148,30 @@ export function rooster(): PixelCanvas[] {
     return p;
   };
   return Array.from({ length: 9 }, one);
+}
+
+/** The sun, come down for a walk: about as tall as a tall person, gold, and a little worried. */
+export function sunNear(): PixelCanvas {
+  const p = new PixelCanvas(80, 84);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const far = i % 2 ? 34 : 39;
+    const at = (t: number, r: number): [number, number] => [40 + Math.cos(t) * r, 42 + Math.sin(t) * r];
+    p.poly([at(a - 0.17, 27), at(a, far), at(a + 0.17, 27)], i % 2 ? 0xf0a030 : 0xf8c040);
+  }
+  p.ellipse(40, 42, 29, 29, (nx, ny) => { const d = Math.hypot(nx + 0.3, ny + 0.35); return d < 0.4 ? 0xfff4b8 : d < 0.85 ? 0xffe070 : d < 1.2 ? 0xf8c040 : 0xe89a30; });
+  for (const s of [-1, 1]) {
+    p.ellipse(40 + s * 10, 39, 4.6, 6, 0xffffff);
+    p.ellipse(40 + s * 10, 40, 2.8, 4, 0x6a3418);
+    p.px(39 + s * 10, 38, 0xffffff);
+    // both brows go up in the middle: he isn't at all sure about this
+    p.line(40 + s * 6, 28, 40 + s * 15, 32, 0xb86820, 2);
+    p.ellipse(40 + s * 18, 48, 4.4, 2.8, 0xf08850);
+  }
+  p.ellipse(40, 53, 5, 2.6, 0x8a3c20);
+  p.ellipse(40, 55, 5, 1.6, 0xf8c040);
+  p.outline(0x8a4a18);
+  return p;
 }
 
 export function peopleSheets(): Record<string, PixelCanvas[]> {

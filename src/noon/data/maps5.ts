@@ -121,6 +121,8 @@ export const MAPS5: Record<string, NoonMap> = {
       { id: 'bedman', x: 27, y: 24, look: 'nw_oldman', dir: 'up', talk: 'bedMan' },
       { id: 'cook5', x: 30, y: 12, look: 'nw_cook5', wander: true, talk: 'cook5' },
       { id: 'reader', x: 12, y: 16, look: 'nw_reader', wander: true, talk: 'reader' },
+      { id: 'noonW2', x: 18, y: 25, look: 'nw_noon', dir: 'left', talk: 'noonWalk', showIf: 'stop2', hideIf: 'stop3' },
+      { id: 'halW2', x: 20, y: 24, look: 'nw_halcyon', dir: 'left', talk: 'halWalk', showIf: 'stop2', hideIf: 'stop3' },
     ],
     warps: [{ x: 35, y: 14, to: 'orchard', tx: 1, ty: 29, dir: 'right' }, { x: 35, y: 15, to: 'orchard', tx: 1, ty: 30, dir: 'right' }, { x: 8, y: 10, to: 'ev_ilse', tx: 5, ty: 7, dir: 'up' }, { x: 27, y: 10, to: 'ev_ward', tx: 7, ty: 9, dir: 'up' }, { x: 8, y: 19, to: 'ev_shop', tx: 5, ty: 7, dir: 'up' }],
     chests: [{ id: 'n_eve1', x: 33, y: 2, item: 'seaglass' }, { id: 'n_eve2', x: 2, y: 27, item: 'coolwater', count: 3 }], triggers: [],
