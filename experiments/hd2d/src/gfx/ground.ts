@@ -35,6 +35,8 @@ export interface Land {
   plain: string;
   /** tiles painted with a texture of their own */
   paint?: Record<string, string>;
+  /** a dungeon seen as an island: no ground past its walls */
+  cut?: boolean;
   height(x: number, z: number): number;
   water: boolean;
   lava: boolean;
@@ -185,7 +187,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const hard = names.map((n) => HARD.has(n));
   const bed = names.indexOf('bed');
   const rock = names.map((n) => n === 'mountain' || n === 'lavaRock' || n === 'glass');
-  const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : 'sand') : -1;
+  const sandId = land.water ? idOf(map.theme === 'snow' || map.theme === 'ice' ? 'snow2' : map.theme === 'moor' ? 'bog' : map.kind === 'cave' && !map.theme && !/^(grotto|cove)/.test(map.id) ? 'mountain' : 'sand') : -1;
   const rgb = new Uint8Array(tw * th * 4);
   const hgt = new Float32Array(tw * th);
   const ids = new Int16Array(tw * th);
@@ -290,7 +292,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   const step = map.kind === 'world' ? 0.4 : 0.5;
   const nx = Math.round(pw / step);
   const nz = Math.round(ph / step);
-  const g = new THREE.PlaneGeometry(pw, ph, nx, nz).rotateX(-Math.PI / 2).translate(land.W / 2, 0, land.H / 2);
+  const g: THREE.BufferGeometry = new THREE.PlaneGeometry(pw, ph, nx, nz).rotateX(-Math.PI / 2).translate(land.W / 2, 0, land.H / 2);
   const pos = g.getAttribute('position');
   const uv = g.getAttribute('uv');
   for (let i = 0; i < pos.count; i++) {
@@ -298,6 +300,18 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
     uv.setY(i, 1 - uv.getY(i));
   }
   g.computeVertexNormals();
+  if (inside && land.cut) {
+    // nothing past the walls: what lies beyond is not ground
+    const ix = g.getIndex()!;
+    const keep: number[] = [];
+    for (let i = 0; i < ix.count; i += 3) {
+      const [a, b, c] = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+      const cx = Math.floor((pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3 + PAD);
+      const cy = Math.floor((pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3 + PAD);
+      if (dark[clamp(cy, 0, ph - 1) * pw + clamp(cx, 0, pw - 1)] < 1) keep.push(a, b, c);
+    }
+    g.setIndex(keep);
+  }
   const m = new THREE.MeshLambertMaterial({ map: dataTex(rgb, tw, th, true, false), normalMap: dataTex(normals(hgt, tw, th, 1, false), tw, th, false, false) });
   patch(m);
   const mesh = new THREE.Mesh(g, m);

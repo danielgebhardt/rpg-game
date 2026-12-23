@@ -84,6 +84,10 @@ for (const s of shots) {
       if (st.party.length > 1) for (const d of ['down', 'left', 'left', 'up', 'right', 'down', 'right'].slice(0, st.party.length * 2 - 1)) if (h.world.tryStep(d)) for (let i = 0; i < 5; i++) h.world.update(0.05), await new Promise((r) => setTimeout(r, 0));
       if (big) h.world.mini.big = true, document.querySelector('.minimap')!.classList.add('big'), h.world.update(0.05), h.world.anim.tick(500);
       h.ui.closeAll();
+      // no name plate, and no fade still running
+      h.ui.title?.remove();
+      h.ui.veil.style.transition = 'none';
+      h.ui.veil.style.opacity = '0';
       for (let i = 0; i < 12; i++) h.world.update(0.05);
       h.world.dio.tick(1);
       h.frame(0.05);

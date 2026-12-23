@@ -178,7 +178,7 @@ export class Kit {
       fragmentShader: `varying vec3 vP; varying vec2 vUv; uniform float uTime; uniform vec3 uC; ${NOISE} ${TIDED}
         void main(){ vec2 p = floor(vP.xy*14.0)/14.0; float e = min(vUv.x,1.0-vUv.x)*2.0; float edge = step(0.16*n1(vec2(p.y*3.0+uTime*${hot ? '0.6' : '4.0'},1.0)), e);
           float n = n1(vec2(p.x*5.0, p.y*0.7+uTime*${hot ? '0.45' : '3.4'}))*0.6 + n1(vec2(p.x*11.0, p.y*1.7+uTime*${hot ? '0.7' : '5.0'}))*0.4;
-          ${hot ? `vec3 c = mix(vec3(0.7,0.06,0.0),vec3(1.7,0.5,0.06),smoothstep(0.35,0.7,n)); c = mix(c,vec3(2.2,1.3,0.4),step(0.74,n)); gl_FragColor = vec4(c, edge);` : `vec3 c = uC*(0.22+0.75*floor(smoothstep(0.3,0.75,n)*4.0)/4.0); gl_FragColor = vec4(tided(c), edge*(0.62+0.35*n));`} }`,
+          ${hot ? `vec3 c = mix(vec3(0.7,0.06,0.0),vec3(1.7,0.5,0.06),smoothstep(0.35,0.7,n)); c = mix(c,vec3(2.2,1.3,0.4),step(0.74,n)); gl_FragColor = vec4(c, edge);` : `vec3 c = uC*(0.22+0.75*floor(smoothstep(0.3,0.75,n)*4.0)/4.0); gl_FragColor = vec4(tided(c), edge*(0.45+0.45*n));`} }`,
     });
     const o = new THREE.Mesh(new THREE.PlaneGeometry(w, y1 - y0).translate(0, (y1 + y0) / 2, 0), m);
     o.position.set(x, 0, z);
