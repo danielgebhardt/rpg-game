@@ -15,6 +15,8 @@ export const ICONS = {
   quests: line('<path d="M6 4h10.5A2.5 2.5 0 0 1 19 6.5V20H8.5A2.5 2.5 0 0 1 6 17.5z"/><path d="M9.5 9H15M9.5 13H15"/>'),
   save: line('<path d="M20 4C12 4 7 9 5 20"/><path d="M20 4c.5 7-3 12-12.5 12M9 13l5-4"/>'),
   settings: line('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  map: line('<path d="M3.5 6.5 9 4l6 2.5L20.500 4v13.500L15 20l-6-2.500L3.500 20zM9 4v13.500M15 6.500V20"/>'),
+  help: line('<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.600a2.400 2.400 0 1 1 3.600 2.100c-.8.5-1.200 1-1.200 1.900M12 16.600v.1"/>'),
   close: line('<path d="M6 6l12 12M18 6L6 18"/>'),
   back: line('<path d="M14.5 5l-7 7 7 7"/>'),
   menu: line('<path d="M5 7.5h14M5 12h14M5 16.5h14"/>'),

@@ -99,18 +99,16 @@ try {
 
   // ---- field menu: Skills
   await key('x', 600); // open the field menu
-  await key('ArrowDown', 120);
-  await key('ArrowDown', 120); // Skills (Quick Heal is in the menu with Tobin)
-  await key('z', 400);
-  await key('ArrowDown', 120);
-  await key('ArrowDown', 120); // Tobin
-  await key('z', 400);
+  await tapRow(page, 'Tobin');
+  await sleep(300);
+  await tapRow(page, 'Skills');
+  await sleep(300);
   const help0 = await ev(() => {
     const sc = (window as any).__rpg.world;
     const texts = sc.children.list.filter((o: any) => o.type === 'BitmapText' && o.visible).map((o: any) => o.text as string);
     return texts.join(' | ').replace(/\n/g, ' ');
   });
-  ok(help0.includes('Restores 35 HP') && help0.includes('Tap again to use'), 'the field Skills list shows Heal\'s description', `field help: ${help0}`);
+  ok(help0.includes('Restores 35 HP') && help0.includes('Tap again to cast'), 'the field Skills list shows Heal\'s description', `field help: ${help0}`);
   await key('ArrowDown', 120);
   await key('ArrowDown', 120); // Ward: battle only
   const help1 = await ev(() => (window as any).__rpg.world.children.list.filter((o: any) => o.type === 'BitmapText' && o.visible).map((o: any) => o.text as string).join(' | ').replace(/\n/g, ' '));

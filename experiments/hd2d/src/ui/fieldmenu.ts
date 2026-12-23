@@ -7,21 +7,25 @@ import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../../c
 import { SKILLS, type Skill } from '../../core/data/skills';
 import { skillFacts } from '../../core/data/skillinfo';
 import { sfx } from '../../core/game/audio';
+import { bagList, BAG_TABS, betterSlots, freeShards, gearOptions, healKnown, healPreview, heroBonds, heroNote, heroStrengths, leftWith, mapStops, nextStep, partySpot, rewards, shardLine, SLOT_NAME, SLOTS, traveller, travelBlock, wear, wearBest, type GearOption } from '../../core/game/menudata';
+import { BOSS_ICONS, HERO_ICONS, isMet, lessons } from '../../core/data/help';
+import { cellAt } from '../../core/world/legend';
 import { questLog, questTag, type QuestEntry } from '../../core/game/quests';
-import { changes, DODGE_TEXT, gain, longChanges, shortChanges } from '../../core/game/gear';
+import { betterFor, betterForText, changes, DODGE_TEXT, isGear, longChanges, shortChanges, type Slot } from '../../core/game/gear';
 import { CONTROLS } from '../../core/game/keys';
 import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem } from '../../core/game/useitem';
-import { quickHeal, quickHealMessage, quickHealUnlocked } from '../../core/game/quickheal';
+import { quickHeal, quickHealMessage } from '../../core/game/quickheal';
 import { game, settingRows, settings, updateSettings } from '../../core/game/session';
 import { switchLook } from '../../core/look';
 import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, isVisiting, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../../core/game/state';
-import { arrival, teleportBlock, teleportTowns } from '../../core/game/teleport';
-import { ICONS, type IconName } from './icons';
-import { bar, heroRows, Screen, stat } from './screen';
+import { arrival } from '../../core/game/teleport';
+import { ICONS, STATUS_ICONS } from './icons';
 import { savesMenu } from './saves';
+import { mapPicture } from './minimap';
+import { bar, HERO, heroCard, heroRows, Screen, stat } from './screen';
 import { figure } from './sprites';
 import { delta } from './shop';
-import { h, TAB, type UI } from './ui';
+import { h, TAB, type Row, type Tabs, type UI } from './ui';
 
 export function fmtTime(sec: number) {
   const hr = Math.floor(sec / 3600);
@@ -41,81 +45,80 @@ const DONE = 0xa39d95;
 const GOOD = 0xa5dc7c;
 const BAD = 0xf0907a;
 
+/** Where the menu was left, so it opens there again: a hero's tab, and the row of the main menu. */
+const left = { tab: 0, row: '' };
+
 export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuResult> {
   const st = game();
   sfx('confirm');
-  const s = new Screen(ui);
+  const s = new Screen(ui, true);
   try {
-    let start = 0;
     for (;;) {
-      s.page(place, '', `Time ${fmtTime(st.playtime)}`);
+      s.page(place, '', `Time ${fmtTime(st.playtime)}`, false);
       // messages at the foot, clear of the party's HP
       ui.root.classList.add('home');
-      // the party, for a look: a tap on a hero opens their status
+      const next = nextStep(st);
+      {
+        const n = s.box('next');
+        n.append(h('b', '', 'Next'), next.step, h('small', '', `Where: ${next.place}`));
+      }
       const party = s.box('party');
-      let tapped = -1;
-      heroRows().forEach((r, i) => {
-        const b = party.appendChild(h('button', 'row'));
-        b.type = 'button';
-        b.tabIndex = -1;
-        b.append(r.el!);
-        b.addEventListener('click', () => {
-          tapped = i;
-          ui.key('cancel');
-        });
-      });
-      const opts: [string, IconName][] = [
-        ['Items', 'item'],
-        ...(quickHealUnlocked(st) ? ([['Quick Heal', 'heal']] as [string, IconName][]) : []),
-        ['Skills', 'skill'],
-        ['Equip', 'equip'],
-        ['Shards', 'shards'],
-        ['Status', 'status'],
-        ['Quests', 'quests'],
-        ['Save', 'save'],
-        ['Settings', 'settings'],
+      const heal = healPreview(st);
+      const free = freeShards(st).length;
+      const paid = rewards(st);
+      const opts: (Row & { label: string })[] = [
+        ...(healKnown(st) ? [{ label: 'Heal all', icon: ICONS.heal, right: heal.mp ? `${heal.mp} MP` : '', disabled: !!heal.why }] : []),
+        { label: 'Map & travel', icon: ICONS.map },
+        { label: 'Items', icon: ICONS.item },
+        { label: 'Shards', icon: ICONS.shards, tag: free ? `${free}` : undefined },
+        { label: 'Quests', icon: ICONS.quests, tag: paid ? `${paid}` : undefined },
+        { label: 'Save', icon: ICONS.save },
+        { label: 'Settings', icon: ICONS.settings },
+        { label: 'Help', icon: ICONS.help },
       ];
-      const r = await ui.choose(opts.map(([label, i]) => ({ label, icon: ICONS[i] })), { host: s.box('body fit'), cls: 'menu-grid', cols: 2, start });
+      const heroes = st.party.map((m): Row => ({ label: CLASSES[m.id].hero, el: heroCard(m, '', heroNote(st, m)), host: party }));
+      const n = heroes.length;
+      const at = opts.findIndex((o) => o.label === left.row && !o.disabled);
+      const r = await s.choose([...heroes, ...opts], { host: s.box('body fit'), cls: 'menu-grid', cols: 2, start: n + Math.max(0, at) });
       ui.root.classList.remove('home');
-      if (tapped >= 0) {
-        await statusMenu(s, tapped);
+      if (r < 0) return {};
+      if (r < n) {
+        await heroPage(s, r);
         continue;
       }
-      if (r < 0) return {};
-      start = r;
-      if (['Quick Heal', 'Save'].includes(opts[r][0])) ui.root.classList.add('home');
-      switch (opts[r][0]) {
-        case 'Items':
-          await itemsMenu(s);
-          break;
-        case 'Quick Heal': {
+      const pick = opts[r - n].label;
+      left.row = pick;
+      if (pick === 'Heal all') ui.root.classList.add('home');
+      switch (pick) {
+        case 'Heal all': {
           const res = quickHeal(st);
           sfx(res.casts.length ? 'heal' : 'bump');
           ui.toast(quickHealMessage(res), 2200);
           break;
         }
-        case 'Skills': {
-          const warp = await skillsMenu(s);
+        case 'Map & travel': {
+          const warp = await mapPage(s);
           if (warp) return { warp };
           break;
         }
-        case 'Equip':
-          await equipMenu(s);
+        case 'Items':
+          await itemsMenu(s);
           break;
         case 'Shards':
           await shardsMenu(s);
-          break;
-        case 'Status':
-          await statusMenu(s);
           break;
         case 'Quests':
           await questsMenu(s);
           break;
         case 'Save':
+          s.page('Save');
           if (await savesMenu(ui)) return { title: true };
           break;
         case 'Settings':
           await settingsMenu(s);
+          break;
+        case 'Help':
+          await helpPage(s);
           break;
       }
     }
@@ -126,36 +129,55 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
 }
 
 /** Choose a hero from full party cards. `why` says why one can't be picked ('' if they can). */
-function pickHero(s: Screen, title: string, sub = '', why?: (m: Hero) => string) {
+function pickHero(s: Screen, title: string, sub = '', why?: (m: Hero) => string, note?: (m: Hero) => string) {
   s.page(title, sub);
-  const rows = heroRows(why);
-  return s.ui.choose(rows, { host: s.box('body fit'), start: Math.max(0, rows.findIndex((r) => !r.disabled)) });
+  const rows = heroRows((m) => why?.(m) ?? '', note);
+  return s.choose(rows, { host: s.box('body fit'), start: Math.max(0, rows.findIndex((r) => !r.disabled)) });
 }
 
-const ORDER = ['use', 'weapon', 'armor', 'accessory', 'key'];
 export const itemIcon = (it: Item) => ICONS[({ use: 'item', weapon: 'weapon', armor: 'armor', accessory: 'accessory', key: 'key' } as const)[it.kind]];
 
+/** The bag: a tab for things to use, one for gear and one for key items. */
 async function itemsMenu(s: Screen) {
   const st = game();
   let start = 0;
+  let tab = 0;
   const view = { top: 0 };
   for (;;) {
-    const ids = Object.keys(st.inv).filter((i) => ITEMS[i]);
-    ids.sort((a, b) => ORDER.indexOf(ITEMS[a].kind) - ORDER.indexOf(ITEMS[b].kind));
-    if (!ids.length) {
-      s.ui.toast('Your bag is empty.');
-      return;
-    }
+    const ids = bagList(st, tab);
     s.page('Items');
-    const host = s.box('body');
-    const why = (it: Item) => itemBlock(st, it);
-    const pick = await s.ui.choose(
-      ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: !!why(ITEMS[i]) })),
-      { host, infoHost: s.info(), start, view, tapSelects: true, action: 'Use', info: (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: why(ITEMS[ids[i]]) }) },
+    const why = (it: Item) => (isGear(it) ? (st.party.some((m) => canEquip(m.id, it.id)) ? '' : 'Nobody here can wear it.') : itemBlock(st, it));
+    const pick = await s.choose(
+      ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: tab < 2 && !!why(ITEMS[i]), tag: betterFor(st, i).length ? 'Better' : undefined })),
+      {
+        host: s.box('body'),
+        infoHost: s.info(),
+        start,
+        view,
+        tapSelects: true,
+        tabs: { names: BAG_TABS.map((t) => t.name), at: tab, dim: BAG_TABS.map((_, i) => !bagList(st, i).length), none: BAG_TABS[tab].none },
+        action: ['Use', 'Equip', ''][tab],
+        info: (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: tab === 2 ? '' : why(ITEMS[ids[i]]) || betterForText(st, ids[i]) }),
+      },
     );
     if (pick < 0) return;
+    if (pick >= TAB) {
+      tab = pick - TAB;
+      start = view.top = 0;
+      continue;
+    }
     start = pick;
     const it = ITEMS[ids[pick]];
+    if (it.kind === 'key') continue;
+    if (isGear(it)) {
+      const slot = it.kind;
+      const who = await pickHero(s, it.name, 'Who puts it on?', (m) => (canEquip(m.id, it.id) ? '' : "Can't wear this"), (m) => comma(shortChanges(changes(m, slot, it.id), 2)) || 'Same as now');
+      if (who >= 0 && equip(st, st.party[who], slot, it.id)) {
+        sfx('confirm');
+        s.ui.toast(`${CLASSES[st.party[who].id].hero} puts on the ${it.name}.`);
+      }
+      continue;
+    }
     const who = await pickHero(s, it.name, 'Use it on whom?', (m) => itemNoNeed(it, m));
     if (who < 0) continue;
     const said = useItem(st, it, st.party[who]);
@@ -167,116 +189,161 @@ async function itemsMenu(s: Screen) {
 /** Why a skill can't be cast from the field menu, or '' if it can. */
 function fieldBlock(s: Skill, caster: Hero) {
   if (!s.field) return s.pair ? 'Dawn Arts are used in battle, at Dawn.' : 'Only in battle.';
-  if (s.id === 'teleport') {
-    const st = game();
-    const why = teleportBlock(st, MAPS[st.map]);
-    if (why) return why;
-    if (!teleportTowns(st, MAPS[st.map]).length) return 'No other town visited yet.';
-  }
+  if (s.id === 'teleport') return 'Open Map & travel in the menu to use it.';
   if (caster.hp <= 0) return `${CLASSES[caster.id].hero} has fallen.`;
   if (caster.mp < s.mp) return 'Not enough MP.';
-  return s.id === 'teleport' ? '' : skillWasted(game(), s);
+  return skillWasted(game(), s);
 }
 
-/** The field Skills list. Returns where to go if a Teleport was cast. */
-async function skillsMenu(s: Screen): Promise<FieldMenuResult['warp']> {
+const HERO_TABS = ['Gear', 'Skills', 'Status'];
+const comma = (t: string) => t.replace(/ (?=[+-])/g, ', ').replaceAll('-', '−');
+
+/** One hero: what they wear, what they can do and how they are, a tab each. The row of faces turns to the others. */
+async function heroPage(s: Screen, who: number) {
   const st = game();
-  const ui = s.ui;
-  const who = await pickHero(s, 'Skills', 'Whose skills?');
-  if (who < 0) return;
-  const caster = st.party[who];
-  const name = CLASSES[caster.id].hero;
-  let start = 0;
+  const start = [0, 0, 0];
   for (;;) {
-    // every skill is listed so it can be read; field spells can be cast from here
-    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => skillFor(st, id));
-    if (!sk.length) {
-      ui.toast(`${name} has no skills yet.`);
-      return;
-    }
-    s.page(`${name}'s skills`, `MP ${caster.mp}/${heroStats(caster).mp}`);
-    const host = s.box('body');
-    const pick = await ui.choose(
-      sk.map((k) => ({ label: k.name, right: k.tide && !k.mp ? (k.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${k.mp} MP`, disabled: !!fieldBlock(k, caster), color: k.tide ? DAWN : undefined })),
-      {
-        host,
-        infoHost: s.info(),
-        start,
-        tapSelects: true,
-        action: 'Cast',
-        info: (i) => ({ head: sk[i].name, text: sk[i].desc, facts: `${skillFacts(sk[i], caster.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '')} ${fieldBlock(sk[i], caster)}`.trim() }),
-      },
-    );
-    if (pick < 0) return;
-    start = pick;
-    const k = sk[pick];
-    if (k.id === 'teleport') {
-      const towns = teleportTowns(st, MAPS[st.map]);
-      s.page('Teleport', 'Where to?');
-      const t = await ui.choose(towns.map((tw) => tw.name), { host: s.box('body fit') });
-      if (t < 0) continue;
-      caster.mp -= k.mp;
-      sfx('heal');
-      return arrival(towns[t]);
-    }
-    const targets = k.target === 'allies' ? st.party.filter((m) => m.hp > 0) : [];
-    if (k.target === 'ally' || k.target === 'deadAlly') {
-      const t = await pickHero(s, k.name, 'Cast it on whom?', (m) => skillNoNeed(k, m));
-      if (t < 0) continue;
-      targets.push(st.party[t]);
-    }
-    const said = castInField(k, caster, targets);
-    sfx('heal');
-    ui.toast(said);
+    const m = st.party[who];
+    const cls = CLASSES[m.id];
+    s.page(cls.hero, `${cls.className}, level ${m.level}`);
+    s.heroes(who);
+    const tabs = { names: HERO_TABS, at: left.tab };
+    const r = await [gearTab, skillsTab, statusTab][left.tab](s, m, tabs, start);
+    if (r < 0) return;
+    if (r >= HERO) {
+      if (r !== HERO + who) start.fill(0);
+      who = r - HERO;
+    } else if (r >= TAB) left.tab = r - TAB;
   }
 }
+type HeroTab = (s: Screen, m: Hero, tabs: Tabs, start: number[]) => Promise<number>;
 
-async function equipMenu(s: Screen) {
+const gearTab: HeroTab = async (s, m, tabs, start) => {
   const st = game();
-  const ui = s.ui;
-  const who = await pickHero(s, 'Equip', 'Whose gear?');
-  if (who < 0) return;
-  const m = st.party[who];
-  const slots = ['weapon', 'armor', 'accessory'] as const;
-  let start = 0;
+  const better = betterSlots(st, m);
+  const rows: Row[] = SLOTS.map((sl) => ({ label: m.equip[sl] ? ITEMS[m.equip[sl]!].name : 'Nothing', sub: SLOT_NAME[sl], icon: ICONS[sl], right: better.includes(sl) ? 'Better in bag ›' : '›', rightColor: better.includes(sl) ? GOOD : undefined }));
+  const shards = shardsAtHand(st).length > 0;
+  if (shards) rows.push({ label: m.attuned ? SHARDS[m.attuned.id].name : 'No shard', sub: m.attuned ? `Shard, ${m.attuned.sp} points` : 'Shard', icon: ICONS.shards, right: !m.attuned && freeShards(st).length ? 'One is free ›' : '›', rightColor: !m.attuned && freeShards(st).length ? GOOD : undefined });
+  rows.push({ label: 'Best gear', cls: 'act-row', disabled: !better.length });
+  const r = await s.choose(rows, { host: s.box('body fit'), start: start[0], tabs, head: statGrid(m) });
+  if (r < 0 || r >= TAB) return r;
+  start[0] = r;
+  if (rows[r].label === 'Best gear') {
+    const on = wearBest(st, m);
+    s.ui.toast(`${CLASSES[m.id].hero} puts on ${list(on)}.`, 2400);
+    start[0] = 0;
+    return TAB;
+  }
+  return r < SLOTS.length ? slotPage(s, st.party.indexOf(m), SLOTS[r]) : shardPage(s, st.party.indexOf(m));
+};
+const list = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]);
+
+/** What a hero could wear in one slot, best first, with what the others are wearing. Resolves as the page to show next (see `heroPage`). */
+async function slotPage(s: Screen, who: number, sl: Slot): Promise<number> {
+  const st = game();
   for (;;) {
-    s.page(CLASSES[m.id].hero, `${CLASSES[m.id].className}, level ${m.level}`);
-    s.box('sheet').append(statGrid(m));
-    const slot = await ui.choose(
-      slots.map((sl) => ({ label: m.equip[sl] ? ITEMS[m.equip[sl]!].name : 'Nothing', sub: `${sl[0].toUpperCase()}${sl.slice(1)}`, icon: ICONS[sl], right: '›' })),
-      { host: s.box('body fit'), start },
-    );
-    if (slot < 0) return;
-    start = slot;
-    const sl = slots[slot];
+    const m = st.party[who];
     const now = m.equip[sl];
-    // the best for this hero first, then the empty slot
-    const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(m.id, i));
-    const worth = new Map(opts.map((i) => [i, gain(m, sl, i)]));
-    opts.sort((a, b) => worth.get(b)! - worth.get(a)!);
-    const ids: (string | undefined)[] = [...opts, undefined];
-    // each row shows what changes most for this hero; the box below has every stat that changes
-    const rows = ids.map((id) => {
-      const g = id ? worth.get(id)! : gain(m, sl, id);
-      return { label: id ? ITEMS[id].name : now ? `Take off ${ITEMS[now].name}` : 'Leave empty', icon: id ? itemIcon(ITEMS[id]) : ICONS.close, right: shortChanges(changes(m, sl, id), 2).replace(/ (?=[+-])/g, ', ').replaceAll('-', '−') || 'same', rightColor: g > 0.01 ? GOOD : g < -0.01 ? BAD : undefined };
-    });
+    const opts = gearOptions(st, m, sl);
+    const owner = (o: GearOption) => (o.from && o.from !== m ? CLASSES[o.from.id].hero : '');
+    const rows = opts.map((o): Row => ({
+      label: o.id ? ITEMS[o.id].name : now ? 'Take it off' : 'Leave it empty',
+      sub: o.from === m ? 'Wearing' : owner(o) ? `${owner(o)} is wearing it` : undefined,
+      icon: o.id ? itemIcon(ITEMS[o.id]) : ICONS.close,
+      right: comma(shortChanges(changes(m, sl, o.id), 2)) || 'same',
+      rightColor: o.gain > 0.01 ? GOOD : o.gain < -0.01 ? BAD : undefined,
+    }));
     s.page(`${CLASSES[m.id].hero}'s ${sl}`, `Now: ${now ? ITEMS[now].name : 'nothing'}`);
-    const host = s.box('body');
-    const pick = await ui.choose(rows, {
-      host,
+    s.heroes(who);
+    const r = await s.choose(rows, {
+      host: s.box('body'),
       infoHost: s.info(),
       tapSelects: true,
-      action: (i) => (ids[i] ? 'Equip' : 'Remove'),
+      action: (i) => (opts[i].from === m || opts[i].id === now ? '' : !opts[i].id ? 'Remove' : owner(opts[i]) ? 'Swap' : 'Equip'),
       info: (i) => {
-        const id = ids[i];
-        const change = !id && !now ? 'The slot is empty.' : delta(longChanges(changes(m, sl, id))) || 'No change.';
-        return { head: id ? ITEMS[id].name : now ? 'Take it off' : 'Empty', text: id ? ITEMS[id].desc : now ? `Take off the ${ITEMS[now].name}.` : 'Leave the slot empty.', facts: change };
+        const o = opts[i];
+        const change = o.id === now ? '' : delta(longChanges(changes(m, sl, o.id))) || 'No change.';
+        const other = o.from && o.from !== m ? leftWith(m, sl, o.from) : undefined;
+        const swap = owner(o) ? `${owner(o)} gets ${other ? `the ${ITEMS[other].name}` : 'nothing'} in return.` : '';
+        return { head: o.id ? ITEMS[o.id].name : rows[i].label, text: o.id ? ITEMS[o.id].desc : now ? `Back in the bag goes the ${ITEMS[now].name}.` : 'Nothing in this slot.', facts: [change, swap].filter(Boolean).join('\n') };
       },
     });
-    if (pick < 0) continue;
-    equip(st, m, sl, ids[pick]);
+    if (r >= HERO) {
+      // the same slot, on somebody else
+      who = r - HERO;
+      continue;
+    }
+    if (r >= 0) wear(st, m, sl, opts[r]);
+    return s.closing ? -1 : HERO + who;
   }
 }
+
+/** Which shard a hero carries: each one as it would be in their hands. */
+async function shardPage(s: Screen, who: number): Promise<number> {
+  const st = game();
+  for (;;) {
+    const m = st.party[who];
+    const ids = shardsAtHand(st);
+    s.page(`${CLASSES[m.id].hero}'s shard`, `Now: ${m.attuned ? SHARDS[m.attuned.id].name : 'none'}`);
+    s.heroes(who);
+    const card = s.box('body sheet');
+    const show = (i: number) => card.replaceChildren(...(ids[i] ? [shardCard(ids[i], pageOf(ids[i]), m.id)] : [h('p', 'none', 'Carry no shard.')]));
+    const r = await s.choose(
+      [...ids.map((id): Row => ({ label: SHARDS[id].name, color: DAWN, right: shardHolder(st, id) ? (shardHolder(st, id) === m ? 'Carrying' : CLASSES[shardHolder(st, id)!.id].hero) : 'Free' })), ...(m.attuned ? [{ label: 'Set it down' }] : [])],
+      { host: s.box('body fit'), tapSelects: true, start: Math.max(0, m.attuned ? ids.indexOf(m.attuned.id) : ids.findIndex((id) => !shardHolder(st, id))), onMove: show },
+    );
+    if (r >= HERO) {
+      who = r - HERO;
+      continue;
+    }
+    if (r >= 0 && ids[r] !== m.attuned?.id) {
+      if (ids[r]) giveShard(s, ids[r], m);
+      else {
+        attune(st, m.attuned!.id, null);
+        sfx('cancel');
+      }
+    }
+    return s.closing ? -1 : HERO + who;
+  }
+}
+
+function giveShard(s: Screen, id: string, m: Hero) {
+  const had = m.attuned && m.attuned.id !== id ? SHARDS[m.attuned.id].name : null;
+  attune(game(), id, m.id);
+  sfx('holy');
+  s.ui.toast(`${CLASSES[m.id].hero} attuned to the ${SHARDS[id].name}${had ? ` (set down the ${had})` : ''}.`, 2200);
+}
+
+const skillsTab: HeroTab = async (s, m, tabs, start) => {
+  const st = game();
+  // every skill is listed so it can be read; field spells can be cast from here
+  const sk = [...heroSkills(m), ...heroArts(st, m.id)].map((id) => skillFor(st, id));
+  const pick = await s.choose(
+    sk.map((k) => ({ label: k.name, right: k.tide && !k.mp ? (k.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${k.mp} MP`, disabled: !!fieldBlock(k, m), color: k.tide ? DAWN : undefined })),
+    {
+      host: s.box('body'),
+      infoHost: s.info(),
+      start: start[1],
+      tapSelects: true,
+      tabs: { ...tabs, none: 'No skills yet.' },
+      action: 'Cast',
+      info: (i) => ({ head: sk[i].name, text: sk[i].desc, facts: `${skillFacts(sk[i], m.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '')} ${fieldBlock(sk[i], m)}`.trim() }),
+    },
+  );
+  if (pick < 0 || pick >= TAB) return pick;
+  start[1] = pick;
+  const k = sk[pick];
+  const targets = k.target === 'allies' ? st.party.filter((p) => p.hp > 0) : [];
+  if (k.target === 'ally' || k.target === 'deadAlly') {
+    const t = await pickHero(s, k.name, 'Cast it on whom?', (p) => skillNoNeed(k, p));
+    if (t < 0) return s.closing ? -1 : TAB + 1;
+    targets.push(st.party[t]);
+  }
+  const said = castInField(k, m, targets);
+  sfx('heal');
+  s.ui.toast(said);
+  return TAB + 1;
+};
 
 function statGrid(m: Hero) {
   const s = heroStats(m);
@@ -302,7 +369,7 @@ async function shardsMenu(s: Screen) {
       return;
     }
     s.page('Shards', 'Pieces of the Dawnshard');
-    const r = await ui.choose(
+    const r = await s.choose(
       ids.map((id) => {
         const m = shardHolder(st, id);
         return { label: SHARDS[id].name, icon: ICONS.shards, sub: `${shardSp(st, id)} Shard Points`, right: m ? CLASSES[m.id].hero : 'No one', color: DAWN };
@@ -314,14 +381,14 @@ async function shardsMenu(s: Screen) {
     const id = ids[r];
     // after the Dawnforge a board has two pages; open on the one the shard is working on
     const tier2 = !!st.party[0].tier2 && !!TIER2[id];
-    let page: 1 | 2 = tier2 && nodesOpen(id, shardSp(st, id)) === SHARDS[id].nodes.length ? 2 : 1;
+    let page = pageOf(id);
     for (;;) {
       const holder = shardHolder(st, id);
       s.page(page === 2 ? 'Tier 2' : 'Shard board');
       s.box('body sheet').append(shardCard(id, page));
       const flip = page === 1 ? 'See tier 2' : 'See tier 1';
       const opts = ['Attune to…', ...(tier2 ? [flip] : []), ...(holder ? ['Set it down'] : [])];
-      const a = await ui.choose(opts, { host: s.box('body fit'), cols: opts.length > 2 ? 3 : 2 });
+      const a = await s.choose(opts, { host: s.box('body fit'), cols: opts.length > 2 ? 3 : 2 });
       if (a < 0) break;
       if (opts[a] === flip) {
         page = page === 1 ? 2 : 1;
@@ -335,19 +402,18 @@ async function shardsMenu(s: Screen) {
       // Resonance: list each hero with the skill they would draw out; the card above previews their version
       s.page('Attune to…', SHARDS[id].name);
       const card = s.box('body sheet');
-      const who = await ui.choose(
+      const who = await s.choose(
         st.party.map((p) => ({ label: CLASSES[p.id].hero, right: (page === 2 ? tier2For(id, p.id) : nodesFor(id, p.id))[2].name, color: p === holder ? DAWN : undefined })),
         { host: s.box('body fit'), infoHost: undefined, tapSelects: true, start: Math.max(0, holder ? st.party.indexOf(holder) : 0), onMove: (i) => card.replaceChildren(shardCard(id, page, st.party[i].id)) },
       );
       if (who < 0) continue;
-      const m = st.party[who];
-      const had = m.attuned && m.attuned.id !== id ? SHARDS[m.attuned.id].name : null;
-      attune(st, id, m.id);
-      sfx('holy');
-      ui.toast(`${CLASSES[m.id].hero} attuned to the ${SHARDS[id].name}${had ? ` (set down the ${had})` : ''}.`, 2200);
+      giveShard(s, id, st.party[who]);
     }
   }
 }
+
+/** The page a shard is working on. */
+const pageOf = (id: string): 1 | 2 => (game().party[0].tier2 && TIER2[id] && nodesOpen(id, shardSp(game(), id)) === SHARDS[id].nodes.length ? 2 : 1);
 
 /** One shard: blurb, Shard Points and six nodes (page 2: nodes 7 to 11 and the hero's own), as `preview` would have it. */
 function shardCard(id: string, page: 1 | 2, preview?: string) {
@@ -404,7 +470,7 @@ async function questsMenu(s: Screen) {
     const list = lists[tab];
     s.page('Quests', `${open} open`);
     // tapping a row describes it below; tapping it again does nothing more, Back closes
-    const r = await s.ui.choose(
+    const r = await s.choose(
       list.map((e) => ({ label: e.title, right: e.state === 'report' ? questTag(e) : undefined, rightColor: DAWN })),
       { host: s.box('body'), infoHost: s.info(), start, tapSelects: true, tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length), none: 'Nothing here.' }, info: (i) => ({ head: list[i].title, text: list[i].step, facts: `From ${list[i].from}` }) },
     );
@@ -416,21 +482,18 @@ async function questsMenu(s: Screen) {
   }
 }
 
-async function statusMenu(s: Screen, who = -1) {
+const statusTab: HeroTab = (s, m, tabs) => {
   const st = game();
-  if (who < 0) who = await pickHero(s, 'Status', 'Look at whom?');
-  if (who < 0) return;
-  const m = st.party[who];
   const cls = CLASSES[m.id];
   const hs = heroStats(m);
-  s.page('Status');
-  const p = s.box('body sheet');
+  const p = h('div', 'sheet');
   const top = p.appendChild(h('div', 'hero-top'));
   top.appendChild(h('div', 'pedestal')).append(figure(cls.look, 96));
   const bio = top.appendChild(h('div'));
-  bio.append(h('h3', '', cls.hero), h('p', '', `${cls.className}, level ${m.level}`), h('p', '', cls.bio));
-  const bars = p.appendChild(h('div', 'bars'));
-  bars.style.cssText = 'width:100%;grid-template-columns:1fr 1fr;gap:14px';
+  bio.style.flex = '1';
+  bio.append(h('p', '', cls.bio));
+  const bars = bio.appendChild(h('div', 'bars'));
+  bars.style.cssText = 'width:100%;margin-top:8px';
   bars.append(stat('HP', m.hp, hs.hp), stat('MP', m.mp, hs.mp, 'mp'));
   const g = statGrid(m);
   g.style.margin = '';
@@ -439,27 +502,96 @@ async function statusMenu(s: Screen, who = -1) {
   xp.style.cssText = 'grid-template-columns:auto 1fr;margin-bottom:14px';
   xp.append(h('span', '', 'Next level'), h('i', '', xpLeft(st, m)), bar(Math.min(m.xp, xpToNext(m.level)), xpToNext(m.level), 'mp'));
   const dl = p.appendChild(h('dl'));
-  const line = (k: string, v: string) => dl.append(h('dt', '', k), h('dd', '', v));
-  const gear = (id?: string) => (id ? ITEMS[id].name : 'None');
-  line('Weapon', gear(m.equip.weapon));
-  line('Armor', gear(m.equip.armor));
-  line('Accessory', gear(m.equip.accessory));
-  line('Attuned', m.attuned ? `${SHARDS[m.attuned.id].name} (${m.attuned.sp} SP)` : 'None');
-  line('Skills', heroSkills(m).map((k) => SKILLS[k].name).join(', ') || 'None yet');
-  await closed(s, p);
+  for (const [k, v] of [['Shard', shardLine(m)], ...heroStrengths(m), ...(m.poison ? [['Poisoned', 'Loses HP every round of a battle']] : [])]) dl.append(h('dt', '', k), h('dd', '', v));
+  const bonds = heroBonds(st, m.id);
+  if (bonds.length) p.append(h('h4', 'sec', 'Bonds'));
+  for (const b of bonds) {
+    const row = p.appendChild(h('div', 'bond'));
+    const n = row.appendChild(h('span', '', b.name));
+    n.append(h('small', '', b.art || 'Talk at a campfire'));
+    const pips = row.appendChild(h('span', 'pips', '◆'.repeat(b.rank)));
+    pips.append(h('u', '', '◆'.repeat(b.most - b.rank)));
+  }
+  return s.choose([], { host: s.box('body'), head: p, tabs });
+};
+
+/** The world with the towns the party has been to: what waits there, and the way to go at once. */
+async function mapPage(s: Screen): Promise<FieldMenuResult['warp']> {
+  const st = game();
+  const map = MAPS[st.map];
+  const stops = mapStops(st, map);
+  const why = travelBlock(st, map);
+  const lyra = traveller(st);
+  s.page('Map & travel', why || 'Pick a town to travel to');
+  const W = MAPS.world;
+  const flags = new Set(st.flags);
+  const box = s.box('mapbox').appendChild(h('div', 'mapin'));
+  box.append(mapPicture(W, W.rows.map((r, y) => [...r].map((_, x) => cellAt(W, x, y, flags)))));
+  const place = (e: HTMLElement, x: number, y: number) => {
+    e.style.left = `${(100 * (x + 0.5)) / W.rows[0].length}%`;
+    e.style.top = `${(100 * y) / W.rows.length}%`;
+    box.append(e);
+  };
+  let go: (v: number) => void = () => {};
+  const you = partySpot(st, map);
+  if (you) place(h('div', 'youdot'), you.x, you.y + 0.5);
+  const pins = stops.map((t, i) => {
+    const e = h('button', `pin${t.tag === 'Reward' || t.tag === 'Quest' ? ' q' : ''}`, t.town.name.replace(' Hamlet', ''));
+    e.type = 'button';
+    e.tabIndex = -1;
+    e.addEventListener('click', () => go(i));
+    place(e, t.x, t.y);
+    return e;
+  });
+  const host = s.box('body');
+  const r = await s.choose(
+    stops.map((t) => ({ label: t.town.name, sub: [t.here ? 'You are here' : '', t.note].filter(Boolean).join('. ') || undefined, tag: t.tag || undefined })),
+    {
+      host,
+      infoHost: s.info(),
+      tapSelects: true,
+      start: Math.max(0, stops.findIndex((t) => !t.here)),
+      onMove: (i) => pins.forEach((p, k) => p.classList.toggle('sel', k === i)),
+      action: (i) => (why || stops[i].here ? '' : `Travel, ${SKILLS.teleport.mp} MP`),
+      info: (i) => ({ head: stops[i].town.name, text: stops[i].here ? 'You are here.' : why || `${CLASSES[lyra!.id].hero} can take you there.` }),
+      select: (f) => (go = f),
+    },
+  );
+  if (r < 0 || !lyra || why || stops[r].here) return r < 0 ? undefined : mapPage(s);
+  lyra.mp -= SKILLS.teleport.mp;
+  sfx('heal');
+  return arrival(stops[r].town);
 }
 
-/** Waits until a page that is only read is closed; up and down scroll it. */
-function closed(s: Screen, p: HTMLElement) {
-  return new Promise<void>((resolve) => {
-    const pop = s.ui.modal((k) => {
-      if (k === 'up' || k === 'down') return p.scrollBy({ top: k === 'up' ? -80 : 80 });
-      if (k !== 'cancel' && k !== 'ok') return;
-      sfx('cancel');
-      pop();
-      resolve();
-    });
-  });
+/** What the icons mean, the lessons to read again, and the controls. */
+async function helpPage(s: Screen, tab = 0) {
+  const st = game();
+  for (;;) {
+    s.page('Help');
+    const p = h('div', 'sheet');
+    if (tab === 0)
+      for (const [head, icons] of [['On heroes and foes', HERO_ICONS], ['On bosses you have met', BOSS_ICONS]] as const) {
+        const met = icons.filter((i) => isMet(st, i.met));
+        if (met.length) p.append(h('h4', 'sec', head));
+        for (const i of met) {
+          const row = p.appendChild(h('div', 'helpline'));
+          row.appendChild(h('div')).innerHTML = STATUS_ICONS[i.icon];
+          row.appendChild(h('span', '', i.text)).prepend(h('b', '', i.name));
+        }
+      }
+    else if (tab === 1) for (const l of lessons(st)) p.append(h('h4', 'sec', l.title), h('p', 'lesson', l.text));
+    else {
+      for (const { head, lines } of CONTROLS) {
+        p.append(h('h4', 'sec', head));
+        const dl = p.appendChild(h('dl', 'keys'));
+        for (const [what, does] of lines) dl.append(h('dt', '', what), h('dd', '', does));
+      }
+      p.append(h('p', 'stat-note', 'Pinch the screen, or turn the wheel while walking, to see more or less of the world.'));
+    }
+    const r = await s.choose([], { host: s.box('body'), head: p, tabs: { names: ['Icons', 'Lessons', 'Controls'], at: tab } });
+    if (r < 0) return;
+    tab = r - TAB;
+  }
 }
 
 const VIEWS: [string, number][] = [['Close', 0.85], ['Normal', 1], ['Far', 1.25], ['Farthest', 1.5]];
@@ -481,12 +613,12 @@ async function settingsMenu(s: Screen) {
       ...(isVisiting() ? [] : [{ label: 'Look', sub: 'Carry on from here in the original 2D', right: 'HD-2D' }]),
       { label: 'Controls', sub: 'Every tap and key', right: '›' },
     ];
-    const r = await s.ui.choose(rows, { host: s.box('body fit'), start, view });
+    const r = await s.choose(rows, { host: s.box('body fit'), start, view });
     if (r < 0) return;
     start = r;
     const row = rows[r];
     if ('next' in row && row.next) updateSettings(row.next());
-    else if (row.label === 'Controls') await controlsPage(s);
+    else if (row.label === 'Controls') await helpPage(s, 2);
     else if (await s.ui.ask('Switch to the original 2D look? The game autosaves and carries on from this spot.')) {
       if (autosave(game())) {
         await s.ui.fade(true, 250);
@@ -496,17 +628,4 @@ async function settingsMenu(s: Screen) {
       s.ui.toast('Could not save, so nothing was switched.');
     }
   }
-}
-
-/** Every tap and key, on one page. */
-async function controlsPage(s: Screen) {
-  s.page('Controls');
-  const p = s.box('body fit sheet');
-  for (const { head, lines } of CONTROLS) {
-    p.append(h('h4', 'sec', head));
-    const dl = p.appendChild(h('dl', 'keys'));
-    for (const [what, does] of lines) dl.append(h('dt', '', what), h('dd', '', does));
-  }
-  p.append(h('p', 'stat-note', 'Pinch the screen, or turn the wheel while walking, to see more or less of the world.'));
-  await closed(s, p);
 }

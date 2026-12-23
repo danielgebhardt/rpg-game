@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/alegreya-sans/latin-900-italic.css';
 import './style.css';
 import { sfx, unlockAudio } from '../../core/game/audio';
-import { menuKey, type MenuKey } from '../../core/game/keys';
+import { beside, menuKey, pageKey, type MenuKey, type PageKey } from '../../core/game/keys';
 import { settings } from '../../core/game/session';
 
 export type Key = MenuKey;
@@ -27,6 +27,12 @@ export interface Row {
   sub?: string;
   /** shows this instead of the label (party cards) */
   el?: HTMLElement;
+  /** a small tag at the end of the row */
+  tag?: string;
+  /** extra class names */
+  cls?: string;
+  /** puts the row in here instead of in the list (the hero cards over the main menu) */
+  host?: HTMLElement;
 }
 
 export interface Info {
@@ -38,6 +44,9 @@ export interface Info {
 
 /** What `choose` returns for a tab: `TAB` plus its place in the row. */
 export const TAB = 1000;
+/** ... and for the buttons beside the description, when there are two: the main one, and the other (`more`). */
+export const ACT = 2000;
+export const MORE = 3000;
 
 /** Tabs over a list. A dim one has nothing in it, but can still be looked at. */
 export interface Tabs {
@@ -74,10 +83,21 @@ export interface ChooseOpts {
   tabs?: Tabs;
   /** extra class names for the list */
   cls?: string;
+  /** goes between the tabs and the list; up and down scroll it when there are no rows */
+  head?: HTMLElement;
+  /** a second button beside the description. With it, a button resolves as ACT or MORE + the row, a second tap on the row as the row. */
+  more?: (i: number) => string | undefined;
+  /** gives the page a way to end the list with an answer of its own */
+  hook?: (answer: (v: number) => void) => void;
+  /** gives the page a way to put the cursor on a row, as a first tap does */
+  select?: (move: (i: number) => void) => void;
+  /** Q, E and M */
+  page?: (k: PageKey) => void;
 }
 
 interface Modal {
   key: (k: Key) => void;
+  page?: (k: PageKey) => void;
   close: () => void;
 }
 
@@ -108,8 +128,16 @@ export class UI {
     for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'click', 'wheel'] as const) this.root.addEventListener(ev, (e) => e.stopPropagation());
     this.root.addEventListener('pointerdown', () => unlockAudio());
     window.addEventListener('keydown', (e) => {
+      if (!this.busy) return;
       const k = menuKey(e);
-      if (!k || !this.busy) return;
+      if (!k) {
+        const p = pageKey(e);
+        const top = this.modals[this.modals.length - 1];
+        if (!p || !top.page || e.repeat) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return top.page(p);
+      }
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat && k !== 'up' && k !== 'down') return;
@@ -135,8 +163,8 @@ export class UI {
   }
 
   /** Adds an input layer; the caller removes it with the returned function. */
-  modal(key: (k: Key) => void, onClose: () => void = () => {}) {
-    const m: Modal = { key, close: onClose };
+  modal(key: (k: Key) => void, onClose: () => void = () => {}, page?: (k: PageKey) => void) {
+    const m: Modal = { key, close: onClose, page };
     this.modals.push(m);
     return () => {
       const i = this.modals.indexOf(m);
@@ -296,13 +324,14 @@ export class UI {
           b.addEventListener('click', () => i !== tabs.at && pickTab(i));
         });
         list.before(bar);
+        if (o.head) list.before(o.head);
         if (!items.length && tabs.none) list.append(h('p', 'none', tabs.none));
       }
       let sel = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
       let over = false;
       let picked = false;
       const els = items.map((it, i) => {
-        const b = h('button', 'row');
+        const b = h('button', `row ${it.cls ?? ''}`.trim());
         b.type = 'button';
         b.tabIndex = -1;
         if (it.disabled) b.classList.add('off');
@@ -319,6 +348,7 @@ export class UI {
             const r = b.appendChild(h('span', 'row-right', it.right));
             if (it.rightColor !== undefined && !it.disabled) r.style.color = css(it.rightColor);
           }
+          if (it.tag) b.append(h('span', 'chip gilt', it.tag));
         }
         b.addEventListener('click', () => {
           if (over) return;
@@ -330,7 +360,7 @@ export class UI {
           move(i, false);
           pick();
         });
-        list.append(b);
+        (it.host ?? list).append(b);
         return b;
       });
       const showInfo = () => {
@@ -341,10 +371,15 @@ export class UI {
         infoBox.appendChild(h('div', 'info-text', v.text));
         if (v.facts) infoBox.appendChild(h('div', 'info-facts', v.facts));
         const act = typeof o.action === 'function' ? o.action(sel) : o.action;
+        const more = o.more?.(sel);
         if (o.tapSelects && act && !items[sel].disabled) {
-          const b = infoBox.appendChild(h('button', 'act', act));
-          b.type = 'button';
-          b.addEventListener('click', () => !over && pick());
+          const button = (cls: string, text: string, go: () => void) => {
+            const b = infoBox.appendChild(h('button', cls, text));
+            b.type = 'button';
+            b.addEventListener('click', () => !over && go());
+          };
+          button('act', act, () => (o.more ? (sfx('confirm'), done(ACT + sel)) : pick()));
+          if (more) button('act plain', more, () => (sfx('confirm'), done(MORE + sel)));
         }
       };
       const move = (i: number, notify = true) => {
@@ -356,7 +391,7 @@ export class UI {
           showInfo();
           // not scrollIntoView, which can scroll the whole page behind the list too
           const e = els[sel];
-          if (e) {
+          if (e && !items[sel].host) {
             const top = e.offsetTop - list.offsetTop;
             if (top < list.scrollTop) list.scrollTop = top;
             else if (top + e.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + e.offsetHeight - list.clientHeight;
@@ -394,10 +429,19 @@ export class UI {
           if (k === 'ok') return pick();
           if (k === 'cancel') return cancel();
           if (tabs && (k === 'left' || k === 'right')) return pickTab((tabs.at + (k === 'left' ? -1 : 1) + tabs.names.length) % tabs.names.length);
-          if (!items.length) return;
-          const d = { up: -cols, down: cols, left: cols > 1 ? -1 : -5, right: cols > 1 ? 1 : 5 }[k];
+          if (!items.length) {
+            if (k === 'up' || k === 'down') o.head?.scrollBy({ top: k === 'up' ? -90 : 90 });
+            return;
+          }
+          if (cols > 1) {
+            const n = beside(els.map((e) => e.getBoundingClientRect()), sel, k);
+            if (n === sel) return;
+            sfx('cursor');
+            return move(n);
+          }
+          const d = { up: -1, down: 1, left: -5, right: 5 }[k];
           let n = sel + d;
-          if (Math.abs(d) === 5 && cols === 1) n = Math.max(0, Math.min(items.length - 1, n));
+          if (Math.abs(d) === 5) n = Math.max(0, Math.min(items.length - 1, n));
           sfx('cursor');
           move((n + items.length * 2) % items.length);
         },
@@ -408,7 +452,10 @@ export class UI {
             infoBox?.replaceChildren();
           } else leave(outer);
         },
+        o.page && ((k) => !over && o.page!(k)),
       );
+      o.hook?.((v) => done(v));
+      o.select?.((i) => !over && (sfx('cursor'), move(i)));
       if (items.length && o.view) {
         showInfo();
         list.scrollTop = o.view.top;

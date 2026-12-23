@@ -3,7 +3,7 @@
  * Drags the list up with the mouse (Phaser treats it like a finger) and checks later items come into view.
  * Usage: npm run build && npx tsx e2e/scroll.ts
  */
-import { phone, serve, sleep, tapGame, toCss } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow, toCss } from './lib.ts';
 
 const { url, close } = await serve();
 const { browser, page, errors } = await phone();
@@ -51,14 +51,17 @@ try {
   await ev(() => {
     const s = (window as any).__rpg.world.ctx().st;
     (window as any).__noEnc = true;
-    for (const id of ['herb', 'tonic', 'salve', 'ether', 'antidote', 'plume', 'elixir', 'fireflask', 'frostflask', 'smokeball', 'tunic', 'leather', 'chain', 'ring', 'charm', 'bracer', 'knife', 'dirk']) s.inv[id] = 2;
+    for (const id of ['herb', 'tonic', 'salve', 'ether', 'antidote', 'plume', 'elixir', 'fireflask', 'frostflask', 'smokeball', 'tunic', 'leather', 'chain', 'ring', 'charm', 'bracer', 'knife', 'dirk', 'shortsword', 'bronzesword', 'steelsword', 'runeblade', 'oakstaff', 'ashstaff', 'moonstaff', 'club', 'ironmace', 'holymace', 'fang', 'mithrilsword', 'sorcstaff', 'runemace', 'nightfang', 'duskbane', 'lanternstaff', 'morningstar', 'moonfang', 'frostbrand']) s.inv[id] = 2;
   });
   // ---- field Items list
   await key('x', 600); // field menu
-  await key('z', 600); // Items
+  await tapRow(page, 'Items');
+  await sleep(400);
+  await tapRow(page, 'Gear');
+  await sleep(400);
   const before = await labels('world');
   const rows = before.filter((l) => l.y > 90);
-  ok(rows.length >= 4, `the Items list shows ${rows.length} rows of 18 items`, `Items list rows: ${JSON.stringify(before)}`);
+  ok(rows.length >= 4, `the Items list shows ${rows.length} rows of a full bag`, `Items list rows: ${JSON.stringify(before)}`);
   await drag(rows[0].x + 20, rows[rows.length - 1].y + 4, rows[0].y + 4);
   const after = (await labels('world')).filter((l) => l.y > 90);
   ok(after[0]?.t !== rows[0].t, `swiping up scrolls the Items list (top was ${rows[0].t}, now ${after[0]?.t})`, `Items list did not scroll: ${JSON.stringify(after.map((l) => l.t))}`);

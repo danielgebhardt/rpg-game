@@ -17,5 +17,5 @@ await chapter('ch4', async (t) => {
   await t('Greyfen', `await D.warp('world', 57, 29); await D.go(57, 27); await D.go(17, 4); await D.use(5, 3); await D.go(5, 8)`, `D.has('met_greyfen', 'met_reeve')`);
   await t('Widow Maud and the Gull', `await D.go(21, 10); await D.use(5, 3); await D.go(4, 7); await D.use(20, 7)`, `D.has('maud_told', 'cove_quest') && __hd.game().inv.aldriclocket === 1`);
   await t('a Greyfen bounty', `D.cap = 1500; D.want = ['Bog King', 'Leave']; await D.use(15, 8); await D.warp('world', 55, 30); await D.use(55, 34); await D.warp('greyfen', 15, 7); D.want = ['Bog King', 'Leave']; await D.use(15, 8)`, `D.has('bounty_paid:bogking')`);
-  await t('Teleport to Brindle from the field menu', `const c = __hd.game().party[1]; c.mp = 60; void __hd.world.openMenu(); await D.pick('Skills', 'Lyra', 'Teleport', 'Brindle'); await D.settle()`, `__hd.game().map === 'brindle' && __hd.game().party[1].mp < 60`);
+  await t('Teleport to Brindle from the field menu', `const c = __hd.game().party[1]; c.mp = 60; void __hd.world.openMenu(); await D.pick('Map & travel', 'Brindle'); await D.settle()`, `__hd.game().map === 'brindle' && __hd.game().party[1].mp < 60`);
 });

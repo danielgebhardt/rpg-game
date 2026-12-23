@@ -30,7 +30,7 @@ export class Minimap {
   private shown = false;
   big = false;
 
-  constructor(private ui: UI) {
+  constructor(private ui: Pick<UI, 'root' | 'busy'>) {
     this.el.tabIndex = -1;
     this.el.setAttribute('aria-label', 'Map');
     this.el.append(this.cv);
@@ -71,6 +71,10 @@ export class Minimap {
     this.base.height = H * T;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.seen[y * W + x]) this.paint(x, y);
     this.at = '';
+  }
+
+  get picture() {
+    return this.base;
   }
 
   private store(): Record<string, string> {
@@ -199,4 +203,11 @@ export class Minimap {
     g.fill();
     g.stroke();
   }
+}
+
+/** A whole map as one picture (the world map in the menu). */
+export function mapPicture(map: MapDef, cells: Cell[][]): HTMLCanvasElement {
+  const m = new Minimap({ root: document.createElement('div'), busy: true });
+  m.enter(map, cells);
+  return m.picture;
 }

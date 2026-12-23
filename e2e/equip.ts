@@ -17,7 +17,6 @@ const fail = (m: string) => {
 };
 const top = () => page.evaluate(() => (window as any).__rpg.world.ui.top as string | undefined);
 const acc = () => page.evaluate(() => (window as any).__rpg.world.ctx().st.party[0].equip.accessory as string | undefined);
-const press = async (k: string, n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press(k); await sleep(250); } };
 try {
   await page.goto(url);
   await page.waitForFunction(() => (window as any).__rpg?.game?.scene.isActive('title'), null, { timeout: 15000 });
@@ -40,17 +39,13 @@ try {
     st.inv.bracer = 1;
     st.party[0].equip.accessory = undefined;
   });
-  // field menu > Equip (row 2) > first hero > Accessory (row 2)
+  // field menu > Kael > Accessory
   await page.keyboard.press('m');
   for (let i = 0; i < 10 && (await top()) !== 'choose'; i++) await sleep(150);
   await sleep(300);
-  await press('ArrowDown', 2);
-  await press('z');
+  await tapRow(page, 'Kael');
   await sleep(300);
-  await press('z'); // first hero
-  await sleep(300);
-  await press('ArrowDown', 2);
-  await press('z');
+  await tapRow(page, 'Accessory +');
   await sleep(500);
   await tapRow(page, 'Swift Charm');
   await sleep(400);
