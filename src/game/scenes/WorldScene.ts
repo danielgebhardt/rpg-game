@@ -89,6 +89,8 @@ export class WorldScene extends Phaser.Scene {
   hud!: PartyHud;
   /** while above 0 the party strip is hidden (a full-screen menu or shop is open) */
   private hudOff = 0;
+  /** the black curtain of `fade` */
+  private curtain?: Phaser.GameObjects.Rectangle;
   private darkness?: Phaser.GameObjects.Container;
   /** Bram's ship, on the world map once he has lent it */
   private shipSpr?: Phaser.GameObjects.Image;
@@ -115,6 +117,7 @@ export class WorldScene extends Phaser.Scene {
     this.shoreGoal = null;
     this.joy = null;
     this.hudOff = 0;
+    this.curtain = undefined;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
     this.buildMap();
@@ -1180,11 +1183,15 @@ export class WorldScene extends Phaser.Scene {
     this.scene.restart(then ? { then } : {});
   }
 
+  /**
+   * Closes or opens a black curtain. It hangs over the map, the party strip and the menu button but under the windows
+   * (a camera fade would cover those too), because scripts tell parts of the story while it is closed. A curtain that is
+   * closed already stays closed.
+   */
   private fade(out: boolean, ms = 300): Promise<void> {
     return new Promise((resolve) => {
-      const cam = this.cameras.main;
-      if (out) cam.fadeOut(ms, 0, 0, 0);
-      else cam.fadeIn(ms, 0, 0, 0);
+      this.curtain ??= this.add.rectangle(0, 0, 8000, 8000, 0x000000).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI - 0.5).setAlpha(out ? 0 : 1);
+      this.tweens.add({ targets: this.curtain, alpha: out ? 1 : 0, duration: ms });
       this.time.delayedCall(ms + 10, () => resolve());
     });
   }
