@@ -84,6 +84,9 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
         y += dy;
       }
       if (!touched.has(`${s.map}:${x},${y}`)) touched.set(`${s.map}:${x},${y}`, k);
+      const kite = m.rides?.find((r) => r.x === x && r.y === y);
+      const land = kite && (f.has(kite.flag) ? kite.on : kite.off);
+      if (land) go(s.map, land[0], land[1], s.l);
       const lever = m.levers?.find((l) => l.x === x && l.y === y);
       if (!lever) continue;
       const l = s.l.includes(lever.flag) ? s.l.filter((q) => q !== lever.flag) : [...s.l, lever.flag].sort();

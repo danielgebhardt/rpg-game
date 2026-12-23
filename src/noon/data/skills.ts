@@ -2,7 +2,7 @@
 export type Element = 'fire' | 'ice' | 'bolt' | 'light' | 'dark';
 export type Target = 'enemy' | 'enemies' | 'ally' | 'allies' | 'self' | 'deadAlly';
 export type Fx = 'slash' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark' | 'heal' | 'buff' | 'poison' | 'sleep' | 'steal' | 'smoke' | 'meteor' | 'bite';
-export type StatusId = 'poison' | 'sleep' | 'atkUp' | 'defUp' | 'slow';
+export type StatusId = 'poison' | 'sleep' | 'atkUp' | 'defUp' | 'slow' | 'bound' | 'marked';
 
 export interface Skill {
   id: string;
@@ -205,6 +205,38 @@ const list: Skill[] = [
   { id: 'f_cold8', name: 'Cold Shoulder', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, element: 'ice', fx: 'ice', desc: '' },
   { id: 'f_pull', name: 'Pull of the Tide', mp: 0, target: 'enemies', kind: 'magic', power: 0.8, element: 'ice', push: 0.12, fx: 'ice', desc: '' },
   { id: 'f_neverturn', name: 'Never Turn Round', mp: 0, target: 'enemies', kind: 'magic', power: 1.15, element: 'dark', fx: 'meteor', desc: '' },
+  { id: 'f_wind9', name: 'Bad Temper', mp: 0, target: 'enemy', kind: 'magic', power: 1.3, element: 'ice', push: 0.15, fx: 'ice', desc: '' },
+  { id: 'f_hatoff', name: 'Hats Off', mp: 0, target: 'enemies', kind: 'magic', power: 0.65, element: 'ice', fx: 'ice', desc: '' },
+  { id: 'f_dive9', name: 'Nosedive', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, time: 0.85, fx: 'bite', desc: '' },
+  { id: 'f_tangle9', name: 'Tangle', mp: 0, target: 'enemy', kind: 'phys', power: 1.05, status: 'slow', chance: 0.4, fx: 'slash', desc: '' },
+  { id: 'f_baa', name: 'Counting', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.22, fx: 'sleep', desc: '' },
+  { id: 'f_flock', name: 'Whole Flock', mp: 0, target: 'enemies', kind: 'phys', power: 0.62, fx: 'slash', desc: '' },
+  { id: 'f_insideout', name: 'Inside Out', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
+  { id: 'f_drip', name: 'Drip', mp: 0, target: 'enemy', kind: 'magic', power: 1.2, element: 'bolt', fx: 'bolt', desc: '' },
+  { id: 'f_curtsy', name: 'Deep Curtsy', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'slash', desc: '' },
+  { id: 'f_courtesy', name: 'After You', mp: 0, target: 'enemy', kind: 'phys', power: 1.05, push: 0.35, fx: 'slash', desc: '' },
+  { id: 'f_fanfare', name: 'Fanfare', mp: 0, target: 'enemies', kind: 'magic', power: 0.7, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_brass', name: 'Brass', mp: 0, target: 'enemy', kind: 'phys', power: 1.25, fx: 'slash', desc: '' },
+  { id: 'f_flare9', name: 'Flare', mp: 0, target: 'enemy', kind: 'magic', power: 1.35, element: 'fire', fx: 'fire', desc: '' },
+  { id: 'f_dazzle9', name: 'Dazzle', mp: 0, target: 'enemies', kind: 'magic', power: 0.66, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_cockcrow', name: 'Cock-a-Doodle-Doo', mp: 0, target: 'enemies', kind: 'magic', power: 0.52, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_spur9', name: 'Iron Spurs', mp: 0, target: 'enemy', kind: 'phys', power: 1.35, fx: 'slash', desc: '' },
+  { id: 'f_northwest', name: 'North by North-West', mp: 0, target: 'enemies', kind: 'magic', power: 0.75, element: 'ice', push: 0.1, fx: 'ice', desc: '' },
+  { id: 'f_swing9', name: 'Swing Round', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
+  { id: 'f_uptime', name: 'UP! UP! UP!', mp: 0, target: 'enemies', kind: 'magic', power: 1, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_yank', name: 'Yank', mp: 0, target: 'enemy', kind: 'phys', power: 1.25, push: 0.2, fx: 'slash', desc: '' },
+  { id: 'f_tail9', name: 'Tail of Rags', mp: 0, target: 'enemies', kind: 'phys', power: 0.66, fx: 'slash', desc: '' },
+  { id: 'f_loop9', name: 'Loop the Loop', mp: 0, target: 'enemy', kind: 'phys', power: 1.45, fx: 'bite', desc: '' },
+  { id: 'f_highwind', name: 'High Wind', mp: 0, target: 'enemies', kind: 'magic', power: 0.8, element: 'ice', fx: 'ice', desc: '' },
+  { id: 'f_bolt9', name: 'And ANOTHER Thing', mp: 0, target: 'enemy', kind: 'magic', power: 1.6, element: 'bolt', fx: 'bolt', desc: '' },
+  { id: 'f_rumble', name: 'Rumble', mp: 0, target: 'enemies', kind: 'magic', power: 0.7, element: 'dark', fx: 'dark', desc: '' },
+  { id: 'f_hail', name: 'Hail', mp: 0, target: 'enemies', kind: 'phys', power: 0.72, element: 'ice', fx: 'ice', desc: '' },
+  { id: 'f_remember', name: 'And in MARCH', mp: 0, target: 'enemy', kind: 'magic', power: 1.9, element: 'bolt', fx: 'bolt', desc: '' },
+  { id: 'f_wave9', name: 'A Gracious Wave', mp: 0, target: 'enemies', kind: 'magic', power: 0.8, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_scepter', name: 'Scepter', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
+  { id: 'f_poise', name: 'Perfect Poise', mp: 0, target: 'self', kind: 'status', power: 0, status: 'defUp', time: 0.6, fx: 'buff', desc: '' },
+  { id: 'f_portrait', name: 'As Seen From Above', mp: 0, target: 'enemies', kind: 'magic', power: 1.05, element: 'fire', fx: 'meteor', desc: '' },
+  { id: 'f_noface', name: 'No Face', mp: 0, target: 'enemy', kind: 'magic', power: 1.5, element: 'light', fx: 'holy', desc: '' },
   { id: 'f_tray', name: 'Tray', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'slash', desc: '' },
   { id: 'f_bowlow', name: 'Bow and Scrape', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
   { id: 'f_shears', name: 'Shears', mp: 0, target: 'enemies', kind: 'phys', power: 0.62, fx: 'slash', desc: '' },

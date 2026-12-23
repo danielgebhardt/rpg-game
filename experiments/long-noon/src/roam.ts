@@ -58,6 +58,8 @@ interface Walker extends P {
   foe?: boolean;
   /** hangs in the air */
   lofty?: boolean;
+  /** how far off the ground */
+  air?: number;
   scale: number;
 }
 interface Person extends Walker { def: NoonMap['npcs'][number]; home: P; next: number }
@@ -212,7 +214,7 @@ export class Roam {
     const x = w.px + 0.5;
     // feet a little below the middle of the tile, so people overlap what is behind them
     const z = w.py + 0.68;
-    w.spr.position.set(x, this.dio.height(x, z), z);
+    w.spr.position.set(x, this.dio.height(x, z) + (w.air ?? 0), z);
     if (w.foe) {
       const t = this.anim.now;
       const k = 1 + Math.sin(t / 480 + w.lag) * 0.02;
@@ -272,6 +274,7 @@ export class Roam {
   private stillAt = (x: number, y: number) => this.beasts.find((b) => b.spot.still && b.spr.visible && Math.abs(b.x - x) <= 1 && (b.y === y || b.y - 1 === y));
   private thingAt = (x: number, y: number) => this.map.objects?.find((o) => o.x === x && o.y === y && !(o.emptyIf && has(noon(), o.emptyIf)));
   private leverAt = (x: number, y: number) => this.map.levers?.find((l) => l.x === x && l.y === y);
+  private rideAt = (x: number, y: number) => this.map.rides?.find((r) => r.x === x && r.y === y);
   private chestAt = (x: number, y: number) => this.map.chests.find((c) => c.x === x && c.y === y);
   private warpAt = (x: number, y: number) => this.map.warps.find((w) => w.x === x && w.y === y && (!w.showIf || has(noon(), w.showIf)));
   private open = (x: number, y: number) => {
@@ -280,7 +283,7 @@ export class Roam {
   };
   private walkable = (x: number, y: number) => this.open(x, y) && !this.personAt(x, y);
   private crowd = (x: number, y: number) => [this.me, ...this.band].some((w) => w.x === x && w.y === y);
-  private usable = (x: number, y: number) => !!(this.personAt(x, y) || this.stillAt(x, y) || this.chestAt(x, y) || this.thingAt(x, y) || this.leverAt(x, y) || this.dio.signs.has(`${x},${y}`));
+  private usable = (x: number, y: number) => !!(this.personAt(x, y) || this.stillAt(x, y) || this.chestAt(x, y) || this.thingAt(x, y) || this.leverAt(x, y) || this.rideAt(x, y) || this.dio.signs.has(`${x},${y}`));
 
   // ------------------------------------------------------------------ input
 
@@ -844,10 +847,42 @@ export class Roam {
       this.refresh();
       return this.run('leverFirst');
     }
+    const kite = this.rideAt(x, y);
+    if (kite) return this.fly(kite);
     const sign = this.dio.signs.get(`${x},${y}`);
     if (sign) return this.tell(`The sign points ${{ up: 'north', down: 'south', left: 'west', right: 'east' }[sign.dir]}: ${NOON_MAPS[sign.to].name}.`);
     const o = this.thingAt(x, y);
     if (o) return this.run(o.script);
+  }
+
+  /** Holds on to a kite, and is let go of wherever the wind was going. */
+  private async fly(kite: NonNullable<NoonMap['rides']>[number]) {
+    const to = has(noon(), kite.flag) ? kite.on : kite.off;
+    if (!to) return this.tell('The string goes tight, and hums. There is nothing but sky that way.');
+    this.busy = true;
+    const visit = this.visit;
+    const me = this.me;
+    const [x0, y0] = [me.px, me.py];
+    me.dir = this.toward(to[0], to[1]);
+    sfx('run');
+    [me.x, me.y] = to;
+    me.moving = true;
+    await this.anim.run(900, (k) => {
+      me.px = x0 + (to[0] - x0) * k;
+      me.py = y0 + (to[1] - y0) * k;
+      me.air = Math.sin(k * Math.PI) * 2.2;
+      // the others hold on behind, out of sight
+      for (const w of this.band) Object.assign(w, { px: me.px, py: me.py });
+    });
+    if (visit !== this.visit) return;
+    me.moving = false;
+    me.air = 0;
+    this.trail.length = 0;
+    for (const w of this.band) Object.assign(w, { x: me.x, y: me.y, px: me.x, py: me.y });
+    Object.assign(noon(), { x: me.x, y: me.y, dir: me.dir });
+    this.busy = false;
+    const b = this.beastAt(me.x, me.y);
+    if (b && !b.spot.still) void this.meet(b, false);
   }
 
   private async openChest(chest: NoonMap['chests'][number]) {

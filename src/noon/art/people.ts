@@ -110,6 +110,13 @@ export const PEOPLE: Record<string, Look> = {
   nw_fern: { hair: 0xa8602c, clothes: 0x7aa860, pants: 0x4a6040, skin: 0xf0d0b8, accent: 0xf8f0e0 },
   nw_hale: { hair: 0xe8e8f0, clothes: 0x2a3068, pants: 0x20244a, skin: 0xe0c0a8, accent: 0xe8d070 },
   nw_moon: { hair: 0xf4f6ff, clothes: 0xb8c4f0, pants: 0x98a4d8, skin: 0xe4e4f4, accent: 0xffffff },
+  // Loft, where everything that blew away has landed, and everybody is wearing some of it
+  nw_fettle: { hair: 0xb0a8a0, clothes: 0x4a8a78, pants: 0x7a5a3a, skin: 0xc89068, accent: 0xf0d060, hat: 'bandana', hatColor: 0xd05848 },
+  nw_corrie: { hair: 0xb8602c, clothes: 0xe8b038, pants: 0x4a6a98, skin: 0xe8b890, accent: 0xd04840 },
+  nw_posy: { hair: 0xc87038, clothes: 0xe86a78, pants: 0x9a4860, skin: 0xe8b890, accent: 0xffffff },
+  nw_odd: { hair: 0xd8d0d8, clothes: 0x7a5a98, pants: 0x3a6a70, skin: 0x8a5a40, accent: 0xf0c850 },
+  nw_zeph: { hair: 0x3a2a30, clothes: 0xa8d0e8, pants: 0x7098c0, skin: 0x7a4e38, accent: 0xffffff },
+  nw_likeness: { hair: 0xf8d060, clothes: 0xf8c840, pants: 0xe0a830, skin: 0xffe49a, accent: 0xfff0b0 },
   nw_penumbra: { hair: 0x5a4a78, clothes: 0x3a3058, pants: 0x241c3c, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xb0a0e0 },
 };
 

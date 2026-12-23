@@ -66,6 +66,8 @@ export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
   copied?: string;
   /** what kind of blow landed on it last, for the hard to please */
   tasted?: Skill['kind'];
+  /** how much each hero has hurt it since its last turn, for those who keep count */
+  sore?: Record<number, number>;
   /** it is on the second of two turns running */
   again?: boolean;
 }
@@ -83,6 +85,10 @@ export interface Battle {
   last?: string;
   /** the hero who acted last */
   prev?: number;
+  /** whoever took the turn before this one */
+  before?: Ref;
+  /** turns heroes have taken in the sun since shade last grew back, where it is scarce */
+  sunny: number;
   /** turns with a lure hanging over them, and who hung it: whoever takes one is bitten */
   lures: Record<number, number>;
   /** how well each pair knows its duet (1 to 3), and how often it has been done in this battle */
@@ -147,7 +153,7 @@ export function startBattle(st: NoonState, troop: string, rand: () => number = M
     count[id] = (count[id] ?? 0) + 1;
     return { ...blank, status: {}, side: 'foe', idx, id, name: twins ? `${f.name} ${'ABCD'[count[id] - 1]}` : f.name, hp: f.hp, mhp: f.hp, mp: 0, mmp: 0, atk: f.atk, mag: f.mag, def: f.def, mdef: f.mdef, spd: f.spd, at: 0, skills: [], foe: f, moves: f.moves };
   });
-  const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: foes.some((f) => f.foe!.lengthens) ? 2 : foes.some((f) => f.foe!.night) ? NIGHT : 3 }, cover: {}, lures: {}, steps: 0, ranks: {}, dueted: {}, flips: foes.find((f) => f.foe!.flips)?.foe!.flips!.every, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
+  const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: foes.some((f) => f.foe!.lengthens) ? 2 : foes.some((f) => f.foe!.night) ? NIGHT : 3 }, cover: {}, lures: {}, steps: 0, sunny: 0, ranks: {}, dueted: {}, flips: foes.find((f) => f.foe!.flips)?.foe!.flips!.every, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
   for (const h of heroes) for (const id of h.skills) if (SKILLS[id].pair) b.ranks[id] = duetRank(st, ...SKILLS[id].pair!);
   // `edge`: the party came up on them unseen, and moves first
   for (const u of all(b)) u.at = gap(u) * (0.5 + rand() * 0.5) + (edge && u.side === 'foe' ? gap(u) * 0.8 : 0);
@@ -189,7 +195,7 @@ export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
   if (!live(b).length) return [];
   const line = live(b).map((u) => ({ u, at: u.at }));
   const now = first(line);
-  const cover = { ...b, cover: { ...b.cover } };
+  const cover = { ...b, cover: { ...b.cover }, shade: { ...b.shade } };
   const lured = (i: number) => (b.lures[b.turn + i] !== undefined ? { lure: true } : {});
   const taken = new Map<Unit, number>();
   const twice = new Set(line.filter((x) => x.u.again).map((x) => x.u));
@@ -205,6 +211,7 @@ export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
     x.at += gap(x.u) * (again ? 0 : time * hop(x.u, n));
     turnRound(line, x);
     if (x.u.foe?.lengthens) cover.shade = nightAfter(cover);
+    if (x.u.side === 'hero' && scarce(b)) ration(cover, b.turn + i);
     if (x.u.side === 'hero') leapt(line, ++steps, t);
   };
   if (plan.shade) paintShade(cover, plan.shade);
@@ -267,6 +274,18 @@ function turnRound(line: { u: Unit; at: number }[], me: { u: Unit; at: number })
 }
 /** A night that lengthens: one more turn of shade in every eight, until it is all there is, and then it begins again. */
 const nightAfter = (b: Battle) => ({ from: b.shade.from, len: b.shade.len >= PERIOD ? 2 : b.shade.len + 1 });
+/** Somebody here is using up the shade. */
+const scarce = (b: Battle) => b.foes.some((f) => alive(f) && f.foe!.scarce);
+/** What a hero's turn does to shade that is running out: one taken in it leaves less, and three in the sun bring a turn of it back. */
+function ration(b: Battle, turn: number) {
+  if (shadeAt(b, turn)) {
+    // shade that somebody made is theirs to spend
+    if (!(turn in b.cover)) b.shade.len = Math.max(0, b.shade.len - 1);
+  } else if (++b.sunny >= 3) {
+    b.sunny = 0;
+    b.shade.len = Math.min(4, b.shade.len + 1);
+  }
+}
 const pushed = (at: number, now: number, u: Unit, by: number) => Math.max(now + 0.001, at + gap(u) * by);
 /** How far this unit's skill moves a turn (Teo moves it further). A boss gives less ground. */
 export const pushBy = (u: Unit, t: Unit, push: number) => push * (u.id === 'teo' ? 1.5 : 1) * (t.foe?.boss && push > 0 ? 0.6 : 1);
@@ -358,6 +377,7 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
   if (t.foe?.wanes) d *= 0.3 + 1.25 * faceOf(t);
   if (u.foe?.wanes) d *= 0.65 + 0.6 * faceOf(u);
   if (!u.turns) d *= 1 + charm(u, 'placecard');
+  if (b.before?.side === 'hero' && b.before.idx !== u.idx) d *= 1 + charm(u, 'kitestring');
   if (t.foe?.guarded && b.foes.some((f) => f !== t && alive(f))) d *= t.foe.guarded;
   const sear = SEARING[sk.id];
   if (sear) d *= sear[light(t) === 'sun' ? 0 : 1];
@@ -401,6 +421,7 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean
     }
     return;
   }
+  if (t.status.bound) untie(b, evs);
   Object.assign(t, { status: {}, guard: false, charging: false, waited: false, lit: undefined, shield: 0 });
   evs.push({ t: 'ko', ...ref(t) });
   const buoy = t.side === 'hero' && !b.buoyed ? b.heroes.find((h) => charm(h, 'lifebuoy') && (h === t || alive(h))) : undefined;
@@ -418,6 +439,25 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean
   paintShade(b, dusk);
   evs.push({ t: 'msg', text: 'It is evening, for a moment.' }, { t: 'dial' });
   for (const h of b.heroes) if (alive(h)) heal(h, h.mhp * dusk * 0.1, evs);
+}
+
+/** The string between two heroes comes undone. */
+function untie(b: Battle, evs: Ev[]) {
+  for (const h of b.heroes) if (h.status.bound) {
+    delete h.status.bound;
+    evs.push({ t: 'status', ...ref(h), status: 'bound', on: false });
+  }
+}
+/** A mark over whoever has hurt this foe most since its last turn. */
+function blame(b: Battle, u: Unit, evs: Ev[]) {
+  const worst = Object.entries(u.sore ?? {}).filter(([i]) => alive(b.heroes[+i])).sort((x, y) => y[1] - x[1])[0]?.[0];
+  for (const h of b.heroes) {
+    const on = worst !== undefined && h.idx === +worst;
+    if (on === !!h.status.marked) continue;
+    if (on) h.status.marked = LASTS;
+    else delete h.status.marked;
+    evs.push({ t: 'status', ...ref(h), status: 'marked', on });
+  }
 }
 
 function phases(t: Unit, b: Battle, evs: Ev[]) {
@@ -451,6 +491,8 @@ function cure(t: Unit, evs: Ev[]) {
   for (const k of ['poison', 'sleep', 'slow'] as const) delete t.status[k];
   evs.push({ t: 'status', ...ref(t), status: 'cure', on: true });
 }
+/** a status that doesn't wear off by itself */
+const LASTS = 999;
 function addStatus(b: Battle, t: Unit, s: StatusId, chance: number, evs: Ev[]) {
   if (!alive(t) || b.rand() >= chance) return;
   if (t.foe?.boss && s === 'sleep') return void evs.push({ t: 'miss', ...ref(t) });
@@ -487,6 +529,13 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
           hurt(b, t, Math.max(1, Math.round(d)), evs, { crit, weak: a.weak, resist: a.resist });
           phases(t, b, evs);
           struck.add(t);
+          if (t.foe?.grudges && u.side === 'hero' && alive(t)) {
+            t.sore = { ...t.sore, [u.idx]: (t.sore?.[u.idx] ?? 0) + before - t.hp };
+            blame(b, t, evs);
+          }
+          const tied = u.foe && sk.target === 'enemy' && t.status.bound ? b.heroes.find((o) => o !== t && o.status.bound) : undefined;
+          const string = b.foes.find((f) => alive(f) && f.foe!.ties);
+          if (tied && string && !b.over) hurt(b, tied, Math.max(1, Math.round(d * string.foe!.ties!.share)), evs);
           const glare = t.foe?.glare;
           if (glare && !inShade(b) && alive(u) && before > t.hp && !b.over) {
             evs.push({ t: 'msg', text: 'The light comes back off it.' });
@@ -616,6 +665,14 @@ export function act(b: Battle, a?: Action): Ev[] {
           t.mp += gain;
           evs.push({ t: 'mp', ...ref(t), mp: t.mp, gain });
         }
+        // the Other Glove: what is handed to somebody else is half for whoever hands it
+        const share = t !== u ? charm(u, 'otherglove') : 0;
+        if (share && it.hp) heal(u, it.hp * share, evs);
+        if (share && it.mp && u.mp < u.mmp) {
+          const gain = Math.min(Math.round(it.mp * share), u.mmp - u.mp);
+          u.mp += gain;
+          evs.push({ t: 'mp', ...ref(u), mp: u.mp, gain });
+        }
         if (it.cure) cure(t, evs);
         if (it.revive) revive(b, t, it.revive, evs);
         time = 0.8;
@@ -683,6 +740,25 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
     if (u.foe?.lengthens && !b.over) b.shade = nightAfter(b);
     if (u.foe?.wanes && !b.over) face(u, evs);
   }
+  if (u.side === 'hero' && !b.over) {
+    // two who are tied, one straight after the other: that is how a knot comes undone
+    const last = b.before?.side === 'hero' ? b.heroes[b.before.idx] : undefined;
+    if (u.status.bound && last !== u && last?.status.bound) {
+      untie(b, evs);
+      evs.push({ t: 'msg', text: 'The knot comes undone.' });
+    }
+    if (scarce(b)) {
+      const had = b.shade.len;
+      ration(b, b.turn);
+      if (had && !b.shade.len) evs.push({ t: 'msg', text: 'There is no shade left to stand in.' });
+      else if (!had && b.shade.len) evs.push({ t: 'msg', text: 'A little shade comes back.' });
+    }
+  }
+  if (u.foe?.grudges && alive(u)) {
+    u.sore = {};
+    blame(b, u, evs);
+  }
+  b.before = ref(u);
   if (u.side === 'hero') {
     b.steps++;
     const line = live(b).map((x) => ({ u: x, at: x.at }));
@@ -701,10 +777,16 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
       useSkill(b, angler, SKILLS[angler.foe!.hangs!.skill], u.idx, evs);
     }
   }
+  const dim = inShade(b);
   delete b.cover[b.turn];
   b.turn++;
   evs.push({ t: 'dial' });
   toll(b, evs);
+  const cock = b.foes.find((f) => alive(f) && f.foe!.crows);
+  if (cock && dim && !inShade(b) && !b.over) {
+    evs.push({ t: 'msg', text: cock.foe!.crows!.text });
+    useSkill(b, cock, SKILLS[cock.foe!.crows!.skill], 0, evs);
+  }
   const over = b.foes.find((f) => f.foe!.flips);
   if (over && !alive(over)) b.flips = undefined;
   else if (over && !b.over && b.turn % b.flips! === 0) evs.push({ t: 'msg', text: over.foe!.flips!.text });
@@ -736,6 +818,18 @@ function face(u: Unit, evs: Ev[]) {
 }
 
 function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
+  if (u.foe!.ties && !b.heroes.some((h) => h.status.bound)) {
+    const up = b.heroes.filter(alive);
+    if (up.length > 1) {
+      const a = up.splice(Math.floor(b.rand() * up.length), 1)[0];
+      const c = up[Math.floor(b.rand() * up.length)];
+      evs.push({ t: 'msg', text: u.foe!.ties.text });
+      for (const h of [a, c]) {
+        h.status.bound = LASTS;
+        evs.push({ t: 'status', ...ref(h), status: 'bound', on: true });
+      }
+    }
+  }
   const h = u.foe!.hangs;
   if (h && !Object.keys(b.lures).length) {
     b.lures[b.turn + 2 + Math.floor(b.rand() * 3)] = u.idx;
@@ -795,7 +889,7 @@ function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
     evs.push({ t: 'msg', text: `${u.name} circles the lamp.` });
     return 0.7;
   }
-  const looker = u.foe!.vain && b.prev !== undefined && alive(b.heroes[b.prev]) ? b.prev : undefined;
+  const looker = u.foe!.grudges ? b.heroes.find((h) => alive(h) && h.status.marked)?.idx : u.foe!.vain && b.prev !== undefined && alive(b.heroes[b.prev]) ? b.prev : undefined;
   if (looker !== undefined && sk.target === 'enemy') {
     useSkill(b, u, sk, looker, evs);
     return sk.time ?? 1;

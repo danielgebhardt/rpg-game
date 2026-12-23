@@ -25,14 +25,19 @@ export interface NoonMap extends Omit<MapDef, 'npcs'> {
   foes?: FoeSpot[];
   /** several may share a flag: any of them turns it */
   levers?: { x: number; y: number; flag: string }[];
+  /**
+   * kites on posts, that carry the party over a gap the way the wind blows: to `on` while `flag` is set, to `off` while it
+   * isn't, nowhere if there is nothing that way. `axis`: which way it pulls (x: on = east, y: on = south).
+   */
+  rides?: { x: number; y: number; flag: string; axis: 'x' | 'y'; on?: [number, number]; off?: [number, number] }[];
   /** gate cells that are shadows lying over a gap */
   shadows?: { x: number; y: number }[];
   /** what its `shadows` are, when they aren't shadows */
   span?: 'light' | 'leaf';
   /** the backdrop of its battles, when its kind doesn't say enough */
-  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night' | 'moon' | 'shore';
+  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night' | 'moon' | 'shore' | 'cloud' | 'court';
   /** how its tiles are drawn (art/tiles.ts) */
-  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream' | 'shore' | 'tide' | 'moon';
+  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream' | 'shore' | 'tide' | 'moon' | 'cloud' | 'sky' | 'court';
   /** ships and rafts: open water all round */
   sea?: boolean;
   /** columns where it is always night */

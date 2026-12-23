@@ -56,6 +56,9 @@ function lightOf(m: NoonMap, flags: string[]): Mood {
   if (m.skin === 'dream') return mood({ ...HALL, sun: 0xc8d0ff, sunFrom: [0.55, 0.7, 0.45], sky: 0x8088c8, ground: 0x4a3a58, ambient: 1.3, sunPower: 1.7, fog: 0x12143a, back: 0x080818, lantern: 15, bloom: 0.95, vignette: 0.6, shadows: 0xc8d0ff, lights: 0xffeccc });
   if (m.kind === 'tower' && m.skin === 'under') return mood({ ...HALL, sun: 0xb0a8ff, sunFrom: [0.3, 0.86, -0.4], sky: 0x7070d0, ground: 0x5a48a0, ambient: 1.35, sunPower: 2, fog: 0x241f50, back: 0x100d28, lantern: 8, bloom: 0.9 });
   if (m.skin === 'under') return DUSK;
+  // nothing above it but the one thing
+  if (m.skin === 'court') return mood({ ...HALL, sun: 0xfff4d0, sunFrom: [0.05, 1, 0.12], sky: 0xfff0c8, ground: 0xb89048, ambient: 1.3, sunPower: 3, fog: 0x6a5020, back: 0x3a2a10, lantern: 0, bloom: 0.72, shadows: 0xfff0d8 });
+  if (m.skin === 'cloud' || m.skin === 'sky') return mood({ ...NOON, sun: has('ch9_done') ? 0xffd8b0 : 0xfff6e0, sunPower: 3, sunFrom: [-0.2, 0.94, 0.28], sky: 0xa0c8ff, ground: 0xb0b8d8, ambient: 1.05, fog: has('ch9_done') ? 0xf0d0c0 : 0xb8d8f0, back: has('ch9_done') ? 0xe8b8a8 : 0x90c4ec, fogNear: 14, fogFar: 52, cloud: 0, bloom: 0.55, exposure: 0.92, wind: 1.3, vignette: 0.3 });
   if (m.kind === 'tower') return m.skin === 'palace' ? mood({ ...HALL, sun: 0xfff0c0, sky: 0xffe0a8, ground: 0x9a7838, ambient: 1.25, sunPower: 2.8, fog: 0x4a3818, back: 0x241a0c, lantern: 0, bloom: 0.7 }) : m.skin === 'flats' ? mood({ ...HALL, sun: 0xe8fff0, sky: 0x88d8d0, ground: 0x3a6a70, fog: 0x1c4850, back: 0x0c2428, sunPower: 2.4 }) : HALL;
   if (m.id === 'oldharbour') return { ...NOON, sun: 0xc8d4ff, sunPower: 1.7, sky: 0x7a98e0, ground: 0x4a5878, ambient: 1.05, fog: 0x8aa0c8, back: 0x7090b8, cloud: 0.1 };
   const day = has('ch7_done') ? { ...NOON, ...GLARE } : m.id === 'avenue' && has('beat_firstnight') ? { ...NOON, ...RIM } : has('thread_3') ? { ...NOON, ...SUNSET } : has('thread_2') ? { ...NOON, ...GOLDEN } : has('thread_1') ? { ...NOON, ...THREE_OCLOCK } : has('ch1_done') ? NOON : { ...NOON, ...(has('smudge') ? REDLINE : DARK) };
@@ -69,6 +72,8 @@ export function airOf(m: NoonMap, flags: string[]): [Weather, number][] {
   if (m.sea) return m.id.startsWith('becalm') ? [['motes', 0.6]] : [];
   if (m.kind === 'interior') return [['motes', 0.7]];
   if (m.skin === 'dream' || m.skin === 'moon') return [['motes', 1.4]];
+  if (m.skin === 'cloud' || m.skin === 'sky') return [['motes', 0.8], ...(m.skin === 'sky' ? [['leaves', 0.4] as [Weather, number]] : [])];
+  if (m.skin === 'court') return [['motes', 1.6]];
   if (m.skin === 'shore') return [['fireflies', 0.5], ['motes', 0.4]];
   if (m.skin === 'garden' || m.skin === 'maze') return flags.includes('ch7_done') ? [['motes', 1.5]] : [['leaves', 0.35], ['fireflies', 0.7]];
   if (m.skin === 'under') return m.kind === 'tower' ? [['motes', 1.2]] : [['spores', 1.2], ['fireflies', 0.5]];

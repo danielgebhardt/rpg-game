@@ -182,6 +182,38 @@ hard('n:goldtile', () => blocks([0x8a5c1c, 0xb07c28, 0xcc9836, 0xe2b44c, 0xf2ce6
 hard('n:palacetop', () => blocks([0x9c8450, 0xbca468, 0xd0b87c, 0xdec890, 0xead8a8, 0xf6eac8], 264, 32, 32, 0.7));
 hard('n:palace', () => blocks([0xa88644, 0xd4bc84, 0xe4d2a2, 0xf0e4c0, 0xfaf2d8, 0xffffff], 263, 64, 64, 1.2));
 
+// ------------------------------------------------------------------ the top of the sky
+/** the world, from as high up as there is: blue, then haze, then very small fields and a coast */
+hard('n:below', () => paint(512, 512, 0, (x, y) => {
+  const land = fbm(x / 64, y / 64, 5, 296, 8);
+  const haze = fbm(x / 48, y / 26, 4, 297, 10.66);
+  if (haze > 0.62) return [pick([0xa8cce8, 0xc4def0, 0xdcecf6], (haze - 0.62) * 4, x, y), 0];
+  if (land > 0.56) return [pick([0x8cb8a8, 0x98c0a0, 0xa8c89c, 0xb4cc9c], fbm(x / 8, y / 8, 2, 298, 64), x, y), 0];
+  return [land > 0.54 ? 0xc0d8d0 : pick([0x5a9cd4, 0x68a8dc, 0x78b4e2, 0x88bee6], land * 1.3 + haze * 0.3, x, y), 0];
+}));
+definePix('n:cloud', () => paint(256, 256, 0.8, (x, y) => {
+  const v = fbm(x / 32, y / 32, 4, 299, 8);
+  return [pick([0xb4bcd8, 0xc6cce2, 0xd8dcec, 0xe6e8f2, 0xf2f2f6, 0xfcfaf6], v * 1.3 - 0.08, x, y), v];
+}));
+definePix('n:cloud2', () => paint(256, 256, 0.9, (x, y) => {
+  const v = fbm(x / 24, y / 24, 4, 300, 10.66);
+  return [pick([0xa4aed0, 0xb8c0dc, 0xccd2e6, 0xdee2f0, 0xf0f0f6], v * 1.25 - 0.08, x, y), v];
+}));
+definePix('n:cloudpath', () => paint(256, 256, 0.6, (x, y) => {
+  // trodden flat, by people looking for their hats
+  const v = fbm(x / 32, y / 16, 4, 301, 16);
+  return [pick([0xd0b48c, 0xdcc49c, 0xe8d4b0, 0xf0e2c6, 0xf8eedc], v * 1.2, x, y), v];
+}));
+/** a roof of umbrellas: ribs, and a new color every panel */
+hard('n:brollyroof', () => paint(128, 128, 1.2, (x, y) => {
+  const c = Math.floor(x / 32) + Math.floor(y / 32) * 3;
+  const u = (x % 32) / 32;
+  const sag = 0.35 + Math.sin(u * Math.PI) * 0.5 - ((y % 32) / 32) * 0.22;
+  if (x % 32 < 1 || y % 32 < 1) return [0x4a3c48, 1];
+  const ramps = [[0x8a2c34, 0xc04848, 0xe07068], [0x2c5a8a, 0x4484b8, 0x74b0d8], [0xa87420, 0xdca83c, 0xf4d070], [0x3a7048, 0x58a064, 0x8cc88c], [0x6a4484, 0x9468b0, 0xbc98d4], [0xb0a48c, 0xdcd4c0, 0xf8f4e8]];
+  return [pick(ramps[c % 6], sag, x, y), sag];
+}));
+
 Object.assign(TREES, {
   'n:apple': { leaf: ['n:leafApple', 'n:leafApple', 'leafB'], bark: 'bark', kind: 'round' },
   'n:cypress': { leaf: ['hedge'], bark: 'bark', kind: 'pine' },
@@ -201,6 +233,62 @@ export function ball(c: Pick<Ctx3, 'g'>, x: number, y: number, z: number, r: num
     if (fruit !== undefined && k % 3 === 0 && n[2] > -0.2) c.g.box(mat('flat', { color: fruit }), x + n[0] * r * 0.95, y + n[1] * r * 0.9, z + n[2] * r * 0.95, 0.1, 0.1, 0.1);
   }
 }
+/** A lump of cloud. */
+export function puff(c: Pick<Ctx3, 'g'>, x: number, y: number, z: number, r: number, dark = false) {
+  const p: [number, number][] = [];
+  for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI; p.push([Math.sin(a) * r, -Math.cos(a) * r * 0.78]); }
+  c.g.lathe(mat(dark ? 'n:cloud2' : 'n:cloud'), x, y, z, p, 12);
+}
+
+/** Which way things blow. */
+const WIND: Record<string, [number, number]> = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1] };
+const KITES = [0xe04840, 0xf0b030, 0x40a0d0, 0x60b060, 0xc060b0];
+
+/** A kite on a post, pulling. */
+function kite(c: Ctx3, a: At, to: string) {
+  const y = c.h(a.x, a.z);
+  const [dx, dz] = WIND[to];
+  const cloth = mat('linen', { color: KITES[Math.floor(hash2(a.tx, a.ty, 5) * 5)] });
+  const pale = mat('linen', { color: 0xfff4dc });
+  c.g.lathe(W('lumber'), a.x, y, a.z, [[0.11, 0], [0.08, 0.1], [0.07, 0.95], [0.12, 1], [0, 1.06]], 8);
+  c.g.lathe(W('linen'), a.x, y + 0.7, a.z, [[0.1, 0], [0.14, 0.07], [0.1, 0.14]], 8);
+  const [kx, ky, kz] = [a.x + dx * 1.15, y + 2.15 + (dz < 0 ? 0.35 : 0), a.z + dz * 0.95];
+  limb(c.g, W('linen'), [a.x, y + 0.8, a.z], [kx, ky, kz], 0.016, 0.016, 3);
+  // the diamond, tipped the way that it is going
+  const [t, l, r, b]: V3[] = [[kx + dx * 0.42, ky + 0.5, kz + dz * 0.42], [kx - 0.42 * (dz ? 1 : 0.55), ky + 0.08, kz + (dx ? 0.36 : 0.05)], [kx + 0.42 * (dz ? 1 : 0.55), ky + 0.08, kz - (dx ? 0.36 : -0.05)], [kx - dx * 0.5, ky - 0.5, kz - dz * 0.3]];
+  c.g.quad(cloth, t, r, b, l, { n: [0, 0.5, 0.8] });
+  c.g.quad(cloth, l, b, r, t, { n: [0, 0.5, -0.8] });
+  limb(c.g, W('lumberH'), t, b, 0.022, 0.022, 4);
+  limb(c.g, W('lumberH'), l, r, 0.022, 0.022, 4);
+  // its tail streams out behind
+  let from: V3 = b;
+  for (let k = 1; k <= 5; k++) {
+    const next: V3 = [b[0] - dx * 0.05 * k + Math.sin(k * 1.9) * 0.09, b[1] - k * 0.16, b[2] - dz * 0.04 * k + 0.02];
+    limb(c.g, W('linen'), from, next, 0.012, 0.012, 3);
+    c.g.box(k % 2 ? pale : cloth, next[0], next[1], next[2], 0.17, 0.05, 0.05);
+    from = next;
+  }
+}
+
+/** A weather vane on a turntable, with a brass wheel to swing it round by. */
+function vane(c: Ctx3, a: At, to: string) {
+  const y = c.h(a.x, a.z);
+  const [dx, dz] = WIND[to];
+  const iron = W('metal', { color: 0x5a6480 });
+  const brass = W('metal', { color: 0xf0bc48 });
+  c.g.lathe(W('n:marble'), a.x, y, a.z, [[0.42, 0], [0.42, 0.16], [0.34, 0.2]], 12);
+  c.g.lathe(iron, a.x, y + 0.18, a.z, [[0.1, 0], [0.05, 0.14], [0.045, 1.75], [0, 1.8]], 8);
+  c.g.lathe(brass, a.x, y + 0.72, a.z, [[0.3, 0], [0.36, 0.03], [0.3, 0.08], [0.24, 0.04], [0.3, 0]], 14);
+  for (let k = 0; k < 3; k++) limb(c.g, brass, [a.x - Math.cos(k * 1.047) * 0.3, y + 0.76, a.z - Math.sin(k * 1.047) * 0.3], [a.x + Math.cos(k * 1.047) * 0.3, y + 0.76, a.z + Math.sin(k * 1.047) * 0.3], 0.02, 0.02, 4);
+  const at = (d: number, s: number, up = 0): V3 => [a.x + dx * d - dz * s, y + 1.72 + up, a.z + dz * d + dx * s];
+  limb(c.g, brass, at(-0.6, 0), at(0.66, 0), 0.035, 0.035, 6);
+  // the head lies flat, to be read from above; the tail stands up as well
+  c.g.quad(brass, at(0.95, 0, 0.03), at(0.5, 0.26, 0.03), at(0.6, 0, 0.03), at(0.5, -0.26, 0.03), { n: [0, 1, 0.2] });
+  c.g.quad(brass, at(-0.32, 0, 0.03), at(-0.48, 0.2, 0.03), at(-0.8, 0.2, 0.03), at(-0.64, 0, 0.03), { n: [0, 1, 0.2] });
+  c.g.quad(brass, at(-0.32, 0, 0.03), at(-0.64, 0, 0.03), at(-0.8, -0.2, 0.03), at(-0.48, -0.2, 0.03), { n: [0, 1, 0.2] });
+  c.glow(a.x, y + 1.7, a.z + 0.2, 1.8, 0xffe8a0, 0.22);
+}
+
 type Prop = (c: Ctx3, a: At) => void;
 function shoreLamp(c: Ctx3, a: At, lit: boolean) {
   const y = c.h(a.x, a.z);
@@ -352,6 +440,70 @@ const props: Record<string, Prop> = {
     }
     c.glow(a.x, y + 1.7, a.z + 0.8, 4, 0xffd890, 0.3);
     c.emit({ x: a.x, y: y + 2, z: a.z + 1.2, color: 0xffe0a0, power: 14, range: 9, flicker: 0.02 });
+  },
+  ...Object.fromEntries(Object.keys(WIND).flatMap((w) => [[`n:kite${w}`, (c: Ctx3, a: At) => kite(c, a, w)], [`n:vane${w}`, (c: Ctx3, a: At) => vane(c, a, w)]])),
+  'n:puff': (c, a) => {
+    const y = c.h(a.x, a.z);
+    puff(c, a.x - 0.22, y + 0.22, a.z, 0.34, true);
+    puff(c, a.x + 0.2, y + 0.26, a.z + 0.06, 0.38);
+    puff(c, a.x, y + 0.5, a.z - 0.06, 0.3);
+  },
+  /** a hat stand that has done very well for itself */
+  'n:hattree': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const wood = W('lumber');
+    c.g.lathe(wood, a.x, y, a.z, [[0.3, 0], [0.12, 0.12], [0.075, 0.3], [0.065, 2.3], [0.1, 2.36], [0, 2.46]], 8);
+    const HATS = [0x3a3448, 0xd8b868, 0xb84848, 0x4a78a8, 0x5a8a58, 0xf0e8d8, 0x8a5a9a];
+    for (let k = 0; k < 8; k++) {
+      const an = k * 2.4 + a.seed;
+      const h = k === 7 ? 2.42 : 1.05 + k * 0.19;
+      const far = k === 7 ? 0 : 0.62 - k * 0.04;
+      const [x, z] = [a.x + Math.cos(an) * far, a.z + Math.sin(an) * far * 0.8];
+      if (far) limb(c.g, wood, [a.x, y + h - 0.22, a.z], [x, y + h, z], 0.035, 0.025, 4);
+      const m = W('linen', { color: HATS[Math.floor(hash2(k, a.seed, 3) * 7)] });
+      const tall = 0.14 + hash2(k, a.seed, 4) * 0.24;
+      const r = 0.17 + hash2(k, a.seed, 6) * 0.05;
+      c.g.lathe(m, x, y + h, z, [[r * 1.9, 0], [r * 1.85, 0.03], [r, 0.05], [r * 0.95, tall], [0, tall + 0.04]], 10);
+      c.g.lathe(W('linen', { color: 0x2c2430 }), x, y + h + 0.05, z, [[r * 1.04, 0], [r * 1.02, 0.06]], 10);
+    }
+  },
+  /** a gong in a gilt frame */
+  'n:gong': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const gilt = W('metal', { color: 0xf0c050 });
+    for (const s of [-1, 1]) c.g.lathe(gilt, a.x + s * 0.5, y, a.z, [[0.16, 0], [0.08, 0.1], [0.05, 0.2], [0.05, 1.75], [0.1, 1.8], [0, 1.95]], 8);
+    c.g.box(gilt, a.x, y + 1.66, a.z, 1.1, 0.09, 0.09);
+    for (const s of [-1, 1]) limb(c.g, W('linen', { color: 0xb03040 }), [a.x + s * 0.24, y + 1.68, a.z], [a.x + s * 0.2, y + 1.3, a.z + 0.04], 0.018, 0.018, 4);
+    c.g.push(a.x, y + 0.92, a.z + 0.04, 0, 1, Math.PI / 2);
+    c.g.lathe(W('metal', { color: 0xd89838 }), 0, 0, 0, [[0.46, -0.05], [0.47, 0.03], [0.38, 0.06], [0.16, 0.06], [0.12, 0.12], [0, 0.14]], 20);
+    c.g.pop();
+    c.g.lathe(W('linen', { color: 0xb03040 }), a.x + 0.66, y + 0.6, a.z + 0.16, [[0.03, 0], [0.03, 0.4], [0.1, 0.44], [0.1, 0.58], [0, 0.62]], 8);
+    c.glow(a.x, y + 0.95, a.z + 0.25, 2, 0xffe090, 0.3);
+  },
+  /** a gentleman of the court, as seen by somebody who has only ever looked down on him: the hat is faultless */
+  'n:courtier': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const v = Math.floor(hash2(a.tx, a.ty, 4) * 3);
+    const coat = W('linen', { color: [0xc03848, 0x3458a8, 0x7a3c90][v] });
+    const gilt = W('metal', { color: 0xf4c850 });
+    c.g.lathe(coat, a.x, y, a.z, [[0.38, 0], [0.34, 0.3], [0.22, 0.72], [0.27, 1.02], [0.2, 1.16], [0.1, 1.2]], 12);
+    c.g.lathe(gilt, a.x, y, a.z, [[0.4, 0], [0.39, 0.07]], 12);
+    c.g.lathe(gilt, a.x, y + 0.72, a.z, [[0.24, 0], [0.24, 0.07]], 12);
+    c.g.lathe(W('linen'), a.x, y + 1.14, a.z, [[0.1, 0], [0.27, 0.05], [0.24, 0.11], [0.08, 0.12]], 12);
+    for (const s of [-1, 1]) limb(c.g, coat, [a.x + s * 0.24, y + 1.06, a.z], [a.x + s * 0.12, y + 0.8, a.z + 0.3], 0.085, 0.07, 6);
+    // and then nothing, and then the hat
+    c.g.lathe(coat, a.x, y + 1.5, a.z, [[0.5, 0.02], [0.52, 0.06], [0.24, 0.09], [0.22, 0.3], [0, 0.34]], 14);
+    c.g.lathe(gilt, a.x, y + 1.59, a.z, [[0.25, 0], [0.24, 0.08]], 14);
+    limb(c.g, W('linen'), [a.x + 0.2, y + 1.66, a.z], [a.x + 0.5, y + 2.1, a.z - 0.1], 0.07, 0.02, 5);
+  },
+  /** the top of a table, with the tops of things on it, and nothing whatever underneath */
+  'n:tabletop': (c, a) => {
+    const y = c.h(a.x, a.z);
+    c.g.box(W('linen'), a.x, y + 0.7, a.z, 1, 0.05, 0.9);
+    c.g.box(W('metal', { color: 0xf0c050 }), a.x, y + 0.66, a.z, 1.02, 0.04, 0.92);
+    c.g.lathe(W('metal', { color: 0xf0c050 }), a.x - 0.2, y + 0.75, a.z + 0.1, [[0.2, 0], [0.24, 0.03], [0, 0.04]], 12);
+    c.g.lathe(mat('flat', { color: 0xc88038 }), a.x - 0.2, y + 0.78, a.z + 0.1, [[0.16, 0], [0.12, 0.08], [0, 0.11]], 8);
+    c.g.lathe(mat('flat', { color: 0xd04838 }), a.x + 0.28, y + 0.75, a.z - 0.1, [[0.1, 0], [0.08, 0.07], [0, 0.09]], 8);
   },
   /** a tuft-capped mushroom, waist high */
   'n:shroom': (c, a) => {

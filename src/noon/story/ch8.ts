@@ -1,6 +1,7 @@
 /** Chapter 8. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { addItem, has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
+import { riseUp } from './ch9';
 import type { Ctx, Script } from './ctx';
 
 const LAMPS = ['lamp_a', 'lamp_b', 'lamp_c'];
@@ -315,7 +316,7 @@ export const CH8: Record<string, Script> = {
   },
   moon: async (c) => {
     const { st } = c;
-    if (has(st, 'ch8_done')) return c.say('It\'s a lovely view, isn\'t it? I\'d stopped seeing it. You\'ll want to go straight up, dear, and keep to the left of the glare. When you are ready. I\'ll take you as far as I can.', 'The Moon');
+    if (has(st, 'ch8_done')) return riseUp(c);
     if (has(st, 'beat_dark')) return c.say('I\'m wound. I\'m all wound. It\'s only... I would feel so silly, dear. Just getting up, with nobody asking. You could mention it to the lady with the glasses. If you\'re passing.', 'The Moon');
     if (has(st, 'met_moon')) return c.say('Right at the back, dear, up two floors. The winches turn me. Half of my floors are only there when I\'m full, and the other half when I\'m not.', 'The Moon');
     await c.say('She is an old lady in a quilted dressing gown, with silver hair, down, and she is bailing. She has a bucket. She has obviously had it for some time.');
@@ -405,7 +406,7 @@ export const CH8: Record<string, Script> = {
   },
   ch8After: async (c) => {
     await c.say('She has left the rope ladder down. It goes up a good deal further than it used to.');
-    await c.say('End of chapter 8. The way up to the sun is not open yet. The Moon will wait: she is good at it. The ladder is always here, the board in Owlight may have something on it, and the tide is in.');
+    await c.say('End of chapter 8. When you are ready for the way up, talk to the Moon. She will wait: she is good at it. The ladder is always here, the board in Owlight may have something on it, and the tide is in.');
   },
 };
 

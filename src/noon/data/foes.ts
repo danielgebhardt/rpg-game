@@ -72,6 +72,14 @@ export interface Foe {
   leaps?: number;
   /** how much of it shows, turn by turn: it can only be hurt there, and only strikes with as much */
   wanes?: number[];
+  /** crows whenever the line passes from a turn in the shade to one in the sun: everybody is struck with this skill */
+  crows?: { skill: string; text: string };
+  /** ties two heroes together: this share of a blow to one lands on the other too, until one acts straight after the other */
+  ties?: { share: number; text: string };
+  /** its single blows go to whoever has hurt it most since its last turn */
+  grudges?: boolean;
+  /** shade runs out: every turn a hero takes in it leaves less in each eight, and turns in the sun slowly bring it back */
+  scarce?: boolean;
   /** each time it is hurt its next turn comes this much sooner */
   startles?: number;
   /** grows stronger by this much each of its turns */
@@ -284,6 +292,36 @@ export const FOES: Record<string, Foe> = {
     moves: ['f_cold8', 'f_farside', 'f_pull', 'attack'],
     phases: [{ below: 0.45, text: 'It isn\'t angry. It is only that nobody has ever been round here before.', moves: ['f_cold8', 'f_farside', 'f_neverturn', 'f_pull'], power: 1.1 }],
   },
+  // chapter 9: weather with nowhere to be, and a court that has only ever been seen from above
+  gust: { id: 'gust', level: 31, name: 'Bad-Tempered Gust', hp: 780, atk: 200, mag: 288, def: 52, mdef: 70, spd: 24, weak: ['fire', 'bolt'], resist: ['ice'], moves: ['f_wind9', 'f_hatoff', 'f_wind9'], xp: 300, gold: 220 },
+  kitelet: { id: 'kitelet', level: 31, name: 'Stray Kite', hp: 740, atk: 296, mag: 150, def: 52, mdef: 54, spd: 27, weak: ['fire', 'bolt'], moves: ['f_dive9', 'attack', 'f_tangle9'], xp: 296, gold: 214 },
+  cloudsheep: { id: 'cloudsheep', level: 31, name: 'Cloud Sheep', hp: 1280, atk: 312, mag: 180, def: 66, mdef: 66, spd: 14, weak: ['bolt', 'ice'], resist: ['light'], moves: ['f_flock', 'attack', 'f_baa'], xp: 312, gold: 230 },
+  brolly: { id: 'brolly', level: 31, name: 'Runaway Umbrella', hp: 960, atk: 322, mag: 280, def: 76, mdef: 50, spd: 18, weak: ['light', 'fire'], resist: ['bolt', 'ice'], moves: ['f_insideout', 'f_drip', 'attack'], xp: 304, gold: 224 },
+  courtier: { id: 'courtier', level: 32, name: 'Courtier', hp: 1080, atk: 336, mag: 160, def: 68, mdef: 58, spd: 18, weak: ['dark', 'ice'], resist: ['light'], moves: ['f_curtsy', 'f_courtesy', 'attack'], xp: 330, gold: 250 },
+  fanfare: { id: 'fanfare', level: 32, name: 'Fanfare', hp: 900, atk: 290, mag: 318, def: 72, mdef: 56, spd: 20, weak: ['bolt', 'dark'], resist: ['light'], moves: ['f_fanfare', 'f_brass', 'f_brass'], xp: 326, gold: 246 },
+  sunspot: { id: 'sunspot', level: 32, name: 'Sunspot', hp: 860, atk: 180, mag: 344, def: 54, mdef: 72, spd: 21, weak: ['ice', 'dark'], resist: ['fire', 'light'], moves: ['f_flare9', 'f_dazzle9', 'f_flare9'], xp: 334, gold: 256 },
+  weathercock: {
+    id: 'weathercock', level: 32, name: 'The Weathercock', hp: 6600, atk: 372, mag: 312, def: 72, mdef: 66, spd: 17, weak: ['bolt', 'dark'], resist: ['light', 'ice'], boss: true, xp: 4300, gold: 3400,
+    crows: { skill: 'f_cockcrow', text: 'The light comes round, and the Weathercock crows.' },
+    moves: ['f_spur9', 'f_northwest', 'f_swing9', 'attack'],
+    phases: [{ below: 0.5, text: 'The Weathercock spins right round, and settles on the way it was facing.', moves: ['f_spur9', 'f_northwest', 'f_uptime', 'f_swing9'], power: 1.1 }],
+  },
+  bigkite: {
+    id: 'bigkite', level: 33, name: 'The Kite', hp: 6600, atk: 396, mag: 330, def: 66, mdef: 64, spd: 18, weak: ['fire', 'bolt'], boss: true, xp: 4100, gold: 0,
+    ties: { share: 0.7, text: 'The string goes round two of you, and pulls tight.' },
+    moves: ['f_yank', 'f_tail9', 'f_loop9', 'attack'],
+    phases: [{ below: 0.45, text: 'The Kite climbs until it is only a corner of color, and then comes down.', moves: ['f_yank', 'f_highwind', 'f_loop9', 'f_tail9'], power: 1.1 }],
+  },
+  thunderhead: {
+    id: 'thunderhead', level: 33, name: 'The Thunderhead', hp: 7200, atk: 340, mag: 372, def: 64, mdef: 70, spd: 16, weak: ['ice', 'light'], resist: ['bolt', 'dark'], boss: true, grudges: true, xp: 4200, gold: 0,
+    moves: ['f_bolt9', 'f_rumble', 'f_hail', 'f_wind9'],
+    phases: [{ below: 0.45, text: 'The Thunderhead goes a much darker gray. It has just thought of something else.', moves: ['f_bolt9', 'f_remember', 'f_rumble', 'f_hail'], power: 1.08 }],
+  },
+  likeness: {
+    id: 'likeness', level: 34, name: 'The Likeness', hp: 8000, atk: 420, mag: 398, def: 74, mdef: 72, spd: 17, weak: ['dark', 'ice'], resist: ['light', 'fire'], boss: true, scarce: true, xp: 5600, gold: 4200,
+    moves: ['f_scepter', 'f_wave9', 'f_poise', 'attack'],
+    phases: [{ below: 0.6, text: 'The Likeness turns its head, to give you its good side. All of its sides are the same.', moves: ['f_scepter', 'f_wave9', 'f_noface', 'attack'], power: 1.06 }, { below: 0.28, text: 'A crack runs down the gold, from the crown to the chin. There is only light in there.', moves: ['f_scepter', 'f_portrait', 'f_noface', 'f_wave9'], power: 1.08 }],
+  },
   majordomo: {
     id: 'majordomo', level: 24, name: 'The Majordomo', hp: 4700, atk: 296, mag: 220, def: 60, mdef: 54, spd: 16, weak: ['bolt', 'dark'], resist: ['light'], boss: true, precedence: true, xp: 1740, gold: 1500,
     moves: ['f_announce', 'f_cane', 'f_tray', 'attack'],
@@ -338,6 +376,9 @@ export const TROOPS: Record<string, string[]> = {
   jelly3: ['lampjelly', 'lampjelly', 'lampjelly'], hands2: ['barnacler', 'barnacler'], gull3: ['nightgull', 'nightgull', 'nightgull'], bellhand: ['drownedbell', 'barnacler'], jellybell: ['lampjelly', 'drownedbell', 'lampjelly'], gulljelly: ['nightgull', 'lampjelly', 'nightgull'],
   calf2: ['mooncalf', 'mooncalf'], dust3: ['dustling', 'dustling', 'dustling'], calfdust: ['mooncalf', 'dustling', 'dustling'], crater2: ['craterling', 'craterling', 'dustling'],
   lamplure: ['lamplure'], wrecklight: ['wrecklight'], moonhare: ['moonhare'], darkmoon: ['darkmoon'],
+  gust3: ['gust', 'gust', 'gust'], kite3: ['kitelet', 'kitelet', 'kitelet'], sheep2: ['cloudsheep', 'cloudsheep'], brolly2: ['brolly', 'brolly'], gustkite: ['kitelet', 'gust', 'kitelet'], sheepgust: ['cloudsheep', 'gust'], brollykite: ['kitelet', 'brolly', 'kitelet'],
+  court2: ['courtier', 'courtier', 'courtier'], courtband: ['courtier', 'fanfare', 'courtier'], spot2: ['sunspot', 'sunspot'], spotcourt: ['courtier', 'sunspot', 'courtier'], band2: ['fanfare', 'fanfare'],
+  weathercock: ['weathercock'], bigkite: ['bigkite'], thunderhead: ['thunderhead'], likeness: ['likeness'],
   majordomo: ['majordomo'], peacock: ['peacock'], hedgelion: ['hedgelion'], firstnight: ['firstnight'],
   oldpinch: ['oldpinch'], wickmoth: ['wickmoth'],
 };

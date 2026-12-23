@@ -122,6 +122,12 @@ const BUILD: Record<string, Partial<Build>> = {
   nw_fern: { ...woman, body: 'dress', hair: 'long', apron: 0xf8f0e0, scarf: true },
   nw_hale: { ...old, body: 'robe', hair: 'swept', beard: 'full', mantle: true, prop: 'cane', belt: 0xe8d070 },
   nw_moon: { ...woman, ...old, body: 'robe', hair: 'long', mantle: true, belt: 0xffffff },
+  nw_fettle: { ...old, hair: 'short', beard: 'full', scarf: true, belt: 0xe8dcc0, prop: 'staff' },
+  nw_corrie: { ...child, hair: 'spiky', scarf: true, belt: 0x5a3c28 },
+  nw_posy: { ...child, fem: true, body: 'dress', hair: 'pigtails' },
+  nw_odd: { ...woman, ...old, body: 'dress', hair: 'bun', mantle: true, stripes: true, scarf: true },
+  nw_zeph: { ...woman, body: 'dress', hair: 'long', apron: 0xffffff },
+  nw_likeness: { ...woman, body: 'dress', hair: 'long', mantle: true, cape: 0xf0c040 },
   nw_penumbra: { ...woman, body: 'robe', hair: 'long', eyes: 0xf8f0ff, mantle: true },
 };
 const MAGIC = { maris: 0x80d0ff, juno: 0xffc860, teo: 0xa0ffc8, smudge: 0xb080ff };

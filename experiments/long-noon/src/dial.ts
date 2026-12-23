@@ -283,7 +283,7 @@ export class DialView {
 
   private icons(r: Ref) {
     const s = this.shown[r.side][r.idx];
-    this.at(r).keys = s.hp <= 0 ? [] : [...(s.charging ? ['charge'] : []), ...(s.guard ? ['shell'] : []), ...(['poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => s.status[k])];
+    this.at(r).keys = s.hp <= 0 ? [] : [...(s.charging ? ['charge'] : []), ...(s.guard ? ['shell'] : []), ...(['bound', 'marked', 'poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => s.status[k])];
   }
 
   // ------------------------------------------------------------------ the fight
@@ -487,7 +487,7 @@ export class DialView {
           show({ status: st });
           this.icons(e);
           if (!e.on) break;
-          this.pop(e, ({ poison: 'Poisoned', sleep: 'Asleep', slow: 'Slowed', atkUp: 'ATK up', defUp: 'Warded', cure: 'Cured' } as Record<StatusId | 'cure', string>)[e.status], e.status === 'cure' ? 0x80ff9a : 0xd8b0ff);
+          this.pop(e, ({ poison: 'Poisoned', sleep: 'Asleep', slow: 'Slowed', atkUp: 'ATK up', defUp: 'Warded', bound: 'Tied', marked: 'Marked', cure: 'Cured' } as Record<StatusId | 'cure', string>)[e.status], e.status === 'cure' ? 0x80ff9a : 0xd8b0ff);
           await this.wait(260);
           break;
         }

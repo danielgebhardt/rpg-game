@@ -1,10 +1,11 @@
-/** Draws sculpted foes to one picture, no browser needed: npx tsx tools/foes.ts <out.png> <id>... */
+/** Draws foes (sculpted, or the small sprite of one that isn't) to one picture, no browser needed: npx tsx tools/foes.ts <out.png> <id>... */
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import { FOE_ART } from '../../../src/noon/art/foes';
 import { SCULPTED } from '../src/foes';
 
 const [out, ...ids] = process.argv.slice(2);
-const art = (ids.length ? ids : Object.keys(SCULPTED)).map((id) => SCULPTED[id]().canvas);
+const art = (ids.length ? ids : Object.keys(SCULPTED)).map((id) => SCULPTED[id]?.().canvas ?? FOE_ART[id]());
 const cols = Math.min(4, art.length);
 const [cw, ch] = [Math.max(...art.map((a) => a.w)) + 8, Math.max(...art.map((a) => a.h)) + 8];
 const [w, h] = [cw * cols, ch * Math.ceil(art.length / cols)];
