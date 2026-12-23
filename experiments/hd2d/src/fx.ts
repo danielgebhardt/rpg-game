@@ -24,9 +24,9 @@ const QUADS: Record<string, string> = {
   slash: `vec2 q = floor(p*28.0)/28.0; vec2 o = q - vec2(-0.42,0.0); float r = length(o); float an = atan(o.y,o.x); float head = mix(1.5,-1.5,min(1.0,uK*1.7));
     float tail = smoothstep(head+2.0, head, an)*step(head, an); float th = 0.30*(1.0-abs(an)/1.6); float d = abs(r-1.02)/max(0.02,th); float m = step(d,1.0)*tail*step(abs(an),1.5);
     c = mix(uC*1.6, vec3(3.2), step(d,0.45))*m*smoothstep(1.0,0.55,uK);`,
-  beam: `float x = abs(p.x); float a = smoothstep(1.0,0.0,x); float s = 0.7+0.3*sin(p.y*30.0-uTime*30.0+x*9.0); c = uC*(a*a*0.7+step(x,0.28)*0.7)*s*sin(uK*3.14159)*smoothstep(-1.0,-0.85,p.y+0.0)*(1.0-smoothstep(0.2,1.0,p.y));`,
+  beam: `float x = abs(p.x); float a = smoothstep(1.0,0.0,x); float s = 0.7+0.3*sin(p.y*30.0-uTime*30.0+x*9.0); c = uC*(a*a*0.45+step(x,0.22)*0.45)*s*sin(uK*3.14159)*smoothstep(-1.0,-0.85,p.y+0.0)*(1.0-smoothstep(0.2,1.0,p.y));`,
   bolt: `float y = floor(p.y*24.0); float j = 0.0; float amp = 0.34; for(int i=0;i<3;i++){ float f = pow(2.0,float(i)); float s = p.y*3.0*f+uSeed*7.0; float a0 = fract(sin(floor(s)*127.1+uSeed*31.0)*43758.5)*2.0-1.0; float a1 = fract(sin((floor(s)+1.0)*127.1+uSeed*31.0)*43758.5)*2.0-1.0; j += mix(a0,a1,fract(s))*amp; amp *= 0.5; }
-    j *= smoothstep(-1.0,-0.6,p.y); float d = abs(p.x-j); c = (vec3(4.0)*step(d,0.05)+uC*pow(smoothstep(0.34,0.0,d),2.0)*0.7)*(1.0-uK)*(0.6+0.4*step(0.3,fract(uK*5.0)));`,
+    j *= smoothstep(-1.0,-0.6,p.y); float d = abs(p.x-j); c = (vec3(1.5)*step(d,0.034)+uC*pow(smoothstep(0.3,0.0,d),2.0)*0.28)*(1.0-uK)*(0.6+0.4*step(0.3,fract(uK*5.0)));`,
   ring: `float r = length(p); float w = 0.12*(1.0-uK)+0.02; float d = abs(r-(0.2+0.75*uK)); c = uC*(smoothstep(w,0.0,d)*2.2+0.4*smoothstep(1.0,0.0,r)*step(r,1.0))*(1.0-uK);`,
   mark: `float r = length(p); float a = atan(p.y,p.x)+uTime*0.9; float d = abs(r-0.82); c = uC*(step(d,0.06)*step(0.25,fract(a*1.2732))+0.35*smoothstep(0.9,0.2,r)*step(r,0.82))*(0.75+0.25*sin(uTime*6.0));`,
   bite: `vec2 q = floor(p*26.0)/26.0; float open = mix(0.75,0.02,min(1.0,uK*2.2)); float t = abs(fract(q.x*2.5)-0.5)*2.0; float arch = 0.2*q.x*q.x; float e = abs(q.y)-open-arch; float m = step(0.0,e-t*0.34+0.0)*step(e,0.42)*step(abs(q.x),0.8); c = mix(uC,vec3(2.6),0.7)*m*smoothstep(1.0,0.6,uK);`,
