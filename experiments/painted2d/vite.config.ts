@@ -23,9 +23,27 @@ function ownSaves(): Plugin {
   };
 }
 
+/** This look has no art for chapter 10, so the story stops after chapter 9 here, whatever the main game does. */
+const endsAtNine = (): Plugin => {
+  let shut = false;
+  return {
+    name: 'ends-at-nine',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('/src/game/scripts10.ts')) return;
+      const out = code.replace(/export const CH10_OPEN: boolean = (true|false);/, 'export const CH10_OPEN: boolean = false;');
+      shut = out.includes('CH10_OPEN: boolean = false;');
+      return { code: out, map: null };
+    },
+    buildEnd(err) {
+      if (!err && !shut) throw new Error('ends-at-nine: CH10_OPEN was not found in scripts10.ts');
+    },
+  };
+};
+
 export default defineConfig({
   base: './',
-  plugins: [ownSaves()],
+  plugins: [ownSaves(), endsAtNine()],
   resolve: { alias: { '@game': root + '/src' } },
   server: { fs: { allow: [root] } },
   build: { target: 'es2022', chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 },
