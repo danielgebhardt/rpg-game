@@ -1,5 +1,6 @@
 /** Things to carry: what you use, what you wear, and what somebody asked you to fetch. */
 import type { Stats } from './heroes';
+import { byId } from './byid';
 
 export type Slot = 'weapon' | 'armor';
 export interface Item {
@@ -119,7 +120,7 @@ const list: Item[] = [
   { id: 'clapper', name: 'Bell Clapper', kind: 'key', desc: 'The tongue of a big bell. It has been in the sea.' },
   { id: 'rooster', name: 'Admiral', kind: 'key', desc: 'A rooster, under one arm. He has stopped crowing on principle.' },
 ];
-export const ITEMS: Record<string, Item> = Object.fromEntries(list.map((i) => [i.id, i]));
+export const ITEMS: Record<string, Item> = byId(list);
 export const SLOTS: Slot[] = ['weapon', 'armor'];
 
 export const SHOPS: Record<string, { name: string; stock: string[] }> = {

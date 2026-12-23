@@ -370,14 +370,14 @@ async function toHd(ui: UI) {
 async function options(ui: UI, y: number) {
   for (let at = 0; ; ) {
     const c = settings();
-    const r = await ui.choose([{ label: 'Music', right: c.music ? 'On' : 'Off' }, { label: 'Sound', right: c.sound ? 'On' : 'Off' }, { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] }, { label: 'Party bar', right: c.partyBar ? 'On' : 'Off' }, { label: 'Look', right: LOOK_NAME['2d'] }], { x: ui.panelX, y, w: 170, row: ROW, start: at });
+    const r = await ui.choose([{ label: 'Music', right: c.music ? 'On' : 'Off' }, { label: 'Sound', right: c.sound ? 'On' : 'Off' }, { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] }, { label: 'Party bar', right: c.partyBar ? 'On' : 'Off' }, { label: 'Keep Auto on', right: c.keepAuto ? 'On' : 'Off' }, { label: 'Look', right: LOOK_NAME['2d'] }], { x: ui.panelX, y, w: 170, row: ROW, start: at });
     if (r < 0) return;
     at = r;
-    if (r === 4) {
+    if (r === 5) {
       await toHd(ui);
       continue;
     }
-    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }][r]);
+    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { keepAuto: !c.keepAuto }][r]);
   }
 }
 

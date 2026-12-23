@@ -16,8 +16,9 @@ import type { UI } from '../../hd2d/src/ui/ui';
 import type { Skill, StatusId } from '../../../src/noon/data/skills';
 import { ITEMS } from '../../../src/noon/data/items';
 import { SKILLS } from '../../../src/noon/data/skills';
-import { allOutAct, autoAct, repeatAct } from '../../../src/noon/rules/auto';
-import { act, ATTACK, canAct, current, duetsNow, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind, type Standing } from '../../../src/noon/rules/auto';
+import { act, canAct, current, duetsNow, faceOf, finish, startBattle, type Action, type Battle, type Ev, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import { autoKept, keepAuto } from '../../../src/noon/session';
 import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
 import { FXC, playEffect, type Figure } from './effects';
@@ -56,7 +57,7 @@ interface View extends Figure {
   /** how much of a moon is showing */
   face?: number;
 }
-type Mode = null | { kind: 'auto' | 'allout' } | { kind: 'repeat'; done: number[] };
+type Mode = null | { kind: AutoKind; /** how the party stood when it was switched on */ from: Standing } | { kind: 'repeat'; done: number[] };
 
 const BLOWS = ['attack', 'slash', 'bite', 'steal', 'poison'];
 /** How big something that stretches is drawn. */
@@ -316,6 +317,8 @@ export class DialView {
     dui.message(b.boss ? `${b.foes[0].name} stands in the way.` : req.edge ? 'You catch them unawares!' : `${b.foes[0].name.replace(/ [A-D]$/, '')}${b.foes.length > 1 ? ' and company' : ''}!`);
     await this.wait(b.boss ? 1500 : 900);
     dui.message('');
+    const kept = autoKept(b);
+    if (kept) this.setAuto(kept);
     while (!b.over) {
       const u = current(b);
       const mine = u.side === 'hero' && canAct(u);
@@ -329,7 +332,15 @@ export class DialView {
 
   private setMode(m: Mode) {
     this.mode = m;
-    this.dui.autoStop(!!m, () => (this.mode = null));
+    this.dui.autoStop(!!m, () => {
+      this.mode = null;
+      keepAuto(false);
+    });
+  }
+
+  private setAuto(kind: AutoKind) {
+    this.setMode({ kind, from: standing(this.b) });
+    keepAuto(kind);
   }
 
   private setActive(i: number) {
@@ -360,11 +371,18 @@ export class DialView {
   private async pick(u: Unit): Promise<Action> {
     const { b, dui } = this;
     const m = this.mode;
-    if (m) {
+    if (m && m.kind !== 'repeat' && autoShouldStop(b, m.from)) {
+      this.setMode(null);
+      keepAuto(false);
+      sfx('bump');
+      dui.message('Auto stopped: danger!');
+      await this.wait(900);
+      dui.message('');
+    } else if (m) {
       await this.wait(120);
       // a tap during that moment turned it off
       if (this.mode === m) {
-        if (m.kind === 'auto') return autoAct(b);
+        if (m.kind === 'auto') return autoAct(b, u);
         if (m.kind === 'allout') return allOutAct(b, u);
         if (m.kind === 'repeat' && !m.done.includes(u.idx)) {
           m.done.push(u.idx);
@@ -377,8 +395,8 @@ export class DialView {
     for (;;) {
       const c = await dui.command(u, !!this.last[u.idx]);
       if (c === 'auto' || c === 'allout') {
-        this.setMode({ kind: c });
-        return c === 'auto' ? autoAct(b) : allOutAct(b, u);
+        this.setAuto(c);
+        return c === 'auto' ? autoAct(b, u) : allOutAct(b, u);
       }
       if (c === 'repeat') {
         this.setMode({ kind: 'repeat', done: [u.idx] });
@@ -386,7 +404,7 @@ export class DialView {
       }
       if (c === 'defend' || c === 'wait' || c === 'run') return { kind: c };
       if (c === 'attack') {
-        const target = await this.target('foe', false, planFor(b, u, ATTACK), ATTACK);
+        const target = await this.target('foe', false, (t) => ({ kind: 'attack', target: t }));
         if (target !== null) return { kind: 'attack', target };
       } else if (c === 'skill' || c === 'duet') {
         const id = await dui.skill(u, this.lastSkill[u.idx], c === 'duet' ? duetsNow(b, u) : undefined);
@@ -394,22 +412,21 @@ export class DialView {
         this.lastSkill[u.idx] = id;
         const sk = SKILLS[id];
         const one = sk.target === 'enemy' ? 'foe' : sk.target === 'ally' || sk.target === 'deadAlly' ? 'hero' : null;
-        const target = one ? await this.target(one, sk.target === 'deadAlly', planFor(b, u, sk), sk) : u.idx;
+        const target = one ? await this.target(one, sk.target === 'deadAlly', (t) => ({ kind: 'skill', skill: id, target: t })) : u.idx;
         if (target !== null) return { kind: 'skill', skill: id, target };
       } else {
         const item = await dui.item();
         if (!item) continue;
-        const target = await this.target('hero', ITEMS[item].target === 'deadAlly', { time: 0.8 });
+        const target = await this.target('hero', ITEMS[item].target === 'deadAlly', (t) => ({ kind: 'item', item, target: t }));
         if (target !== null) return { kind: 'item', item, target };
       }
     }
   }
 
   /** Point at someone. The strip marks their turns, and shows what the skill would do to them. */
-  private async target(side: Side, down: boolean, plan: Plan = {}, sk?: Skill): Promise<number | null> {
+  private async target(side: Side, down: boolean, move: (target: number) => Action): Promise<number | null> {
     const units = side === 'foe' ? this.b.foes : this.b.heroes;
     const views = side === 'foe' ? this.foes : this.heroes;
-    const me = current(this.b);
     const list = units.filter((x) => x.hp > 0 !== down).map((x) => x.idx);
     const hit = (x: number, y: number) => {
       let best = -1;
@@ -432,8 +449,7 @@ export class DialView {
       if (i < 0) return this.dui.strip();
       const v = views[i];
       this.hover = { v, mesh: this.fx.card('mark', Math.max(1.8, v.wide * 1.05), Math.max(1.3, v.wide * 0.6), side === 'foe' ? 0xff6050 : 0x70ffa0, true) };
-      const push = sk?.push && units[i] !== me ? { who: [{ side, idx: i }], by: pushBy(me, units[i], sk.push) } : undefined;
-      this.dui.strip({ ...plan, ...(sk && side === 'foe' ? planFor(this.b, me, sk, i) : {}), ...(push && { push }) }, [{ side, idx: i }]);
+      this.dui.strip(move(i), [{ side, idx: i }]);
     });
     return r < 0 ? null : r;
   }
@@ -547,7 +563,7 @@ export class DialView {
           if (e.on) sfx('buff');
           break;
         case 'dial':
-          this.dui.strip({}, [], true);
+          this.dui.strip(undefined, [], true);
           await this.wait(110);
           break;
         case 'msg':

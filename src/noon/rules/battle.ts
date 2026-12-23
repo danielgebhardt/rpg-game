@@ -72,6 +72,8 @@ export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
   again?: boolean;
   /** hurt that it has put off */
   owed?: number;
+  /** how often a boss has been set back since its last turn: each time it gives half as much ground */
+  shoved?: number;
   /** how near a sleeper is to waking, and how many turns it is up for */
   noise?: number;
   awake?: number;
@@ -154,8 +156,8 @@ export const all = (b: Battle) => [...b.heroes, ...b.foes];
 const live = (b: Battle) => all(b).filter(alive);
 export const unit = (b: Battle, r: Ref) => (r.side === 'hero' ? b.heroes : b.foes)[r.idx];
 const ref = (u: Unit): Ref => ({ side: u.side, idx: u.idx });
-/** The usual wait between a unit's turns. */
-const gap = (u: Unit) => (100 / u.spd) * (u.status.slow ? 1.4 : 1);
+/** The usual wait between a unit's turns; `after` so many more turns, by when slowness may have worn off. */
+const gap = (u: Unit, after = 0) => (100 / u.spd) * ((u.status.slow ?? 0) > after ? 1.4 : 1);
 
 export function startBattle(st: NoonState, troop: string, rand: () => number = Math.random, edge = false): Battle {
   const blank = { status: {}, guard: false, waited: false, turns: 0, phase: 0, shield: 0, skillsUsed: 0 };
@@ -188,7 +190,9 @@ export function finish(b: Battle, st: NoonState) {
     h.mp = b.heroes[i].mp;
   });
 }
-export const rewards = (b: Battle) => ({ xp: b.foes.reduce((n, f) => n + f.foe!.xp, 0), gold: b.foes.reduce((n, f) => n + f.foe!.gold, 0), cp: b.foes.length * 3 + (b.boss ? 17 : 0) });
+export const rewards = (b: Battle) => ({ gold: b.foes.reduce((n, f) => n + f.foe!.gold, 0), cp: b.foes.length * 3 + (b.boss ? 17 : 0) });
+/** What a battle teaches a hero of this level: less the further a foe is beneath them, from the second level on. */
+export const xpFor = (b: Battle, level: number) => Math.round(b.foes.reduce((n, f) => n + f.foe!.xp * Math.max(0.1, 1 - 0.2 * Math.max(0, level - f.foe!.level - 1)), 0));
 
 // ------------------------------------------------------------------ the line of turns
 
@@ -209,61 +213,62 @@ export function current(b: Battle): Unit {
 }
 
 export interface Slot { side: Side; idx: number; shade: boolean; /** something hangs over it */ lure?: boolean }
-/** What an action would do to the line, so the strip can show it before you commit. */
-export interface Plan { time?: number; wait?: boolean; push?: { who: Ref[]; by: number }; shade?: number; /** a duet: this one's next turn is used up too */ with?: Ref; /** it brings the morning a turn nearer */ dawn?: boolean; /** it wakes this one, who is up at once */ wakes?: Ref }
 
-/** The next `n` turns, the current one first. */
-export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
+/**
+ * The next `n` turns, the current one first; with `a`, as they'd be after the current hero does that.
+ * The move is really played, on a copy with ordinary luck, so whatever it sets off shows too. Only misses, and foes that fall, can't be foretold.
+ */
+export function forecast(b: Battle, n: number, a?: Action): Slot[] {
   if (!live(b).length) return [];
+  if (a && a.kind !== 'run') {
+    const c = rehearsal(b);
+    act(c, a);
+    // waiting takes no turn
+    const now: Slot[] = c.turn > b.turn ? [{ ...ref(current(b)), shade: inShade(b), ...(b.lures[b.turn] !== undefined && { lure: true }) }] : [];
+    return [...now, ...forecast(c, n - now.length)];
+  }
   const line = live(b).map((u) => ({ u, at: u.at }));
-  const now = first(line);
   const cover = { ...b, cover: { ...b.cover }, shade: { ...b.shade } };
-  const lured = (i: number) => (b.lures[b.turn + i] !== undefined ? { lure: true } : {});
   const taken = new Map<Unit, number>();
   const twice = new Set(line.filter((x) => x.u.again).map((x) => x.u));
   let steps = b.steps;
   /** what comes of a turn taken: the usual wait, unless this one goes again, or something else leaps in */
-  const pass = (x: { u: Unit; at: number }, i: number, time: number) => {
+  const pass = (x: { u: Unit; at: number }, i: number) => {
     const t = x.at;
     const again = x.u.foe?.rouses && !twice.has(x.u) && !shadeAt(cover, b.turn + i);
     if (again) twice.add(x.u);
     else twice.delete(x.u);
-    const n = x.u.turns + (taken.get(x.u) ?? 0) + 1;
-    taken.set(x.u, n - x.u.turns);
-    x.at += gap(x.u) * (again ? 0 : time * hop(x.u, n));
+    const k = (taken.get(x.u) ?? 0) + 1;
+    taken.set(x.u, k);
+    const asleep = (x.u.status.sleep ?? 0) >= k;
+    x.at += again ? 0 : gap(x.u, k) * (asleep ? 0.8 : 1) * hop(x.u, x.u.turns + k);
     turnRound(line, x);
     if (x.u.foe?.lengthens) cover.shade = nightAfter(cover);
     if (x.u.side === 'hero' && scarce(b)) ration(cover, b.turn + i);
     if (x.u.side === 'hero') leapt(line, ++steps, t);
   };
-  if (plan.shade) paintShade(cover, plan.shade);
-  if (plan.dawn && cover.dawn! > b.turn + 1) cover.dawn!--;
   const out: Slot[] = [];
-  let i = 0;
-  if (plan.wait) {
-    now.at = waitUntil(line, now);
-    robbed(line);
-  }
-  else {
-    out.push({ ...ref(now.u), shade: shadeAt(b, b.turn), ...lured(0) });
-    i = 1;
-    const t = now.at;
-    if (plan.push) for (const x of line) if (plan.push.who.some((r) => r.side === x.u.side && r.idx === x.u.idx) && x !== now) x.at = pushed(x.at, t, x.u, plan.push.by);
-    if (plan.wakes) for (const x of line) if (x.u.side === 'foe' && x.u.idx === plan.wakes.idx) x.at = upNext(line, x.u, t);
-    const mate = plan.with && line.find((x) => x.u.side === plan.with!.side && x.u.idx === plan.with!.idx);
-    if (mate) {
-      mate.at += gap(mate.u);
-      taken.set(mate.u, 1);
-    }
-    pass(now, 0, plan.time ?? 1);
-  }
-  for (; i < n; i++) {
+  for (let i = 0; i < n; i++) {
     const x = first(line);
-    out.push({ ...ref(x.u), shade: shadeAt(cover, b.turn + i), ...lured(i) });
-    pass(x, i, 1);
+    out.push({ ...ref(x.u), shade: shadeAt(cover, b.turn + i), ...(b.lures[b.turn + i] !== undefined && { lure: true }) });
+    pass(x, i);
   }
   return out;
 }
+
+/** A copy of the battle to try a move on: nothing misses, and foes don't fall or change their ways, which the strip must not give away. */
+function rehearsal(b: Battle): Battle {
+  const copy = (u: Unit): Unit => ({ ...u, status: { ...u.status }, ...(u.side === 'foe' && alive(u) && { hp: 1e9, mhp: 1e9 }) });
+  return { ...b, heroes: b.heroes.map(copy), foes: b.foes.map(copy), shade: { ...b.shade }, cover: { ...b.cover }, lures: { ...b.lures }, dueted: { ...b.dueted }, away: [...b.away], inv: { ...b.inv }, rand: () => 0.5 };
+}
+
+/** What a skill would be used on before anyone has been pointed at, for the strip. */
+export function tryOut(b: Battle, sk: Skill): Action {
+  const target = Math.max(0, sk.target === 'enemy' ? b.foes.findIndex(alive) : sk.target === 'deadAlly' ? b.heroes.findIndex((h) => !alive(h)) : sk.target === 'ally' ? b.heroes.findIndex(alive) : 0);
+  return { kind: 'skill', skill: sk.id, target };
+}
+/** The same for an item. */
+export const tryItem = (b: Battle, item: string): Action => ({ kind: 'item', item, target: Math.max(0, b.heroes.findIndex((h) => alive(h) === (ITEMS[item].target !== 'deadAlly'))) });
 
 /** Just after whoever is next in line. */
 function waitUntil(line: { u: Unit; at: number }[], me: { u: Unit; at: number }) {
@@ -311,20 +316,11 @@ function ration(b: Battle, turn: number) {
   }
 }
 const pushed = (at: number, now: number, u: Unit, by: number) => Math.max(now + 0.001, at + gap(u) * by);
-/** How far this unit's skill moves a turn (Teo moves it further). A boss gives less ground. */
-export const pushBy = (u: Unit, t: Unit, push: number) => push * (u.id === 'teo' ? 1.5 : 1) * (t.foe?.boss && push > 0 ? 0.6 : 1);
+/** How far this unit's skill moves a turn (Teo moves it further). A boss gives less ground, and half as much again each time until it has had a turn. */
+const pushBy = (u: Unit, t: Unit, push: number) => push * (u.id === 'teo' ? 1.5 : 1) * (t.foe?.boss && push > 0 ? 0.6 * 0.5 ** (t.shoved ?? 0) : 1);
 function paintShade(b: Pick<Battle, 'turn' | 'cover'>, n: number) {
   for (let i = 1; i <= Math.abs(n); i++) b.cover[b.turn + i] = n > 0;
 }
-/** The line as it would be after this skill. */
-export function planFor(b: Battle, u: Unit, sk: Skill, target?: number): Plan {
-  const who = targetsOf(b, u, sk, target ?? -1).filter((t) => t !== u);
-  const mate = partner(b, u, sk);
-  const strikes = sk.kind === 'phys' || sk.kind === 'magic';
-  const up = strikes && who.find((t) => t.foe?.dozes && !t.awake && (t.noise ?? 0) + 1 >= t.foe.dozes.at);
-  return { wakes: up ? ref(up) : undefined, time: sk.time, shade: sk.shade, dawn: night(b) && strikes, with: mate && ref(mate), push: sk.push && who.length ? { who: who.map(ref), by: pushBy(u, who[0], sk.push) } : undefined };
-}
-
 // ------------------------------------------------------------------ actions
 
 const charm = (u: Unit, id: string) => (u.charm?.id === id ? u.charm.n : 0);
@@ -530,8 +526,9 @@ function heal(t: Unit, amount: number, evs: Ev[]) {
   evs.push({ t: 'shield', ...ref(t), amount: over, shield: t.shield });
 }
 function revive(b: Battle, t: Unit, share: number, evs: Ev[]) {
-  t.hp = Math.max(1, Math.round(t.mhp * share));
+  // whose turn it is has to be read first: once up, whoever fell long ago would count as the next in line
   t.at = current(b).at + gap(t) * 0.8;
+  t.hp = Math.max(1, Math.round(t.mhp * share));
   evs.push({ t: 'revive', ...ref(t), hp: t.hp });
 }
 function cure(t: Unit, evs: Ev[]) {
@@ -563,7 +560,7 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
   const now = u.at;
   const struck = new Set<Unit>();
   for (const t of ts) {
-    for (let h = 0; h < (sk.hits ?? 1) && (alive(t) || sk.target === 'deadAlly') && !b.over; h++) {
+    for (let h = 0; h < (sk.hits ?? 1) && (alive(t) || sk.target === 'deadAlly') && alive(u) && !b.over; h++) {
       let landed = true;
       if (sk.kind === 'phys' || sk.kind === 'magic') {
         if (light(t) === 'shade' && !SEARING[sk.id] && !charm(u, 'glasseye') && b.rand() < SHADE_MISS) {
@@ -603,6 +600,7 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
       else if (sk.status) addStatus(b, t, sk.status, sk.chance ?? 1, evs);
       if (sk.push && alive(t) && t !== u) {
         t.at = pushed(t.at, now, t, pushBy(u, t, sk.push));
+        if (sk.push > 0) t.shoved = (t.shoved ?? 0) + 1;
         evs.push({ t: 'push', ...ref(t), later: sk.push > 0 });
       }
     }
@@ -723,7 +721,7 @@ export function act(b: Battle, a?: Action): Ev[] {
         const it = ITEMS[a.item];
         const t = b.heroes[a.target];
         if (!(b.inv[a.item] > 0) || !t || alive(t) === (it.target === 'deadAlly')) break;
-        b.inv[a.item]--;
+        if (--b.inv[a.item] <= 0) delete b.inv[a.item];
         evs.push({ t: 'act', ...ref(u), label: it.name, fx: 'item', targets: [ref(t)] });
         if (it.hp) heal(t, it.hp, evs);
         if (it.mp) {
@@ -773,6 +771,7 @@ export function act(b: Battle, a?: Action): Ev[] {
 function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
   u.turns++;
   u.waited = false;
+  u.shoved = 0;
   u.rested = true;
   if (alive(u)) {
     const lit = inShade(b) ? 'shade' : 'sun';

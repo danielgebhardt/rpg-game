@@ -11,10 +11,10 @@ import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { ITEMS } from '../data/items';
 import type { HeroId } from '../data/heroes';
 import { SKILLS, skillFacts, type Skill, type StatusId } from '../data/skills';
-import { act, ATTACK, canAct, canRun, canUse, canWait, current, duetsLeft, duetsNow, faceOf, finish, forecast, inShade, planFor, pushBy, skillCost, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../rules/battle';
-import { allOutAct, autoAct, repeatAct } from '../rules/auto';
+import { act, canAct, canRun, canUse, canWait, current, duetsLeft, duetsNow, faceOf, finish, forecast, inShade, skillCost, startBattle, tryItem, tryOut, type Action, type Battle, type Ev, type Ref, type Side, type Unit } from '../rules/battle';
+import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind, type Standing } from '../rules/auto';
 import type { NoonState } from '../rules/state';
-import { tick } from '../session';
+import { autoKept, keepAuto, tick } from '../session';
 import { mix } from '../../engine/pixel';
 import { backdrop, type Ground } from './backdrop';
 import { burst, fxColor, playFx, wait } from './fx';
@@ -40,7 +40,7 @@ export interface DialData {
 }
 interface View { spr: Phaser.GameObjects.Image; foot: Phaser.GameObjects.Image; x: number; y: number; scale: number; icons: Phaser.GameObjects.Image[]; /** how tall it has got to be */ size: number; /** how much of a moon is showing */ face?: number }
 interface Shown { hp: number; mp: number; shield: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean; /** hurt that it has put off */ owed: number; asleep: boolean }
-type Mode = null | { kind: 'auto' | 'allout' } | { kind: 'repeat'; done: number[] };
+type Mode = null | { kind: AutoKind; /** how the party stood when it was switched on */ from: Standing } | { kind: 'repeat'; done: number[] };
 
 /** How big something that stretches is drawn. */
 const grown = (share: number) => 0.5 + share * 0.62;
@@ -196,6 +196,7 @@ export class DialScene extends Phaser.Scene {
     const stop = () => {
       if (!this.mode) return;
       this.mode = null;
+      keepAuto(false);
       this.show([]);
     };
     this.input.on('pointerdown', stop);
@@ -276,10 +277,10 @@ export class DialScene extends Phaser.Scene {
     this.drawStrip();
   }
 
-  /** The turns to come. `plan` shows them as they'd be after a move being considered; `mark` points out someone's. */
-  private drawStrip(plan: Plan = {}, mark: Ref[] = []) {
+  /** The turns to come. `move` shows them as they'd be after it; `mark` points out someone's. */
+  private drawStrip(move?: Action, mark: Ref[] = []) {
     this.strip.removeAll(true);
-    const line = forecast(this.b, this.slots, plan);
+    const line = forecast(this.b, this.slots, move);
     const g = this.add.graphics();
     this.strip.add(g);
     line.forEach((s, i) => {
@@ -377,6 +378,8 @@ export class DialScene extends Phaser.Scene {
     this.message(this.b.boss ? `${this.b.foes[0].name} stands in the way.` : this.d.edge ? 'You catch them unawares!' : `${this.b.foes[0].name.replace(/ [A-D]$/, '')}${this.b.foes.length > 1 ? ' and company' : ''}!`);
     await wait(this, 900);
     this.message('');
+    const kept = autoKept(this.b);
+    if (kept) this.setAuto(kept);
     while (!this.b.over) {
       const u = current(this.b);
       const mine = u.side === 'hero' && canAct(u);
@@ -415,13 +418,26 @@ export class DialScene extends Phaser.Scene {
     return a;
   }
 
+  private setAuto(kind: AutoKind) {
+    this.mode = { kind, from: standing(this.b) };
+    keepAuto(kind);
+  }
+
   private async pick(u: Unit): Promise<Action> {
     const m = this.mode;
-    if (m) {
+    if (m && m.kind !== 'repeat' && autoShouldStop(this.b, m.from)) {
+      this.mode = null;
+      keepAuto(false);
+      this.show([]);
+      sfx('bump');
+      this.message('Auto stopped: danger!');
+      await wait(this, 900);
+      this.message('');
+    } else if (m) {
       await wait(this, 120);
       // a tap during that moment turned it off
       if (this.mode === m) {
-        if (m.kind === 'auto') return autoAct(this.b);
+        if (m.kind === 'auto') return autoAct(this.b, u);
         if (m.kind === 'allout') return allOutAct(this.b, u);
         if (m.kind === 'repeat' && !m.done.includes(u.idx)) {
           m.done.push(u.idx);
@@ -436,7 +452,7 @@ export class DialScene extends Phaser.Scene {
     let at = 0;
     for (;;) {
       this.show(['auto', 'allout', ...(this.last[u.idx] ? ['repeat'] : []), ...(duetsNow(this.b, u).length ? ['duet'] : [])]);
-      const preview = (i: number) => this.drawStrip(i === 3 ? { time: 0.7 } : i === 4 && can[4] ? { wait: true } : {});
+      const preview = (i: number) => this.drawStrip(i === 3 ? { kind: 'defend' } : i === 4 && can[4] ? { kind: 'wait' } : undefined);
       const r = await this.ui.choose(['Attack', 'Skill', 'Item', 'Defend', 'Wait', 'Run'].map((label, i) => ({ label, disabled: !can[i] })), {
         x: this.ui.panelX, y: this.panelY, w: 82, maxRows: 6, row: CMD_ROW, start: at, onMove: preview,
         outside: (x, y) => ({ auto: -2, allout: -3, repeat: -4, duet: -5 } as Record<string, number>)[this.hit(x, y) ?? ''],
@@ -448,23 +464,24 @@ export class DialScene extends Phaser.Scene {
         continue;
       }
       if (r <= -2) {
-        this.mode = r === -4 ? { kind: 'repeat', done: [u.idx] } : { kind: r === -2 ? 'auto' : 'allout' };
-        return r === -2 ? autoAct(this.b) : r === -3 ? allOutAct(this.b, u) : repeatAct(this.b, u, this.last[u.idx]);
+        if (r === -4) this.mode = { kind: 'repeat', done: [u.idx] };
+        else this.setAuto(r === -2 ? 'auto' : 'allout');
+        return r === -2 ? autoAct(this.b, u) : r === -3 ? allOutAct(this.b, u) : repeatAct(this.b, u, this.last[u.idx]);
       }
       this.show(['back']);
       if (r < 0) continue;
       at = r;
       if (r === 0) {
-        const t = await this.target('foe', false, planFor(this.b, u, ATTACK), ATTACK);
+        const t = await this.target('foe', false, (target) => ({ kind: 'attack', target }));
         if (t !== null) return { kind: 'attack', target: t };
       } else if (r === 1) {
         const a = await this.pickSkill(u);
         if (a) return a;
       } else if (r === 2) {
-        const i = await this.ui.choose(items.map((id) => ({ label: ITEMS[id].name, right: `x${this.b.inv[id]}` })), { ...this.listBox(items.length), tapSelects: true, onMove: (k) => (this.info(ITEMS[items[k]].desc), this.drawStrip({ time: 0.8 })) });
+        const i = await this.ui.choose(items.map((id) => ({ label: ITEMS[id].name, right: `x${this.b.inv[id]}` })), { ...this.listBox(items.length), tapSelects: true, onMove: (k) => (this.info(ITEMS[items[k]].desc), this.drawStrip(tryItem(this.b, items[k]))) });
         this.info('');
         if (i >= 0) {
-          const t = await this.target('hero', ITEMS[items[i]].target === 'deadAlly', { time: 0.8 });
+          const t = await this.target('hero', ITEMS[items[i]].target === 'deadAlly', (target) => ({ kind: 'item', item: items[i], target }));
           if (t !== null) return { kind: 'item', item: items[i], target: t };
         }
       } else if (r === 3) return { kind: 'defend' };
@@ -494,7 +511,7 @@ export class DialScene extends Phaser.Scene {
         onMove: (k) => {
           this.info(sk[k].desc, skillFacts(sk[k]) + duet(sk[k]));
           // the strip shows what the skill would do to it
-          this.drawStrip(planFor(b, u, sk[k]));
+          this.drawStrip(tryOut(b, sk[k]));
         },
       },
     );
@@ -503,14 +520,13 @@ export class DialScene extends Phaser.Scene {
     const s = sk[r];
     this.lastSkill[u.idx] = s.id;
     const one = s.target === 'enemy' ? 'foe' : s.target === 'ally' || s.target === 'deadAlly' ? 'hero' : null;
-    const target = one ? await this.target(one, s.target === 'deadAlly', planFor(b, u, s), s) : u.idx;
+    const target = one ? await this.target(one, s.target === 'deadAlly', (t) => ({ kind: 'skill', skill: s.id, target: t })) : u.idx;
     return target === null ? null : { kind: 'skill', skill: s.id, target };
   }
 
   /** Point at someone: a tap on them (or a hero's row), or arrows and confirm. The strip marks their turns. */
-  private target(side: Side, down: boolean, plan: Plan = {}, sk?: Skill): Promise<number | null> {
+  private target(side: Side, down: boolean, move: (target: number) => Action): Promise<number | null> {
     const units = side === 'foe' ? this.b.foes : this.b.heroes;
-    const me = current(this.b);
     const list = units.filter((x) => x.hp > 0 !== down).map((x) => x.idx);
     if (!list.length) return Promise.resolve(null);
     return new Promise((resolve) => {
@@ -521,8 +537,7 @@ export class DialScene extends Phaser.Scene {
         const v = this.views[side][t.idx];
         cur.setPosition(side === 'foe' ? v.x + v.spr.displayWidth / 2 + 5 : v.x - 26, v.y - v.spr.displayHeight / 2);
         this.message(t.name);
-        const push = sk?.push && t !== me ? { who: [{ side, idx: t.idx }], by: pushBy(me, t, sk.push) } : undefined;
-        this.drawStrip({ ...plan, ...(sk && side === 'foe' && planFor(this.b, me, sk, t.idx)), ...(push && { push }) }, [{ side, idx: t.idx }]);
+        this.drawStrip(move(t.idx), [{ side, idx: t.idx }]);
       };
       aim();
       const done = (r: number | null) => {
