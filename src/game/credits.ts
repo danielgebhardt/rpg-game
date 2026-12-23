@@ -35,7 +35,7 @@ const AFTER: Record<string, (st: GameState) => string> = {
 };
 
 export function creditLines(st: GameState, f: CreditFacts): CreditLine[] {
-  const done = questLog(st).filter((q) => q.state === 'done');
+  const done = questLog(st).filter((q) => q.state === 'done' && !q.missed);
   const quests = done.filter((q) => q.kind === 'quest').length;
   const hunts = BOUNTIES.filter((b) => hasFlag(st, `bounty_paid:${b.id}`)).length;
   const out: CreditLine[] = [{ kind: 'title', text: f.title.toUpperCase() }, gap(6), text('The Long Night is over.'), gap(34)];

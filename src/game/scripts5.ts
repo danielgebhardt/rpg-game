@@ -19,6 +19,7 @@ import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
 import { CH6, ch6Open } from './scripts6';
 import { CH7, ch7Open } from './scripts7';
+import { chapterDone } from './chapterend';
 
 const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 const flag = (c: Ctx, f: string) => setFlag(c.st, f);
@@ -170,12 +171,36 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     c.flash(0xffffff);
     if (taken.length) await c.say(`The ${taken.map((id) => ITEMS[id].name).join(' and the ')} tear free and fly to Morvane\'s open hand.`, '');
     await c.say('...It\'s gone. I can\'t feel it anymore. It\'s just... quiet.', inParty(c, 'vex') ? 'Vex' : 'Lyra');
-    await c.say('Every shard is with me now. Go to sleep, children of the Dawn. There will be no morning to wake you.', 'Lord Morvane');
+    await c.say('Every shard you carried is with me now. Go to sleep, children of the Dawn. There will be no morning to wake you.', 'Lord Morvane');
     await c.say('He is gone, as if he had never been there.', '');
     await c.say('Run along to your lamplighters. I will be waiting in my Siegeworks when you have found your courage. North of Thornveil. Bring the whole village, if you like.', 'Sable');
     c.refresh();
     // a warp restarts the map and ends this script; the rest plays on arrival
     await c.warp('thornveil', 1, 10, 'right', 'shardsGone');
+  },
+  /** the east lane, before the story is done with Brindle */
+  async siegeEast(c) {
+    if (has(c, 'shards_taken')) return;
+    if (has(c, 'night_maren')) return CH5.sableStrike(c);
+    await c.say('We\'re not leaving. Not until we\'ve seen who\'s in the Elder\'s house.', 'Kael');
+    await c.warp('brindle_siege', 24, 14, 'left');
+  },
+  /** For saves that slipped out of Brindle with their shards before the way was shut: he comes for them at Lanternrest. */
+  async lateTheft(c) {
+    if (has(c, 'shards_taken') || has(c, 'chapter5_done')) return;
+    c.music(null);
+    c.shake();
+    await c.say('All down the street the lamps burn low, one after another, as if something were walking past them.', '');
+    await c.say('You left Brindle in such a hurry, little candles. You forgot to give back what is not yours.', 'Lord Morvane');
+    c.flash(0x400060);
+    const taken = takeShards(c.st);
+    c.sfx('holy');
+    c.flash(0xffffff);
+    if (taken.length) await c.say(`The ${taken.map((id) => ITEMS[id].name).join(' and the ')} tear free and fly away into the dark, like sparks up a chimney.`, '');
+    await c.say('...It\'s gone. I can\'t feel it anymore. It\'s just... quiet.', inParty(c, 'vex') ? 'Vex' : 'Lyra');
+    c.refresh();
+    await c.say('One by one, the lamps stand up straight again. Nobody else in the street has noticed anything.', '');
+    await c.say('Morvane has taken every shard. Without them, Shard Arts and Attunement are lost for now. Their Shard Points are kept for the day you win them back.', '');
   },
   async shardsGone(c) {
     await c.say('Morvane has taken every shard. Without them, Shard Arts and Attunement are lost for now. Their Shard Points are kept for the day you win them back.', '');
@@ -213,7 +238,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
   async lanternArrive(c) {
     flag(c, 'lantern_met');
     await c.say('Lamps! Real light. Hundreds of them, strung between the houses.', 'Lyra');
-    await c.say('Halt. Show me your faces in the lamplight. ...Brindle folk? Kael, the Elder\'s boy? Go up to the Hall. Warden Ysolde will want to see you.', 'Lamp Guard');
+    await c.say('Halt. Show me your faces in the lamplight. ...Brindle folk? Aldric\'s boy, from Brindle? Kael, isn\'t it? Go up to the Hall. Warden Ysolde will want to see you.', 'Lamp Guard');
   },
   async lampGuard(c) {
     if (has(c, 'beat_sable')) await c.say('They say Brindle\'s free. Still dark, though. One thing at a time, eh?', 'Lamp Guard');
@@ -227,7 +252,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('So it did. And you have lost your shards to it. I can see it in your faces.', 'Warden Ysolde');
       await c.say('The first Long Night ended when the Dawnshard was made. Light can be kindled again. But not tonight, and not by us. First, Sable.', 'Warden Ysolde');
       await c.say('Her Siegeworks lies north of Thornveil. She forges black glass there, chains of it, and sends them east to Duskhold. While she holds Brindle, nobody can go home.', 'Warden Ysolde');
-      await c.say('Rest at the Wick and Willow. Buy what you need. Brindle\'s smith fled here with half her forge. And when you go, take sun flasks. The night creatures hate them.', 'Warden Ysolde');
+      await c.say('Rest at the Wick and Willow. Buy what you need. Hilde, sister to Brindle\'s smith, has set up her hammer here. And when you go, take sun flasks. The night creatures hate them.', 'Warden Ysolde');
       await give(c, 'sunflask', 3);
       return;
     }
@@ -245,8 +270,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The Siegeworks is north, up the old woodcutters\' road. Snuff her black fires and Sable will have nothing to hide behind.', 'Warden Ysolde');
   },
   async marenRest(c) {
-    if (has(c, 'beat_sable')) await c.say('You did it. Brindle is ours again. Dark, but ours.', 'Elder Maren');
-    else await c.say('The lamplighters brought us in. Your mother is with the others by the well. She won\'t admit she\'s tired.', 'Elder Maren');
+    await c.say('The lamplighters brought us in. Your mother is with the others by the well. She won\'t admit she\'s tired.', 'Elder Maren');
     if (!has(c, 'beat_hollowqueen')) await c.say('One more thing. When the night fell, a cave opened in the western mountains, past Brindle. The old tales call it the Moonwell. If there\'s any light left in the world, it might be there.', 'Elder Maren');
   },
   async lanternInn(c) {
@@ -293,7 +317,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.shop('lanternItems', 'Old Betony');
   },
   async lanternSmith(c) {
-    await c.say('Brindle steel, forged by lamplight. I left my anvil. I did not leave my hammer.', 'Smith Hilde');
+    await c.say('Brindle steel, forged by lamplight. My brother Garrick kept the anvil. I kept the hammer.', 'Smith Hilde');
     await c.shop('lanternSmith', 'Smith Hilde');
   },
   async keeperFen(c) {
@@ -343,13 +367,13 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
   },
   async prisoners(c) {
     if (has(c, 'freed_prisoners')) return;
-    await c.say('Kael? It\'s us, from the mill! They\'ve got us loading glass. Get that guard\'s keys!', 'Miller Dun');
+    await c.say('Kael? It\'s us, from the mill! They\'ve got us loading glass. Get that guard\'s keys!', 'Miller Oakes');
   },
   async jailer(c) {
     if (has(c, 'freed_prisoners')) return;
     await squad(c, 'freed_prisoners', 'jailer', 'Back in your cell! ...Wait. You\'re not prisoners.');
     if (!has(c, 'freed_prisoners')) return;
-    await c.say('You did it! We\'ll make for Lanternrest. Here, we hid this from them. Take it.', 'Miller Dun');
+    await c.say('You did it! We\'ll make for Lanternrest. Here, we hid this from them. Take it.', 'Miller Oakes');
     await give(c, 'elixir');
   },
   async brazierA(c) {
@@ -410,16 +434,16 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('North and south, she said. Two keys. If Morvane is hunting the old shard-vaults, the lamplighters know where two of them lie.', 'Warden Ysolde');
     await c.say('The Frostmarch, in the far north. And the Sunken Archive, under the southern sea. We cannot be in both places at once.', 'Kael');
     await c.say('Then we split up.', 'Lyra');
+    await chapterDone(c, 5);
     // chapter 6 (once open) splits the party here: Kael and Tobin north, Lyra and Vex south
     if (ch6Open(c.st)) return CH6.ch6Begin(c);
-    await c.say('That is the end of Chapter 5. Chapter 6, Scattered, is on the way!', '');
   },
 
   // ------------------------------------------------------------ Moonwell Hollow (optional, opens with the night)
   async moonwellEnter(c) {
     flag(c, 'moonwell_seen');
     await c.say('Pale light drips from crystals in the walls. It\'s the first light we\'ve seen since Brindle that wasn\'t a lamp.', 'Lyra');
-    await c.say('Maren said the first lamplighters drew their flame from here. Something down there is drinking it now.', 'Kael');
+    await c.say('The old tales say the first lamplighters drew their flame from here. Something down there is drinking it now.', 'Kael');
   },
   async hollowQueen(c) {
     if (has(c, 'beat_hollowqueen')) return;

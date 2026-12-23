@@ -18,7 +18,12 @@ export interface BondTalk {
   /** story flag that opens this talk */
   after: string;
   lines: [who: string, text: string][];
+  /** what they say instead when the story has moved on since (the first whose `when` holds, as in `hasFlag`) */
+  or?: { when: string; lines: [who: string, text: string][] }[];
 }
+
+/** The lines of a talk as the story stands: some are read long after they were first open. */
+export const talkLines = (st: GameState, t: BondTalk) => t.or?.find((o) => hasFlag(st, o.when))?.lines ?? t.lines;
 
 /** Every pair of the four heroes, and the Dawn Art their first bond teaches. */
 export const PAIRS: { pair: Pair; art: string }[] = [
@@ -52,6 +57,32 @@ export const TALKS: BondTalk[] = [
       ['Lyra', 'I was a very talented baby.'],
       ['Kael', 'Ha! Lyra, whatever we find up that road, about my father... I\'m glad it\'s you beside me.'],
       ['Lyra', 'Then let\'s make it worth finding. Hold your blade up. No, like this. My fire, your edge.'],
+    ],
+    or: [
+      {
+        when: 'aldric_grave',
+        lines: [
+          ['Lyra', 'You keep turning that sword over. You did it the whole way back from the white tree.'],
+          ['Kael', 'The sun in a ring. Mother had it put on the hilt. She said it was my father\'s mark, and that was all she ever said. I used to think she was angry with him.'],
+          ['Lyra', 'And I used to think nobody knew where I came from. I just set a blanket smouldering on a doorstep, and there I was.'],
+          ['Kael', '...You set your blanket on fire?'],
+          ['Lyra', 'I was a very talented baby. Your father must have ridden the whole way with a bucket.'],
+          ['Kael', 'Ha! I\'m glad it was him who carried you. And I\'m glad it\'s you beside me.'],
+          ['Lyra', 'Then let\'s do something with it. Hold your blade up. No, like this. My fire, your edge.'],
+        ],
+      },
+      {
+        when: '!hal_told',
+        lines: [
+          ['Lyra', 'You keep turning that sword over. You\'ve done it every night since we landed here.'],
+          ['Kael', 'The sun in a ring. Mother had it put on the hilt. She said it was my father\'s mark, and that was all she ever said.'],
+          ['Lyra', 'At least you have a mark. The Elder found me on her doorstep in a basket. No name, no note. Just a baby who set the blanket smouldering.'],
+          ['Kael', '...You set your blanket on fire?'],
+          ['Lyra', 'I was a very talented baby.'],
+          ['Kael', 'Ha! Lyra, wherever my father went, and whatever we find up that road... I\'m glad it\'s you beside me.'],
+          ['Lyra', 'Then let\'s make it worth finding. Hold your blade up. No, like this. My fire, your edge.'],
+        ],
+      },
     ],
   },
   {
@@ -140,6 +171,18 @@ export const TALKS: BondTalk[] = [
       ['Tobin', 'Every single time so far.'],
       ['Kael', 'That\'s all any of us get, Tobin. So far. Now eat something. Your hands are blue.'],
     ],
+    or: [
+      {
+        when: 'chapter6_done',
+        lines: [
+          ['Kael', 'You\'re rubbing your hands again. We\'re miles from the snow.'],
+          ['Tobin', 'I know. I keep thinking about the Frostmarch. With the others there I could hide behind Lyra\'s fire and Vex\'s knives. Up there it was just me between you and the ground.'],
+          ['Kael', 'And you kept me off it every single time.'],
+          ['Tobin', 'Every single time so far.'],
+          ['Kael', 'That\'s all any of us get, Tobin. So far. Now eat something. I never thanked you for coming north. So: thank you.'],
+        ],
+      },
+    ],
   },
   {
     pair: ['lyra', 'vex'],
@@ -152,6 +195,18 @@ export const TALKS: BondTalk[] = [
       ['Vex', 'Ha. I grew up here, you know. On these docks. I swore I\'d never come back.'],
       ['Lyra', 'And now you\'re back with a shard-hunting fire-witch. Is it as bad as you remember?'],
       ['Vex', '...No. It\'s smaller. Everything\'s smaller when you\'ve got somebody to watch your back.'],
+    ],
+    or: [
+      {
+        when: 'chapter6_done',
+        lines: [
+          ['Vex', 'You never told them, did you? What I was like in Tidewell. I kept waiting for you to do the voice.'],
+          ['Lyra', 'You went quiet for two whole streets. I thought it was private.'],
+          ['Vex', '...I grew up there, you know. On those docks. I swore I\'d never go back.'],
+          ['Lyra', 'And then you went back with a shard-hunting fire-witch. Was it as bad as you remembered?'],
+          ['Vex', 'No. It was smaller. Everything\'s smaller when you\'ve got somebody to watch your back.'],
+        ],
+      },
     ],
   },
   // chapter 7: the four pairs the split kept apart

@@ -376,6 +376,7 @@ export const MAPS10: Record<string, MapDef> = {
     ],
     triggers: [],
     arrive: [{ script: 'hollowEnter', unless: 'hollow_seen' }],
+    marks: [{ x: 3, y: 12, dir: 'up', to: 'oldbrindle' }],
     objects: [{ x: 2, y: 6, script: 'campfire' }],
     zones: everywhere(STAIR),
   },
@@ -501,6 +502,7 @@ export const MAPS10: Record<string, MapDef> = {
     ],
     triggers: [],
     arrive: [{ script: 'heartEnter', unless: 'heart_seen' }],
+    marks: [{ x: 4, y: 11, dir: 'up', to: 'first_hall' }],
     objects: [
       { x: 8, y: 20, script: 'campfire' },
       { x: 12, y: 5, script: 'heartStone' },
