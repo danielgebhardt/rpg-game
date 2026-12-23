@@ -9,7 +9,12 @@ export function washOf(m: NoonMap, flags: string[]): [number, number] {
   // the only shade in the city of noon, under its sea wall
   if (m.id === 'oldharbour') return [0x182c70, 0.3];
   if (m.id === 'solenne') return [0xffe090, 0.1];
-  if (m.kind !== 'town' || has('ch1_done')) return [NIGHT, 0];
+  if (m.kind !== 'town') return [NIGHT, 0];
+  // two threads: the long gold end of an afternoon
+  if (has('thread_2')) return [0xf07830, 0.17];
+  // the first thread undone: about three in the afternoon
+  if (has('thread_1')) return [0xf0a040, 0.1];
+  if (has('ch1_done')) return [NIGHT, 0];
   // before the sun is put right, morning only gets as far as a red line
   return has('smudge') ? [0x6a3040, 0.22] : [NIGHT, 0.42];
 }

@@ -22,7 +22,7 @@ const GUARD = 0.5;
 /** shade lies over some turns in every eight */
 const PERIOD = 8;
 /** skills that go by where the target stands: in the sun / anywhere else */
-const SEARING: Record<string, [number, number]> = { f_highnoon: [1.6, 0.45] };
+const SEARING: Record<string, [number, number]> = { f_highnoon: [1.6, 0.45], f_focuspoint: [1.6, 0.45] };
 
 export type Side = 'hero' | 'foe';
 export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
@@ -65,6 +65,8 @@ export interface Battle {
   /** the number of the turn being taken */
   turn: number;
   shade: { from: number; len: number };
+  /** sun and shade change places every so many turns, for as long as whoever does it stands */
+  flips?: number;
   /** turns whose light was changed by a skill */
   cover: Record<number, boolean>;
   boss: boolean;
@@ -120,7 +122,7 @@ export function startBattle(st: NoonState, troop: string, rand: () => number = M
     count[id] = (count[id] ?? 0) + 1;
     return { ...blank, status: {}, side: 'foe', idx, id, name: twins ? `${f.name} ${'ABCD'[count[id] - 1]}` : f.name, hp: f.hp, mhp: f.hp, mp: 0, mmp: 0, atk: f.atk, mag: f.mag, def: f.def, mdef: f.mdef, spd: f.spd, at: 0, skills: [], foe: f, moves: f.moves };
   });
-  const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: 3 }, cover: {}, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
+  const b: Battle = { heroes, foes, turn: 0, shade: { from: 2 + Math.floor(rand() * 3), len: 3 }, cover: {}, flips: foes.find((f) => f.foe!.flips)?.foe!.flips!.every, boss: foes.some((f) => f.foe!.boss), rand, inv: st.inv };
   // `edge`: the party came up on them unseen, and moves first
   for (const u of all(b)) u.at = gap(u) * (0.5 + rand() * 0.5) + (edge && u.side === 'foe' ? gap(u) * 0.8 : 0);
   return b;
@@ -139,7 +141,8 @@ export const rewards = (b: Battle) => ({ xp: b.foes.reduce((n, f) => n + f.foe!.
 
 export function shadeAt(b: Battle, turn: number): boolean {
   if (turn in b.cover) return b.cover[turn];
-  return (((turn - b.shade.from) % PERIOD) + PERIOD) % PERIOD < b.shade.len;
+  const shade = (((turn - b.shade.from) % PERIOD) + PERIOD) % PERIOD < b.shade.len;
+  return b.flips && Math.floor(turn / b.flips) % 2 ? !shade : shade;
 }
 export const inShade = (b: Battle) => shadeAt(b, b.turn);
 
@@ -161,7 +164,10 @@ export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
   if (plan.shade) paintShade(cover, plan.shade);
   const out: Slot[] = [];
   let i = 0;
-  if (plan.wait) now.at = waitUntil(line, now);
+  if (plan.wait) {
+    now.at = waitUntil(line, now);
+    robbed(line);
+  }
   else {
     out.push({ ...ref(now.u), shade: shadeAt(b, b.turn) });
     i = 1;
@@ -183,6 +189,12 @@ function waitUntil(line: { u: Unit; at: number }[], me: { u: Unit; at: number })
   if (!next.length) return me.at;
   return next[1] ? next[0].at + Math.min(0.01, (next[1].at - next[0].at) / 2) : next[0].at + 0.01;
 }
+/** Somebody waited: a thief takes the turn they left. */
+function robbed(line: { u: Unit; at: number }[]) {
+  const t = line.find((x) => x.u.foe?.thieves);
+  if (t) t.at = Math.min(...line.map((x) => x.at)) - 0.001;
+  return t;
+}
 const pushed = (at: number, now: number, u: Unit, by: number) => Math.max(now + 0.001, at + gap(u) * by);
 /** How far this unit's skill moves a turn (Teo moves it further). A boss gives less ground. */
 export const pushBy = (u: Unit, t: Unit, push: number) => push * (u.id === 'teo' ? 1.5 : 1) * (t.foe?.boss && push > 0 ? 0.6 : 1);
@@ -198,7 +210,7 @@ export function planFor(b: Battle, u: Unit, sk: Skill, target?: number): Plan {
 // ------------------------------------------------------------------ actions
 
 const charm = (u: Unit, id: string) => (u.charm?.id === id ? u.charm.n : 0);
-export const skillCost = (b: Battle, sk: Skill, u?: Unit) => (u && u.skillsUsed < charm(u, 'tinrooster') ? 0 : inShade(b) ? Math.ceil(sk.mp * SHADE_COST) : sk.mp);
+export const skillCost = (b: Battle, sk: Skill, u?: Unit) => (u && u.skillsUsed < charm(u, 'tinrooster') ? 0 : Math.ceil(sk.mp * (inShade(b) ? SHADE_COST : 1) * (u?.waited ? 1 - charm(u, 'magpiering') : 1)));
 export function canUse(b: Battle, u: Unit, sk: Skill) {
   return u.mp >= skillCost(b, sk, u) && (sk.target !== 'deadAlly' || b.heroes.some((h) => !alive(h)));
 }
@@ -244,6 +256,8 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
   if (light(t) === 'sun') d *= SUN_HURT;
   if (t.status.defUp) d *= WARD;
   if (t.guard) d *= GUARD;
+  if (t.lit === 'shade') d *= Math.max(1, charm(u, 'glasseye'));
+  if (t.foe?.lofty && t.lit !== 'shade') d *= t.foe.lofty;
   if (t.foe?.guarded && b.foes.some((f) => f !== t && alive(f))) d *= t.foe.guarded;
   const sear = SEARING[sk.id];
   if (sear) d *= sear[light(t) === 'sun' ? 0 : 1];
@@ -287,6 +301,11 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean
   evs.push({ t: 'ko', ...ref(t) });
   if (b.foes.every((f) => !alive(f))) b.over = 'win';
   else if (b.heroes.every((h) => !alive(h))) b.over = 'lose';
+  const dusk = charm(t, 'smallevening');
+  if (!dusk || b.over) return;
+  paintShade(b, dusk);
+  evs.push({ t: 'msg', text: 'It is evening, for a moment.' }, { t: 'dial' });
+  for (const h of b.heroes) if (alive(h)) heal(h, h.mhp * dusk * 0.1, evs);
 }
 
 function phases(t: Unit, b: Battle, evs: Ev[]) {
@@ -343,7 +362,7 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
     for (let h = 0; h < (sk.hits ?? 1) && (alive(t) || sk.target === 'deadAlly') && !b.over; h++) {
       let landed = true;
       if (sk.kind === 'phys' || sk.kind === 'magic') {
-        if (light(t) === 'shade' && !SEARING[sk.id] && b.rand() < SHADE_MISS) {
+        if (light(t) === 'shade' && !SEARING[sk.id] && !charm(u, 'glasseye') && b.rand() < SHADE_MISS) {
           landed = false;
           evs.push({ t: 'miss', ...ref(t) });
         } else {
@@ -353,6 +372,15 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
           const before = t.hp;
           hurt(b, t, Math.max(1, Math.round(d)), evs, { crit, weak: a.weak, resist: a.resist });
           phases(t, b, evs);
+          const glare = t.foe?.glare;
+          if (glare && !inShade(b) && alive(u) && before > t.hp && !b.over) {
+            evs.push({ t: 'msg', text: 'The light comes back off it.' });
+            hurt(b, u, Math.max(1, Math.round((before - t.hp) * glare)), evs);
+          }
+          if (t.foe?.startles && alive(t)) {
+            t.at = pushed(t.at, now, t, -t.foe.startles);
+            evs.push({ t: 'push', ...ref(t), later: false });
+          }
           if (sk.drain && alive(u) && before > t.hp) heal(u, (before - t.hp) * sk.drain, evs);
         }
       } else if (sk.kind === 'heal') heal(t, u.mag * sk.power * (0.95 + b.rand() * 0.1) * (u.waited && u.id === 'maris' ? 1.25 : 1), evs);
@@ -389,9 +417,15 @@ export function act(b: Battle, a?: Action): Ev[] {
   const evs: Ev[] = [];
   if (a?.kind === 'wait' && canWait(b, u)) {
     const line = live(b).map((x) => ({ u: x, at: x.at }));
-    u.at = waitUntil(line, line.find((x) => x.u === u)!);
+    const me = line.find((x) => x.u === u)!;
+    u.at = me.at = waitUntil(line, me);
+    const thief = robbed(line);
+    if (thief) thief.u.at = thief.at;
     u.waited = true;
-    return [{ t: 'dial' }];
+    const evs: Ev[] = [{ t: 'dial' }];
+    if (thief) evs.push({ t: 'msg', text: `${thief.u.name} takes the turn you left.` });
+    if (charm(u, 'level')) heal(u, u.mhp * charm(u, 'level'), evs);
+    return evs;
   }
   if (!canAct(u)) {
     evs.push({ t: 'msg', text: `${u.name} is asleep.` });
@@ -467,6 +501,10 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
       u.mp += back;
       evs.push({ t: 'mp', ...ref(u), mp: u.mp });
     }
+    if (u.foe?.basks && lit === 'sun' && u.hp < u.mhp && !b.over) {
+      evs.push({ t: 'msg', text: `${u.name} drinks the light.` });
+      heal(u, u.mhp * u.foe.basks, evs);
+    }
     if (u.status.poison && !b.over) hurt(b, u, Math.max(1, Math.round(u.mhp * (u.foe?.boss ? 0.012 : 0.06))), evs);
     if (alive(u)) phases(u, b, evs);
     for (const k of Object.keys(u.status) as StatusId[]) {
@@ -480,6 +518,9 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
   b.turn++;
   evs.push({ t: 'dial' });
   toll(b, evs);
+  const over = b.foes.find((f) => f.foe!.flips);
+  if (over && !alive(over)) b.flips = undefined;
+  else if (over && !b.over && b.turn % b.flips! === 0) evs.push({ t: 'msg', text: over.foe!.flips!.text });
   return evs;
 }
 
@@ -489,13 +530,14 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
 function toll(b: Battle, evs: Ev[]) {
   const u = b.foes.find((f) => alive(f) && f.foe!.tolls);
   if (!u || b.over) return;
-  const { every, power, warn, text } = u.foe!.tolls!;
+  const { every, power, warn, text, shade, skill = 'f_toll' } = u.foe!.tolls!;
+  const sk = SKILLS[skill];
   const m = b.turn % every;
   if (m === every - 3) evs.push({ t: 'msg', text: warn });
   if (m) return;
-  const lit = b.heroes.filter((h) => alive(h) && light(h) === 'sun');
-  evs.push({ t: 'msg', text }, { t: 'act', ...ref(u), label: SKILLS.f_toll.name, fx: SKILLS.f_toll.fx, targets: lit.map(ref) });
-  for (const h of lit) if (!b.over) hurt(b, h, Math.max(1, Math.round(expected(b, u, h, { ...SKILLS.f_toll, power }, true) * (0.94 + b.rand() * 0.12))), evs);
+  const lit = b.heroes.filter((h) => alive(h) && light(h) === (shade ? 'shade' : 'sun'));
+  evs.push({ t: 'msg', text }, { t: 'act', ...ref(u), label: sk.name, fx: sk.fx, targets: lit.map(ref) });
+  for (const h of lit) if (!b.over) hurt(b, h, Math.max(1, Math.round(expected(b, u, h, { ...sk, power }, true) * (0.94 + b.rand() * 0.12))), evs);
 }
 
 function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {

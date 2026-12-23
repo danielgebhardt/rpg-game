@@ -358,7 +358,7 @@ export const CH3: Record<string, Script> = {
     await c.say('Sit down, the lot of you. If you mean to walk about out there you\'ll need to know how to use the light, and not just hide from it. I\'ve been locked in a room with it for a year. We\'ve come to an understanding.', 'Ysolt');
     await teach(c, 'sunwright', 'Ysolt');
     c.sfx('inn');
-    await c.say('End of chapter 3. The road to the towers is not built yet. The harbour still has room for repairs, and the board has work.');
+    await c.say('End of chapter 3. A salt cart stands by the harbour gate, ready for the road. The harbour still has room for repairs, and the board has work.');
   },
   ysoltHome: (c) => c.say('Fourteen of these are slow, and one is a barometer. He\'s done very well. Don\'t tell him.', 'Ysolt'),
 };

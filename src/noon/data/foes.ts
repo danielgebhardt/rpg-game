@@ -35,7 +35,19 @@ export interface Foe {
   /** hides behind the others: takes only this share of a hit while any of them stands */
   guarded?: number;
   /** every so many turns of the whole battle it strikes, at everyone who stands in the sun */
-  tolls?: { every: number; power: number; warn: string; text: string };
+  tolls?: { every: number; power: number; warn: string; text: string; /** strikes those in the shade instead */ shade?: boolean; skill?: string };
+  /** every so many turns sun and shade change places all along the line */
+  flips?: { every: number; text: string };
+  /** a blow struck at it from the sun gives this share back to whoever struck it */
+  glare?: number;
+  /** heals by this share of its HP at the end of each turn it takes in the sun */
+  basks?: number;
+  /** takes the turn whenever somebody waits */
+  thieves?: boolean;
+  /** out of reach until it stands in the shade: takes only this share of a hit */
+  lofty?: number;
+  /** each time it is hurt its next turn comes this much sooner */
+  startles?: number;
   /** grows stronger by this much each of its turns */
   interest?: number;
   /** winds up one turn and lets go on the next, about every `every` turns */
@@ -124,6 +136,63 @@ export const FOES: Record<string, Foe> = {
     moves: ['f_hand', 'f_grind', 'f_glint', 'attack'],
     phases: [{ below: 0.5, text: 'The One Clock loses a spring, and starts to run fast.', moves: ['f_hand', 'f_grind', 'f_pendulum', 'attack'], power: 1.1, shadeLen: 2 }],
   },
+  // chapter 4
+  saltback: { id: 'saltback', level: 14, name: 'Saltback', hp: 285, atk: 88, mag: 30, def: 58, mdef: 24, spd: 11, weak: ['ice', 'bolt'], resist: ['fire'], moves: ['attack', 'f_clamp', 'f_nip'], xp: 116, gold: 64 },
+  whirl: { id: 'whirl', level: 14, name: 'Salt Whirl', hp: 175, atk: 76, mag: 40, def: 28, mdef: 30, spd: 22, weak: ['ice', 'dark'], moves: ['attack', 'f_whirl', 'f_nip'], xp: 100, gold: 56 },
+  puff: { id: 'puff', level: 14, name: 'Blown Puffer', hp: 200, atk: 60, mag: 74, def: 26, mdef: 36, spd: 15, weak: ['bolt', 'ice'], resist: ['fire'], moves: ['f_puff', 'attack', 'f_haze'], xp: 104, gold: 60 },
+  prism: { id: 'prism', level: 15, name: 'Prism', hp: 190, atk: 40, mag: 80, def: 34, mdef: 46, spd: 16, weak: ['dark'], resist: ['light', 'fire'], moves: ['f_prism', 'f_glint', 'f_focus'], xp: 118, gold: 66 },
+  sandglass: { id: 'sandglass', level: 15, name: 'Sandglass', hp: 235, atk: 88, mag: 50, def: 38, mdef: 30, spd: 13, weak: ['bolt', 'dark'], resist: ['light'], moves: ['attack', 'f_turnover', 'f_shatter'], xp: 120, gold: 66 },
+  dustdevil: {
+    id: 'dustdevil', level: 16, name: 'The Dust Devil', hp: 2100, atk: 173, mag: 127, def: 34, mdef: 32, spd: 11, weak: ['ice', 'dark'], boss: true, startles: 0.12, xp: 720, gold: 0,
+    moves: ['f_whirl', 'f_pounce', 'attack', 'f_spray'],
+    phases: [{ below: 0.4, text: 'The Dust Devil drops the spoons, and spins up tight.', moves: ['f_whirl', 'f_pounce', 'f_nip', 'attack'], power: 1.1 }],
+  },
+  thornglass: {
+    id: 'thornglass', level: 16, name: 'Old Thornglass', hp: 2300, atk: 212, mag: 140, def: 44, mdef: 36, spd: 12, weak: ['bolt', 'dark'], resist: ['light', 'fire'], boss: true, glare: 0.16, xp: 760, gold: 0,
+    moves: ['f_spines', 'f_shatter', 'attack', 'f_curl'],
+    phases: [{ below: 0.45, text: 'Every spine on Old Thornglass turns to face you.', moves: ['f_spines', 'f_shatter', 'f_prism', 'attack'], power: 1.12 }],
+  },
+  undertow: {
+    id: 'undertow', level: 16, name: 'The Undertow', hp: 2300, atk: 130, mag: 106, def: 34, mdef: 34, spd: 14, weak: ['bolt', 'fire'], resist: ['ice', 'dark'], boss: true, xp: 780, gold: 500,
+    tolls: { every: 9, power: 1.75, shade: true, skill: 'f_lowwater', warn: 'The water draws back, and back, and back.', text: 'It comes in low, and fills every shady place.' },
+    moves: ['f_drag', 'f_breaker', 'attack', 'f_ripple'],
+    phases: [{ below: 0.5, text: 'The Undertow stands up as tall as the cave.', moves: ['f_drag', 'f_breaker', 'f_backwash', 'attack'], power: 1.1, shadeLen: 4 }],
+  },
+  burningglass: {
+    id: 'burningglass', level: 17, name: 'The Burning Glass', hp: 2700, atk: 191, mag: 180, def: 42, mdef: 38, spd: 15, weak: ['dark', 'ice'], resist: ['light', 'fire'], boss: true, xp: 1000, gold: 900,
+    flips: { every: 8, text: 'The Burning Glass turns over. Sun and shade change places.' },
+    moves: ['f_prism', 'f_puff', 'f_sweep', 'attack'],
+    charge: { skill: 'f_focuspoint', every: 5, text: 'The Burning Glass holds quite still, and hums.' },
+    phases: [{ below: 0.5, text: 'A brass arm snaps. The lens swings loose.', moves: ['f_prism', 'f_puff', 'f_shatter', 'f_sweep'], power: 1.1 }],
+  },
+  // chapter 5
+  aphid: { id: 'aphid', level: 16, name: 'Lamb Aphid', hp: 235, atk: 140, mag: 50, def: 30, mdef: 30, spd: 17, weak: ['fire', 'ice'], moves: ['attack', 'f_sap', 'f_nip'], xp: 112, gold: 60 },
+  snout: { id: 'snout', level: 17, name: 'Cider Weevil', hp: 460, atk: 148, mag: 50, def: 66, mdef: 26, spd: 11, weak: ['bolt', 'ice'], moves: ['f_snout', 'attack', 'f_clamp'], xp: 156, gold: 84 },
+  looper: { id: 'looper', level: 17, name: 'Long Looper', hp: 445, atk: 148, mag: 82, def: 34, mdef: 34, spd: 13, weak: ['fire', 'dark'], moves: ['attack', 'f_silk', 'f_coil'], xp: 146, gold: 78 },
+  pod: { id: 'pod', level: 17, name: 'Poppy Pod', hp: 310, atk: 112, mag: 120, def: 34, mdef: 42, spd: 14, weak: ['fire'], resist: ['light'], moves: ['f_pollen', 'f_seeds', 'attack'], xp: 146, gold: 80 },
+  burr: { id: 'burr', level: 18, name: 'Burr', hp: 350, atk: 152, mag: 62, def: 52, mdef: 34, spd: 16, weak: ['fire', 'bolt'], moves: ['attack', 'f_seeds', 'f_pounce'], xp: 160, gold: 86 },
+  drone: { id: 'drone', level: 17, name: 'Tired Drone', hp: 305, atk: 138, mag: 50, def: 34, mdef: 30, spd: 19, weak: ['ice', 'fire'], moves: ['attack', 'f_sting', 'f_nip'], xp: 140, gold: 74 },
+  queenbee: {
+    id: 'queenbee', level: 18, name: 'The Sleepless Queen', hp: 2300, atk: 130, mag: 94, def: 42, mdef: 40, spd: 14, weak: ['ice', 'fire'], boss: true, xp: 900, gold: 700,
+    moves: ['f_hum', 'f_bigsting', 'f_pollen', 'attack'],
+    phases: [{ below: 0.45, text: 'The Queen forgets what she was doing, and gets angry instead.', moves: ['f_hum', 'f_bigsting', 'f_pollen', 'f_feathers'], power: 1.12 }],
+  },
+  magpie: {
+    id: 'magpie', level: 19, name: 'The Magpie', hp: 2800, atk: 191, mag: 110, def: 44, mdef: 40, spd: 18, weak: ['bolt', 'light'], resist: ['dark'], boss: true, thieves: true, xp: 1050, gold: 0,
+    moves: ['f_snatch', 'f_feathers', 'attack', 'f_swoop'],
+    phases: [{ below: 0.4, text: 'The Magpie puts on a small crown.', moves: ['f_snatch', 'f_feathers', 'f_swoop', 'f_nip'], power: 1.12 }],
+  },
+  lanternfly: {
+    id: 'lanternfly', level: 19, name: 'The Lantern Fly', hp: 1955, atk: 199, mag: 174, def: 34, mdef: 36, spd: 15, weak: ['ice', 'dark'], resist: ['light', 'fire'], boss: true, lofty: 0.35, xp: 1100, gold: 0,
+    moves: ['f_lamplight', 'f_swoop', 'f_dust', 'attack'],
+    phases: [{ below: 0.45, text: 'The Lantern Fly\'s lamp burns blue.', moves: ['f_lamplight', 'f_swoop', 'f_haze', 'attack'], power: 1.12 }],
+  },
+  everbloom: {
+    id: 'everbloom', level: 20, name: 'The Everbloom', hp: 3300, atk: 268, mag: 240, def: 46, mdef: 44, spd: 13, weak: ['ice', 'dark'], resist: ['light'], boss: true, basks: 0.035, xp: 1400, gold: 1200,
+    moves: ['f_thorns', 'f_root', 'f_pollen', 'attack'],
+    charge: { skill: 'f_fullbloom', every: 5, text: 'Every petal on the Everbloom leans back.' },
+    phases: [{ below: 0.5, text: 'The Everbloom opens wider. It didn\'t know it could.', moves: ['f_thorns', 'f_root', 'f_unfurl', 'f_pollen'], power: 1.1 }],
+  },
   gnomon: {
     id: 'gnomon', level: 12, name: 'The Gnomon', hp: 1700, atk: 62, mag: 58, def: 40, mdef: 34, spd: 17, weak: ['dark'], resist: ['light', 'fire'], boss: true, xp: 260, gold: 300,
     moves: ['f_slam', 'f_sweep', 'attack', 'f_wind'],
@@ -145,6 +214,12 @@ export const TROOPS: Record<string, string[]> = {
   eft2: ['eft', 'eft', 'eft'], ooze2: ['ooze', 'ooze', 'ooze'], eftooze: ['eft', 'ooze', 'eft'], wasp2: ['wasp', 'wasp', 'wasp'], wasp3: ['wasp', 'ooze', 'wasp'],
   helm2: ['helm', 'helm', 'helm'], helm3: ['helm', 'lens', 'helm', 'cog'], cog3: ['cog', 'cog', 'cog', 'cog'], helmlens: ['helm', 'lens', 'helm'], lens2: ['lens', 'cog', 'lens'], jar3: ['jar', 'jar', 'jar'], helmjar: ['jar', 'helm', 'jar', 'jar'], coglens: ['cog', 'lens', 'cog'],
   aurel: ['sunguard', 'aurel', 'sunguard'], drain: ['drain'], taxman: ['taxman'], engine: ['engine'],
+  salt2: ['saltback', 'saltback', 'saltback'], whirl2: ['whirl', 'whirl', 'whirl'], saltwhirl: ['whirl', 'saltback', 'whirl'], puff3: ['puff', 'puff', 'puff'], saltpuff: ['puff', 'saltback', 'puff'], saltprism: ['saltback', 'prism', 'saltback'],
+  prism2: ['prism', 'puff', 'prism'], glass3: ['sandglass', 'sandglass', 'sandglass'], glassprism: ['sandglass', 'prism', 'sandglass'], prismpuff: ['puff', 'prism', 'puff', 'puff'],
+  dustdevil: ['dustdevil'], thornglass: ['thornglass'], undertow: ['undertow'], burningglass: ['burningglass'],
+  aphid4: ['aphid', 'aphid', 'aphid', 'aphid'], snout2: ['snout', 'snout'], aphidsnout: ['aphid', 'snout', 'aphid'], looper2: ['looper', 'looper'], looperpod: ['looper', 'pod', 'looper'], snoutpod: ['pod', 'snout', 'pod'],
+  drone3: ['drone', 'drone', 'drone'], dronepod: ['drone', 'pod', 'drone'], dronesnout: ['drone', 'snout', 'drone'], burr3: ['burr', 'burr', 'burr'], burrlooper: ['burr', 'looper', 'burr'], podburr: ['pod', 'burr', 'pod'],
+  queenbee: ['drone', 'queenbee', 'drone'], magpie: ['magpie'], lanternfly: ['lanternfly'], everbloom: ['everbloom'],
   oldpinch: ['oldpinch'], wickmoth: ['wickmoth'],
 };
 

@@ -2,5 +2,7 @@
 import { MAPS1, type NoonMap } from './maps';
 import { MAPS2 } from './maps2';
 import { MAPS3 } from './maps3';
+import { MAPS4 } from './maps4';
+import { MAPS5 } from './maps5';
 
-export const NOON_MAPS: Record<string, NoonMap> = { ...MAPS1, ...MAPS2, ...MAPS3 };
+export const NOON_MAPS: Record<string, NoonMap> = { ...MAPS1, ...MAPS2, ...MAPS3, ...MAPS4, ...MAPS5 };

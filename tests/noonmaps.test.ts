@@ -98,6 +98,25 @@ describe('maps', () => {
       name: 'chapter 3, indoors', from: { map: 'meridian1', x: 16, y: 27 }, maps: ['meridian1', 'meridian2', 'meridian3'], within: ['meridian1', 'meridian2', 'meridian3'],
       steps: [[['beat_aurel'], [at('meridian3', 'engine'), at('meridian3', 'ysolt'), at('meridian2', 'clerk')], []]], end: ['beat_aurel', 'beat_engine'],
     },
+    {
+      name: 'chapter 4', from: { map: 'flats', x: 31, y: 38 }, maps: ['flats', 'sill', 'sill_shop', 'sill_kiln', 'glasscave', 'ftower1', 'ftower2', 'ftower3'],
+      steps: [
+        [['ch4_start'], [at('flats', 'dunn'), at('sill', 'oda'), at('sill', 'tamsin'), 'sill_kiln:6,5', 'flats:22,3', at('glasscave', 'undertow')], ['ftower1:16,30']],
+        [['ch4_start', 'met_sill', 'b_devil', 'b_thorn'], [at('flats', 'devil'), at('flats', 'thorn'), at('ftower3', 'burning')], []],
+        [['ch4_start', 'met_sill', 'beat_undertow', 'beat_glass'], ['glasscave:29,5', at('ftower3', 'oda2')], []],
+      ],
+      end: ['ch4_start', 'met_sill', 'beat_undertow', 'beat_glass'],
+    },
+    {
+      name: 'chapter 5', from: { map: 'orchard', x: 24, y: 41 }, maps: ['orchard', 'eventide', 'ev_ward', 'ev_shop', 'ev_ilse', 'hive', 'trunk1', 'trunk2', 'trunk3'],
+      steps: [
+        [['ch5_start'], [at('orchard', 'dunn2'), at('eventide', 'wenna'), at('eventide', 'ilse'), at('eventide', 'rowan'), at('hive', 'queen')], ['trunk1:17,32']],
+        [['ch5_start', 'beat_queen', 'honey_given', 'b_magpie', 'b_fly'], [at('orchard', 'magpie'), at('orchard', 'kite'), at('trunk3', 'everbloom')], []],
+        [['ch5_start', 'beat_queen', 'honey_given', 'beat_ever'], [at('trunk3', 'ilse2'), at('trunk3', 'rowan2')], []],
+        [['ch5_start', 'beat_queen', 'honey_given', 'beat_ever', 'ch5_done'], [at('eventide', 'ilse3')], []],
+      ],
+      end: ['ch5_start', 'beat_queen', 'honey_given', 'beat_ever'],
+    },
   ];
   it('every map belongs to a chapter here', () => {
     expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
@@ -111,7 +130,7 @@ describe('maps', () => {
         expect(r.stuck, `${flags.at(-1)}: stuck`).toEqual([]);
         expect(r.crushed, `${flags.at(-1)}: standing on a shadow that moves away`).toEqual([]);
       }
-    });
+    }, 30_000);
     it('has every chest, person and lever in reach by the end', () => {
       const r = explore(end, from, undefined, within);
       const f = new Set(end);
@@ -119,11 +138,11 @@ describe('maps', () => {
       expect(missing(r, want)).toEqual([]);
     });
   });
-  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
+  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
     const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
     expect(seen.length).toBeGreaterThan(0);
     expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);
-  });
+  }, 30_000);
 });
 
 describe('the quest log', () => {
@@ -138,11 +157,19 @@ describe('the quest log', () => {
       st.flags.push(f);
       expect(questLog(st)[0], f).toMatchObject({ title: 'The City of Noon', done: false });
     }
-    st.flags.push('ch3_done');
+    for (const f of ['ch3_done', 'saw_flats', 'met_sill', 'saw_ftower', 'beat_glass']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Glass Flats', done: false });
+    }
+    for (const f of ['ch4_done', 'saw_orchard', 'met_eventide', 'beat_queen', 'honey_given', 'beat_ever']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Tall Orchard', done: false });
+    }
+    st.flags.push('ch5_done');
     expect(questLog(st).filter((q) => !q.side && !q.done)).toEqual([]);
   });
   it('watches only flags that something sets', () => {
-    const src = ['ch1', 'ch2', 'ch3'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
+    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
     const used = [...readFileSync('src/noon/story/quests.ts', 'utf8').matchAll(/(?:until|from): '([^']+)'/g)].map((m) => m[1]);
     // set by name, by paying for repairs, or one of a bounty's three flags
     expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);
