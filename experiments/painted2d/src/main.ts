@@ -8,6 +8,7 @@ import type { Scene } from './engine/api';
 import { assets } from './engine/assets';
 import { curtain } from './engine/loading';
 import { PixiPainter } from './engine/painter';
+import { Quality } from './engine/quality';
 import { stubBattle, stubTitle, type BattleOpts, type CreateBattle, type CreateTitle } from './stubs';
 import { ui } from './ui/index';
 import { World, type Result } from './world/world';
@@ -26,12 +27,13 @@ let scene: Scene | null = null;
 let world: World | null = null;
 /** picture sharpness: device px per CSS px, lowered when frames run slow */
 const top = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-let res = q.has('res') ? Number(q.get('res')) : top;
+const quality = new Quality(q.has('res') ? Number(q.get('res')) : top, q.has('res') ? Number(q.get('res')) : top);
 
 const size = () => [Math.max(200, window.innerWidth), Math.max(200, window.innerHeight)] as const;
 
 function show(s: Scene | null) {
   scene = s;
+  quality.rest();
 }
 
 async function toTitle() {
@@ -68,24 +70,13 @@ async function battle(o: BattleOpts): Promise<Result> {
 }
 
 let last = 0;
-let slow = 0;
-let seen = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);
   const ms = now - last;
   last = now;
-  if (document.hidden) return;
+  if (document.hidden) return quality.rest();
   tick(Math.min(0.05, ms / 1000));
-  // steady slow frames: draw fewer pixels
-  if (ms > 5 && ms < 400 && ++seen > 60) {
-    slow = slow * 0.96 + (ms > 25 ? 0.04 : 0);
-    if (slow > 0.6 && res > 1) {
-      res = Math.max(1, res - 0.25);
-      resize();
-      slow = 0;
-      seen = 0;
-    }
-  }
+  if (quality.frame(ms)) resize();
 }
 function tick(dt: number) {
   painter.time += dt;
@@ -93,13 +84,13 @@ function tick(dt: number) {
 }
 function resize() {
   const [w, h] = size();
-  painter.resize(w, h, res);
+  painter.resize(w, h, quality.res);
   scene?.resize?.();
 }
 
 async function boot() {
   const [w, h] = size();
-  await painter.init(w, h, res);
+  await painter.init(w, h, quality.res);
   window.addEventListener('resize', resize);
   window.addEventListener('pointerdown', unlockAudio, { capture: true });
   window.addEventListener('keydown', unlockAudio, { capture: true });

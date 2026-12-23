@@ -31,23 +31,30 @@ P = {
   'sailor': dict(hair='#3a2a1a', top='#f0f0f0', pants='#2a3a7a', accent='#2a3a9a', style='short', hat='bandana', hatc='#2a3a9a', stripes='#3a52b0', fit='shirt', stubble=1),
   'priest': dict(hair='#d0d0d0', top='#f0ece4', pants='#c0c0d0', accent='#d0a030', style='bob', hat='hood', hatc='#e4e4f0', fit='robe', stole='#d0a030', **W),
   'innkeep': dict(hair='#8a4a2a', top='#d0b070', pants='#5a4632', accent='#ffffff', style='short', beard=.05, fit='shirt', apron='#f4f0e6', wide=1.18),
-  'morvane': dict(hair='#c8c8e0', top='#2e1c40', pants='#1a1024', skin='#b8b0d0', accent='#a02040', style='sleek', hat='hood', hatc='#4a1a5a', cape='#4a1a5a', fit='robe', eye='#d03050', stole='#a02040'),
+  'morvane': dict(hair='#b4a8d8', top='#3a2454', pants='#1a1024', skin='#d8c4cc', accent='#c0a8e0', style='sleek', hat='circlet', hatc='#c8c0dc', cape='#4a1a5a', fit='coat', eye='#c83058', boots='#1a1220', collar='#7a1c3c', mood='stern', gaunt=1, wide=.94),
   'king': dict(hair='#8a6a4a', top='#a02a3a', pants='#3a2a4a', accent='#f0d060', style='short', beard=.1, hat='crown', hatc='#f0c040', cape='#8a2030', fit='robe', stole='#f0e8d8', wide=1.1),
   'ansa': dict(hair='#e8783a', top='#4a3a34', pants='#2a2428', skin='#b8805a', accent='#f0a040', style='pony', fit='shirt', apron='#6a4030', **W),
   'brannoc': dict(hair='#9a9aa8', top='#6ab0a8', pants='#3a5a5a', accent='#f0f0e0', skin='#d8b090', style='short', beard=.08, fit='robe', stole='#f0f0e0'),
-  'ravel': dict(hair='#2a1a1a', top='#7a4a5a', pants='#3a2a38', accent='#d8b070', style='sleek', hat='hood', hatc='#8a5a6a', cape='#6a4252', fit='coat'),
-  'marine': dict(hair='#2a2a2a', top='#24303c', pants='#1a1e28', accent='#f0d050', style='short', hat='bandana', hatc='#3a5a7a', fit='coat', stubble=1),
-  'ansel': dict(hair='#a8a8b8', top='#4a2a3a', pants='#2a2430', accent='#d8b050', boots='#18141c', style='sleek', fit='coat', old=.4, moustache=1),
-  'hesper': dict(hair='#e0dce8', top='#4a6a8a', pants='#3a4a6a', accent='#f4f0f8', style='bun', hat='hood', hatc='#8a9ab8', fit='dress', apron='#f4f0f8', old=.6, **W),
-  'orla': dict(hair='#9a4a2a', top='#7a7468', pants='#3a3a48', skin='#c89068', accent='#e0a040', style='bob', hat='bandana', hatc='#c8b48a', fit='shirt', apron='#6a5240', **W),
+  'ravel': dict(hair='#2a1a1a', top='#7a4a5a', pants='#3a2a38', accent='#d8b070', style='short', hat='hood', hatc='#8a5a6a', cape='#6a4252', fit='coat', mood='grin', scarf='#c89a50'),
+  'marine': dict(hair='#2a2a2a', top='#24303c', pants='#1a1e28', accent='#f0d050', style='short', hat='tricorn', hatc='#2c4a68', fit='coat', stubble=1, pauldron='#d8b050'),
+  'ansel': dict(hair='#a8a8b8', top='#4a2a3a', pants='#2a2430', accent='#d8b050', boots='#18141c', style='sleek', fit='coat', old=.4, moustache=1, collar='#e8e0d4', mood='stern'),
+  'hesper': dict(hair='#e0dce8', top='#4a6a8a', pants='#3a4a6a', accent='#f4f0f8', style='short', hat='hood', hatc='#8a9ab8', fit='dress', apron='#f4f0f8', old=.6, **W),
+  'orla': dict(hair='#9a4a2a', top='#7a7468', pants='#3a3a48', skin='#c89068', accent='#e0a040', style='bob', hat='bandana', hatc='#d8a048', fit='shirt', scarf='#5a7a8a', apron='#6a5240', **W),
   'coachman': dict(hair='#4a3020', top='#5a4020', pants='#2a2018', accent='#c83a2a', style='short', hat='wide', hatc='#2a2430', fit='coat', scarf='#c83a2a', beard=.05),
-  'elianne': dict(hair='#e8c8f0', top='#d0b8e8', pants='#a898d0', skin='#eee4fa', accent='#ffffff', style='long', fit='dress', eye='#8a6ad0', glow=.18, **W),
-  'sable9': dict(hair='#d8d8e8', top='#2a2030', pants='#18141f', accent='#9a4ac8', skin='#e8d0c8', boots='#100c14', style='long', fit='coat', cape='#3a2050', eye='#a050e0', **W),
+  'elianne': dict(hair='#d8a8e0', top='#a88cd0', pants='#a898d0', skin='#e6d0e4', accent='#f4e8ff', style='long', hat='circlet', hatc='#f0d890', fit='dress', eye='#8a6ad0', glow=.06, **W),
+  'sable9': dict(hair='#d8d8e8', top='#2a2030', pants='#18141f', accent='#9a4ac8', skin='#e8d0c8', boots='#100c14', style='long', fit='coat', cape='#3a2050', eye='#a050e0', mood='stern', ribbon='#8a3ad0', collar='#2a2030', **W),
   'marra9': dict(hair='#b8a8a0', top='#8a4a34', pants='#4a3430', accent='#e0b070', skin='#b8845c', style='bun', fit='dress', shawl='#c08a4a', old=.4, **W),
   'scout': dict(hair='#6a4a2a', top='#4a5a3a', pants='#3a3a30', accent='#b0a070', style='short', hat='hood', hatc='#5a6a48', cape='#4c5a3e', fit='tunic'),
-  'morvane9': dict(hair='#d0d0e0', top='#9a8468', pants='#4a4458', accent='#c8b088', skin='#d8c8c8', style='sleek', fit='robe', eye='#8a7a9a', old=.3),
-  'ghost': dict(hair='#b8d8f0', top='#98c0e0', pants='#7898c0', skin='#d0e8f8', accent='#e8f8ff', style='sleek', fit='robe', eye='#4a7aa8', glow=.3),
+  'morvane9': dict(hair='#b8aed0', top='#9a8468', pants='#4a4458', accent='#c8b088', skin='#d8c8c8', style='sleek', fit='robe', eye='#8a7a9a', old=.25, gaunt=1, mood='sad', shawl='#6a5a68'),
+  'ghost': dict(hair='#8cb8dc', top='#6c9cc8', pants='#5878a8', skin='#b4d4ec', accent='#e8f8ff', style='sleek', fit='robe', eye='#2a5a98', glow=.10, gaunt=1, mood='sad', stole='#c8e4f8'),
 }
+
+
+def calm(col):
+    """whites and near-whites (linear) are held down, so lit skin, silver hair and linen keep their modelling"""
+    hi = col.max(1, keepdims=True); w = np.clip(col.min(1, keepdims=True) / np.maximum(hi, 1e-4) * 1.6 - .5, 0, 1)
+    k = np.where(hi > .42, (.42 + (hi - .42) * .34) / np.maximum(hi, 1e-4), 1)
+    return col * (1 - w + w * k)
 
 
 class Fig:
@@ -86,6 +93,7 @@ class Fig:
                 v, f, col, r, g, m = c.mesh(int(res * q))
                 v = s.warp(v, part in ('head', 'hair'))
                 g = np.maximum(g, s.o.get('glow', 0))
+                col = calm(col)
                 obs.append(add_mesh(f'{part}{i}', v, f, col, r, g, m, clay_mat(**mat)))
             out[part] = obs
         return out
@@ -101,15 +109,22 @@ def head(F, o, detail=0):
     m.limb((0, .015, .98), (0, .01, 1.12), .062 if fem else .072, .06, shade(sk, .86), k=.03)
     m.ball((0, 0, HZ + .012), (.200, .190, .196), sk, k=.03)
     jw = .104 if fem or kid else .122
-    m.ball((0, -.048, HZ - .106), (jw, .124, .106), sk, k=.09)
+    if o.get('gaunt'): jw = .092
+    m.ball((0, -.048, HZ - .106), (jw, .124, .106 if not o.get('gaunt') else .122), sk, k=.09)
     m.ball((.198, .012, HZ - .02), (.030, .040, .052), shade(sk, .94), k=.015, mirror=True)
     m.ball((0, -.196, HZ - .040), (.021, .026, .022), shade(sk, 1.06), k=.028)
     # cheeks
     if not detail or 1:
-        m.ball((.112, -.150, HZ - .066), (.050, .06, .034), mix(sk, '#f07060', .42 if fem or kid else .25), k=.05, op='paint', mirror=True)
+        m.ball((.112, -.150, HZ - .066), (.050, .06, .034), mix(sk, '#f07060', (.42 if fem or kid else .25) * (.4 if o.get('mood') in ('stern', 'sad') else 1)), k=.05, op='paint', mirror=True)
+    if o.get('gaunt'):
+        m.limb((.150, -.12, HZ - .060), (.075, -.15, HZ - .135), .012, .004, shade(sk, .72), k=.030, op='paint', mirror=True, flat=(1, 6))
+        m.ball((.083, -.165, HZ - .050), (.036, .05, .012), shade(sk, .70), k=.022, op='paint', mirror=True)
     # eyes: big, slightly tilted ovals set on the curve of the face
     ez = HZ - .008; ex = .083; ew = .036 if not old else .032; eh = .050 if not old else .036
     if kid: eh *= 1.06; ew *= 1.08
+    mood = o.get('mood')  # stern | sad | grin | None (a small smile)
+    if mood in ('stern', 'grin'): eh *= .64 if not fem else .72
+    if mood == 'sad': eh *= .84
     iris = o.get('eye', '#5a3a20')
     P_ = lambda x, z, rx, rz, c, k=.006, glow=0: m.ball((x, -.165, z), (rx, .07, rz), c, k=k, op='paint', rough=.25, glow=glow, mirror=False)
     for s in (1, -1):
@@ -126,11 +141,14 @@ def head(F, o, detail=0):
     # brows
     bc = shade(hr, .72) if not old else shade(hr, .95)
     bz = ez + eh + .040
-    m.limb((ex - .038, -.187, bz + (.006 if fem or kid else -.003)), (ex + .006, -.172, bz + .010), .0085, .0095 if fem else .012, bc, k=.006, op='paint', mirror=True)
-    m.limb((ex + .006, -.172, bz + .010), (ex + .052, -.140, bz - .006), .0095 if fem else .012, .006, bc, k=.006, op='paint', mirror=True)
+    tl = {'stern': -.026, 'grin': -.022, 'sad': .016}.get(mood, .006 if fem or kid else -.003); lf = {'stern': .004, 'grin': .008, 'sad': .0}.get(mood, .010)
+    m.limb((ex - .038, -.187, bz + tl), (ex + .006, -.172, bz + lf), .0085, .0095 if fem else .012, bc, k=.006, op='paint', mirror=True)
+    m.limb((ex + .006, -.172, bz + lf), (ex + .052, -.140, bz - .006 + (.012 if mood in ('stern', 'grin') else -.004 if mood == 'sad' else 0)), .0095 if fem else .012, .006, bc, k=.006, op='paint', mirror=True)
     # mouth: a small smile, with a lower lip
     mz = HZ - .108; mc = '#a83c44' if fem else mix(sk, '#7a2a2a', .75)
     pts = [(-.034, .010), (-.018, .001), (0, -.002), (.018, .001), (.034, .010)]
+    if mood in ('stern', 'sad'): pts = [(-.030, -.0015), (-.015, .001), (0, .0015), (.015, .001), (.030, -.0025)]
+    if mood == 'grin': pts = [(-.044, .006), (-.022, -.002), (0, -.003), (.024, .004), (.050, .020)]
     for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
         m.limb((x0, -.165, mz + z0), (x1, -.165, mz + z1), .0065, .0065, mc, k=.005, op='paint', flat=(1, 8))
     m.ball((0, -.165, mz - .014), (.020, .05, .008), mix(sk, '#e06a6a', .5 if fem else .25), k=.010, op='paint')
@@ -165,7 +183,7 @@ def head(F, o, detail=0):
 
 def hair(F, o):
     st = o['style']; c = o['hair']; lo, hi = shade(c, .72), shade(c, 1.22)
-    hatted = o.get('hat') in ('hood', 'helm', 'bandana', 'wizard', 'wide')
+    hatted = o.get('hat') in ('hood', 'helm', 'bandana', 'wizard', 'wide', 'tricorn')
     z = HZ
     rng = np.random.default_rng(len(st) * 7)
     h = Clay()
@@ -209,11 +227,21 @@ def hair(F, o):
         for a in (.0, .5, -.5, 1.0, -1.0):
             lock((math.sin(a) * .15, math.cos(a) * .15, z + .08), (math.sin(a) * .24, math.cos(a) * .235, z), (math.sin(a) * .20, math.cos(a) * .225, z - .13), .07, .018, lo if a else c, k=.03)
     elif st == 'sleek':
-        cap(.016); face_cut(.165, .095)
+        cap(.026); face_cut(.158, .072)
+        h.limb((0, -.186, z + .175), (0, -.200, z + .112), .034, .006, c, k=.02)  # widow's peak
+        for i in range(9):
+            t = (i - 4) / 4; x = t * .165; y0 = -math.sqrt(max(.004, .205 ** 2 - x * x)) * (1 - .35 * t * t)
+            lock((x * .92, y0, z + .135 - .075 * t * t), (x * 1.12, y0 * .42, z + .232 - .085 * t * t), (x * 1.18, .13, z + .13 - .10 * t * t), .024, .022, [c, hi, c, lo][i % 4], k=.022)
         for s in (1, -1):
-            lock((s * .02, -.10, z + .22), (s * .17, -.12, z + .135), (s * .205, -.055, z - .09), .045, .02, c)
-        h.bend([(0, .14, z + .08), (0, .20, z - .08), (0, .17, z - .27)], [.15, .13, .07], c, k=.05)
-        for s in (1, -1): h.bend([(s * .16, .05, z + .02), (s * .175, .08, z - .12), (s * .14, .07, z - .27)], [.06, .055, .015], lo, k=.03)
+            h.bend([(s * .175, -.075, z + .075), (s * .222, -.045, z - .06), (s * .212, -.075, z - .19), (s * .226, -.06, z - .30)], [.036, .040, .026, .005], hi if s < 0 else c, k=.014)
+        if hatted:
+            h.ball((0, .10, z - .04), (.17, .10, .14), lo, k=.04)
+        else:
+            b = Clay()
+            b.ball((0, .09, z - .02), (.18, .13, .17), c, k=.05)
+            for i, x in enumerate((-.14, -.075, 0, .075, .14)):
+                b.bend([(x * .7, .13, z + .05), (x * 1.18, .205, z - .15), (x * 1.05, .185, z - .34), (x * 1.3, .215, z - .47 - .03 * (i % 2))], [.075, .072, .052, .008], [c, hi, lo, c, hi][i], k=.025)
+            F.put('hair', b, 110, HAIRM)
     elif st == 'bob':
         cap(.028); face_cut(.160, .055)
         bangs([(-.05, -.145, .035, .044), (-.02, -.075, .062, .044), (.03, .0, .066, .044), (.06, .080, .058, .044), (.09, .150, .025, .044)])
@@ -229,6 +257,11 @@ def hair(F, o):
         b.ball((0, .10, z - .02), (.19, .13, .17), c, k=.05)
         for i, x in enumerate((-.15, -.085, -.02, .045, .11, .16)):
             b.bend([(x * .7, .13, z + .04), (x * 1.15, .205, z - .18), (x * 1.0 + .02, .185, z - .40), (x * 1.18 - .02, .215, z - .56 + .05 * (i % 2))], [.075, .078, .058, .010], [c, hi, c, lo, hi, c][i], k=.03)
+        if o.get('ribbon'):
+            rb = o['ribbon']; b.ball((0, .225, z - .02), (.045, .03, .035), rb, k=.004)
+            for s in (1, -1):
+                b.ball((s * .085, .235, z + .01), (.075, .022, .045), rb, k=.01, rot=(0, -s * .45, 0))
+                b.bend([(s * .02, .24, z - .03), (s * .10, .275, z - .22), (s * .06, .30, z - .44), (s * .16, .31, z - .66)], [.030, .038, .036, .012], rb if s > 0 else shade(rb, .8), k=.008, flat=(1, .5))
         F.put('hair', b, 110, HAIRM)
     elif st in ('bun', 'updo'):
         cap(.018); face_cut(.165, .080)
@@ -255,6 +288,12 @@ def hair(F, o):
         b.bend([(0, .19, z + .12), (.015, .32, z + .11), (.0, .37, z - .06), (.03, .33, z - .25), (.0, .39, z - .40)], [.040, .066, .074, .050, .008], c, k=.02)
         b.bend([(.01, .24, z + .14), (.04, .36, z + .06), (.05, .36, z - .12), (.09, .36, z - .27)], [.03, .04, .036, .006], hi, k=.015)
         F.put('hair', b, 90, HAIRM)
+    if o.get('hat') == 'hood':
+        T = lambda f: (lambda p: f((p - np.array([0, -.012, z], np.float32)) / np.array([.90, .90, .88], np.float32) + np.array([0, 0, z], np.float32)) * .88)
+        h.ops = [(T(q[0]), (q[1] - [0, 0, z]) * .95 + [0, -.03, z - .02], (q[2] - [0, 0, z]) * .95 + [0, .0, z + .02], *q[3:]) for q in h.ops]
+        h.ops = [(f, a_.astype(np.float32), b_.astype(np.float32), *r_) for f, a_, b_, *r_ in h.ops]
+        h.box((0, .28, z), (.5, .22, .5), c, op='cut', k=.01)
+        h.box((0, 0, z - .40), (.5, .5, .18), c, op='cut', k=.01)
     F.put('head', h, 130, HAIRM)
 
 
@@ -300,6 +339,22 @@ def hat(F, o):
         m.ball((.0, .245, z + .0), .032, shade(c, 1.1), k=.012)
         for s, l in ((1, .20), (-1, .15)):
             m.bend([(0, .245, z), (s * .05, .30, z - .07), (s * .045, .30, z - l)], [.022, .034, .016], c if s > 0 else shade(c, .85), k=.01, flat=(1, .5))
+    elif t == 'circlet':
+        m.torus((0, .012, z + .105), .232, .014, c, k=.004, metal=.85, rough=.22, sy=.97, rot=(.10, 0, 0))
+        for i, hgt in ((-3, .05), (-2, .08), (-1, .10), (0, .15), (1, .10), (2, .08), (3, .05)):
+            q = i * .33; x, y = math.sin(q) * .232, -math.cos(q) * .226 + .012; zz = z + .105 + .020 * math.cos(q)
+            m.limb((x, y, zz), (x * 1.10, y * 1.10, zz + hgt), .016, .003, c, k=.008, metal=.85, rough=.22)
+        m.ball((0, -.232, z + .128), (.020, .014, .026), o.get('eye', '#c03050'), k=.003, rough=.1, glow=.35)
+    elif t == 'tricorn':
+        m.ball((0, .02, z + .135), (.212, .205, .150), c, k=.02, rough=.8)
+        def brim(p):
+            x, y = p[..., 0], p[..., 1] - .02; r = np.sqrt(x * x + y * y) + 1e-6; q = np.arctan2(x, -y)
+            up = .5 + .5 * np.cos(3 * q + PI)  # three sides turned up, points front and at the back corners
+            zc = z + .105 + (np.clip(r - .20, 0, 1)) * (1.5 * up + .10)
+            return np.maximum(np.abs(p[..., 2] - zc) - .016, r - (.335 - .06 * up)) * .55
+        m.fn(brim, (-.36, -.34, z + .05), (.36, .38, z + .36), c, k=.012, rough=.8)
+        m.fn(lambda p: np.abs(np.sqrt(p[..., 0] ** 2 + (p[..., 1] - .02) ** 2) - (.335 - .06 * (.5 + .5 * np.cos(3 * np.arctan2(p[..., 0], -(p[..., 1] - .02)) + PI)))) - .016, (-.36, -.34, z + .08), (.36, .38, z + .36), a, k=.006, op='paint', metal=.4)
+        m.ball((-.17, -.16, z + .20), .030, a, k=.004, metal=.7, rough=.3)
     elif t == 'crown':
         m.torus((0, .01, z + .125), .205, .022, c, k=.004, metal=.85, rough=.25, sy=.97)
         for i in range(8):
@@ -386,6 +441,11 @@ def body(F, o, weapon=False):
         s = o['scarf']
         T.torus((0, -.002, .995), .100, .046, s, k=.02, rot=(.22, 0, 0), sy=.92)
         T.bend([(.05, -.10, .965), (.078, -.150, .87), (.070, -.150, .745)], [.036, .040, .022], shade(s, .92), k=.012, flat=(1, .5))
+    if o.get('collar'):
+        G = Clay(); cc = o['collar']
+        G.fn(lambda p: np.maximum(np.maximum(np.abs(np.sqrt(p[..., 0] ** 2 + ((p[..., 1] - .03) / .92) ** 2) - (.098 + np.clip(p[..., 2] - .95, 0, 1) * .62)) - .012, .95 - p[..., 2]),
+             np.maximum(p[..., 2] - (1.02 + np.clip(p[..., 1] + .10, 0, .3) * .62), -(p[..., 1] + .095))) * .8, (-.26, -.16, .94), (.26, .28, 1.24), c if cc == c else cc, k=.01, rough=.8)
+        F.put('torso', G, 110)
     if o.get('shawl'):
         T.skirt(.74, 1.02, .245, .095, o['shawl'], k=.03, sy=.76, folds=8, depth=.012)
         T.box((0, 0, .752), (.4, .4, .014), shade(o['shawl'], 1.4), k=.006, op='paint')

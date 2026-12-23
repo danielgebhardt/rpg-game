@@ -81,19 +81,20 @@ def pixie():
 
 
 @art(0x8ad8ff)
-def wisp():
-    R = Rig('wisp', 1.1, az=.3)
-    c = '#8ad8ff'; rng = np.random.default_rng(1)
+def wisp(name='wisp', c='#8ad8ff', body='#ffffff', eyes='#14305a', extra=None):
+    R = Rig(name, 1.1, az=.3)
+    dark = body != '#ffffff'; rng = np.random.default_rng(1)
     for i, (sg, a) in enumerate(((-1, .7), (1, .75), (0, .9))):
         t = R.part(f'tail{i}', 'core', (0, .05, .6), GEL, bend=True, post=fade(a * .8))
-        t.bend([(sg * .1, .05, .6), (sg * .24, .08, .82), (sg * .16, .06, 1.02), (sg * .28 , .05, 1.2 + .1 * (sg == 0))], [.17, .12, .07, .008], mix(c, '#4060ff', .3 * abs(sg)), k=.05, glow=.55)
-    b = R.part('core', None, (0, 0, .5), GEL, post=gelly(.8, .97)); b.ball((0, 0, .5), (.3, .29, .31), c, k=.05, glow=.5); b.ball((0, 0, .66), (.24, .22, .22), shade(c, 1.2), k=.12, glow=.5); b.ball((0, -.18, .5), (.2, .16, .2), '#ffffff', op='paint', k=.25, glow=1.)
+        t.bend([(sg * .1, .05, .6), (sg * .24, .08, .82), (sg * .16, .06, 1.02), (sg * .28 , .05, 1.2 + .1 * (sg == 0))], [.17, .12, .07, .008], mix(c, '#4060ff' if name == 'wisp' else shade(c, .6), .3 * abs(sg)), k=.05, glow=.55 if not dark else .15)
+    b = R.part('core', None, (0, 0, .5), GEL, post=gelly(.8, .97)); b.ball((0, 0, .5), (.3, .29, .31), c, k=.05, glow=.5 if not dark else .1); b.ball((0, 0, .66), (.24, .22, .22), shade(c, 1.2), k=.12, glow=.5 if not dark else .1); b.ball((0, -.18, .5), (.2, .16, .2), body, op='paint', k=.25, glow=1. if not dark else .1)
     f = R.part('face', 'core', (0, -.27, .5))
-    for sg in (-1, 1): f.ball((sg * .1, -.272, .54), (.035, .02, .06), '#14305a', k=.003, rough=.1)
+    for sg in (-1, 1): f.ball((sg * .1, -.272, .54), (.035, .02, .06), eyes, k=.003, rough=.1, glow=1. if dark else 0)
     f.ball((0, -.29, .42), (.03, .015, .024), '#14305a', k=.003)
+    if extra: extra(R)
     s = R.part('sparks', None, (0, 0, .5))
     for i in range(14):
-        a = i / 14 * 6.283; r = rng.uniform(.4, .6); s.ball((math.cos(a) * r, -.1, .55 + math.sin(a) * r * .9), rng.uniform(.01, .026), '#e0f8ff', glow=1., k=.002)
+        a = i / 14 * 6.283; r = rng.uniform(.4, .6); s.ball((math.cos(a) * r, -.1, .55 + math.sin(a) * r * .9), rng.uniform(.01, .026), mix(c, '#ffffff', .6), glow=1., k=.002)
     for i in range(3): R.move(f'tail{i}', 'bend', .3, .7 + i * .13, i * .3)
     R.move('core', 'sx', .04, .8).move('core', 'sy', .05, .8, .25).move('root', 'y', .07, .35).move('sparks', 'rot', .5, .07).move('sparks', 'y', .03, .3)
     return R
@@ -139,7 +140,7 @@ def golem_(name, c, K=1., size=2.1, glow='#ffa040', moss=None, mat=STONE, r=.07,
     lf = R.part('legF', None, (-.24, 0, .55), mat, bump=.008); rock(lf, (-.25, 0, .5), (.18, .18, .19), c); rock(lf, (-.28, -.08, .16), (.22, .28, .16), c)
     b = R.part('torso', None, (0, 0, .6), mat, res=130, bump=.01)
     rock(b, (0, 0, .78), (.28, .22, .16), d); rock(b, (0, .02, 1.25), (.5, .33, .36), c, (.12, 0, .05)); rock(b, (-.32, .06, 1.58), (.24, .24, .16), shade(c, 1.12)); rock(b, (.32, .06, 1.56), (.24, .24, .17), c); rock(b, (0, .2, 1.55), (.3, .2, .18), shade(c, 1.1))
-    b.ball((0, -.33, 1.24), .13, '#2a1a1a', op='cut', k=.03); b.ball((0, -.28, 1.24), .1, glow, glow=gl, k=.004)
+    b.ball((0, -.33, 1.24), .13, '#2a1a1a', op='cut', k=.03); inlay(b, (0, -.27, 1.24), .1, glow, gl)
     for a in range(5):
         t = a / 5 * 6.283 + .3; p = [(math.cos(t) * q, -.345 + abs(q - .13) * .05, 1.24 + math.sin(t) * q * .9) for q in (.13, .2, .29)]; p[1] = (p[1][0] + .02, p[1][1], p[1][2] + .02); b.bend(p, [.016, .012, .004], glow, glow=gl, k=.004)
     h = R.part('head', 'torso', (0, -.1, 1.6), mat, bump=.006); rock(h, (0, -.2, 1.72), (.2, .19, .18), shade(c, 1.1), (.1, 0, 0)); h.box((0, -.37, 1.8), (.19, .06, .05), d, r=.03, k=.03, **kw); h.box((0, -.36, 1.62), (.15, .05, .06), d, r=.03, k=.03, **kw)
@@ -235,25 +236,26 @@ def harpy():
 
 
 @art(0x7a6a52)
-def spider():
-    R = Rig('spider', 1.25, az=.55); R.K = .9
-    c = '#7a5c48'; d = shade(c, .7)
+def spider(name='spider', c='#7a5c48', mark='#e0a040', eyes='#e02a3a', extra=None):
+    R = Rig(name, 1.25, az=.55); R.K = .9
+    d = shade(c, .7)
     def leg(m, sg, i, cc):
         y0, y1, x1 = -.2 + i * .1, [-.62, -.22, .22, .62][i], [.72, .92, .92, .72][i]
-        m.bend([(sg * .12, y0, .5), (sg * x1 * .6, (y0 + y1) / 2, .95), (sg * x1 * .95, y1, .5), (sg * x1 * 1.08, y1 * 1.12, 0)], [.05, .048, .032, .008], cc); m.ball((sg * x1 * .6, (y0 + y1) / 2, .95), .055, '#e0a040', k=.03)
+        m.bend([(sg * .12, y0, .5), (sg * x1 * .6, (y0 + y1) / 2, .95), (sg * x1 * .95, y1, .5), (sg * x1 * 1.08, y1 * 1.12, 0)], [.05, .048, .032, .008], cc); m.ball((sg * x1 * .6, (y0 + y1) / 2, .95), .055, mark, k=.03)
     for sg, nm in ((1, 'B'), (-1, 'F')):
         if sg < 0: break
         for i in (3, 2, 1, 0): leg(R.part(f'leg{nm}{i}', None, (sg * .12, -.2 + i * .1, .5), HIDE), sg, i, d)
     a = R.part('abdomen', 'body', (0, .15, .55), FUR); a.ball((0, .46, .72), (.36, .42, .34), c, k=.05); 
-    for z, x in ((.98, 0), (.9, -.16), (.9, .16), (.72, -.3)): a.ball((x, .3, z), (.07, .1, .06), '#e0a040', op='paint', k=.04)
+    for z, x in ((.98, 0), (.9, -.16), (.9, .16), (.72, -.3)): a.ball((x, .3, z), (.07, .1, .06), mark, op='paint', k=.04)
     R.extra('abdomen', fur(a, 1800, .09, [c, d, shade(c, 1.25)], 1, (0, 1, .1)))
     b = R.part('body', None, (0, 0, .5), FUR); b.ball((0, -.1, .54), (.23, .28, .18), c, k=.05); b.ball((0, -.36, .52), (.17, .13, .14), shade(c, 1.1), k=.06)
     R.extra('body', fur(b, 800, .06, [c, d, shade(c, 1.25)], 2, (0, 1, .2)))
     f = R.part('face', 'body', (0, -.45, .55))
     for x, z, r in ((.055, .57, .046), (.13, .6, .03), (.05, .66, .026), (.12, .67, .02)):
-        for sg in (-1, 1): f.ball((sg * x, -.46 + abs(x) * .3, z), r, '#e02a3a', glow=.5, rough=.08, k=.002); f.ball((sg * x - .01, -.46 + abs(x) * .3 - r, z + r * .4), r * .22, '#ffffff', glow=.9, k=.002)
+        for sg in (-1, 1): f.ball((sg * x, -.46 + abs(x) * .3, z), r, eyes, glow=.5, rough=.08, k=.002); f.ball((sg * x - .01, -.46 + abs(x) * .3 - r, z + r * .4), r * .22, '#ffffff', glow=.9, k=.002)
     for sg in (-1, 1): f.bend([(sg * .07, -.44, .46), (sg * .09, -.56, .4), (sg * .04, -.58, .28)], [.05, .04, .005], '#3a2430', k=.02)
     for i in (3, 2, 1, 0): leg(R.part(f'legF{i}', None, (-.12, -.2 + i * .1, .5), HIDE), -1, i, shade(c, 1.1))
+    if extra: extra(R)
     for i in range(4): R.move(f'legF{i}', 'rot', .05, .6, i * .27).move(f'legB{i}', 'rot', .05, .6, i * .27 + .5)
     R.move('body', 'y', .025, .6).move('abdomen', 'sy', .04, .8).move('abdomen', 'rot', .05, .4)
     return R
