@@ -59,7 +59,7 @@ export const ENEMIES10: EnemyDef[] = [
 
   // ---------------------------------------------------------------- Old Brindle (optional)
   // the Good Neighbour: whatever the party puts on, she borrows
-  e({ id: 'goodneighbour', name: 'The Good Neighbour', art: 'goodneighbour', tint: 0xb07a5a, hp: 13500, atk: 280, def: 54, mag: 150, spd: 22, xp: 5200, gold: 6000, weak: ['ice'], resist: ['fire', 'dark'], moves: [['spoonrap', 2], ['hotcrumbs', 2], ['tuckedin', 1]], boss: true,
+  e({ id: 'goodneighbour', name: 'The Good Neighbour', art: 'goodneighbour', tint: 0xb07a5a, hp: 13500, atk: 330, def: 54, mag: 172, spd: 22, xp: 5200, gold: 6000, weak: ['ice'], resist: ['fire', 'dark'], moves: [['spoonrap', 2], ['hotcrumbs', 2], ['tuckedin', 1]], boss: true,
     mech: { borrow: { text: 'She borrows that, just for a minute.' } },
     charge: { skill: 'kettleson', every: 5, text: 'She puts the kettle on.' },
     phases: [{ below: 0.5, text: 'She puts on one more coat. It is yours.', power: 1.1, moves: [['spoonrap', 2], ['sparecoat', 2], ['tuckedin', 1], ['hotcrumbs', 1]] }], steal: 'elixir' }),
