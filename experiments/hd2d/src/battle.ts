@@ -176,11 +176,11 @@ export class BattleView {
 
   private placeHeroes() {
     const hs = this.b.heroes;
-    const step = hs.length > 3 ? 1.75 : 1.95;
+    const step = hs.length > 3 ? 2.35 : 2.2;
     this.heroes = hs.map((h, i) => {
       const { sheet } = fighter(h.id);
       const spr = new Sprite3D(sheet, { self: 0.2, blob: 1.1 });
-      const v = this.view(spr, CX + 2.55 + (i % 2) * 0.55, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
+      const v = this.view(spr, CX + 2.45 + (i % 2) * 0.7, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
       v.tall = 2.1;
       v.wide = 1.4;
       if (h.hp <= 0) v.pose = 'ko';
