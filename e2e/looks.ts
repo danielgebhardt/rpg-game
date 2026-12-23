@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chapterStart } from '../experiments/hd2d/src/chapters.ts';
 import type { GameState } from '../src/game/state.ts';
-import { serve, sleep } from './lib.ts';
+import { serve, sleep, tapRow } from './lib.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
@@ -98,11 +98,10 @@ async function yes2d(p: Page) {
   for (let i = 0; i < 30 && !(await labels(p)).includes('Yes'); i++) (await p.keyboard.press('z'), await sleep(200));
   await p.keyboard.press('z');
 }
-async function switch2d(p: Page, quickHeal: boolean) {
+async function switch2d(p: Page) {
   await p.evaluate(() => void (window as any).__rpg.world.openMenu());
   await sleep(500);
-  await nth(p, quickHeal ? 8 : 7);
-  await nth(p, 6); // under Music, Sound, Text speed, Battle speed, Screen shake, Party bar
+  for (const l of ['Settings', 'Look']) (await tapRow(p, l), await sleep(350));
 }
 async function switchHd(p: Page) {
   await p.evaluate(() => void (window as any).__hd.world.openMenu());
@@ -119,7 +118,7 @@ for (const [name, st] of Object.entries(GAMES))
     ok(!(await p.evaluate(() => location.hash)), `${name}: a reload would open the title, not resume again`);
     const a = await st2d(p);
     ok(a.map === st.map && a.x === st.x && a.y === st.y, `${name}: 2D opens at ${a.map} ${a.x},${a.y}`);
-    await switch2d(p, a.party.some((h: any) => h.id === 'tobin'));
+    await switch2d(p);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `looks-${name}-ask.png`) });
     await yes2d(p);
     await p.waitForURL(/experiments\/hd2d/, { timeout: 20000 });
@@ -222,7 +221,7 @@ parts.full = async () => {
   await in2d(p);
   const was = await store(p, AUTO);
   await p.evaluate(() => (Storage.prototype.setItem = () => { throw new Error('full'); }));
-  await switch2d(p, false);
+  await switch2d(p);
   await yes2d(p);
   await sleep(1200);
   ok(!p.url().includes('experiments') && (await store(p, AUTO)) === was, 'no room to save: it stays where it is');

@@ -1,11 +1,11 @@
 /**
- * Lyra's Teleport and Quick Heal's purify, on a phone-sized screen. Teleport from Brindle to Port Wyn through the
- * field menu, see it greyed out in a dungeon, then let Quick Heal cure a poisoned hero.
+ * Lyra's Teleport and Heal all's purify, on a phone-sized screen. Teleport from Brindle to Port Wyn through the
+ * field menu, see it greyed out in a dungeon, then let Heal all cure a poisoned hero.
  * Usage: npm run build && npx tsx e2e/teleport.ts [--shots]
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -33,17 +33,11 @@ const closeMenu = async () => {
   for (let i = 0; i < 8 && (await top()); i++) await key('x');
   await sleep(200);
 };
-/** field menu > Skills > Lyra > Teleport (rows: Items, Quick Heal, Skills; party Kael, Tobin, Lyra, Vex) */
+/** field menu > Map & travel, the cursor on the first town the party is not in */
 const toTeleport = async () => {
   await openMenu();
-  await key('ArrowDown', 2);
-  await key('z');
-  await sleep(250);
-  await key('ArrowDown', 2);
-  await key('z');
-  await sleep(300);
-  await key('ArrowDown', 7); // fire frost spark sleep blaze glacier tempest > teleport
-  await sleep(250);
+  await tapRow(page, 'Map & travel');
+  await sleep(400);
 };
 try {
   await page.goto(url);
@@ -75,11 +69,8 @@ try {
   if ((await st()).map !== 'brindle') fail(`expected to start in Brindle, in ${(await st()).map}`);
 
   await toTeleport();
-  await shot('teleport-01-skill');
-  await key('z');
-  await sleep(300);
-  await shot('teleport-02-towns');
-  await key('z'); // Port Wyn, the first town on the list (Brindle is left out: the party is in it)
+  await shot('teleport-01-map');
+  await key('z'); // Port Wyn (the party is in Brindle)
   await page.waitForFunction(() => (window as any).__rpg.world?.ctx().st.map === 'wyn', null, { timeout: 5000 }).catch(() => {});
   await sleep(700);
   const s1 = await st();
@@ -102,15 +93,14 @@ try {
   else console.log('ok: no Teleport in a dungeon');
   await closeMenu();
 
-  // Quick Heal cures poison
+  // Heal all cures poison
   await page.evaluate(() => { (window as any).__rpg.world.ctx().st.party[0].poison = true; (window as any).__rpg.world.refreshParty?.(); });
   await openMenu();
-  await key('ArrowDown', 1);
-  await key('z');
+  await tapRow(page, 'Heal all');
   await sleep(500);
   await shot('teleport-05-quickheal-purify');
-  if ((await st()).party[0].poison) fail('Quick Heal left Kael poisoned');
-  else console.log('ok: Quick Heal cured poison');
+  if ((await st()).party[0].poison) fail('Heal all left Kael poisoned');
+  else console.log('ok: Heal all cured poison');
   await closeMenu();
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } catch (e) {

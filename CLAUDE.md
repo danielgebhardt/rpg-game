@@ -55,6 +55,10 @@
 - Menus of both looks share their rules, so they always agree: `src/game/gear.ts` (what a piece of gear changes, what matters to that hero first; who gains; sell prices, also for found gear;
   amounts), `src/game/useitem.ts` (who needs an item or a healing spell, and why not; nothing is wasted), `src/game/keys.ts` (`menuKey`: WASD, any case; `CONTROLS`, the Controls page) and
   `settingRows()` in `session.ts` (volumes, text and battle speed, screen shake = `calm`, party bar). A new common setting is one row there. Tested in `tests/menus.test.ts` (also that names fit a phone's windows).
+- The field menu goes by hero: the first page has the next story step (`mainStory`), a card per hero and a grid (Heal all, Map & travel, Items, Shards, Quests, Save, Settings, Help); a hero's page has Gear, Skills and Status tabs.
+  What it knows is pure and shared (`src/game/menudata.ts`: better gear, what others wear, `wearBest`, heal cost, bag tabs, `mapStops`; `src/data/help.ts`: Help's icons and lessons, shown once met). It is drawn twice:
+  2D in `src/ui/fieldmenu.ts` on `Pages` (`src/ui/pages.ts`), HD-2D in `experiments/hd2d/src/ui/fieldmenu.ts` on `Screen`. Every list of a page goes through the page's own `choose`/`list`/`tiles`, so that the close button and M can end them all.
+  A new status icon or lesson needs an entry in `help.ts` (never how to beat a boss). Checked by `tests/menudata.test.ts`, `e2e/menus.ts` (`--shots`, `--size=360x640`), HD-2D's `tools/sideshots.ts` (pictures; `W=360 H=640`).
 - 2D lists (`UI.choose`): rows of 16 px or more (`TAP_ROW`), 18 to 20 where there is room. `COLORS.dim` is for details to read, `COLORS.off` for what can't be picked. Toasts show one at a time, at the foot of the
   screen while the field menu is open (`toastLow`). A row that can't be picked should say why. In e2e use `tapRow(page, 'Equip')` (lib.ts), never row positions.
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
@@ -62,10 +66,10 @@
   (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.
 - Shops: Sell has a tab per kind of item (`choose`'s `tabs`, resolves as `TAB` + n) and lists stay where they were after a sale or purchase (`view`). HD-2D's `ui.ts`
   has the same two options, used by its shop and The Long Noon's. Checked by `e2e/shop.ts`, `tools/sell.ts` in `experiments/hd2d` and `experiments/long-noon`.
-- Quick Heal (`src/game/quickheal.ts`): Purify on poisoned heroes first, then heals by HP per MP. Lyra's Teleport (L15, `fieldOnly`
+- Heal all in the menu (`src/game/quickheal.ts`): Purify on poisoned heroes first, then heals by HP per MP. Lyra's Teleport (L15, `fieldOnly`
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
-  the field Skills list which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
+  Map & travel in the field menu, which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
 - Battle Auto (everyone attacks until a tap), All out (the same with the hardest-hitting skills, whatever the MP; pure picker
   `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last
   round's actions, fixed up) buttons show at the start of a round (`BattleScene.chooseActions`, `e2e/autobattle.ts`).

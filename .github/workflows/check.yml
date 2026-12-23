@@ -1,4 +1,4 @@
-# Every pull request: the type check, the rules, maps and balance tests, and a short game in a browser (both looks: an interrupted
+# Every pull request: the type check, the rules, maps and balance tests, and a short game in a browser (the menus, and in both looks: an interrupted
 # scene, a defeat, the save slots and the phone's Back button). The deploy (pages.yml) tests again on main.
 name: Checks
 
@@ -34,4 +34,4 @@ jobs:
       - name: Browser
         run: npx playwright install --with-deps chromium
       - name: Play a little
-        run: npx tsx e2e/title.ts && npx tsx e2e/saves.ts
+        run: npx tsx e2e/title.ts && npx tsx e2e/menus.ts && npx tsx e2e/saves.ts

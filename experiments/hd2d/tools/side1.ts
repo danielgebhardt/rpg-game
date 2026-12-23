@@ -18,6 +18,7 @@ await side('side1', async ({ t, saveLoad }) => {
     for (const h of __hd.game().party) h.hp = 1; window.__noEnc = false; __hd.world.enc = 1; const f = __hd.world.battle; __hd.world.battle = function (troop, ...r) { return f.call(this, 'boss_warden', ...r); }; // too strong for them
     const t0 = performance.now(); let i = 0;
     while (!__hd.title.on) { await D.step(1); if (performance.now() - t0 > 40000) throw new Error('no title'); if (__hd.battle.on && __hd.battle.b) { for (const u of __hd.battle.b.heroes) u.hp = Math.min(u.hp, 1); }
+      const out = D.rows().find((r) => r.textContent.includes('Title screen')); if (out) { out.click(); await D.step(2); continue; }
       if (__hd.ui.busy) { __hd.ui.key('ok'); await new Promise((r) => setTimeout(r, 15)); } else if (D.idle()) __hd.world.tryStep(i++ % 2 ? 'left' : 'right'); }
     window.__noEnc = true; delete __hd.world.battle;
     while (!__hd.world.active) { if (performance.now() - t0 > 70000) throw new Error('not back'); await D.step(2); await new Promise((r) => setTimeout(r, 30)); const c = D.rows().find((r) => r.textContent.startsWith('Continue') && !r.closest('.panel.win')); if (c) c.click(); else if (__hd.ui.busy) __hd.ui.key('ok'); }

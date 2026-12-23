@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -122,10 +122,8 @@ try {
 
   // Settings: Party bar Off hides it, On brings it back
   await key('x', 500);
-  // Items..Settings (Quests sits before Save) (Quick Heal sits after Items once Tobin is in the party)
-  const toSettings = (await ev(() => (window as any).__rpg.world.ctx().st.party.some((h: any) => h.id === 'tobin'))) ? 8 : 7;
-  for (let i = 0; i < toSettings; i++) await key('ArrowDown', 120);
-  await key('z', 400);
+  await tapRow(page, 'Settings');
+  await sleep(400);
   for (let i = 0; i < 5; i++) await key('ArrowDown', 120); // Music..Party bar
   await key('z', 300);
   const offNow = await ev(() => JSON.parse(localStorage.getItem('dawnshard.settings.v1') ?? '{}').partyBar);
@@ -136,8 +134,8 @@ try {
   s = await hud();
   ok(offNow === false && !s.shown && s.topInset === 0, 'Settings > Party bar Off hides it', `setting ${offNow}, strip ${JSON.stringify(s)}`);
   await key('x', 500);
-  for (let i = 0; i < toSettings; i++) await key('ArrowDown', 120);
-  await key('z', 400);
+  await tapRow(page, 'Settings');
+  await sleep(400);
   for (let i = 0; i < 5; i++) await key('ArrowDown', 120);
   await key('z', 300);
   await key('Escape', 300);
