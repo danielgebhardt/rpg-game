@@ -1369,7 +1369,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ battle + menu
 
   battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<'win' | 'lose' | 'escape'> {
-    const { music, tide, loseOk, lights, onward } = o;
+    const { music, tide, loseOk, lights, onward, noRun } = o;
     return new Promise((resolve) => {
       this.busy = true;
       sfx('encounter');
@@ -1388,6 +1388,7 @@ export class WorldScene extends Phaser.Scene {
           loseOk,
           lights,
           onward,
+          noRun,
           onError: (e: unknown) => this.trouble(e),
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;

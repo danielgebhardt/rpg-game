@@ -8,7 +8,7 @@ import { BootScene } from './game/scenes/BootScene';
 import { CreditsScene } from './game/scenes/CreditsScene';
 import { GameOverScene } from './game/scenes/GameOverScene';
 import { PickScene } from './game/scenes/PickScene';
-import { settings } from './game/session';
+import { settings, updateSettings } from './game/session';
 import { TitleScene } from './game/scenes/TitleScene';
 import { WorldScene } from './game/scenes/WorldScene';
 
@@ -78,6 +78,7 @@ function boot() {
   (window as unknown as { __rpg: Record<string, unknown> }).__rpg.newHero = newHero;
   (window as unknown as { __rpg: Record<string, unknown> }).__rpg.healAll = healAll;
   (window as unknown as { __rpg: Record<string, unknown> }).__rpg.scripts = SCRIPTS;
+  (window as unknown as { __rpg: Record<string, unknown> }).__rpg.updateSettings = updateSettings;
 }
 
 /** Offline cache for the installed web app (sw.js is generated at build time). */

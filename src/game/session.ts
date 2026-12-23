@@ -1,5 +1,7 @@
 /** The running game: the current save state and settings, shared by all scenes. */
 import { setMusicOn, setSoundOn, setVolumes } from './audio';
+import type { Battle } from './battle';
+import type { AutoMode } from './orders';
 import { latestSave, loadSettings, loadGame, MANUAL_SLOTS, newGame, readSave, saveInfo, saveSettings, type GameState, type SaveInfo, type Settings } from './state';
 
 let state: GameState = newGame();
@@ -9,6 +11,7 @@ export const game = () => state;
 export function setGame(s: GameState) {
   state = s;
   before = null;
+  kept = false;
 }
 
 /** Count time played. A longer gap than a slow frame means that the app was in the background: that isn't play. */
@@ -71,7 +74,14 @@ export function settingRows(): SettingRow[] {
     { label: 'Sound', sub: 'How loud everything else is', right: volume(c.sound, c.soundVol), next: () => { const [sound, soundVol] = quieter(c.sound, c.soundVol); return { sound, soundVol }; } },
     { label: 'Text speed', sub: 'How fast people talk', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed], next: () => ({ textSpeed: (c.textSpeed + 1) % 4 }) },
     { label: 'Battle speed', sub: 'How fast blows and spells play out', right: speed === 1 ? 'Normal' : speed < 2 ? 'Fast' : 'Fastest', next: () => ({ battleSpeed: SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] }) },
+    { label: 'Keep Auto on', sub: 'From one random fight to the next', right: c.keepAuto ? 'On' : 'Off', next: () => ({ keepAuto: !c.keepAuto }) },
     { label: 'Screen shake', sub: 'Off also softens the flashes', right: c.calm ? 'Off' : 'On', next: () => ({ calm: !c.calm }) },
     { label: 'Party bar', sub: 'The party strip while exploring', right: c.partyBar ? 'On' : 'Off', next: () => ({ partyBar: !c.partyBar }) },
   ];
 }
+
+/** Auto or All out as it was running when the last fight ended, for the setting that keeps it on. */
+let kept: false | AutoMode = false;
+export const keepAuto = (mode: false | AutoMode) => void (kept = mode);
+/** What a fight starts with: nothing unless the setting is on, and never against a boss or where there is no way out. */
+export const autoKept = (b: Battle) => (cfg.keepAuto && !b.boss && b.canRun ? kept : false);
