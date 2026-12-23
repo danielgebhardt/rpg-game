@@ -16,7 +16,7 @@ import { allOutActs } from '../allout';
 import { mechBrace } from '../bossmech';
 import { LABEL_MS, readMs } from '../readtime';
 import { spForXp } from '../../data/shards';
-import { heroArts } from '../../data/bonds';
+import { heroArts, skillFor } from '../../data/bonds';
 import { game } from '../session';
 import { addItem, gainShardSp, gainXp, hasFlag, heroSkills, setFlag } from '../state';
 
@@ -786,7 +786,7 @@ export class BattleScene extends Phaser.Scene {
       }
       if (pick === 1) {
         const ids = [...heroSkills(u.hero!), ...heroArts(st, u.id)];
-        const sk = ids.map((id) => SKILLS[id]);
+        const sk = ids.map((id) => skillFor(st, id));
         // tap a skill once to read what it does, tap it again to use it
         const r = await this.ui.choose(
           sk.map((s) => ({ label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(this.b, s, u)}`, disabled: !canUseSkill(this.b, u, s), color: s.tide ? 0xffe080 : undefined })),

@@ -7,6 +7,7 @@ import { CLASSES } from '../data/classes';
 import { ENEMIES, TROOPS, type EnemyDef } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import type { Perk } from '../data/shards';
+import { PAIRS, skillFor } from '../data/bonds';
 import { shiftTint, SKILLS, type Element, type Fx, type Skill } from '../data/skills';
 import { mechAction, mechEcho, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechStunned, mechSwap, type MechState } from './bossmech';
 import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
@@ -140,6 +141,8 @@ export interface Battle {
   tide: number;
   /** Guardian Wind (Gale Shard on Tobin): the first hero to fall this battle gets back up */
   guardian?: boolean;
+  /** Dawn Arts as strong as each pair's Bond makes them; read them through `battleSkill` */
+  arts?: Record<string, Skill>;
   /** lines said as the battle opens (a boss's shell, or where its weak spot starts) */
   opening?: string[];
 }
@@ -279,8 +282,11 @@ export function startBattle(st: GameState, troop: string, rand: () => number = M
   const tide = Math.max(-100, Math.min(100, (opts.tide ?? 0) + kindle));
   const guardian = st.party.some((h) => h.hp > 0 && heroPerks(h).includes('guardianWind'));
   const opening = enemies.flatMap((e) => (e.hp > 0 ? [...(e.shell && e.shellDef ? [e.shellDef.text] : []), ...(e.shift ? [e.shift.cycle[0].text] : [])] : []));
-  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide, guardian, opening };
+  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss, over: null, rand, round: 0, tide, guardian, opening, arts: Object.fromEntries(PAIRS.map((p) => [p.art, skillFor(st, p.art)])) };
 }
+
+/** A skill as it works in this battle: a Dawn Art has its pair's Bond behind it. */
+export const battleSkill = (b: Battle, id: string): Skill => b.arts?.[id] ?? SKILLS[id];
 
 const alive = (u: Unit) => u.hp > 0;
 export const canAct = (u: Unit) => alive(u) && !u.status.sleep && !u.status.bound;
@@ -622,6 +628,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
     evs.push({ t: 'fail', text: 'But nothing happened.' });
     return;
   }
+  const mul = sk.mul ?? 1;
   for (const t of targets) {
     if (sk.kind === 'phys') {
       for (let h = 0; h < (sk.hits ?? 1); h++) {
@@ -629,7 +636,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
         if (!alive(u)) break;
         const r = physDamage(b, u, t, sk.power, sk.element);
         if (r.miss) evs.push({ t: 'miss', side: t.side, idx: t.idx });
-        else strike(b, u, t, covered ? r.amount * COVER : r.amount, sk.element, evs, r);
+        else strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
       }
       counter(b, u, t, evs);
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
@@ -642,10 +649,10 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       if (t.stance === 'mirror') {
         // the mirror throws the spell back at whoever cast it
         evs.push({ t: 'msg', text: 'The spell is thrown back!' });
-        if (alive(u)) hurt(b, caster(b, u), Math.max(1, Math.round(r.amount * 0.7)), evs);
+        if (alive(u)) hurt(b, caster(b, u), Math.max(1, Math.round(r.amount * mul * 0.7)), evs);
         continue;
       }
-      strike(b, u, t, covered ? r.amount * COVER : r.amount, sk.element, evs, r);
+      strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
       if (sk.id === 'drain' && alive(u)) heal(u, Math.round(r.amount / 2), evs);
       if (LIFETAPS.has(sk.id)) {
         const weakest = living(friendsOf(b, u)).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0];
@@ -653,7 +660,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       }
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
     } else if (sk.kind === 'heal') {
-      heal(t, healPower(b, u, sk.power), evs);
+      heal(t, Math.round(healPower(b, u, sk.power) * mul), evs);
       if (sk.status) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
       // Courage (Tobin's own gift): his heals wash away poison, sleep and doom too
       if (hasPerk(u, 'courage') && sk.status !== 'cure' && (t.status.poison || t.status.sleep || t.status.doom)) tryStatus(b, t, 'cure', 1, evs);
@@ -674,6 +681,13 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
         b.over = 'escape';
         evs.push({ t: 'escape' });
       } else evs.push({ t: 'fail', text: 'There is no escape!' });
+    }
+  }
+  if (sk.party) {
+    // what a Dawn Art does for the whole party once its pair's Bond is strong enough
+    for (const t of resolveTargets(b, u, 'allies', 0)) {
+      if (sk.party.heal) heal(t, Math.round(t.mhp * sk.party.heal), evs);
+      if (sk.party.status) tryStatus(b, t, sk.party.status, 1, evs);
     }
   }
 }
@@ -912,7 +926,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       const push = u.side === 'enemy' ? (u.enemy?.tide ?? TIDE.enemyAttack) : u.attuned ? TIDE.attunedAttack : TIDE.heroAttack;
       shiftTide(b, push, evs);
     } else if (a.kind === 'skill') {
-      const sk = SKILLS[a.skill];
+      const sk = battleSkill(b, a.skill);
       if (!sk) continue;
       // a wound-up attack lands now, unless it was broken off since the round began
       if (u.side === 'enemy' && a.skill === u.charge?.skill) {

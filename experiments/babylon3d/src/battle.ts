@@ -2,7 +2,7 @@
  * Battles in 3D: the party in the foreground seen from behind, the foes across the field. The rules are the main game's
  * (@game/game/battle.ts); this file picks actions with the player and plays the events back as a small film.
  */
-import { heroArts } from '@game/data/bonds';
+import { heroArts, skillFor } from '@game/data/bonds';
 import { ITEMS } from '@game/data/items';
 import { spForXp } from '@game/data/shards';
 import { skillFacts } from '@game/data/skillinfo';
@@ -540,7 +540,7 @@ export class BattleStage {
         }
         if (c === 'skill') {
           const ids = [...heroSkills(u.hero!), ...heroArts(st, u.id)];
-          const sk = ids.map((id) => SKILLS[id]);
+          const sk = ids.map((id) => skillFor(st, id));
           // tap a skill once to read what it does, tap it again (or Use) to use it
           const r = await ui.choose(
             sk.map((s) => ({ id: s.id, label: s.name, right: s.tide ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${skillCost(b, s, u)} MP`, rightTone: s.tide ? 'gold' as const : 'mp' as const, disabled: !canUseSkill(b, u, s), color: s.tide ? 0xffe39a : undefined })),

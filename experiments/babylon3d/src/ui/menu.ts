@@ -1,5 +1,5 @@
 /** The menu opened while exploring: party, items, skills, equipment, shards, status, quests, save, settings. Rules come from the game's own modules. */
-import { heroArts } from '@game/data/bonds';
+import { heroArts, skillFor } from '@game/data/bonds';
 import { CLASSES, xpToNext } from '@game/data/classes';
 import { ITEMS } from '@game/data/items';
 import { MAPS, type Dir } from '@game/data/maps';
@@ -162,7 +162,7 @@ async function skillsPage(s: Screen): Promise<MenuResult['warp']> {
     if (last !== caster.id) start = 0;
     last = caster.id;
     s.setInfo(`MP ${caster.mp}/${heroStats(caster).mp}`);
-    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => SKILLS[id]);
+    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => skillFor(st, id));
     const pick = await ui.choose(
       sk.map((k) => ({ label: k.name, right: k.tide && !k.mp ? (k.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${k.mp} MP`, rightTone: k.tide && !k.mp ? 'gold' : 'mp', disabled: !!fieldBlock(k, caster), color: k.tide ? 0xffe080 : undefined }) as Row),
       {

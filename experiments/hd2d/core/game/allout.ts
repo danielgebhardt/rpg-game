@@ -6,7 +6,7 @@
  */
 import { heroArts } from '../data/bonds';
 import { SKILLS, type Skill } from '../data/skills';
-import { artPartner, canAct, canUseSkill, magicDamage, physDamage, skillCost, skillTide, TIDE, TIDE_PHASE, type Action, type Battle, type Unit } from './battle';
+import { artPartner, battleSkill, canAct, canUseSkill, magicDamage, physDamage, skillCost, skillTide, TIDE, TIDE_PHASE, type Action, type Battle, type Unit } from './battle';
 import { heroSkills, type GameState } from './state';
 
 /** One thing a hero could do: what it costs and an average roll's damage to each foe (by index). */
@@ -28,10 +28,11 @@ const MP_WEIGHT = 0.001;
 /** An average roll that lands and isn't a critical hit. */
 const average = (b: Battle): Battle => ({ ...b, rand: () => 0.5 });
 
-function hit(b: Battle, u: Unit, t: Unit, sk: Pick<Skill, 'kind' | 'power' | 'element' | 'hits'>) {
-  if (sk.kind === 'magic') return magicDamage(b, u, t, sk.power, sk.element).amount;
+function hit(b: Battle, u: Unit, t: Unit, sk: Pick<Skill, 'kind' | 'power' | 'element' | 'hits' | 'mul'>) {
+  const mul = sk.mul ?? 1;
+  if (sk.kind === 'magic') return magicDamage(b, u, t, sk.power, sk.element).amount * mul;
   const r = physDamage(b, u, t, sk.power, sk.element);
-  return r.miss ? 0 : r.amount * (sk.hits ?? 1);
+  return r.miss ? 0 : r.amount * (sk.hits ?? 1) * mul;
 }
 
 const attackSkill = (s: Skill | undefined): s is Skill => !!s && (s.kind === 'phys' || s.kind === 'magic') && (s.target === 'enemy' || s.target === 'enemies');
@@ -79,7 +80,7 @@ function tideHolds(b: Battle, u: Unit, tide: 'dawn' | 'dusk') {
 function artOptions(b: Battle, st: GameState, actors: Unit[]): Art[] {
   return actors.flatMap((u) =>
     [...heroSkills(u.hero!), ...heroArts(st, u.id)]
-      .map((id) => SKILLS[id])
+      .map((id) => battleSkill(b, id))
       .filter((s) => attackSkill(s) && !!s.tide && canUseSkill(b, u, s) && tideHolds(b, u, s.tide))
       .flatMap((s) => {
         const partner = artPartner(b, u, s);

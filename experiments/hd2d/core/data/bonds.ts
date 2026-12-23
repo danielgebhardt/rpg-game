@@ -1,11 +1,13 @@
 /**
  * Bonds: at campfires, pairs of heroes talk. Each talk raises that pair's Bond by one rank (a flag,
- * `bond:<a>-<b>:<rank>`), and rank 1 teaches the pair their Dawn Art. Talks open as the story moves on.
+ * `bond:<a>-<b>:<rank>`). Rank 1 teaches the pair their Dawn Art and each later rank strengthens it (`artAt`).
+ * Talks open as the story moves on.
  */
 import { TALKS8 } from './bonds8';
 import { TALKS9 } from './bonds9';
 import { TALKS10 } from './bonds10';
 import { hasFlag, type GameState } from '../game/state';
+import { SKILLS, type Skill } from './skills';
 
 export type Pair = [string, string];
 
@@ -227,6 +229,53 @@ export const TALKS: BondTalk[] = [
 export function talksOpen(st: GameState) {
   const ids = new Set(st.party.map((h) => h.id));
   return TALKS.filter((t) => ids.has(t.pair[0]) && ids.has(t.pair[1]) && hasFlag(st, t.after) && bondRank(st, t.pair) === t.rank - 1);
+}
+
+/**
+ * What a Dawn Art deals and heals at Bond ranks 1 to 4. At rank 1 the magic ones are worth less than the two turns they
+ * take by chapter 9, so they grow the most; Crossfang and the heals start out strong.
+ */
+const MAGIC = [1, 1.4, 1.7, 2];
+const STEADY = [1, 1.25, 1.25, 1.5];
+const ART_POWER: Record<string, number[]> = { dawnbreaker: MAGIC, radiance: MAGIC, wildfire: MAGIC, crossfang: STEADY, aegis: STEADY, secondchance: STEADY };
+
+/** What the third talk adds to each Dawn Art besides power. `adds` finishes the details line, `said` the line at the campfire. */
+const ART_GIFT: Record<string, { gives: Partial<Skill>; adds: string; said: string }> = {
+  dawnbreaker: { gives: { party: { status: 'atkUp' } }, adds: 'raises the party\'s ATK by 40%', said: 'also raises the whole party\'s ATK by 40% for 4 rounds' },
+  radiance: { gives: { party: { heal: 0.25 } }, adds: 'heals the party by 25% of max HP', said: 'also heals the whole party by 25% of max HP' },
+  crossfang: { gives: { hits: 5 }, adds: 'a fifth blow', said: 'strikes five blows instead of four' },
+  secondchance: { gives: { party: { status: 'cure' } }, adds: 'cures poison, sleep and doom', said: 'also cures poison, sleep and doom' },
+  wildfire: { gives: { chance: 1 }, adds: 'the poison never fails', said: 'poisons every foe it hits, without fail' },
+  aegis: { gives: { status: 'frostUp' }, adds: 'cuts damage by 40%, not 25%', said: 'cuts damage taken by 40% instead of 25%' },
+};
+
+const artPower = (art: string, rank: number) => ART_POWER[art][Math.max(0, Math.min(rank, 4) - 1)];
+const more = (mul: number) => `${Math.round(mul * 100 - 100)}% stronger`;
+
+/** A Dawn Art as strong as a pair at this Bond rank makes it. */
+export function artAt(art: string, rank: number): Skill {
+  const sk = SKILLS[art];
+  const mul = artPower(art, rank);
+  if (mul === 1) return sk;
+  const gift = rank >= 3 ? ART_GIFT[art] : undefined;
+  const adds = `${more(mul)}${gift ? `, ${gift.adds}` : ''}`;
+  return { ...sk, ...gift?.gives, mul, bond: { rank, adds } };
+}
+
+/** A skill as this party knows it: a Dawn Art at its pair's Bond rank, anything else as it is. */
+export function skillFor(st: GameState, id: string): Skill {
+  const p = PAIRS.find((q) => q.art === id);
+  return p ? artAt(id, bondRank(st, p.pair)) : SKILLS[id];
+}
+
+/** What a talk of this rank just did for the pair's Dawn Art, said at the campfire (nothing for the first, which teaches it). */
+export function artGrowth(art: string, rank: number): string[] {
+  if (rank < 2) return [];
+  const { name } = SKILLS[art];
+  const mul = artPower(art, rank);
+  const says = mul > artPower(art, rank - 1) ? [`Their Dawn Art ${name} is now ${more(mul)}${rank > 2 ? ' than when they learned it' : ''}!`] : [];
+  if (rank === 3) says.push(`${name} now ${ART_GIFT[art].said}!`);
+  return says;
 }
 
 /** Dawn Arts a hero knows: their pairs at rank 1 or more, with the partner in the party. */
