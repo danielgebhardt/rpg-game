@@ -321,12 +321,18 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'siege_cart', x: 11, y: 19, gold: 600 },
       { id: 'siege_garden', x: 25, y: 19, item: 'sunflask', count: 2 },
     ],
-    arrive: [{ script: 'siegeArrive', unless: 'siege_seen' }],
+    arrive: [
+      { script: 'siegeArrive', unless: 'siege_seen' },
+      // stepping out of the Elder's house: Sable and Morvane are waiting, whichever way the party means to go
+      { script: 'sableStrike', if: 'night_maren', unless: 'shards_taken' },
+    ],
     triggers: [
       { x: 14, y: 16, script: 'siegeA', unless: 'siege_a' },
       { x: 16, y: 16, script: 'siegeA', unless: 'siege_a' },
       { x: 15, y: 16, script: 'siegeA', unless: 'siege_a' },
-      // walking back into the square after seeing the Elder: Sable and Morvane arrive
+      // nobody leaves by the east lane before that, either
+      { x: 26, y: 14, script: 'siegeEast', unless: 'shards_taken' },
+      // (a save made outside the Elder's door before this scene moved there meets them in the square)
       ...[12, 13, 14, 15, 16].map((x) => ({ x, y: 9, script: 'sableStrike', if: 'night_maren', unless: 'shards_taken' })),
     ],
     objects: [
@@ -345,8 +351,8 @@ export const MAPS5: Record<string, MapDef> = {
     exit: { to: 'brindle_siege', tx: 20, ty: 5 },
     warps: [],
     npcs: [
-      { id: 'nightMaren', x: 4, y: 3, look: 'elder', dir: 'down', talk: 'nightMaren' },
-      { id: 'nightMom', x: 7, y: 3, look: 'woman', dir: 'down', talk: 'nightMom' },
+      { id: 'nightMaren', x: 4, y: 3, look: 'elder', dir: 'down', talk: 'nightMaren', hideIf: 'lantern_met' },
+      { id: 'nightMom', x: 7, y: 3, look: 'woman', dir: 'down', talk: 'nightMom', hideIf: 'lantern_met' },
     ],
     chests: [{ id: 'siege_elder_chest', x: 10, y: 3, item: 'plume', count: 2 }],
     triggers: [],
@@ -403,9 +409,10 @@ export const MAPS5: Record<string, MapDef> = {
     ],
     npcs: [
       { id: 'lampGuard', x: 2, y: 8, look: 'guard', dir: 'right', talk: 'lampGuard' },
-      { id: 'pipNight', x: 13, y: 10, look: 'girl', wander: true, talk: 'pipNight' },
-      { id: 'tamNight', x: 17, y: 15, look: 'boy', wander: true, talk: 'tamNight' },
-      { id: 'weaverNight', x: 8, y: 7, look: 'woman', wander: true, talk: 'weaverNight' },
+      { id: 'pipNight', x: 13, y: 10, look: 'girl', wander: true, talk: 'pipNight', hideIf: 'beat_sable' },
+      { id: 'tamNight', x: 17, y: 15, look: 'boy', wander: true, talk: 'tamNight', hideIf: 'beat_sable' },
+      { id: 'weaverNight', x: 8, y: 7, look: 'woman', wander: true, talk: 'weaverNight', hideIf: 'beat_sable' },
+      { id: 'momNight', x: 16, y: 11, look: 'woman', dir: 'left', talk: 'nightMom', hideIf: 'beat_sable' },
       { id: 'lamplighter', x: 16, y: 8, look: 'man', dir: 'down', talk: 'lamplighter' },
       { id: 'keeperFen', x: 23, y: 9, look: 'sailor', dir: 'left', talk: 'keeperFen' },
       // chapter 6: once the pairs are back, the lamplighters' sled and barge still run north and south
@@ -413,7 +420,10 @@ export const MAPS5: Record<string, MapDef> = {
     ],
     chests: [{ id: 'lantern_crate', x: 24, y: 16, item: 'sunflask', count: 2 }],
     triggers: [],
-    arrive: [{ script: 'lanternArrive', unless: 'lantern_met' }],
+    arrive: [
+      { script: 'lanternArrive', unless: 'lantern_met' },
+      { script: 'lateTheft', if: 'lantern_met', unless: 'shards_taken' },
+    ],
     objects: [{ x: 21, y: 8, script: 'lanternBoard' }],
   },
   lantern_inn: {
@@ -427,7 +437,8 @@ export const MAPS5: Record<string, MapDef> = {
     warps: [],
     npcs: [
       { id: 'lanternInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'lanternInn' },
-      { id: 'brindleFarmer', x: 8, y: 6, look: 'man', dir: 'left', talk: 'brindleFarmer' },
+      { id: 'brindleFarmer', x: 8, y: 6, look: 'man', dir: 'left', talk: 'brindleFarmer', hideIf: 'beat_sable' },
+      { id: 'millerInn', x: 9, y: 3, look: 'man', dir: 'down', talk: 'millerInn', showIf: 'freed_prisoners', hideIf: 'ch10_start' },
     ],
     chests: [],
     triggers: [],
@@ -442,8 +453,8 @@ export const MAPS5: Record<string, MapDef> = {
     exit: { to: 'lanternrest', tx: 15, ty: 5 },
     warps: [],
     npcs: [
-      { id: 'ysolde', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'ysolde' },
-      { id: 'marenRest', x: 9, y: 6, look: 'elder', dir: 'left', talk: 'marenRest', showIf: 'lantern_met' },
+      { id: 'ysolde', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'ysolde', hideIf: 'ch9_start' },
+      { id: 'marenRest', x: 9, y: 6, look: 'elder', dir: 'left', talk: 'marenRest', showIf: 'lantern_met', hideIf: 'beat_sable' },
     ],
     chests: [{ id: 'lantern_hall_chest', x: 10, y: 3, item: 'ether', count: 2 }],
     triggers: [],
@@ -459,7 +470,7 @@ export const MAPS5: Record<string, MapDef> = {
     warps: [],
     npcs: [
       { id: 'wickMother', x: 5, y: 3, look: 'woman', dir: 'down', talk: 'wickMother' },
-      { id: 'wickHome', x: 3, y: 5, look: 'boy', dir: 'right', talk: 'wickHome', showIf: 'wick_found' },
+      { id: 'wickHome', x: 3, y: 5, look: 'boy', dir: 'right', talk: 'wickHome', showIf: 'wick_found', hideIf: 'ch10_start+wick_reward' },
     ],
     chests: [],
     triggers: [],

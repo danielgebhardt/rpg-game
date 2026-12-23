@@ -50,9 +50,9 @@ export const ITEMS8: Item[] = [
   { id: 'ropecharm', name: 'Cut Noose', kind: 'accessory', price: 0, bonus: { atk: 13, spd: 4 }, desc: 'ATK +13, SPD +4' },
   { id: 'weepinghelm', name: 'Dry-Eyed Visor', kind: 'accessory', price: 0, bonus: { def: 13, hp: 30 }, desc: 'DEF +13, HP +30' },
   { id: 'mothlamp', name: 'Moth Lamp', kind: 'accessory', price: 0, bonus: { mag: 14, spd: 4 }, desc: 'MAG +14, SPD +4' },
-  // masterworks: what Garrow can make once his forge is lit again (the village restoration)
+  // masterworks: what Penrose can make once his forge is lit again (the village restoration)
   { ...armor('wardenplate', 'Warden\'s Masterwork', 'heavy', 24000, 65), bonus: { def: 65, hp: 40 }, desc: 'DEF +65, HP +40' },
-  armor('duskweave', 'Lampweave Robe', 'robe', 24000, 41, { mag: 23 }),
+  armor('duskweave', 'Duskweave Robe', 'robe', 24000, 41, { mag: 23 }),
   armor('valewalker', 'Valewalker Coat', 'light', 24000, 52, { spd: 8 }),
   { id: 'candlemerechime', name: 'Candlemere Chime', kind: 'accessory', price: 0, bonus: { hp: 110, mp: 30, spd: 6 }, desc: 'HP +110, MP +30, SPD +6' },
   { id: 'duchessbell', name: 'Duchess\'s Bell', kind: 'accessory', price: 0, bonus: { spd: 9, hp: 30 }, desc: 'SPD +9, HP +30' },

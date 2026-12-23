@@ -20,7 +20,9 @@ import { CLASSES } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { ISLE, ISLE_AT } from '../data/maps7';
 import { HEARTS, SHARDS } from '../data/shards';
-import { SCRIPTS, type Ctx } from './scripts';
+import { chapterDone } from './chapterend';
+import { SCRIPTS } from './scriptbook';
+import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
 import { addItem, attune, hasFlag, healAll, raiseShards, setFlag, shardHolder, type GameState } from './state';
 
@@ -210,7 +212,11 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('It\'s in the crater, right over in the east! Don\'t look straight at it!', 'Glassblower\'s Boy');
   },
   async cuBlower(c) {
-    if (has(c, 'reforged')) await c.say('Feel that? That\'s heat! I\'ve got eleven years of ideas and the kiln is LIT!', 'Glassblower');
+    if (has(c, 'reforged') && !has(c, 'queen_rumour')) {
+      flag(c, 'queen_rumour');
+      await c.say('You\'ll have seen the Mirror Caverns, north-east? My gran sold a looking glass to a lady in there. There\'s nobody living in there. She came home without her reflection, and she never did get it back.', 'Glassblower');
+      await c.say('It\'s not on the board. Nobody will put their name to it. But if you\'re the sort of people who go and look...', 'Glassblower');
+    } else if (has(c, 'reforged')) await c.say('Feel that? That\'s heat! I\'ve got a whole notebook of ideas and the kiln is LIT!', 'Glassblower');
     else await c.say('The kiln went out the night the sun did. You can light a fire in it, but it won\'t take. It\'s like it\'s holding its breath.', 'Glassblower');
   },
   async cuWoman(c) {
@@ -280,7 +286,7 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     c.refresh();
     if (back.length) await c.say(`${back.map((id) => SHARDS[id].name).join(', ')}: recast in new glass, with everything they had learned!`, '');
     await c.say('You can choose who carries which from Shards in the menu. One of them will have to wait in the bag.', '');
-    await c.say('Somewhere a long way east, I do believe a lord in a tall hat has just had three stones go dark in his hand.', 'Ansa');
+    await c.say('Somewhere a long way south-west, I do believe a lord in a tall hat has just had three stones go dark in his hand.', 'Ansa');
     await c.say('I\'d pay to see his face.', 'Vex');
     await c.say('He\'ll know where we are, then.', 'Tobin');
     await c.say('He will. So don\'t dawdle. New glass is weak glass. It wants tempering, and only the Dawnforge burns that hot. It\'s inside Mount Kiln, north, up the middle road. The door will know the flame.', 'Ansa');
@@ -453,12 +459,14 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('And Morvane?', 'Vex');
     await c.say('He has a door he wants to open, and we have just made the key. He won\'t send anyone this time. He\'ll wait.', 'Kael');
     await c.say('Then we don\'t keep him waiting long.', 'Kael');
-    await c.say('That is the end of Chapter 7. The island is yours to explore: talk to Ansa in Cullet when you are ready for what comes next.', '');
+    await chapterDone(c, 7);
+    await c.say('The island is yours to explore. Talk to Ansa in Cullet when you are ready for what comes next.', '');
   },
 
   // ------------------------------------------------------------ the Mirror Caverns (optional)
   async mirrorEnter(c) {
     flag(c, 'mirror_seen');
+    flag(c, 'queen_rumour');
     await c.say('Mirrors, grown out of the rock like frost. A hundred parties of four look back.', '');
     await c.say('One of me just waved.', 'Vex');
     await c.say('Did you wave?', 'Tobin');
@@ -477,13 +485,13 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('She breaks along every line at once. In each piece, for a moment, somebody looks relieved.', '');
   },
   async huntFolly(c) {
-    await hunt(c, 'gaffersfolly', 'A jar as big as a cottage hops round to face you. Something inside it knocks.', 'Tap it till it cracks, the board said. Then run at it!', 'Kael');
+    await hunt(c, 'gaffersfolly', 'A jar as big as a cottage hops round to face you. Something inside it knocks.', 'There\'s a crack in it already. And every time it hops, the crack gets longer.', 'Kael');
   },
   async huntMagpie(c) {
-    await hunt(c, 'magpie', 'It is wearing a church bell as a hat. It looks at your sword and visibly wants it.', 'It won\'t stay long once it\'s bored. Hit it fast, and with lightning!', 'Vex');
+    await hunt(c, 'magpie', 'It is wearing a church bell as a hat. It looks at your sword and visibly wants it.', 'It keeps looking over its shoulder. And up at the clouds. Something up there worries it.', 'Vex');
   },
   async huntBellows(c) {
-    await hunt(c, 'oldbellows', 'The boar breathes out, and the grass catches fire. There is a chimney on its back.', 'When it swells up, scare it with lightning before that breath comes out!', 'Lyra');
+    await hunt(c, 'oldbellows', 'The boar breathes out, and the grass catches fire. There is a chimney on its back.', 'It\'s jumpy, for something that size. Look at its ears go when the thunder rolls.', 'Lyra');
   },
 
   // ------------------------------------------------------------ Kael: his father's sword
@@ -705,7 +713,7 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     flag(c, 'beat_nettle');
     flag(c, 'cove_clear');
     c.refresh();
-    await c.say('Vex takes the ledger, finds the lamp, and holds one to the other until there is nothing left to read.', '');
+    await c.say('Vex finds the ledger, and turns to page nine, and laughs, once. Nettle has copied it out again. This time the whole book goes into the lamp, not just the page.', '');
     if (quiet) {
       await c.say('Nettle never had time to lock his strongbox.', '');
       c.st.gold += 5000;

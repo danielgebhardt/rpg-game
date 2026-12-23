@@ -295,7 +295,7 @@ export const MAPS6: Record<string, MapDef> = {
     battleBg: 'snow',
     warps: [
       { x: 35, y: 10, to: 'hearthwick', tx: 1, ty: 9, dir: 'right' },
-      { x: 18, y: 0, to: 'rime1', tx: 12, ty: 11, dir: 'up' },
+      { x: 18, y: 0, to: 'rime1', tx: 12, ty: 11, dir: 'up', showIf: 'met_thane' },
       { x: 4, y: 0, to: 'frost_chapel', tx: 9, ty: 9, dir: 'up' },
     ],
     npcs: [{ id: 'frostjaw', x: 30, y: 16, look: 'mon:frostjaw', talk: 'huntFrostjaw', showIf: 'bounty:frostjaw', hideIf: 'bounty_slain:frostjaw' }],
@@ -306,7 +306,7 @@ export const MAPS6: Record<string, MapDef> = {
       { id: 'fm_d', x: 12, y: 16, item: 'furmantle' },
       { id: 'fm_e', x: 33, y: 13, item: 'hiether', count: 2 },
     ],
-    triggers: [],
+    triggers: [{ x: 18, y: 0, script: 'vaultSealed', unless: 'met_thane' }],
     arrive: [{ script: 'frostmarchEnter', unless: 'frostmarch_seen' }],
     objects: [{ x: 3, y: 12, script: 'campfire' }],
     zones: [{ x0: 0, y0: 0, x1: 99, y1: 99, troops: FROST }],
@@ -345,7 +345,7 @@ export const MAPS6: Record<string, MapDef> = {
     { id: 'hearthInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'hearthInn' },
     { id: 'hwTrapper', x: 8, y: 6, look: 'oldman', dir: 'left', talk: 'hwTrapper' },
   ]),
-  hw_hall: room('hw_hall', 'The Thane\'s Longhouse', HALL, 'hearthwick', [15, 4], 'frostmarch', 'snow', [{ id: 'thane', x: 5, y: 3, look: 'king', dir: 'down', talk: 'thane' }], [
+  hw_hall: room('hw_hall', 'The Thane\'s Longhouse', HALL, 'hearthwick', [15, 4], 'frostmarch', 'snow', [{ id: 'thane', x: 5, y: 3, look: 'king', dir: 'down', talk: 'thane', hideIf: 'ch10_start' }], [
     { id: 'hw_hall_chest', x: 10, y: 3, item: 'ether', count: 3 },
   ]),
   hw_house: room('hw_house', 'Sigrun\'s House', HOUSE, 'hearthwick', [23, 4], 'frostmarch', 'snow', [{ id: 'sigrun', x: 5, y: 3, look: 'oldwoman', dir: 'down', talk: 'sigrun' }]),
@@ -481,7 +481,7 @@ export const MAPS6: Record<string, MapDef> = {
     { id: 'tideInnkeep', x: 2, y: 3, look: 'innkeep', dir: 'down', talk: 'tideInn' },
     { id: 'twOldSalt', x: 8, y: 6, look: 'oldman', dir: 'left', talk: 'twOldSalt' },
   ]),
-  tw_hall: room('tw_hall', 'Archivist\'s House', HALL, 'tidewell', [15, 4], 'tidewell', 'field', [{ id: 'pell', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'pell' }], [
+  tw_hall: room('tw_hall', 'Archivist\'s House', HALL, 'tidewell', [15, 4], 'tidewell', 'field', [{ id: 'pell', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'pell', hideIf: 'ch10_start' }], [
     { id: 'tw_hall_chest', x: 10, y: 3, item: 'ether', count: 3 },
   ]),
   tw_house: room('tw_house', 'Net Loft', HOUSE, 'tidewell', [23, 4], 'tidewell', 'field', [{ id: 'marrow', x: 5, y: 3, look: 'sailor', dir: 'down', talk: 'marrow' }]),

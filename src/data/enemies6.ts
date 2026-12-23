@@ -48,7 +48,7 @@ export const ENEMIES6: EnemyDef[] = [
       { below: 0.33, text: 'She surfaces, thrashing every arm!', power: 1.15, moves: [['attack', 2], ['tidecrash', 2], ['drain', 1]], charge: { skill: 'maelstrom', every: 4, text: 'The water starts to spin...' } },
     ], steal: 'elixir' }),
   // the Black Gull wreck (optional, Vex's old crew)
-  e({ id: 'gullcutthroat', name: 'Black Gull', art: 'bandit', tint: 0x4a6a8a, hp: 640, atk: 58, def: 26, mag: 10, spd: 24, xp: 185, gold: 160, weak: ['holy'], moves: [['attack', 2], ['cutlass', 1]], drop: ['smokeball', 0.2], steal: 'smokeball' }),
+  e({ id: 'gullcutthroat', name: 'Gull Deckhand', art: 'bandit', tint: 0x4a6a8a, hp: 640, atk: 58, def: 26, mag: 10, spd: 24, xp: 185, gold: 160, weak: ['holy'], moves: [['attack', 2], ['cutlass', 1]], drop: ['smokeball', 0.2], steal: 'smokeball' }),
   e({ id: 'gristle', name: 'Captain Gristle', art: 'bandit', tint: 0x5a8a7a, hp: 2400, atk: 58, def: 30, mag: 30, spd: 28, xp: 2000, gold: 2400, weak: ['holy', 'bolt'], resist: ['ice'], moves: [['attack', 2], ['cutlass', 2], ['tackle', 1]], boss: true,
     charge: { skill: 'broadside', every: 4, text: 'Gristle bellows: "Run out the guns!"' },
     phases: [

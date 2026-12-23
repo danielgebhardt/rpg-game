@@ -2,8 +2,10 @@
  * The quest log: side quests and bounties the party has taken on, read from story flags. Pure, so it is
  * tested without a scene (tests/quests.test.ts); the field menu's Quests entry draws it.
  */
-import { BOUNTIES, bountyStatus } from '../data/bounties';
+import { BOARD_TOWN, BOUNTIES, bountyStatus } from '../data/bounties';
 import { hasFlag, type GameState } from './state';
+
+export { mainStory, type StoryStep } from './mainstory';
 
 export interface QuestEntry {
   id: string;
@@ -15,6 +17,8 @@ export interface QuestEntry {
   step: string;
   /** 'report' = the work is done, go back for the reward */
   state: 'open' | 'report' | 'done';
+  /** over without being done (it can't be done any more) */
+  missed?: boolean;
 }
 
 /** How many of Reeve Alder's four lost scouts have been sent home (chapter 9). */
@@ -23,7 +27,8 @@ export const scoutsBack = (st: GameState) => ['scout_1', 'scout_2', 'scout_3', '
 interface QuestDef {
   id: string;
   title: string;
-  from: string;
+  /** a function when they move about */
+  from: string | ((st: GameState) => string);
   /** taken on (shown in the log from then on) */
   started: (st: GameState) => boolean;
   done: (st: GameState) => boolean;
@@ -31,9 +36,14 @@ interface QuestDef {
   next: (st: GameState) => { step: string; report?: boolean };
   /** a line for the finished quest */
   doneText: string;
+  /** set once it is too late: the line that closes it */
+  closed?: (st: GameState) => string | false;
 }
 
 const f = hasFlag;
+/** Who the camp at Lastlight is waiting for: from chapter 10 on they are in Brindle, or gone home. */
+const campOr = (st: GameState, later: string) => (f(st, 'ch10_start') ? later : 'Lastlight');
+const anselAt = (st: GameState) => (f(st, 'ch9_start') ? campOr(st, 'Candlemere') : 'Candlemere');
 const holds = (st: GameState, item: string) => (st.inv[item] ?? 0) > 0;
 
 const QUESTS: QuestDef[] = [
@@ -55,7 +65,8 @@ const QUESTS: QuestDef[] = [
     id: 'barrow',
     title: 'The Keeper\'s Lamp',
     from: 'the pilgrim, Cinder Hamlet',
-    started: (st) => f(st, 'barrow_quest'),
+    // (the lamp can be found before the pilgrim asks for it)
+    started: (st) => f(st, 'barrow_quest') || f(st, 'barrow_reward') || holds(st, 'keeperlamp'),
     done: (st) => f(st, 'barrow_reward'),
     next: (st) =>
       holds(st, 'keeperlamp')
@@ -128,14 +139,14 @@ const QUESTS: QuestDef[] = [
   {
     id: 'wreck',
     title: 'The Black Gull',
-    from: 'Marrow, Tidewell',
+    from: 'Quill, Tidewell',
     started: (st) => f(st, 'wreck_quest'),
     done: (st) => f(st, 'gull_reward'),
     next: (st) =>
       f(st, 'beat_gristle')
-        ? { step: 'Captain Gristle has stopped counting. Tell Marrow in Tidewell.', report: true }
+        ? { step: 'Captain Gristle has stopped counting. Tell Quill in Tidewell.', report: true }
         : { step: 'Put Captain Gristle to rest in the wreck of the Black Gull, on the south shore of the Saltmere.' },
-    doneText: 'Gristle rests, and Vex and Marrow are square for good.',
+    doneText: 'Gristle rests, and Vex and Quill are square for good.',
   },
   // chapter 7: one for each hero, and each gives the last node of tier 2
   {
@@ -146,7 +157,7 @@ const QUESTS: QuestDef[] = [
     done: (st) => f(st, 'heart_kael'),
     next: (st) =>
       f(st, 'oath_woken')
-        ? { step: 'Kael must win his duel with the reflection in the Oath Hall, alone. When it lowers its blade, Defend.' }
+        ? { step: 'Kael must win his duel with the reflection in the Oath Hall, alone. It lowers its blade sometimes, and it isn\'t tired.' }
         : { step: 'Ser Aldric left a sword and an oath in the Mirror Caverns, north-east on the Kiln Isle. Look for the gate with a sun in a ring, in the first hall.' },
     doneText: 'Kael answered for his father\'s oath and carries his sword.',
   },
@@ -156,7 +167,7 @@ const QUESTS: QuestDef[] = [
     from: 'the glassblower\'s boy, Cullet',
     started: (st) => f(st, 'spark_quest'),
     done: (st) => f(st, 'heart_lyra'),
-    next: () => ({ step: 'A star fell in Starfall Crater, in the east of the Kiln Isle, and it sings Lyra\'s name. Its weak spot changes with its colour.' }),
+    next: () => ({ step: 'A star fell in Starfall Crater, in the east of the Kiln Isle, and it sings Lyra\'s name. It is never the same colour for long.' }),
     doneText: 'The star rests in Lyra\'s staff. It knew her when she was small.',
   },
   {
@@ -168,7 +179,7 @@ const QUESTS: QuestDef[] = [
     next: (st) =>
       f(st, 'beat_palechoir')
         ? { step: 'The singing has stopped. Tell Healer Brannoc in Cullet.', report: true }
-        : { step: 'Silence the singing in the Quiet House, south-west on the Kiln Isle. If a count of doom begins, stop it with Purify or an antidote.' },
+        : { step: 'Silence the singing in the Quiet House, south-west on the Kiln Isle. People who hear it feel a count begin, like the start of an illness.' },
     doneText: 'Tobin went first. Brannoc\'s patients are well.',
   },
   {
@@ -195,7 +206,7 @@ const QUESTS: QuestDef[] = [
         ? { step: 'Bring the white rose to Hesper in Candlemere.', report: true }
         : f(st, 'beat_briarheart')
           ? { step: 'Briarheart is out. Pick the white rose at the back of the glasshouse.' }
-          : { step: 'Find a white rose in the glasshouse, west of the manor\'s front door. Fire stops the briars growing back.' },
+          : { step: 'Find a white rose in the glasshouse, west of the manor\'s front door. Whatever is in there grows back as fast as it is cut.' },
     doneText: 'The last white rose is in water by Hesper\'s bed.',
   },
   {
@@ -208,7 +219,7 @@ const QUESTS: QuestDef[] = [
       step: f(st, 'cm_forge')
         ? 'Pay Mason Orla 50000 gold to cast the village a new bell.'
         : f(st, 'cm_lamps')
-          ? 'Pay Mason Orla 35000 gold to light the forge again. Smith Garrow will make masterwork armour.'
+          ? 'Pay Mason Orla 35000 gold to light the forge again. Smith Penrose will make masterwork armour.'
           : 'Pay Mason Orla 15000 gold to light the street lamps of Candlemere.',
     }),
     doneText: 'Lamps, forge and bell: Candlemere is alive again.',
@@ -226,46 +237,46 @@ const QUESTS: QuestDef[] = [
   {
     id: 'keepersrest',
     title: 'The First Keeper',
-    from: 'Steward Ansel, Candlemere',
+    from: (st) => `Steward Ansel, ${anselAt(st)}`,
     started: (st) => f(st, 'keepers_quest'),
     done: (st) => f(st, 'keepers_done'),
     next: (st) =>
       f(st, 'beat_firstkeeper')
-        ? { step: 'The First Bell has rung. Take it from the altar, and tell Ansel in Candlemere.', report: true }
-        : { step: 'Face the First Keeper in the Keepers\' Rest, south of the vale road. Break his bell of light before it tolls. He is very strong.' },
+        ? { step: `The First Bell has rung. Take it from the altar, and tell Ansel in ${anselAt(st)}.`, report: true }
+        : { step: 'Face the First Keeper in the Keepers\' Rest, south of the vale road. Nobody has heard his bell toll and come back. He is very strong.' },
     doneText: 'The First Keeper has put his bell down at last.',
   },
   {
     id: 'lostscouts',
     title: 'The Lost Scouts',
-    from: 'Reeve Alder, Lastlight',
+    from: (st) => `Reeve Alder, ${campOr(st, 'Brindle')}`,
     started: (st) => f(st, 'scouts_quest'),
     done: (st) => f(st, 'scouts_done'),
     next: (st) => {
       const n = scoutsBack(st);
-      return n >= 4 ? { step: 'All four scouts are safe. Tell Reeve Alder in the command tent at Lastlight.', report: true } : { step: `Find Alder's four scouts, one on each of Duskhold's lower floors. Found: ${n} of 4.` };
+      return n >= 4 ? { step: `All four scouts are safe. Tell Reeve Alder ${f(st, 'ch10_start') ? 'in Brindle' : 'in the command tent at Lastlight'}.`, report: true } : { step: `Find Alder's four scouts, one on each of Duskhold's lower floors. Found: ${n} of 4.` };
     },
     doneText: 'Dunn, Ivy, Hob and Tansy are all home.',
   },
   {
     id: 'riderinblack',
     title: 'The Rider in Black',
-    from: 'Headwoman Marra, Lastlight',
+    from: (st) => `Headwoman Marra, ${campOr(st, 'Brindle')}`,
     started: (st) => f(st, 'rider_quest'),
     done: (st) => f(st, 'rider_done'),
     next: (st) =>
-      f(st, 'beat_rider') ? { step: 'The Rider is gone. Tell Marra at Lastlight.', report: true } : { step: 'Find the Rider in the Black Stables, east off the Black Causeway.' },
+      f(st, 'beat_rider') ? { step: `The Rider is gone. Tell Marra in ${campOr(st, 'Brindle')}.`, report: true } : { step: 'Find the Rider in the Black Stables, east off the Black Causeway.' },
     doneText: 'The wagons run again. He is only a story now.',
   },
   {
     id: 'answeringwell',
     title: 'The Answering Well',
-    from: 'Steward Ansel, Lastlight',
+    from: (st) => `Steward Ansel, ${campOr(st, 'Candlemere')}`,
     started: (st) => f(st, 'well_quest'),
     done: (st) => f(st, 'well_done'),
     next: (st) =>
       f(st, 'beat_answerer')
-        ? { step: 'The well is only a well. Tell Ansel at Lastlight.', report: true }
+        ? { step: `The well is only a well. Tell Ansel in ${campOr(st, 'Candlemere')}.`, report: true }
         : { step: 'Silence whatever answers from the old well on the Black Causeway. It repeats the last thing it hears. It is very strong.' },
     doneText: 'You call down the well, and nothing calls back.',
   },
@@ -273,17 +284,19 @@ const QUESTS: QuestDef[] = [
     id: 'vigilsupper',
     title: 'The Vigil Supper',
     from: 'the cook, Brindle inn',
-    started: (st) => f(st, 'vigil_seen'),
+    started: (st) => f(st, 'supper_asked') || f(st, 'vg_supper'),
     done: (st) => f(st, 'vg_supper'),
-    next: () => ({ step: 'Two hundred guests and nine eggs. Pay the cook in Brindle\'s inn 40000 gold to feed everyone.' }),
+    // nobody has gone home the morning after, so supper turns into breakfast
+    next: (st) => ({ step: f(st, 'long_night_over') ? 'Two hundred guests, and now they want breakfast. Pay the cook in Brindle\'s inn 40000 gold to feed everyone.' : 'Two hundred guests and nine eggs. Pay the cook in Brindle\'s inn 40000 gold to feed everyone.' }),
     doneText: 'Everyone in the square was fed. Vex had four helpings.',
   },
   {
     id: 'roadlamps',
     title: 'Light the Road',
     from: 'the oil merchant, Brindle General Store',
-    started: (st) => f(st, 'vigil_seen'),
+    started: (st) => f(st, 'oil_asked') || f(st, 'vg_oil'),
     done: (st) => f(st, 'vg_oil'),
+    closed: (st) => f(st, 'long_night_over') && 'The road stayed dark that night. In the morning it didn\'t need lamps.',
     next: () => ({ step: 'Pay the oil merchant in Brindle\'s store 60000 gold to fill the lamps along the road. They will shine in the last battle.' }),
     doneText: 'Every lamp from the coast to the pass is full.',
   },
@@ -308,21 +321,40 @@ const QUESTS: QuestDef[] = [
     next: () => ({ step: 'Four shades wait in the First Hall, west of the Heart Road under Brindle. They are very strong.' }),
     doneText: 'They have lain down at last, all four together.',
   },
+  // two strong foes nobody pays for: a rumour in a town, or the first look at the place, opens the entry
+  {
+    id: 'deephollow',
+    title: 'What Looks Back',
+    from: 'Smith Hobb, Greyfen',
+    started: (st) => f(st, 'deep_rumour') || f(st, 'beat_gloamheart'),
+    done: (st) => f(st, 'beat_gloamheart'),
+    next: () => ({ step: 'Something whispers under Hollow Mine. The iron door in the north shaft, by the way out to the Duskmoor, leads down to Deep Hollow. Whatever is there is very strong.' }),
+    doneText: 'The whispering under the mine has stopped.',
+  },
+  {
+    id: 'mirrorqueen',
+    title: 'The Mirror Queen',
+    from: 'the glassblower, Cullet',
+    started: (st) => f(st, 'queen_rumour') || f(st, 'beat_mirrorqueen'),
+    done: (st) => f(st, 'beat_mirrorqueen'),
+    next: () => ({ step: 'Somebody in the Mirror Caverns, north-east on the Kiln Isle, collects reflections. Look for her in the last hall.' }),
+    doneText: 'She broke along every line at once. Somebody looked relieved.',
+  },
 ];
-
-const BOARD_TOWN: Record<string, string> = { cinder: 'Cinder Hamlet', greyfen: 'Greyfen', lanternrest: 'Lanternrest', hearthwick: 'Hearthwick', tidewell: 'Tidewell', cullet: 'Cullet', candlemere: 'Candlemere', lastlight: 'Lastlight', brindle: 'Brindle' };
 
 /** Everything taken on: open entries first (in story order), then finished ones. */
 export function questLog(st: GameState): QuestEntry[] {
   const out: QuestEntry[] = [];
   for (const q of QUESTS) {
     if (!q.started(st)) continue;
-    if (q.done(st)) {
-      out.push({ id: q.id, title: q.title, kind: 'quest', from: q.from, step: q.doneText, state: 'done' });
+    const from = typeof q.from === 'string' ? q.from : q.from(st);
+    const over = !q.done(st) && q.closed?.(st);
+    if (q.done(st) || over) {
+      out.push({ id: q.id, title: q.title, kind: 'quest', from, step: over || q.doneText, state: 'done', ...(over ? { missed: true } : {}) });
       continue;
     }
     const n = q.next(st);
-    out.push({ id: q.id, title: q.title, kind: 'quest', from: q.from, step: n.step, state: n.report ? 'report' : 'open' });
+    out.push({ id: q.id, title: q.title, kind: 'quest', from, step: n.step, state: n.report ? 'report' : 'open' });
   }
   for (const b of BOUNTIES) {
     const s = bountyStatus(st, b.id);
@@ -340,6 +372,7 @@ export function questLog(st: GameState): QuestEntry[] {
 
 /** The short tag on the right of a log row. */
 export function questTag(e: QuestEntry) {
+  if (e.missed) return 'Over';
   if (e.state === 'done') return 'Done';
   if (e.state === 'report') return e.kind === 'bounty' ? 'Claim!' : 'Report';
   return e.kind === 'bounty' ? 'Bounty' : 'Quest';

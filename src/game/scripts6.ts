@@ -19,8 +19,10 @@ import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
 import { NORTH_START, SOUTH_START } from '../data/maps6';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
-import { attuneScene, type Ctx } from './scripts';
+import { attuneScene } from './attunescene';
+import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
+import { chapterDone } from './chapterend';
 import { CH7 } from './scripts7';
 import { awayNames, catchUp, isSplit, reunite, splitParty, switchPairs } from './split';
 
@@ -141,6 +143,11 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
   },
 
   // ------------------------------------------------------------ Hearthwick
+  /** the arch in the ice stays shut until the Thane has said her word */
+  async vaultSealed(c) {
+    await c.say('An arch of blue ice, shut from side to side. There is no handle, no lock and no hinge. It hums a little when you lean on it.', '');
+    await c.say('Somebody must know how this opens. Let\'s ask in the village, to the east.', 'Kael');
+  },
   async hearthArrive(c) {
     flag(c, 'hearth_met');
     await c.say('Strangers! From the south, in the Long Night? You\'re either very brave or very lost.', 'Gate Warden');
@@ -156,10 +163,13 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
       flag(c, 'met_thane');
       await c.say('I am Brynja, Thane of Hearthwick. Lanternrest\'s riders said you would come. I didn\'t believe them. Nobody comes north in winter, and this is the worst winter there has ever been.', 'Thane Brynja');
       await c.say('We\'re looking for the Rimeglass Vault. There\'s a piece of the Dawnshard sleeping in it.', 'Kael');
-      await c.say('The Vault is up the north path. The old Keepers sealed it with ice that never melts. My grandmother called it the Cold Heart.', 'Thane Brynja');
+      await c.say('The Vault is up the north path. The old Keepers sealed it with ice that never melts, and gave the word that opens it to the Thane of this house. My grandmother called it the Cold Heart.', 'Thane Brynja');
       await c.say('A week ago a man in grey came asking for it. He walked up the path and came back down an hour later, white with frost and in a rage. The Vault would not open for him.', 'Thane Brynja');
       await c.say('Morvane\'s men. Then the shard is still there.', 'Kael');
       if (inParty(c, 'tobin')) await c.say('Or he went to get a bigger key.', 'Tobin');
+      await c.say('Then I had better say it to somebody I like the look of. My mother made me learn it before she taught me to ride. I have never once spoken it.', 'Thane Brynja');
+      await c.say('She leans close and says one short word. It sounds like a stone dropped in a well. Far away up the valley, something cracks.', '');
+      await c.say('There. It will be open when you get there. Now I have to learn to be a Thane with no secrets.', 'Thane Brynja');
       await c.say('Take these. Fire in a bottle. The things in that vault hate it.', 'Thane Brynja');
       await give(c, 'fireflask', 3);
       return;
@@ -323,7 +333,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('We mend nets by lantern now. Mend them by lantern, fish by lantern, sleep by lantern. I miss being bored in the sunshine.', 'Net Mender');
   },
   async twOldSalt(c) {
-    await c.say('Vex? Little Vex who ran letters for the Gulls? Ha! Look at you. Still owe old Marrow money, I bet.', 'Old Salt');
+    await c.say('Vex? Little Vex who ran letters for the Gulls? Ha! Look at you. Still owe old Quill money, I bet.', 'Old Cuttle');
     if (inParty(c, 'vex')) await c.say('Paid. Mostly. Pretty much paid.', 'Vex');
   },
   async tideInn(c) {
@@ -359,24 +369,24 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     // Vex's old crew: the Black Gull went down with its captain (optional)
     if (!has(c, 'wreck_quest')) {
       flag(c, 'wreck_quest');
-      await c.say('Well, well. Vex. The Gulls\' best runner, back in Tidewell. Are you here to pay me what you owe?', 'Marrow');
-      if (inParty(c, 'vex')) await c.say('I paid Captain Gristle every coin, Marrow. You know I did.', 'Vex');
-      await c.say('So you did. And Gristle sailed the Black Gull out the night the sun went, with all of it in the hold. She went down on the Saltmere shoals.', 'Marrow');
-      await c.say('Only... the crew still walk the wreck at low tide. And they say Gristle is still at the wheel, counting.', 'Marrow');
-      await c.say('Put him to rest, and you can keep his cutlass. I\'ll call us square for good.', 'Marrow');
+      await c.say('Well, well. Vex. The Gulls\' best runner, back in Tidewell. Are you here to pay me what you owe?', 'Quill');
+      if (inParty(c, 'vex')) await c.say('I paid Captain Gristle every coin, Quill. You know I did.', 'Vex');
+      await c.say('So you did. That was the first Black Gull. When Merrow took the name and the book off him, Gristle kept the old ship, and he sailed her out the night the sun went. She went down on the Saltmere shoals.', 'Quill');
+      await c.say('Only... the crew still walk the wreck at low tide. And they say Gristle is still at the wheel, counting.', 'Quill');
+      await c.say('Put him to rest, and you can keep his cutlass. I\'ll call us square for good.', 'Quill');
       return;
     }
     if (has(c, 'beat_gristle') && !has(c, 'gull_reward')) {
       flag(c, 'gull_reward');
-      await c.say('It\'s done, then. The old crook. He was a good captain, once.', 'Marrow');
-      await c.say('Here. He\'d want it used by someone quick. Never by someone honest, mind.', 'Marrow');
+      await c.say('It\'s done, then. The old crook. He was a good captain, once.', 'Quill');
+      await c.say('Here. He\'d want it used by someone quick. Never by someone honest, mind.', 'Quill');
       await give(c, 'gullsdue');
-      if (inParty(c, 'vex')) await c.say('Square, Marrow?', 'Vex');
-      await c.say('Square, Vex.', 'Marrow');
+      if (inParty(c, 'vex')) await c.say('Square, Quill?', 'Vex');
+      await c.say('Square, Vex.', 'Quill');
       return;
     }
-    if (has(c, 'gull_reward')) await c.say('Don\'t look at me like that. I said we were square. Buy a drink, though.', 'Marrow');
-    else await c.say('The wreck lies on the south shore of the Saltmere. You\'ll see the mast at low tide.', 'Marrow');
+    if (has(c, 'gull_reward')) await c.say('Don\'t look at me like that. I said we were square. Buy a drink, though.', 'Quill');
+    else await c.say('The wreck lies on the south shore of the Saltmere. You\'ll see the mast at low tide.', 'Quill');
   },
 
   // ------------------------------------------------------------ the Saltmere
@@ -470,7 +480,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     flag(c, 'beat_gristle');
     c.refresh();
     await c.say('The captain lays down his coins, one by one, and is gone. The wreck creaks, and settles.', '');
-    await c.say('Marrow will want to know.', 'Lyra');
+    await c.say('Quill will want to know.', 'Lyra');
   },
 
   // ------------------------------------------------------------ after the chapter: the lamplighters' roads stay open
@@ -491,7 +501,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('Two shards out of the cold and the deep. Morvane still holds the other three, and Sable is still out there.', 'Warden Ysolde');
     await c.say('He let us take them. Both of them. That\'s what worries me.', 'Kael');
     await c.say('Then let us make sure he regrets it. The old books say the Dawnshard was forged, once. If it was forged once, it can be forged again.', 'Warden Ysolde');
-    await c.say('That is the end of Chapter 6.', '');
+    await chapterDone(c, 6);
     await CH7.ch7Begin(c);
   },
 };

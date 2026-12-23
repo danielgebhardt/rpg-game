@@ -3,7 +3,7 @@ import { FLAGS9 } from './states';
 import { play } from './late';
 
 const GEAR = { kael: ['vigilblade', 'vigilplate', 'brindlecharm'], lyra: ['lampstaff', 'vigilrobe', 'brindlecharm'], tobin: ['watchmace', 'vigilrobe', 'brindlecharm'], vex: ['thresholdknife', 'vigilcoat', 'brindlecharm'] };
-const DONE = [...FLAGS9, 'beat_mossback', 'shard1', 'ch9_start', 'beat_morvane', 'morvane_home', 'chapter9_done', 'corin_home', 'heart_vex', 'glass_reward', 'cm_lamps', 'cm_bell', 'wick_reward', 'freed_prisoners'];
+const DONE = [...FLAGS9, 'beat_mossback', 'shard1', 'ch9_start', 'beat_morvane', 'morvane_home', 'chapter9_done', 'corin_home', 'grotto_reward', 'heart_vex', 'glass_reward', 'cm_lamps', 'cm_bell', 'wick_reward', 'freed_prisoners'];
 const DOWN = [...DONE, 'ch10_open', 'ch10_start', 'vigil_seen', 'oldwell_open', 'vg_oil', 'hollow_seen', 'ribs_seen', 'ribs_a', 'ribs_b', 'beat_thousandeyed', 'bounty:unlitrider'];
 const part = process.argv[3];
 const only = (p: string) => !part || part === p;

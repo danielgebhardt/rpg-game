@@ -107,7 +107,7 @@ try {
     const r = (window as any).__rpg;
     const s = r.world.ctx().st;
     (window as any).__noEnc = true;
-    s.flags.push('met_elder', 'beat_mossback', 'shard1', 'pass_open', 'vex_joined', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_start', 'long_night', 'shards_taken', 'beat_sable', 'chapter5_done', 'ch6_start', 'chapter6_done', 'chapter7_done', 'reforged', 'ch8_start', 'chapter8_done', 'beat_morvane', 'morvane_home', 'chapter9_done', 'corin_home', 'heart_vex', 'glass_reward', 'cm_lamps', 'cm_bell', 'wick_reward', 'freed_prisoners', 'tut_tide', 'tut_attune', 'tut_campfire', 'tut_bounty');
+    s.flags.push('met_elder', 'beat_mossback', 'shard1', 'pass_open', 'vex_joined', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_start', 'long_night', 'shards_taken', 'beat_sable', 'chapter5_done', 'ch6_start', 'chapter6_done', 'chapter7_done', 'reforged', 'ch8_start', 'chapter8_done', 'beat_morvane', 'morvane_home', 'chapter9_done', 'corin_home', 'grotto_reward', 'heart_vex', 'glass_reward', 'cm_lamps', 'cm_bell', 'wick_reward', 'freed_prisoners', 'tut_tide', 'tut_attune', 'tut_campfire', 'tut_bounty');
     s.party.length = 0;
     for (const id of ['kael', 'lyra', 'tobin', 'vex']) s.party.push(r.newHero(id, 45));
     const gear: Record<string, [string, string]> = { kael: ['vigilblade', 'vigilplate'], lyra: ['lampstaff', 'vigilrobe'], tobin: ['watchmace', 'vigilrobe'], vex: ['thresholdknife', 'vigilcoat'] };
@@ -239,9 +239,9 @@ try {
     await until('wyrmunbound');
     await shot('c10-22-unbound');
     const start = await ev(() => (window as any).__rpg.battle.b.lights.length as number);
-    // the old well too, once Pim is home (the part before this one)
-    const pim = (await st()).flags.includes('pim_reward');
-    ok(start === (pim ? 9 : 8), 'every town that was helped waits to light its lamp', `${start} towns`);
+    // five always, three for what this party did, and the old well if Pim was brought home on the way here
+    const due = (await st()).flags.includes('pim_reward') ? 9 : 8;
+    ok(start === due, `${due} towns are waiting to light their lamps`, `${start} towns`);
     let lamps = 0;
     await defendRound();
     await defendRound(async () => {

@@ -9,8 +9,8 @@ await chapter('ch5', async (t) => {
     for (let i = 0; i < 40 && tide === undefined; i++) await D.push(i % 2 ? 'left' : 'right'); __noEnc = true; delete __hd.world.battle; globalThis.tide = tide`, `tide === -60 && D.idle()`);
   await t('Brindle is held', `await D.warp('world', 11, 18); await D.go(11, 16)`, `__hd.game().map === 'brindle_siege' && D.has('siege_seen')`);
   await t('cutting across the square', `await D.go(15, 16); await D.use(20, 5); await D.use(7, 5)`, `D.has('siege_a', 'siege_b', 'siege_c')`);
-  await t('Elder Maren', `await D.go(20, 4); await D.use(4, 3); await D.use(7, 3); await D.go(5, 8)`, `D.has('night_maren') && __hd.game().map === 'brindle_siege'`);
-  await t('Morvane takes the shards', `await D.go(13, 9)`, `D.has('shards_taken') && __hd.game().map === 'thornveil' && !__hd.game().inv.shard1 && !__hd.game().party[0].attuned`);
+  await t('Elder Maren', `await D.go(20, 4); await D.use(4, 3); await D.use(7, 3)`, `D.has('night_maren') && __hd.game().map === 'siege_elder'`);
+  await t('Morvane takes the shards, right outside the door', `await D.go(5, 8)`, `D.has('shards_taken') && __hd.game().map === 'thornveil' && !__hd.game().inv.shard1 && !__hd.game().party[0].attuned`);
   await t('Lanternrest by the forest road', `await D.go(33, 10)`, `D.has('lantern_met') && __hd.game().map === 'lanternrest'`);
   await t('Ysolde, Maren, and a lost boy', `await D.go(15, 4); await D.use(5, 3); await D.use(9, 6); await D.go(5, 8); await D.go(21, 4); await D.use(5, 3); await D.go(4, 7); await D.use(23, 9)`, `D.has('ysolde_met', 'wick_quest', 'lighthouse_quest')`);
   await t('Lanternrest shops, inn and board', `await D.go(4, 4); await D.use(2, 3); await D.go(5, 8); await D.go(4, 13); await D.use(2, 3); await D.go(4, 7); await D.go(21, 13); await D.use(2, 3); await D.go(4, 7); D.want = ['Thornmaw', 'Leave']; await D.use(21, 8)`, `D.has('bounty:thornmaw')`);

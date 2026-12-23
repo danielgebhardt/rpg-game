@@ -282,7 +282,14 @@ export function addItem(st: GameState, id: string, n = 1) {
   if (st.inv[id] <= 0) delete st.inv[id];
 }
 
-export const hasFlag = (st: GameState, f: string) => st.flags.includes(f);
+/**
+ * Is a story flag set? Map data can also ask for several at once: `a+b` is both, `!a` is "not a", so an NPC's
+ * `hideIf: 'ch10_start+grotto_reward'` hides them once both are true.
+ */
+export function hasFlag(st: GameState, f: string): boolean {
+  if (f.includes('+')) return f.split('+').every((x) => hasFlag(st, x));
+  return f[0] === '!' ? !st.flags.includes(f.slice(1)) : st.flags.includes(f);
+}
 export function setFlag(st: GameState, f: string) {
   if (!st.flags.includes(f)) st.flags.push(f);
 }
