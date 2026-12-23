@@ -35,8 +35,13 @@ export interface NoonState {
   dir: Dir;
   /** a scene that has begun, or is about to, and isn't over: a save made meanwhile plays it when it is continued */
   then?: string;
+  /** battles already won in the scene `then`: when it is played again it goes on after them */
+  fought?: string[];
   playtime: number;
   savedAt?: number;
+  /** the player's slot that this game belongs to, and when it was first saved (which tells two games apart) */
+  slot?: 'manual' | 'manual2' | 'manual3';
+  born?: number;
   /** what the corner map has seen of each dungeon floor */
   seen?: Record<string, string>;
 }

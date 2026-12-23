@@ -5,7 +5,7 @@ import { fmtTime } from '../../../hd2d/src/ui/fieldmenu';
 import { ICONS, type IconName } from '../../../hd2d/src/ui/icons';
 import { bar, stat } from '../../../hd2d/src/ui/screen';
 import { figure, portrait } from '../../../hd2d/src/ui/sprites';
-import { TAB, delay, h, leave, type ChooseOpts, type Info, type Row, type UI } from '../../../hd2d/src/ui/ui';
+import { TAB, delay, h, leave as remove, type ChooseOpts, type Info, type Row, type UI } from '../../../hd2d/src/ui/ui';
 import { CALLINGS, CALLING_IDS, type CallingId } from '../../../../src/noon/data/callings';
 import { CHARMS } from '../../../../src/noon/data/charms';
 import { HEROES, type Stats } from '../../../../src/noon/data/heroes';
@@ -13,7 +13,8 @@ import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../../../../src/noon/
 import { SKILLS, skillFacts, type Skill } from '../../../../src/noon/data/skills';
 import { addItem, carry, equip, has, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
 import { LOOK_NAME, switchLook } from '../../../../src/look';
-import { save } from '../../../../src/noon/save';
+import { autosave } from '../../../../src/noon/save';
+import { savesMenu, toTitle, type SaveRow, type SaveWindows } from '../../../../src/noon/savemenu';
 import { noon } from '../../../../src/noon/session';
 import { questLog } from '../../../../src/noon/story/quests';
 import { WAIT_HERE } from '../../../../src/noon/story/ctx';
@@ -53,7 +54,7 @@ class Pages {
   }
   close() {
     this.ui.root.classList.remove('paged');
-    void leave(this.el, 150);
+    void remove(this.el, 150);
   }
   /** A page that is one list, described at its foot. */
   list(rows: Row[], info: (i: number) => Info, o: Pick<ChooseOpts, 'start' | 'action' | 'keep' | 'view' | 'tabs'> = {}) {
@@ -101,11 +102,14 @@ function statGrid(now: Stats, was?: Stats) {
   return g;
 }
 
-function saved(ui: UI, st: NoonState) {
-  const ok = save(st, 'manual');
-  sfx(ok ? 'chest' : 'bump');
-  ui.toast(ok ? 'Game saved.' : 'Could not save!');
-}
+export const saveRow = ({ label, sub, save }: SaveRow): Row => (save ? { label, sub: `${save.place}, Lv ${save.level}`, right: fmtTime(save.time) } : { label, sub: sub?.replace(/^./, (c) => c.toUpperCase()) });
+/** The windows of the save lists (savemenu.ts), as this look draws them. */
+export const saveWindows = (ui: UI): SaveWindows => ({
+  ask: (t) => ui.ask(t),
+  say: (t) => ui.say(t),
+  toast: (t) => ui.toast(t),
+  pick: (rows, title, start, must) => ui.choose(rows.map(saveRow), { title, start, cancel: !must }),
+});
 
 export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> {
   const st = noon();
@@ -155,10 +159,12 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
           break;
         }
         case 'Quests': await quests(p); break;
-        case 'Save': saved(ui, st); break;
+        case 'Save':
+          if (await savesMenu(saveWindows(ui))) return 'title';
+          break;
         case 'Settings': await options(p); break;
         case 'Title':
-          if (await ui.ask('Back to the opening screen? Anything since your last save or autosave is lost.')) return 'title';
+          if (await toTitle(saveWindows(ui))) return 'title';
       }
     }
   } finally {
@@ -355,7 +361,7 @@ const near = (v = 1) => VIEWS.reduce((b, o, k) => (Math.abs(o[1] - v) < Math.abs
 /** On in the original 2D look, from this very spot. */
 async function toFlat(ui: UI) {
   if (!(await ui.ask('Switch to the original 2D look? The game autosaves and carries on from this spot. 2D uses less battery.'))) return;
-  if (!save(noon(), 'auto')) return ui.toast('Could not save, so nothing was switched.');
+  if (!autosave(noon())) return ui.toast('Could not save, so nothing was switched.');
   switchLook(2, '2d', true);
   // the page is on its way out
   await new Promise(() => {});
@@ -387,8 +393,8 @@ async function options(p: Pages) {
 
 // ------------------------------------------------------------------ the campfire and the shop
 
-/** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. */
-export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>): Promise<number> {
+/** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. `leave`: to the title, for good. */
+export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>, leave: () => Promise<void>): Promise<number> {
   const st = noon();
   const page = async (f: (p: Pages) => Promise<void>) => {
     const p = new Pages(ui, st);
@@ -408,7 +414,7 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       await dark();
       sfx('inn');
       for (const u of st.party) rest(u);
-      save(st, 'auto');
+      autosave(st);
       await delay(1000);
       await light();
       ui.toast('Everyone is rested.');
@@ -417,7 +423,7 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       if (t >= 0) return t;
     } else if (opts[r] === 'Callings') await callingsMenu(ui, st);
     else if (opts[r] === 'Charms') await page(strengthenMenu);
-    else saved(ui, st);
+    else if (await savesMenu(saveWindows(ui))) await leave();
   }
 }
 

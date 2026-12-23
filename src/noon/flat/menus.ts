@@ -2,16 +2,18 @@
 import type Phaser from 'phaser';
 import { sfx } from '../../game/audio';
 import { settings, updateSettings } from '../../game/session';
+import { textWidth } from '../../engine/textures';
 import { fmtTime } from '../../ui/fieldmenu';
 import { LOOK_NAME, switchLook } from '../../look';
-import { COLORS, DEPTH_UI, TAB, wrap, type Row, type Tabs, type UI } from '../../ui/ui';
+import { clip, COLORS, DEPTH_UI, TAB, wrap, type Row, type Tabs, type UI } from '../../ui/ui';
 import { CALLINGS, CALLING_IDS, type CallingId } from '../data/callings';
 import { CHARMS } from '../data/charms';
 import { HEROES, type Stats } from '../data/heroes';
 import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../data/items';
 import { SKILLS, skillFacts, type Skill } from '../data/skills';
 import { addItem, carry, equip, has, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../rules/state';
-import { save } from '../save';
+import { autosave } from '../save';
+import { savesMenu, toTitle, type SaveWindows } from '../savemenu';
 import { noon } from '../session';
 import { WAIT_HERE } from '../story/ctx';
 import { questLog } from '../story/quests';
@@ -133,11 +135,20 @@ class Party {
   }
 }
 
-function saved(ui: UI, st: NoonState) {
-  const ok = save(st, 'manual');
-  sfx(ok ? 'chest' : 'bump');
-  ui.toast(ok ? 'Game saved.' : 'Could not save!');
-}
+/** The windows of the save lists (savemenu.ts), as this look draws them. */
+export const saveWindows = (ui: UI, y?: number): SaveWindows => ({
+  ask: (t) => ui.ask(t),
+  say: (t) => ui.say(t),
+  toast: (t) => ui.toast(t),
+  pick: (rows, title, start, must) => {
+    const w = ui.panelW;
+    return ui.choose(rows.map(({ label, sub, save }): Row => {
+      if (!save) return { label: sub ? `${label}: ${sub}` : label };
+      const right = `Lv${save.level} ${fmtTime(save.time)}`;
+      return { label: clip(`${label}: ${save.place}`, w - 38 - textWidth(right)), right };
+    }), { x: ui.panelX, y, w, row: 20, title, start, cancel: !must });
+  },
+});
 
 const healBy = (sk: Skill, h: Hero) => Math.round(heroStats(h).mag * sk.power);
 
@@ -171,10 +182,12 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
         case 'Charms': await charms(ui, st, party); break;
         case 'Heroes': await heroes(ui, st, party); break;
         case 'Quests': await quests(ui, st, party); break;
-        case 'Save': saved(ui, st); break;
+        case 'Save':
+          if (await savesMenu(saveWindows(ui, y))) return 'title';
+          break;
         case 'Settings': await options(ui, y); break;
         case 'Title':
-          if (await ui.ask('Back to the opening screen? Anything since your last save or autosave is lost.')) return 'title';
+          if (await toTitle(saveWindows(ui))) return 'title';
       }
     }
   } finally {
@@ -348,7 +361,7 @@ async function quests(ui: UI, st: NoonState, party: Party) {
 /** Saves, and carries on from here in the other look. */
 async function toHd(ui: UI) {
   if (!(await ui.ask('Switch to HD-2D? The game autosaves and carries on from this spot. HD-2D uses more battery.'))) return;
-  if (!save(noon(), 'auto')) return ui.toast('Could not save, so nothing was switched.');
+  if (!autosave(noon())) return ui.toast('Could not save, so nothing was switched.');
   switchLook(2, 'hd2d', true);
   // the page is on its way out
   await new Promise(() => {});
@@ -370,8 +383,8 @@ async function options(ui: UI, y: number) {
 
 // ------------------------------------------------------------------ the campfire and the shop
 
-/** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. */
-export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>): Promise<number> {
+/** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. `leave`: to the title, for good. */
+export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>, leave: () => Promise<void>): Promise<number> {
   const st = noon();
   const opts = ['Rest', ...(talks.length ? ['Talk'] : []), 'Callings', ...(Object.keys(st.charms).length ? ['Charms'] : []), ...(has(st, 'ch10_done') ? ['Wait for...'] : []), 'Save', 'Leave'];
   for (let at = 0; ; ) {
@@ -383,7 +396,7 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       await dark();
       sfx('inn');
       for (const h of st.party) rest(h);
-      save(st, 'auto');
+      autosave(st);
       await new Promise((ok) => ui.scene.time.delayedCall(1000, ok));
       await light();
       ui.toast('Everyone is rested.');
@@ -394,7 +407,7 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       if (t >= 0) return t;
     } else if (opts[r] === 'Callings') await callingsMenu(ui, st);
     else if (opts[r] === 'Charms') await strengthenMenu(ui, st);
-    else saved(ui, st);
+    else if (await savesMenu(saveWindows(ui))) await leave();
   }
 }
 

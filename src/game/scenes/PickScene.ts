@@ -21,6 +21,8 @@ const CARD = 72;
 export class PickScene extends Phaser.Scene {
   private sel = 0;
   private gone = false;
+  /** the second game couldn't be fetched */
+  private failed = false;
   private labels: Phaser.GameObjects.BitmapText[] = [];
   private cursors: Phaser.GameObjects.Image[] = [];
   /** the switch between 2D and HD-2D in each half: where a tap changes it, and what it says */
@@ -112,8 +114,12 @@ export class PickScene extends Phaser.Scene {
     try {
       (await import('../../noon/flat')).openNoon(this);
     } catch {
-      // not stored, and no network to fetch it from
-      this.scene.restart();
+      // not stored, and no network to fetch it from. A browser may remember that it failed, so the second time the page starts afresh
+      if (this.failed) return window.location.reload();
+      this.failed = true;
+      this.gone = false;
+      this.labels[1].setText('Couldn\'t load. Try again');
+      sfx('bump');
     }
   }
 

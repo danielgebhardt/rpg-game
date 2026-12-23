@@ -33,5 +33,12 @@ jobs:
         run: npx tsc --noEmit -p experiments/hd2d && npx tsc --noEmit -p experiments/long-noon
       - name: Browser
         run: npx playwright install --with-deps chromium
+      - name: Play a little of the second game, in both looks
+        run: |
+          npx tsx e2e/noon.ts
+          npx tsx e2e/noonsaves.ts
+          npx tsx e2e/noonsaves.ts --2d
+          npx tsx e2e/noonresume.ts
+          npx tsx e2e/noonresume.ts --2d
       - name: Play a little
         run: npx tsx e2e/title.ts && npx tsx e2e/menus.ts && npx tsx e2e/saves.ts

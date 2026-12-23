@@ -9,10 +9,12 @@ import { DAY, Stage } from '../../hd2d/src/gfx/stage';
 import { UI } from '../../hd2d/src/ui/ui';
 import { CALLING_IDS } from '../../../src/noon/data/callings';
 import { newGame, newHero, rest, trialState } from '../../../src/noon/rules/state';
+import { handleBack } from '../../../src/back';
 import { takeResume } from '../../../src/look';
 import { latest } from '../../../src/noon/save';
-import { noon, setNoon } from '../../../src/noon/session';
+import { noon, setNoon, tick } from '../../../src/noon/session';
 import { NOON_MAPS } from '../../../src/noon/data/world';
+import { SCRIPTS } from '../../../src/noon/story/scripts';
 import '../../../src/noon/songs';
 import { DialView } from './dial';
 import { Roam } from './roam';
@@ -28,11 +30,16 @@ const title = new TitleView(stage);
 const battle = new DialView(stage, ui);
 const world: Roam = new Roam(stage, ui, (r) => battle.fight(r), () => void again(true), () => void again(false));
 
+/** is a game under way (its fights too, but not the test battles)? */
+let playing = false;
+
 async function start(lost = false) {
+  playing = false;
   // switched here from the 2D look in the middle of a game: straight back to where the party stood
   const at = takeResume() === 2 ? latest() : null;
   if (at) {
     setNoon(at);
+    playing = true;
     return world.enter();
   }
   title.open();
@@ -46,7 +53,8 @@ async function start(lost = false) {
     }
     await ui.fade(true, 400);
     title.close();
-    setNoon((c === 'continue' && latest()) || newGame());
+    setNoon(c);
+    playing = true;
     return world.enter();
   }
 }
@@ -94,6 +102,12 @@ async function howTo() {
   ]) await ui.say(s);
 }
 
+/** The site's offline copy is made from its main page; whoever opens this page first gets it here. */
+function storeForOffline() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => void navigator.serviceWorker.register('../../sw.js', { scope: '../../' }).catch(() => {}));
+}
+
 let last = 0;
 let stopped = false;
 function frame(dt: number) {
@@ -109,13 +123,16 @@ function loop(t: number) {
   if (stopped) return;
   requestAnimationFrame(loop);
   if (!stage.due(t)) return;
+  if (playing) tick(t - last);
   const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
   last = t;
   frame(dt);
 }
 applySettings();
+handleBack(() => playing);
+storeForOffline();
 pauseAudioWhenHidden();
 /** Hooks for the browser checks. */
-Object.assign(window, { __rpg: { stage, ui, world, battle, title, noon, setNoon, newGame, newHero, rest, maps: NOON_MAPS, DAY, frame, currentMusic, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
+Object.assign(window, { __rpg: { stage, ui, world, battle, title, noon, setNoon, noonScripts: SCRIPTS, newGame, newHero, rest, maps: NOON_MAPS, DAY, frame, currentMusic, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
 requestAnimationFrame(loop);
 void start();

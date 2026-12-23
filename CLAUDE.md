@@ -267,7 +267,12 @@
 - `roam.ts` walks the maps (same characters as the first game's plus `foes`, `levers`, `shadows`): foes roam, chase on sight, are caught unawares from
   behind (`edge`), and fall without a battle once outclassed (`OUTCLASS`). Levers toggle a flag; `gates` + `shadows` are the shadow bridges (`span: 'light'` or `'leaf'` draws them as beams or leaves). Interactions must hold `busy` while text is up.
   A tapped walk goes round people, plans again when one steps in the way, follows one who was tapped and wandered off, and squeezes past only when there is no way round (`plan`, `again`, `swap`; `e2e/noonpeople.ts`).
-- Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log). Saves: `save.ts`, keys `dawnshard2.*`.
+- Story in `story/` (async scripts over `Ctx`, flags, `quests.ts` log).
+- Saves (`save.ts`, keys `dawnshard2.*`): three slots and an autosave, as in the first game; `readSave` checks and repairs, `setNoon` (session.ts) puts a place or scene that is gone right (save.ts must not
+  import maps: the opening screen loads it). The Save page, Continue's list and the list after a defeat are one file for both looks (`savemenu.ts`; each look brings its windows, `saveWindows`).
+  Both `roam.ts` save through `keepGame` after chests, scripts, menus, fights, rides and when the app is hidden. `st.born` tells two games apart.
+- What walking about does in both looks alike is in `playing.ts`: `playScene`, `pay`, `takeChest`, `outclassed`. A battle won inside a scene is saved at once with `st.then` and `st.fought`; Continue plays the
+  scene again without a word up to that battle, so nothing with a lasting effect may stand before a `c.battle` unless a flag or a check guards it. Checked by `tests/noonsaves.test.ts`, `e2e/noonsaves.ts`.
 - Charms (`data/charms.ts`, the owner's pick): about 20 in the whole game, one per hero, each a rule and never a stat boost, from side quests and bosses, never shops; ranks cost sea glass
   from side content at campfires. Coded by id in battle.ts (`charm(u, id)`). No other accessories.
 - Campfire talks (`story/talks.ts`): three per pair of heroes, each opened by a story flag (`from`), marked `talk:<pair>:<n>`, picked under Talk at any campfire. The first teaches the pair's duet (a skill with `pair` in `data/skills.ts`,
@@ -287,8 +292,7 @@
   The walk in the middle visits older maps (`stop1..4`, `STOPS`): people only there for it are NPCs with `showIf: stopN` in `maps2.ts` to `maps5.ts`, and it is left by `westway` and picked up again at its west sign. Skins `west`, `dusk`, `works`, `edge`, `home`; bridges `span: 'dye'`.
   Boss rules `putsoff`, `dozes`, `stretches`, `tidies`, `unseen`, `dawnIn`. After `ch10_done`: `ui/credits.ts` has rolled, campfires offer "Wait for..." (`waitHere`: `hr_noon`, `hr_evening`, `hr_night`, light in `moods.ts`), and `story/after.ts` gives people new lines
   (for good if they have no quest, else once, so no quest is blocked). `tests/noonch10.test.ts`, `e2e/noonch10.ts`.
-- A scene started by `c.warp(..., then)` or by a beaten foe's `then` is kept in the save (`st.then`) until it is over, so closing the app in the middle plays it again on Continue (`over` in `roam.ts`, `e2e/noonresume.ts`).
-- An autosave is written after any script that set a flag (`run` in `roam.ts`), besides every map change and beaten foe.
+- A scene started by `c.warp(..., then)` or by a beaten foe's `then` is kept in the save (`st.then`) until it is over, so closing the app in the middle plays it again on Continue (`playScene`, `e2e/noonresume.ts`).
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays
   a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts`
