@@ -14,7 +14,7 @@ const hard = (name: string, f: Parameters<typeof definePix>[1]) => {
 hard('n:gap', () => paint(64, 64, 0, (x, y) => [pick([0x020206, 0x05050c, 0x080812], fbm(x / 16, y / 16, 2, 3, 4), x, y), 0]));
 hard('n:shade', () => paint(256, 256, 0.2, (x, y) => {
   const v = fbm(x / 32, y / 32, 4, 61, 8);
-  return [pick([0x180c38, 0x24144c, 0x342062, 0x46307c, 0x5a4496], v * 1.3 - 0.1, x, y), v];
+  return [pick([0x120a30, 0x1c1244, 0x2c1e5c, 0x443278, 0x6c58a8, 0xa89ae0], Math.abs(((v * 5) % 2) - 1) * 0.55 + v * 0.5 - 0.1, x, y), v];
 }));
 hard('n:beam', () => paint(256, 256, 0.2, (x, y) => {
   const v = fbm(x / 4, y / 64, 3, 62, 64);
@@ -38,15 +38,15 @@ definePix('n:soil', () => dirt([0x3a2818, 0x4c3420, 0x5e422a, 0x705034], [0x5a7a
 definePix('n:roofGold', () => shingles([0x6a4210, 0x9a6418, 0xc48822, 0xe0a630, 0xf2c24c, 0xfcdc80], 205));
 definePix('n:roofGold2', () => shingles([0x5a3410, 0x844e18, 0xa86c20, 0xc4882c, 0xdca444, 0xf0c470], 206));
 definePix('n:limewash', () => plaster([0xd8ccb0, 0xe8dec6, 0xf4ecd8, 0xfcf6e8, 0xffffff], 207));
-definePix('n:gilt', () => plaster([0x8a5c1c, 0xb07c28, 0xd09c38, 0xe8bc54, 0xfadc88], 208));
+definePix('n:gilt', () => blocks([0xa87a34, 0xc4964a, 0xd6aa5a, 0xe2ba6c, 0xeccc84, 0xf8e4ac], 208, 64, 16, 0.6));
 definePix('n:ashlar', () => blocks([0xb09868, 0xd0bc8c, 0xe0d0a4, 0xecdfba, 0xf6edd0, 0xfff8e4], 209, 64, 32, 1.3));
 
 // ------------------------------------------------------------------ the Glass Flats
 definePix('n:salt', () => {
-  const p = sandy([0xb0aea8, 0xc8c6be, 0xdcdad0, 0xecebe2, 0xfaf9f4], 211, 0.1);
+  const p = sandy([0x9c9a94, 0xb8b2a4, 0xcec8b8, 0xded9ca, 0xece8dc], 211, 0.35);
   // cracks in wide plates
   const q = rocky([0, 1], 212, 1, 7);
-  for (let i = 0; i < p.height.length; i++) if (q.height[i] < 0.17) for (let k = 0; k < 3; k++) p.rgb[i * 3 + k] *= 0.84;
+  for (let i = 0; i < p.height.length; i++) if (q.height[i] < 0.17) for (let k = 0; k < 3; k++) p.rgb[i * 3 + k] *= 0.72 + k * 0.05;
   return p;
 });
 definePix('n:saltroad', () => dirt([0x9a8a6c, 0xae9e7e, 0xc0b092, 0xd0c2a4, 0xded2b8], [0xb8dcd4, 0xd8f0ea], 213, 0.1));
@@ -65,14 +65,17 @@ definePix('n:leafCrystal', () => leafCluster(48, [0x1c6a70, 0x3a9498, 0x5cb8b6, 
 definePix('n:tuftSalt', () => tufts(24, 8, [0x5a6a44, 0x7a8a58, 0x9aa870, 0xb8c288, 0xd4dcaa], 223));
 
 // ------------------------------------------------------------------ the Tall Orchard
-const HAY = [0x5c5a1c, 0x787426, 0x948e30, 0xaca63c, 0xc4bc4c, 0xd8d068];
-definePix('n:meadow', () => grassy(HAY, [0x787426, 0xc4bc4c, 0xe4d870, 0xf0e890], 231, 6500));
+definePix('n:meadow', () => grassy([0x4a5a1c, 0x667226, 0x868830, 0xa29e3a, 0xbab44a, 0xd0c866], [0x5a7224, 0x8a9a34, 0xe4d870, 0xf0e890, 0xb8a03c], 231, 7500));
 definePix('n:meadow2', () => grassy([0x4c5018, 0x626820, 0x7a8028, 0x949632, 0xaaac3e, 0xc0c050], [0x626820, 0xc0c050, 0xe8dc78, 0xa8b838], 232, 8000));
 definePix('n:trail', () => dirt([0x5e4022, 0x74522e, 0x8a643a, 0xa07848, 0xb68c5a], [0xc8a068, 0x9c7a48], 233, 0.12));
 definePix('n:trunk', () => paint(256, 256, 2.4, (x, y) => {
   const n = fbm(x / 8, y / 64, 4, 234, 32);
   const c = Math.abs(((n * 7 + x / 32) % 1) - 0.5) * 2;
   return [pick([0x2c1c0e, 0x442c16, 0x5e4020, 0x78542c, 0x926c3c, 0xac864e], c * 0.55 + n * 0.45, x, y), c];
+}));
+definePix('n:barktop', () => paint(256, 256, 1.4, (x, y) => {
+  const v = fbm(x / 32, y / 32, 4, 242, 8);
+  return [pick([0x3c2814, 0x54381c, 0x6c4a26, 0x7e6a34, 0x6e8434], v * 1.25 - 0.1, x, y), v];
 }));
 definePix('n:hedgetop', () => grassy([0x2a4014, 0x3a561a, 0x4c6e22, 0x62882c, 0x7aa238], [0x3a561a, 0x7aa238, 0x98bc48], 235, 9000));
 hard('n:heartwood', () => planks([0x5a3a1c, 0x7c5428, 0x986c36, 0xb28446, 0xc89c5a], 236, 32, 256));
@@ -114,6 +117,7 @@ definePix('n:tuftGlow', () => tufts(24, 8, [0x1c3450, 0x28506c, 0x3a7488, 0x54a0
 // ------------------------------------------------------------------ the Noon Palace, and Meridian House
 hard('n:inlay', () => carpet([0xd8c69c, 0xe8dab4, 0xf4eacc, 0xfcf6e0], [0xc08a28, 0xdcaa40, 0xf4cc68], 261));
 hard('n:goldtile', () => blocks([0x8a5c1c, 0xb07c28, 0xcc9836, 0xe2b44c, 0xf2ce6e, 0xfce69c], 262, 32, 32, 1));
+hard('n:palacetop', () => blocks([0x9c8450, 0xbca468, 0xd0b87c, 0xdec890, 0xead8a8, 0xf6eac8], 264, 32, 32, 0.7));
 hard('n:palace', () => blocks([0xa88644, 0xd4bc84, 0xe4d2a2, 0xf0e4c0, 0xfaf2d8, 0xffffff], 263, 64, 64, 1.2));
 
 Object.assign(TREES, {
@@ -124,7 +128,7 @@ Object.assign(TREES, {
 });
 
 /** A ball of leaves with oranges in it. */
-function ball(c: Ctx3, x: number, y: number, z: number, r: number, leaf: string, seed: number, fruit?: number) {
+export function ball(c: Pick<Ctx3, 'g'>, x: number, y: number, z: number, r: number, leaf: string, seed: number, fruit?: number) {
   const m = W(leaf, { cut: true, wind: 'leaf' });
   for (let k = 0; k < 20; k++) {
     const v = 1 - ((k + 0.5) / 20) * 2;
@@ -197,6 +201,14 @@ const props: Record<string, Prop> = {
       c.g.pop();
     }
     for (const s of [-1, 1]) limb(c.g, W('leather'), [a.x + s * 0.1, y + 5.4, a.z], [a.x + s * 2.4, y, a.z + 0.3], 0.018, 0.018, 3);
+  },
+  /** resin, run down and set with the light still in it */
+  'n:amber': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const m = mat('glass', { gloss: true, fade: true, color: 0xffb040, emissive: 0x8a4408 });
+    for (const [dx, dz, r, h] of [[0, 0, 0.27, 0.95], [-0.26, 0.08, 0.17, 0.5], [0.25, 0.1, 0.2, 0.62]]) c.g.lathe(m, a.x + dx, y, a.z + dz, [[r * 1.15, 0], [r, h * 0.3], [r * 0.85, h * 0.7], [r * 0.4, h * 0.95], [0, h]], 8);
+    c.glow(a.x, y + 0.6, a.z, 3.4, 0xffa838, 0.4);
+    c.emit({ x: a.x, y: y + 0.9, z: a.z + 0.3, color: 0xffb050, power: 15, range: 10, flicker: 0.06 });
   },
   /** a tuft-capped mushroom, waist high */
   'n:shroom': (c, a) => {

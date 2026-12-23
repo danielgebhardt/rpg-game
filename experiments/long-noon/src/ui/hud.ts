@@ -23,6 +23,8 @@ export class Hud {
     this.menu.innerHTML = ICONS.menu;
     this.menu.setAttribute('aria-label', 'Menu');
     this.box.append(this.strip);
+    this.box.classList.add('hidden');
+    this.menu.classList.add('hidden');
     ui.root.prepend(this.box, this.menu);
     for (const b of [this.strip, this.menu]) {
       b.tabIndex = -1;

@@ -5,12 +5,12 @@ import { cellAt, type Cell } from '../../hd2d/core/world/legend';
 import { pool } from '../../hd2d/src/gfx/air';
 import { Diorama } from '../../hd2d/src/gfx/diorama';
 import { Geo, mat } from '../../hd2d/src/gfx/geo';
-import { hash2 } from '../../hd2d/src/gfx/noise';
+import { fbm, hash2 } from '../../hd2d/src/gfx/noise';
 import type { Skin } from '../../hd2d/src/gfx/skin';
 import type { Mood } from '../../hd2d/src/gfx/stage';
 import type { NoonMap } from '../../../src/noon/data/maps';
 import { airOf, DARK, moodOf } from './moods';
-import './textures';
+import { ball } from './textures';
 
 type Look = NonNullable<NoonMap['skin']>;
 const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
@@ -28,14 +28,14 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
     ground: { grass: 'n:salt', grass2: 'n:salt', flowers: 'n:salt', path: 'n:saltroad', sand: 'n:glassand', river: 'n:river', stone: 'n:glasstile', cave: 'n:cavefloor' },
     grows: { grass: null, grass2: ['n:tuftSalt', 0.8], flowers: ['n:tuftSalt', 3] },
     walls: { brickFace: { side: 'n:glassbrick', top: 'n:glassbrick' }, caveFace: { side: 'n:glassrock', top: 'n:glassrock' }, towerFace: { side: 'n:glassbrick', top: 'n:glassrock' }, houseFace: { side: 'n:adobe' } },
-    house: { wall: 'n:adobe', roof: 'n:roofTerra', roofB: 'n:roofTerra' },
+    house: { wall: 'n:adobe', beam: 'lumber', beamH: 'lumber', roof: 'n:roofTerra', roofB: 'n:roofTerra' },
   },
   orchard: {
-    obj: { tree: 'n:apple', bush: 'n:tallgrass', pine: 'n:apple' },
+    obj: { tree: 'n:apple', bush: 'n:tallgrass', pine: 'n:apple', crystal: 'n:amber' },
     filler: { base: 'grass', obj: 'n:apple' },
     ground: { grass: 'n:meadow', grass2: 'n:meadow2', flowers: 'n:meadow2', path: 'n:trail', cave: 'n:heartwood', stone: 'n:comb' },
     grows: { grass: ['n:tuftHay', 1.6], grass2: ['n:tuftHay', 6], flowers: ['n:tuftPoppy', 7], cave: null },
-    walls: { brickFace: { side: 'n:trunk', top: 'n:hedgetop', high: 2.8, rough: 0.12 }, caveFace: { side: 'n:trunk', top: 'n:trunk', rough: 0.16, high: 2.8 }, houseFace: { side: 'n:wicker' } },
+    walls: { brickFace: { side: 'n:trunk', top: 'n:barktop', high: 2.8, rough: 0.2 }, caveFace: { side: 'n:trunk', top: 'n:barktop', rough: 0.16, high: 2.8 }, houseFace: { side: 'n:wicker' } },
     house: { wall: 'n:wicker', roof: 'n:roofBark', roofB: 'thatch' },
   },
   under: {
@@ -50,7 +50,7 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
     obj: { bush: 'n:hedge', tree: 'n:topiary' },
     ground: { grass: 'n:inlay', stone: 'n:palace', path: 'n:goldtile' },
     grows: { grass: null },
-    walls: { towerFace: { side: 'n:palace', top: 'n:gilt', high: 2.9 }, brickFace: { side: 'n:palace', top: 'n:gilt', high: 2.6 } },
+    walls: { towerFace: { side: 'n:palace', top: 'n:palacetop', high: 2.9 }, brickFace: { side: 'n:palace', top: 'n:palacetop', high: 2.6 } },
   },
 };
 const SPAN = { shade: 'n:shade', light: 'n:beam', leaf: 'n:leaf' };
@@ -91,18 +91,23 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
       // the river here is a sheet of glass, and its bridges are salt
       const base = glass && c.base === 'water' ? 'river' : glass && /^bridge/.test(c.base) ? 'grass' : c.base;
       const obj = m.sea && c.obj === 'pillar' ? 'n:mast' : c.obj && look?.obj[c.obj] ? look.obj[c.obj] : c.obj;
-      return { ...c, base, obj };
+      // wild flowers and rough patches come in drifts, not tile by tile
+      const wild = m.kind === 'town' && base === 'grass' && look && (m.skin === 'orchard' || m.skin === 'flats') ? fbm(x / 5, y / 5, 2, 91) : 0;
+      return { ...c, base: wild > 0.62 ? 'flowers' : wild > 0.52 ? 'grass2' : base, obj };
     },
   };
 }
 
 export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Diorama {
-  const d = new Diorama(m as unknown as MapDef, new Set(flags), false, skinFor(m, flags, mood));
+  // the inside of a tree is no place for glowing mushrooms: any theme of its own keeps them out
+  const map = m.skin === 'orchard' && m.kind === 'cave' ? { ...m, theme: 'hollow' } : m;
+  const d = new Diorama(map as unknown as MapDef, new Set(flags), false, skinFor(m, flags, mood));
   d.mood = mood;
   const extra = new Geo();
   const face = mat(m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
   d.cells.forEach((r, y) =>
     r.forEach((c, x) => {
+      if (m.skin === 'orchard') sprout(extra, d, x, y, c, m.kind === 'town');
       // the floor's edge, going down into the dark: drawn lying on the gap, which is how it looks from up here
       if (c.base !== 'gap') return;
       const n = d.cells[y - 1]?.[x];
@@ -111,6 +116,18 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
   );
   extra.build(d.group);
   return d;
+}
+
+/** The orchard's wood is alive: leaves along the top of it, a shelf of fungus down the side, flowers where the light gets in. */
+function sprout(g: Geo, d: Diorama, x: number, y: number, c: Cell, out: boolean) {
+  const wall = c.base === 'brick' || c.base === 'brickFace' || c.base === 'caveTop' || c.base === 'caveFace';
+  if (!wall) return;
+  const r = hash2(x, y, 92);
+  if (out && r < 0.62) ball({ g }, x + 0.5, 2.75, y + 0.35, 0.5 + r * 0.5, r < 0.4 ? 'n:leafApple' : 'leafB', x * 5 + y, r < 0.12 ? 0xe04828 : undefined);
+  if (r > 0.45 && d.cells[y + 1]?.[x] && !d.cells[y + 1][x].solid) for (let k = 0; k < 3; k++) {
+    const s = 0.12 + hash2(x, y, 93 + k) * 0.14;
+    g.lathe(mat('flat', { color: k ? 0xe8b870 : 0xd88848, fade: true }), x + 0.2 + hash2(x, y, 96 + k) * 0.6, (out ? 0.35 : 0.2) + k * (out ? 0.42 : 0.2) + r * 0.3, y + 1.02, [[s * 0.4, 0], [s, s * 0.3], [s * 0.8, s * 0.5], [0, s * 0.62]], 8);
+  }
 }
 
 /** A soft edge of light round the bridges that lie across gaps. */
@@ -159,7 +176,7 @@ export function arena(g: Ground, mood: Mood): Diorama {
   for (const [x, y, c] of f.deco) rows[y][x] = c;
   const m = { id: `arena_${g.bg}`, name: '', kind: f.kind, theme: g.theme ?? f.theme, skin: g.skin, sea: f.sea, rows: rows.map((r) => r.join('')), music: '', npcs: [], warps: [], chests: [], triggers: [] } as unknown as NoonMap;
   // no lamp to carry in a fight: the ground is lit instead
-  const lit: Mood = { ...mood, lantern: 0, nightX: undefined, ...(!open && { ambient: Math.max(1.7, mood.ambient * 1.4), sunPower: Math.max(1.9, mood.sunPower), vignette: 0.45 }), ...(g.bg === 'night' && DARK) };
+  const lit: Mood = { ...mood, lantern: 0, nightX: undefined, ...(!open && { ambient: Math.max(1.7, mood.ambient * 1.4), sunPower: Math.max(1.9, mood.sunPower), vignette: 0.45 }), ...(g.bg === 'night' && { ...DARK, ambient: 1.25, sunPower: 1.9 }) };
   const d = scene(m, [], lit);
   if (!open) d.emitters.push({ x: CX + 0.6, y: 4.6, z: CZ + 2.2, color: 0xffdcb0, power: 26, range: 14, flicker: 0.03 });
   return d;

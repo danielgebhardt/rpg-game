@@ -138,12 +138,12 @@ export class DialView {
       let x = CX - 1.75;
       let z = CZ - 0.3;
       if (n === 2) (x += i ? 0.95 : -0.95), (z += i ? 1.5 : -1.5);
-      else if (n === 3) (x += i === 1 ? 1.1 : -1.0), (z += (i - 1) * 2.3);
+      else if (n === 3) (x += i === 1 ? 0.95 : -0.6), (z += (i - 1) * 2.3);
       else if (n > 3) (x += (i % 2 ? 1.25 : -1.25) + (i > 1 ? 0.2 : -0.2)), (z += (i > 1 ? 2 : -1.6) + (i % 2) * 0.5);
       const boss = !!e.foe!.boss;
       const w = spr.sheet.fw / spr.sheet.ppu;
       const h = (spr.sheet.fh / spr.sheet.ppu) * STRETCH;
-      return add(spr, x, z, Math.min(boss ? 1.5 : 1, (boss ? (n > 1 ? 3.4 : 5) : n > 2 ? 2.2 : 2.7) / w, (boss ? 5.2 : 2.9) / h));
+      return add(spr, x, z, Math.min(boss ? 1.5 : 1, (boss ? (n > 1 ? 3.4 : 5) : n > 2 ? 2 : 2.7) / w, (boss ? 5.2 : 2.9) / h));
     });
     const hs = this.b.heroes;
     const step = hs.length > 3 ? 2.35 : 2.2;
@@ -187,12 +187,18 @@ export class DialView {
     const k = 1 - Math.exp(-ms / 170);
     c.nx = lerp(c.nx, c.gx, k);
     c.nz = lerp(c.nz, c.gz, k);
-    s.dist = ((port ? 8.5 : 14) / 2 / (tan * s.camera.aspect)) * c.zoom * c.nz;
+    // on a short, wide screen the windows stand in the corners, and the fight has the whole height under the strip
+    const low = s.cssH <= 560;
+    const top = low ? 62 : 96;
+    const foot = low ? s.cssH - 6 : this.dui?.panelTop() || s.cssH * 0.7;
+    const byWidth = (port ? 8.5 : 14) / (2 * tan * s.camera.aspect);
+    const byHeight = (7.5 * s.cssH) / (foot - top) / (2 * tan);
+    s.dist = Math.max(byWidth, byHeight) * c.zoom * c.nz;
     s.pitch = c.pitch;
     s.yaw = c.yaw + Math.sin(t / 5200) * 0.022;
     s.camera.updateProjectionMatrix();
     const per = s.cssH / (2 * s.dist * tan);
-    s.lift = -(s.cssH / 2 - (96 + (this.dui?.panelTop() || s.cssH * 0.7)) / 2) / per;
+    s.lift = -(s.cssH / 2 - (top + foot) / 2) / per - (port ? 0 : 1.05);
     s.target.set(CX + 0.35 + c.x + c.nx, 1.0, CZ);
     U.uFocus.value.set(CX, 1, CZ);
     this.heroes.forEach((v, i) => {

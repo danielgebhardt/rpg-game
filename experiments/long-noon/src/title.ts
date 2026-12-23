@@ -72,7 +72,7 @@ export class TitleView {
     s.yaw = Math.sin(t / 6000) * 0.05;
     // the figures stand in the lower half, above its card
     s.lift = port ? 0.6 : 0;
-    s.target.set(10.5, 1.2, 11);
+    s.target.set(port ? 10.5 : 6.4, 1.2, 11);
     U.uFocus.value.set(10.5, 1, 11.6);
   }
 
