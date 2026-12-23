@@ -232,7 +232,7 @@ hard('n:stainfloor', () => {
     if (v < 0.58) continue;
     const c = DYES[Math.floor(fbm(x / 64, y / 64, 2, 317, 4) * 6) % 3][v > 0.66 ? 1 : 0];
     const i = (y * 256 + x) * 3;
-    for (let k = 0; k < 3; k++) p.rgb[i + k] = p.rgb[i + k] * 0.42 + ((c >> (16 - k * 8)) & 255) * (p.rgb[0] > 1.5 ? 0.58 : 0.58 / 255);
+    for (let k = 0; k < 3; k++) p.rgb[i + k] = p.rgb[i + k] * 0.42 + ((c >> (16 - k * 8)) & 255) * 0.58;
   }
   return p;
 });

@@ -25,4 +25,6 @@ export interface Ctx {
   shake: () => void;
   flash: (color?: number) => void;
 }
+/** what `camp` answers when the party would like another time of day */
+export const WAIT_HERE = -2;
 export type Script = (c: Ctx) => Promise<void>;

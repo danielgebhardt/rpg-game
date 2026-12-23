@@ -1,4 +1,5 @@
 /** Every story script, by name. */
+import { afterwards } from './after';
 import { CH1 } from './ch1';
 import { CH2 } from './ch2';
 import { CH3 } from './ch3';
@@ -11,4 +12,4 @@ import { CH9 } from './ch9';
 import { CH10 } from './ch10';
 import type { Script } from './ctx';
 
-export const SCRIPTS: Record<string, Script> = { ...CH1, ...CH2, ...CH3, ...CH4, ...CH5, ...CH6, ...CH7, ...CH8, ...CH9, ...CH10 };
+export const SCRIPTS: Record<string, Script> = afterwards({ ...CH1, ...CH2, ...CH3, ...CH4, ...CH5, ...CH6, ...CH7, ...CH8, ...CH9, ...CH10 });

@@ -517,19 +517,21 @@ export const CH10: Record<string, Script> = {
   },
   firstMorning,
   homeAgain,
-  hourglass: async (c) => {
-    const r = await c.choose(['Morning', 'Noon', 'Evening', 'Night', 'Leave it as it is'], 'Wait for...');
-    if (r < 0 || r > 3) return;
-    await c.fadeOut(700);
-    for (const h of ['hr_noon', 'hr_evening', 'hr_night']) set(c.st, h, false);
-    if (r) set(c.st, ['', 'hr_noon', 'hr_evening', 'hr_night'][r]);
-    c.sfx('inn');
-    for (const p of c.st.party) rest(p);
-    c.refresh();
-    await c.fadeIn(900);
-    await c.say(['It comes up. It just comes up, by itself, and nobody has to do anything.', 'It is noon. It won\'t last.', 'It is evening. All over the hills somebody is being called in.', 'It is quite dark, and nothing is wrong.'][r]);
-  },
 };
+
+/** At a campfire, once the days go round again. */
+export async function waitHere(c: Ctx) {
+  const r = await c.choose(['Morning', 'Noon', 'Evening', 'Night', 'Leave it as it is'], 'Wait for...');
+  if (r < 0 || r > 3) return;
+  await c.fadeOut(700);
+  for (const h of ['hr_noon', 'hr_evening', 'hr_night']) set(c.st, h, false);
+  if (r) set(c.st, ['', 'hr_noon', 'hr_evening', 'hr_night'][r]);
+  c.sfx('inn');
+  for (const p of c.st.party) rest(p);
+  c.refresh();
+  await c.fadeIn(900);
+  await c.say(['It comes up. It just comes up, by itself, and nobody has to do anything.', 'It is noon. It won\'t last.', 'It is evening. All over the hills somebody is being called in.', 'It is quite dark, and nothing is wrong.'][r]);
+}
 
 async function sleep10(c: Ctx) {
   await c.fadeOut(700);
