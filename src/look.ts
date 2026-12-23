@@ -3,6 +3,7 @@
  * are separate pages on the same site and read the same saves, so switching is: save, go to the other page, carry on.
  * No drawing here: every page imports this.
  */
+import { letGo } from './back';
 export type Look = '2d' | 'hd2d';
 export type GameNo = 1 | 2;
 
@@ -48,7 +49,7 @@ export function lookUrl(game: GameNo, look: Look, resume = false, path = locatio
  */
 export function switchLook(game: GameNo, look: Look, resume: boolean) {
   setLook(look);
-  location.replace(lookUrl(game, look, resume));
+  void letGo().then(() => location.replace(lookUrl(game, look, resume)));
 }
 
 /** Which game this page was asked to carry on with (0: none). Asked once: a reload afterwards opens the title. */

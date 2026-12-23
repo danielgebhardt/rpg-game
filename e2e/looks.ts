@@ -119,7 +119,6 @@ for (const [name, st] of Object.entries(GAMES))
     ok(!(await p.evaluate(() => location.hash)), `${name}: a reload would open the title, not resume again`);
     const a = await st2d(p);
     ok(a.map === st.map && a.x === st.x && a.y === st.y, `${name}: 2D opens at ${a.map} ${a.x},${a.y}`);
-    const len = await p.evaluate(() => history.length);
     await switch2d(p, a.party.some((h: any) => h.id === 'tobin'));
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `looks-${name}-ask.png`) });
     await yes2d(p);
@@ -139,7 +138,7 @@ for (const [name, st] of Object.entries(GAMES))
     const d = await st2d(p);
     ok(gist(c) === gist(d) && (c.x !== b.x || c.y !== b.y), `${name}: back in 2D at the new spot, ${d.map} ${d.x},${d.y}`);
     ok((await store(p, MAN)) === manual, `${name}: the manual save was not touched`);
-    ok((await p.evaluate(() => history.length)) === len, `${name}: nothing for Back to return to`);
+    ok((await p.evaluate(() => (window as any).navigation.currentEntry.index)) === 0, `${name}: nothing for Back to return to`);
     ok(!errors.length, `${name}: no page errors ${errors.slice(0, 3)}`);
     await done();
   };
@@ -209,6 +208,8 @@ parts.visit = async () => {
   for (let i = 0; i < 80 && (await p.evaluate(() => (window as any).__hd.world.busy || (window as any).__hd.ui.busy)); i++) (await p.keyboard.press('z'), await sleep(200));
   await p.evaluate(() => void (window as any).__hd.world.openMenu());
   await row(p, 'Save');
+  await p.keyboard.press('Escape'); // its slots are greyed out
+  await sleep(400);
   await row(p, 'Settings');
   ok(!(await p.locator('.list:not(.stale) .row', { hasText: 'Look' }).count()), 'a chapter visit has no switch');
   ok((await store(p, MAN)) === was[0] && (await store(p, AUTO)) === was[1], 'a chapter visit leaves both saves alone, even after Save');

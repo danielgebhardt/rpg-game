@@ -493,12 +493,18 @@ export class UI {
     await leave(p, 600);
   }
 
-  async gameOver() {
+  /** `broken`: something went wrong in the game, the party didn't fall. Resolves with the row picked. */
+  async gameOver(rows: Row[], broken = false): Promise<number> {
     const p = this.root.appendChild(h('div', 'gameover'));
-    p.append(h('div', 'place-rule'), h('h1', '', 'The light fades'), h('div', 'place-rule flip'), h('p', '', 'The Long Night closes in. But a story can be told again.'), h('div', 'hint', 'Tap to return to the title'));
-    await delay(1200);
-    await this.waitTap();
-    await leave(p, 500);
+    p.append(h('div', 'place-rule'), h('h1', '', broken ? 'Something went wrong' : 'The light fades'), h('div', 'place-rule flip'), h('p', '', broken ? 'The game stumbled here. Your saves are safe.' : 'The Long Night closes in. But a story can be told again.'));
+    p.style.animation = 'none';
+    // the battle closed the curtain: open it on this screen, and close it again for what comes next
+    await this.fade(false, 900);
+    const host = p.appendChild(h('div', 'panel'));
+    const r = await this.choose(rows, { host, cancel: false });
+    await this.fade(true, 400);
+    p.remove();
+    return r;
   }
 }
 

@@ -15,7 +15,7 @@
   a whole number of device pixels (`src/main.ts`). Everything is laid out in logical pixels.
 - `npm test`, `npm run build`, `npm run e2e` (`e2e/play.ts --shots` saves screenshots to `e2e/shots/`).
   The e2e scripts use `/opt/pw-browsers/chromium` or `PW_CHROMIUM` when present.
-- CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
+- CI: `check.yml` runs types, tests and a short browser check on every pull request. `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
 - Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
   `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
   ignores that path (not for `GAME_PAGES`, see "Two looks"). They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
@@ -46,8 +46,12 @@
 - Bounty boards are drawn big and lit with a "!" while there is a notice to take or a reward to claim (`buildBoards` in WorldScene; prop `bountyboard` in HD-2D,
   also on its corner map). A new board's script needs a line in `BOARD_SCRIPTS` (`src/data/bounties.ts`). The list's status words are coloured tags on the right
   (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
-- Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
-  WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
+- Saving (`state.ts`): three slots of the player's (`MANUAL_SLOTS`, keys `dawnshard.save.v1`, `save2.v1`, `save3.v1`; `st.slot` = the one a game belongs to) and one autosave (`dawnshard.autosave.v1`),
+  written on every map change and, if anything is new (`autosaveNews`), after scenes, fights, chests, the menu and when the app is hidden; never while a script runs. `readSave` checks and repairs whatever is loaded.
+  A scene started by `c.warp(..., then)` stays in the save (`st.then`) until it ends, so Continue plays it again. Save page: `ui/saves.ts` (one per look); copying a game between devices: `game/transfer.ts`, `ui/transfer.ts` (HTML, both looks).
+- After a defeat, or an error in a script or battle (`trouble`), the party can try again from `remember()` (session.ts: the state before the scene or fight) or load a save (`waysBack`). In a script, `c.battle` lost without `loseOk` ends the game.
+- The phone's Back button: `src/back.ts` (presses Escape while a game is played). A page that replaces itself calls `letGo` first. Play time counts through `tick`, never by the raw gap between frames.
+  All of this is checked by `tests/saves.test.ts` and `e2e/saves.ts` (both looks). `window.__rpg.scripts` / `__hd.scripts` let a check add a script of its own.
 - Menus of both looks share their rules, so they always agree: `src/game/gear.ts` (what a piece of gear changes, what matters to that hero first; who gains; sell prices, also for found gear;
   amounts), `src/game/useitem.ts` (who needs an item or a healing spell, and why not; nothing is wasted), `src/game/keys.ts` (`menuKey`: WASD, any case; `CONTROLS`, the Controls page) and
   `settingRows()` in `session.ts` (volumes, text and battle speed, screen shake = `calm`, party bar). A new common setting is one row there. Tested in `tests/menus.test.ts` (also that names fit a phone's windows).

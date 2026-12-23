@@ -90,6 +90,15 @@ export class BattleView {
   constructor(private stage: Stage, private ui: UI) {}
 
   async fight(req: BattleReq): Promise<Result> {
+    try {
+      return await this.fightOn(req);
+    } catch (e) {
+      this.close(); // the world says that something broke; nothing of the fight may stay on screen
+      throw e;
+    }
+  }
+
+  private async fightOn(req: BattleReq): Promise<Result> {
     const st = game();
     const s = this.stage;
     this.anim.clear();
@@ -134,18 +143,22 @@ export class BattleView {
     const r = await this.run();
     await this.finish(r, req);
     await this.ui.fade(true, 320);
+    this.close();
+    if ((r !== 'lose' || req.loseOk) && prev) playMusic(prev);
+    return r;
+  }
+
+  private close() {
     this.on = false;
-    this.bui.destroy();
-    this.fx.dispose();
+    this.bui?.destroy();
+    this.fx?.dispose();
     for (const v of [...this.heroes, ...this.foes]) v.spr.dispose();
     this.heroes = [];
     this.foes = [];
     this.turn = undefined;
     this.hover = undefined;
-    this.dio.dispose();
+    this.dio?.dispose();
     this.anim.clear();
-    if ((r !== 'lose' || req.loseOk) && prev) playMusic(prev);
-    return r;
   }
 
   // ------------------------------------------------------------------ who stands where

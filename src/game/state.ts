@@ -5,7 +5,7 @@
 import { CLASSES, EARLY_MAX, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
-import type { Dir } from '../data/maps';
+import { MAPS, type Dir } from '../data/maps';
 import { HEARTS, SHARDS, TIER1_SP, nodesFor, nodesOpen, tier2For, tier2Open, type ShardNode } from '../data/shards';
 import type { Element } from '../data/skills';
 
@@ -46,6 +46,10 @@ export interface GameState {
   sailing?: boolean;
   /** chapter 6, the split: the pair not being played right now, and where they are waiting */
   away?: { party: Hero[]; map: string; x: number; y: number; dir: Dir };
+  /** the scene that plays on arriving here and isn't over yet: closing the app in the middle of it plays it again on Continue */
+  then?: string;
+  /** which of the save slots this game was last saved to or loaded from */
+  slot?: ManualSlot;
 }
 
 export function newHero(id: string, level = 1): Hero {
@@ -197,9 +201,31 @@ export function gainShardSp(st: GameState, sp: number): string[] {
  * Bring an older save up to date: shards picked up before Attunement existed go to the hero the
  * story would have given them to (or the leader).
  */
+/**
+ * Closing scenes that used to be lost when the app closed in the middle of them, and the next chapter with them: the flag that
+ * is set before each, the one it sets itself, its script and where it plays.
+ */
+const CLOSING: [before: string, after: string, script: string, map: string, x: number, y: number, dir: Dir][] = [
+  ['chapter4_done', 'ch4_woke', 'innWake', 'greyfen_inn', 5, 5, 'up'],
+  ['reunited', 'chapter6_done', 'ch6Reunion', 'lantern_hall', 5, 6, 'up'],
+  ['beat_morvane', 'chapter9_done', 'ch9End', 'lastlight', 14, 12, 'down'],
+];
+/** An older save that is stuck behind one of those goes back to it. */
+function freeStuck(st: GameState) {
+  if (st.then) return;
+  const at = CLOSING.find(([before, after]) => hasFlag(st, before) && !hasFlag(st, after));
+  if (at) {
+    const [, , then, map, x, y, dir] = at;
+    Object.assign(st, { then, map, x, y, dir, sailing: false });
+  }
+  // the same happened to the mason's thanks for the bell; the chime can't be sold, so it is missing only then
+  if (hasFlag(st, 'cm_bell') && !st.inv.candlemerechime && !allHeroes(st).some((h) => h.equip.accessory === 'candlemerechime')) st.inv.candlemerechime = 1;
+}
+
 export function migrate(st: GameState): GameState {
   // the Cinder pilgrim used to keep the Keeper's Lamp, which the Drowned Lighthouse needs: give it back
   if (hasFlag(st, 'barrow_reward') && !hasFlag(st, 'lighthouse_lit') && !(st.inv.keeperlamp > 0)) st.inv.keeperlamp = 1;
+  freeStuck(st);
   for (const id of ownedShards(st)) {
     if (shardHolder(st, id) || st.shardSp?.[id] !== undefined) continue;
     const want = SHARDS[id].defaultHero;
@@ -296,60 +322,114 @@ export function equip(st: GameState, h: Hero, slot: 'weapon' | 'armor' | 'access
 
 // ------------------------------------------------------------------ saving
 
-const KEY = 'dawnshard.save.v1';
-/** a second slot the game writes by itself (map changes, won battles); the manual save is never touched by it */
-const AUTO_KEY = 'dawnshard.autosave.v1';
-export type Slot = 'manual' | 'auto';
-const keyOf = (slot: Slot) => (slot === 'auto' ? AUTO_KEY : KEY);
+/** the player's own slots; the first keeps the key it had when it was the only one */
+export type ManualSlot = 'manual' | 'manual2' | 'manual3';
+/** `auto`: a slot the game writes by itself (map changes, won battles, scenes, chests, when the app is hidden); the others are never touched by it */
+export type Slot = ManualSlot | 'auto';
+export const MANUAL_SLOTS: ManualSlot[] = ['manual', 'manual2', 'manual3'];
+const KEYS: Record<Slot, string> = { manual: 'dawnshard.save.v1', manual2: 'dawnshard.save2.v1', manual3: 'dawnshard.save3.v1', auto: 'dawnshard.autosave.v1' };
+export const slotName = (s: Slot) => (s === 'auto' ? 'Autosave' : `Slot ${MANUAL_SLOTS.indexOf(s) + 1}`);
 
 let visiting = false;
 /** A game started from HD-2D's Chapters list has a made-up party: while it is played, nothing is written to the real saves. */
 export const setVisiting = (on: boolean) => void (visiting = on);
 export const isVisiting = () => visiting;
 
+/** What a save holds, apart from the clocks: two alike have nothing new between them. */
+const gist = (st: GameState) => JSON.stringify({ ...st, steps: 0, playtime: 0, savedAt: 0, slot: 0 });
+/** the gist of what was last written */
+let written = '';
+
 function write(slot: Slot, st: GameState) {
   if (visiting) return false;
+  st.slot ??= homeSlot(st); // from its first autosave on, a new game has a slot of its own
   try {
-    localStorage.setItem(keyOf(slot), JSON.stringify({ ...st, savedAt: Date.now() }));
+    localStorage.setItem(KEYS[slot], JSON.stringify({ ...st, savedAt: Date.now() }));
+    written = gist(st);
     return true;
   } catch {
     return false;
   }
 }
 
-export const saveGame = (st: GameState) => write('manual', st);
+/** The slot this game saves to: its own, or for a new game the first that is empty. */
+export const homeSlot = (st: GameState): ManualSlot => st.slot ?? MANUAL_SLOTS.find((s) => stored(s) === null) ?? 'manual';
+/** Save to one of the player's slots: the one this game is in, unless told otherwise. */
+export function saveGame(st: GameState, slot: ManualSlot = homeSlot(st)) {
+  const ok = write(slot, { ...st, slot });
+  if (ok) st.slot = slot;
+  return ok;
+}
 export const autosave = (st: GameState) => write('auto', st);
+/** Autosave if anything has happened since the last save. False only when that failed. */
+export const autosaveNews = (st: GameState) => visiting || gist(st) === written || autosave(st);
 
-export function loadGame(slot: Slot = 'manual'): GameState | null {
+/** A save as it was stored, checked and brought up to date; null when it can't be played. */
+export function readSave(raw: string | null): GameState | null {
   try {
-    const raw = localStorage.getItem(keyOf(slot));
-    if (!raw) return null;
-    const st = JSON.parse(raw) as GameState;
-    if (st.version !== 1 || !Array.isArray(st.party)) return null;
+    const st = JSON.parse(raw ?? 'null') as GameState | null;
+    if (st?.version !== 1 || !Array.isArray(st.party) || !st.party.length || !Array.isArray(st.flags) || !st.inv) return null;
+    if ([...st.party, ...(st.away?.party ?? [])].some((h) => !CLASSES[h?.id] || !h.equip || !(h.level >= 1))) return null;
+    // a place that no longer exists: home, rather than nowhere
+    const home = { map: 'kael_house', x: 4, y: 3, dir: 'down' as Dir };
+    if (!MAPS[st.map]?.rows[st.y]?.[st.x]) Object.assign(st, home, { sailing: false, then: undefined });
+    if (st.away && !MAPS[st.away.map]) Object.assign(st.away, home);
     return migrate(st);
   } catch {
     return null;
   }
 }
 
+const stored = (slot: Slot) => {
+  try {
+    return localStorage.getItem(KEYS[slot]);
+  } catch {
+    return null;
+  }
+};
+export function loadGame(slot: Slot = 'manual'): GameState | null {
+  const st = readSave(stored(slot));
+  if (st && slot !== 'auto') st.slot = slot;
+  // an autosave from before there were slots belongs with the one save there was
+  else if (st) st.slot ??= 'manual';
+  return st;
+}
+/** There is something in the slot, but it can't be read. */
+export const slotBroken = (slot: Slot) => stored(slot) !== null && !loadGame(slot);
+
 /** What the title screen shows about a slot: where, play time, leader level, when it was written. */
 export interface SaveInfo { slot: Slot; map: string; playtime: number; level: number; savedAt: number; party: { id: string; level: number }[] }
 export function saveInfo(slot: Slot): SaveInfo | null {
   const st = loadGame(slot);
   if (!st) return null;
-  return { slot, map: st.map, playtime: st.playtime, level: st.party[0]?.level ?? 1, savedAt: st.savedAt ?? 0, party: st.party.map((h) => ({ id: h.id, level: h.level })) };
+  return { slot, map: st.map, playtime: st.playtime, level: st.party[0].level, savedAt: st.savedAt ?? 0, party: st.party.map((h) => ({ id: h.id, level: h.level })) };
 }
 
-/** The save Continue goes to first: the newer of the manual save and the autosave. */
-export function latestSave(): SaveInfo | null {
-  const man = saveInfo('manual');
-  const auto = saveInfo('auto');
-  if (!auto) return man;
-  if (!man) return auto;
-  return man.savedAt >= auto.savedAt ? man : auto;
+/** Every save there is, the newest first. */
+export const allSaves = (): SaveInfo[] =>
+  [...MANUAL_SLOTS, 'auto' as const]
+    .map(saveInfo)
+    .filter((i) => i !== null)
+    .sort((a, b) => b.savedAt - a.savedAt);
+
+/** The save Continue goes to first. */
+export const latestSave = (): SaveInfo | null => allSaves()[0] ?? null;
+
+/** The saves worth offering: an autosave older than every save the player made has nothing to add. */
+export function savesToOffer(): SaveInfo[] {
+  const all = allSaves();
+  return all.length > 1 && all[all.length - 1].slot === 'auto' ? all.slice(0, -1) : all;
 }
 
-export const hasSave = () => !!saveInfo('manual') || !!saveInfo('auto');
+export const hasSave = () => allSaves().length > 0;
+
+/** Would saving `st` to this slot lose something: a different game, or one that is further on? */
+export function wouldLose(slot: ManualSlot, st: GameState): boolean {
+  const old = loadGame(slot);
+  if (!old) return false;
+  const has = new Set(st.flags);
+  return old.playtime > st.playtime || old.flags.some((f) => !has.has(f));
+}
 
 export interface Settings {
   music: boolean;

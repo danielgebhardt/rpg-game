@@ -1,5 +1,7 @@
 import { healAll, newHero } from './game/state';
 import Phaser from 'phaser';
+import { handleBack } from './back';
+import { SCRIPTS } from './game/scripts';
 import { pauseAudioWhenHidden } from './game/audio';
 import { BattleScene } from './game/scenes/BattleScene';
 import { BootScene } from './game/scenes/BootScene';
@@ -53,6 +55,9 @@ function boot() {
       preBoot: (g) => g.registry.set('pxPerCss', m.dpr / m.S),
     },
   });
+  // the phone's Back button stays in a game that is being played
+  const on = (k: string) => game.scene.isActive(k);
+  handleBack(() => on('world') || on('battle') || on('gameover') || on('credits'));
   // Settings > Battle speed (the first game's battles)
   game.events.once('ready', () => {
     const battle = game.scene.getScene('battle');
@@ -72,6 +77,7 @@ function boot() {
   // test hook: lets the browser checks build a party at a given level
   (window as unknown as { __rpg: Record<string, unknown> }).__rpg.newHero = newHero;
   (window as unknown as { __rpg: Record<string, unknown> }).__rpg.healAll = healAll;
+  (window as unknown as { __rpg: Record<string, unknown> }).__rpg.scripts = SCRIPTS;
 }
 
 /** Offline cache for the installed web app (sw.js is generated at build time). */

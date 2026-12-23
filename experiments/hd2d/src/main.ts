@@ -2,7 +2,9 @@ import { CHAPTERS, chapterStart } from './chapters';
 import { CreditsView } from './credits';
 import '@fontsource/cinzel/latin-700.css';
 import { pauseAudioWhenHidden, playMusic, setMusicOn, setSoundOn } from '../core/game/audio';
-import { applySettings, game, setGame, settings, updateSettings } from '../core/game/session';
+import { SCRIPTS } from '../core/game/scripts';
+import { handleBack } from '../core/back';
+import { applySettings, game, setGame, settings, tick, updateSettings, waysBack } from '../core/game/session';
 import { healAll, latestSave, loadGame, newGame, newHero, setVisiting } from '../core/game/state';
 import { lookUrl, setLook, takeResume } from '../core/look';
 import { PX } from './gfx/air';
@@ -10,6 +12,7 @@ import { Stage } from './gfx/stage';
 import { World } from './world';
 import { BattleView } from './battle';
 import { TitleView } from './title';
+import { saveRow } from './ui/saves';
 import { titleMenu } from './ui/titleui';
 import { UI } from './ui/ui';
 import { warmed, warmMap } from './warm';
@@ -33,15 +36,19 @@ const ui = new UI();
 const title = new TitleView(stage);
 const battle = new BattleView(stage, ui);
 const credits = new CreditsView(stage, ui);
-const world: World = new World(stage, ui, (r) => battle.fight(r), () => void over(), () => void ending());
+const world: World = new World(stage, ui, (r) => battle.fight(r), (broken) => void over(broken), () => void ending(), () => void toTitle());
+/** in a game, from entering its first map until the title is back */
+let playing = false;
 
 async function start() {
+  playing = false;
   setVisiting(false);
   // switched here from the 2D look in the middle of a game: straight back to where the party stood
   const at = takeResume() === 1 ? latestSave() : null;
   const back = at && loadGame(at.slot);
   if (back) {
     setGame(back);
+    playing = true;
     return world.enter();
   }
   title.open();
@@ -51,6 +58,7 @@ async function start() {
   const c = await titleMenu(ui, `v${__APP_VERSION__}`);
   await ui.fade(true, 500);
   title.close();
+  playing = true;
   if (c.kind === 'load') {
     const st = loadGame(c.slot);
     if (st) {
@@ -70,10 +78,22 @@ async function start() {
 }
 
 /** The party has fallen: the screen is already dark. */
-async function over() {
+async function over(broken = false) {
   world.leaveStage();
-  await ui.gameOver();
-  void start();
+  ui.closeAll();
+  const ways = waysBack();
+  const r = await ui.gameOver([...ways.map((w) => (w.info ? saveRow(w.info) : { label: 'Try again' })), { label: 'Title screen' }], broken);
+  const st = ways[r]?.load();
+  if (!st) return start();
+  if (ways[r].kind === 'save') setVisiting(false);
+  setGame(st);
+  await world.enter();
+}
+
+async function toTitle() {
+  await ui.fade(true, 300);
+  world.leaveStage();
+  await start();
 }
 
 /** The story is over: the credits, and then the game goes on where it was. */
@@ -99,13 +119,15 @@ function loop(t: number) {
   if (stopped) return;
   requestAnimationFrame(loop);
   if (!stage.due(t)) return;
+  if (world.active || battle.on) tick(t - last);
   const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
   last = t;
   frame(dt);
 }
 applySettings();
+handleBack(() => playing);
 pauseAudioWhenHidden();
 /** Hooks for the browser checks. */
-Object.assign(window, { __hd: { settings, updateSettings, warmed, stage, ui, world, battle, title, credits, game, setGame, newGame, chapterStart, chapters: CHAPTERS.length, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
+Object.assign(window, { __hd: { scripts: SCRIPTS, settings, updateSettings, warmed, stage, ui, world, battle, title, credits, game, setGame, newGame, chapterStart, chapters: CHAPTERS.length, newHero, healAll, loadGame, frame, playMusic, setMusicOn, setSoundOn, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
 requestAnimationFrame(loop);
 void start();

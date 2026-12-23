@@ -52,9 +52,11 @@ try {
   await page.evaluate(() => fetch('asset.txt').then((r) => r.text()));
   if ((await cached()).length !== before.length) fail('an experiment got into the cache');
   else console.log('ok: experiments are left alone');
+  // something else opened under the game's address must not become the page that starts offline
+  await page.goto(new URL('manifest.webmanifest', url).href).catch(() => {});
+  await ctx.setOffline(true);
   await page.goto(url);
   await booted();
-  await ctx.setOffline(true);
   await page.reload();
   await booted();
   await sleep(500);

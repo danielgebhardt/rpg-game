@@ -8,7 +8,8 @@ import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settingRows, updateSettings } from '../game/session';
 import { switchLook } from '../look';
-import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, shardsAtHand, saveGame, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
+import { savesMenu } from './saves';
+import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, shardsAtHand, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
 import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
 import { changes, DODGE_TEXT, gain, isGear, longChanges, shortChanges } from '../game/gear';
 import { CONTROLS } from '../game/keys';
@@ -144,6 +145,8 @@ export function fmtTime(sec: number) {
 /** Where the field menu sends the party when it closes (a Teleport), if anywhere. */
 export interface FieldMenuResult {
   warp?: { to: string; x: number; y: number; dir: Dir };
+  /** back to the title screen */
+  title?: boolean;
 }
 
 export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuResult> {
@@ -165,7 +168,6 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
   updInfo();
   const objs = [...panel.objs, infoG, infoL, infoT, infoR];
   const menuY = top + panel.h + 4;
-  const msg = (t: string) => ui.toast(t);
   let result: FieldMenuResult = {};
   try {
     let start = 0;
@@ -197,10 +199,10 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
       else if (pick === 'Status') await statusMenu(ui, panel, top);
       else if (pick === 'Quests') await questsMenu(ui, panel, top);
       else if (pick === 'Save') {
-        if (saveGame(st)) {
-          sfx('chest');
-          msg('Game saved.');
-        } else msg('Could not save!');
+        if (await savesMenu(ui)) {
+          result = { title: true };
+          break;
+        }
       } else if (pick === 'Settings') await settingsMenu(ui, panel, top);
       panel.redraw();
       updInfo();

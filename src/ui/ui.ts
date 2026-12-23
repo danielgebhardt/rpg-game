@@ -72,6 +72,14 @@ export function wrap(text: string, width: number): string[] {
   return out;
 }
 
+/** The start of a text that fits in `width` pixels, with dots where it was cut. */
+export function clip(text: string, width: number): string {
+  if (textWidth(text) <= width) return text;
+  let n = text.length;
+  while (n > 0 && textWidth(text.slice(0, n).trimEnd() + '..') > width) n--;
+  return text.slice(0, n).trimEnd() + '..';
+}
+
 export interface Row {
   label: string;
   right?: string;
