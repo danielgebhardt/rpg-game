@@ -1,4 +1,5 @@
 /** The running game: the current save state and settings, shared by all scenes. */
+import { canFullScreen, fullScreen, toggleFullScreen } from './fullscreen';
 import { setMusicOn, setSoundOn, setVolumes } from './audio';
 import type { Battle } from './battle';
 import type { AutoMode } from './orders';
@@ -78,6 +79,8 @@ export function settingRows(): SettingRow[] {
     { label: 'Screen shake', sub: 'Off also softens the flashes', right: c.calm ? 'Off' : 'On', next: () => ({ calm: !c.calm }) },
     { label: 'Party bar', sub: 'The party strip while exploring', right: c.partyBar ? 'On' : 'Off', next: () => ({ partyBar: !c.partyBar }) },
     { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: c.minimap !== false ? 'On' : 'Off', next: () => ({ minimap: c.minimap === false }) },
+    // not a setting that is kept: a browser only goes full screen when asked to on the spot
+    ...(canFullScreen() ? [{ label: 'Full screen', sub: 'Esc or F11 leaves it again', right: fullScreen() ? 'On' : 'Off', next: () => (toggleFullScreen(), {}) }] : []),
   ];
 }
 

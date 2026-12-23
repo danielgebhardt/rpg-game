@@ -10,6 +10,7 @@ import { boardCalls } from '../core/data/bounties';
 import { areaName, type ExitDir } from '../core/world/legend';
 import { mapBodies } from '../core/world/body';
 import { findPath } from '../core/world/path';
+import type { Memory } from '../core/game/battle';
 import { playMusic, sfx, unlockAudio } from '../core/game/audio';
 import { SCRIPTS, type Ctx } from '../core/game/scripts';
 import { game, remember, settings, updateSettings } from '../core/game/session';
@@ -75,6 +76,9 @@ export interface BattleReq {
   noRun?: boolean;
   /** a random fight on this map: it opens on the Tide the last one here ended on */
   roam?: string;
+  /** a boss met again after the end, this much stronger, and the map it was fought on */
+  memory?: Memory;
+  at?: string;
 }
 
 export class World {
@@ -1076,7 +1080,7 @@ export class World {
     this.cam.zoom = 1;
     s.yaw = 0;
     s.soft = soft;
-    const r = await this.onBattle({ troop, bg: zone?.battleBg ?? this.map.battleBg, ...o });
+    const r = await this.onBattle({ troop, bg: o.at ? MAPS[o.at].battleBg : (zone?.battleBg ?? this.map.battleBg), ...o });
     if (r === 'lose' && !loseOk) return r;
     this.hide(false);
     this.active = true;

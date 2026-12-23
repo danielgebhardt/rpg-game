@@ -194,10 +194,14 @@ export const TIDE = {
   kindle: 30,
 };
 
+/** How far the Tide can sink: with Everlight (Dawnbringer) on someone standing, not quite to the Dusk. */
+const lowTide = (heroes: Unit[]) => (heroes.some((h) => h.hp > 0 && h.perks?.includes('everlight')) ? TIDE_EVERLIGHT : -100);
+const TIDE_EVERLIGHT = -49;
+
 function shiftTide(b: Battle, d: number, evs: Ev[]) {
   if (!d) return;
   const from = b.tide;
-  b.tide = Math.max(-100, Math.min(100, b.tide + d));
+  b.tide = Math.max(lowTide(b.heroes), Math.min(100, b.tide + d));
   if (b.tide !== from) evs.push({ t: 'tide', tide: b.tide, from });
 }
 
@@ -306,11 +310,36 @@ export function enemyUnits(troop: string): Unit[] {
   });
 }
 
-export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[]; noRun?: boolean; roam?: string } = {}): Battle {
-  const enemies = enemyUnits(troop);
+/** A boss met again as a memory, long after its day: how much stronger than it was (see src/data/memories.ts). */
+export interface Memory {
+  /** its HP, and its ATK and MAG, times this */
+  hp: number;
+  power: number;
+  /** what it is worth in XP. It leaves nothing behind: no gold, no finds, nothing to steal */
+  xp: number;
+}
+/** At least this tough and this quick, like the foes at the end of the story. */
+const MEMORY_DEF = 44;
+const MEMORY_SPD = 22;
+function remembered(us: Unit[], m: Memory): Unit[] {
+  const front = us.filter((u) => !u.reserve).length;
+  return us.map((u) => ({
+    ...u,
+    hp: Math.round(u.hp * m.hp),
+    mhp: Math.round(u.mhp * m.hp),
+    atk: Math.round(u.atk * m.power),
+    mag: Math.round(u.mag * m.power),
+    def: Math.max(u.def, MEMORY_DEF),
+    spd: Math.max(u.spd, MEMORY_SPD),
+    enemy: { ...u.enemy!, xp: u.reserve ? 0 : Math.round(m.xp / front), gold: 0, drop: undefined, steal: undefined },
+  }));
+}
+
+export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[]; noRun?: boolean; roam?: string; memory?: Memory } = {}): Battle {
+  const enemies = opts.memory ? remembered(enemyUnits(troop), opts.memory) : enemyUnits(troop);
   const boss = enemies.some((e) => e.enemy?.boss);
   const kindle = st.party.filter((h) => h.hp > 0 && heroPerks(h).includes('kindle')).length * TIDE.kindle;
-  const tide = Math.max(-100, Math.min(100, (opts.tide ?? (opts.roam !== undefined ? openingTide(st, opts.roam) : 0)) + kindle));
+  const tide = Math.max(lowTide(st.party.map(heroUnit)), Math.min(100, (opts.tide ?? (opts.roam !== undefined ? openingTide(st, opts.roam) : 0)) + kindle));
   const guardian = st.party.some((h) => h.hp > 0 && heroPerks(h).includes('guardianWind'));
   // (two of a kind say it once)
   const opening = [...new Set(enemies.flatMap((e) => (e.hp > 0 ? [...(e.shell && e.shellDef ? [e.shellDef.text] : []), ...(e.stance && e.stanceDef ? [e.stanceDef[e.stance]!] : []), ...(e.shift ? [e.shift.cycle[0].text] : [])] : [])))];

@@ -7,6 +7,7 @@ import { ART9 } from './monsters9';
 import { ART10 } from './monsters10';
 import { PixelCanvas, darken, lighten, mix, shade3, type RGB } from '../engine/pixel';
 import { INK, eye, glowEye, type Art } from './monsterparts';
+import { BOSS_ART } from './bosses';
 import { ART7 } from './monsters7';
 
 const ART: Record<string, Art> = {
@@ -1184,6 +1185,11 @@ const ART: Record<string, Art> = {
 export function monsterArt(art: string, tint: RGB): PixelCanvas {
   const f = ART[art] ?? ART.slime;
   return f(tint);
+}
+
+/** What a foe looks like in 2D: some bosses have a drawing of their own instead of their family's. */
+export function foeArt(e: { id: string; art: string; tint?: RGB }, tint: RGB = e.tint ?? 0x888888): PixelCanvas {
+  return (BOSS_ART[e.id] ?? ART[e.art] ?? ART.slime)(tint);
 }
 
 export const MONSTER_ARTS = Object.keys(ART);

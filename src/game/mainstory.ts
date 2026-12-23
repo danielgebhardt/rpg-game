@@ -120,7 +120,8 @@ function after(st: GameState, steps: Step[]) {
 export function mainStory(st: GameState): StoryStep {
   let now = after(st, STEPS);
   if (now?.[0] === 'chapter6_done' && st.away) now = after(st, st.party.some((h) => h.id === 'kael') ? NORTH : SOUTH) ?? now;
-  if (!now) return { step: 'The story is told, and the morning is yours.', place: 'anywhere you like' };
+  // the lamp by the door has something to say, once
+  if (!now) return hasFlag(st, 'lamp_seen') ? { step: 'The story is told, and the morning is yours.', place: 'anywhere you like' } : { step: 'The story is told. Something hums by Kael\'s door.', place: 'Kael\'s house, Brindle' };
   return { step: now[1], place: now[2] };
 }
 
