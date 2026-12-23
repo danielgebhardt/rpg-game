@@ -1,20 +1,25 @@
 /** Turns a map (rows of characters) into a lit 3D scene. */
 import * as THREE from 'three';
-import { MAPS, type MapDef } from '../../core/data/maps';
+import type { MapDef } from '../../core/data/maps';
 import { areaExits, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitGroup } from '../../core/world/legend';
 import { Geo, mat } from './geo';
 import { hash2, vnoise } from './noise';
 import { buildGround, buildWater, built, isWater, makeLand, PAD, PEAKS, type Land } from './ground';
 import { buildWalls, findHouses, glowcap, house, WALL_STYLE } from './build';
 import { bush, fallback, PROPS, tree, TREES, tuft, type At, type Ctx3 } from './props';
-import { Glows, pool, shaft, smoke, weather, type Weather } from './air';
+import { Glows, litTiles, pool, shaft, smoke, weather, type Weather } from './air';
 import { DAY, type Emitter, type Mood } from './stage';
 import { ICONS } from './icons';
+import type { Skin } from './skin';
+import './props2';
+
+/** shard crystals, by the script that takes them */
+const SHARD: Record<string, number> = { crystal1: 0xffa648, crystal2: 0x70f0b8 };
 
 export const STEP: Record<string, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const mood = (o: Partial<Mood>): Mood => ({ ...DAY, ...o });
-const CAVE = mood({ sunPower: 0.95, sun: 0x90a8ff, sunFrom: [-0.3, 0.9, 0.35], sky: 0x4a6a9a, ground: 0x3a2c30, ambient: 1.15, fog: 0x0a0e18, fogNear: 4, fogFar: 22, back: 0x04050a, saturation: 1.1, shadows: 0xd8e4ff, lights: 0xfff0dc, bloom: 0.8, vignette: 0.62, cloud: 0, wind: 0.25, lantern: 19, exposure: 1.18 });
+const CAVE = mood({ sunPower: 0.95, sun: 0x90a8ff, sunFrom: [-0.3, 0.9, 0.35], sky: 0x4a6a9a, ground: 0x3a2c30, ambient: 1.55, fog: 0x0a0e18, fogNear: 6, fogFar: 26, back: 0x04050a, saturation: 1.1, shadows: 0xd8e4ff, lights: 0xfff0dc, bloom: 0.8, vignette: 0.62, cloud: 0, wind: 0.25, lantern: 19, exposure: 1.18 });
 const ROOM = mood({ sunPower: 2.5, sun: 0xffe0b0, sunFrom: [-0.45, 0.8, 0.5], sky: 0xffe8cc, ground: 0x8a6a4c, ambient: 1.35, fog: 0x100a08, fogNear: 20, fogFar: 60, back: 0x070504, bloom: 0.6, vignette: 0.55, cloud: 0, wind: 0.2, shadows: 0xece4ff });
 const NIGHT: Partial<Mood> = { sun: 0x7898e8, sunPower: 1.15, sunFrom: [0.5, 0.8, 0.45], sky: 0x3c5aa8, ground: 0x2a2c48, ambient: 0.75, fog: 0x182040, back: 0x101830, fogNear: 6, fogFar: 34, saturation: 1.05, shadows: 0xd0dcff, lights: 0xfff0e0, bloom: 0.85, vignette: 0.55, cloud: 0.35, lantern: 5 };
 
@@ -35,12 +40,15 @@ export function moodFor(map: MapDef, night: boolean): Mood {
   else {
     m = map.dark ? { ...CAVE } : mood({ ...CAVE, ambient: 0.9, sunPower: 1.3, lantern: 7, vignette: 0.5, fogFar: 30 });
     if (map.kind === 'tower' || t === 'mirror') m = mood({ ...m, sun: 0xd8e4ff, sky: 0x88a0c8, ambient: 1.0, sunPower: 1.7, fog: 0x283448, back: 0x141c28 });
-    if (t === 'slag' || t === 'forge') m = mood({ ...m, sun: 0xff9050, sky: 0x8a4a3a, ground: 0x5a2010, fog: 0x200c08, back: 0x0c0403 });
+    if (t === 'ash') m = mood({ ...m, sun: 0xff9a60, sky: 0x7a4c50, ground: 0x5a2a18, fog: 0x1c0c0a, back: 0x0a0404 });
+    if (t === 'slag' || t === 'forge') m = mood({ ...m, sun: 0xffa870, sky: 0xa06858, ground: 0x5a2010, ambient: m.ambient * 1.25, fog: 0x200c08, back: 0x0c0403 });
     if (t === 'ice') m = mood({ ...m, sun: 0xc0e0ff, sky: 0x6aa0d0, ambient: 1.0, sunPower: 1.4, fog: 0x1c3450, back: 0x0c1a2c });
     if (t === 'sunken') m = mood({ ...m, sun: 0x80f0d8, sky: 0x3a8a88, ground: 0x1a3a3a, fog: 0x0a2428, back: 0x041214 });
     if (t === 'dusk' || map.kind === 'keep') m = mood({ ...m, sun: 0xb090ff, sky: 0x5a4888, fog: 0x140c24, back: 0x08050f });
   }
-  if (night && map.kind !== 'interior' && !map.dark && (map.kind === 'world' || map.kind === 'town')) m = { ...m, ...NIGHT };
+  // Thornveil Wood stays dark, and Blackwater Cove is a place to sneak through by night
+  if ((map.id === 'thornveil' || map.id === 'isle_cove')) m = { ...m, ...NIGHT };
+  else if (night && map.kind !== 'interior' && !map.dark && (map.kind === 'world' || map.kind === 'town')) m = { ...m, ...NIGHT };
   return m;
 }
 
@@ -75,28 +83,36 @@ export class Diorama {
   signs = new Map<string, AreaExit>();
   arrows: { o: THREE.Object3D; dx: number; dz: number; x: number; z: number }[] = [];
 
-  constructor(public map: MapDef, flags: Set<string>, public night: boolean) {
+  map: MapDef;
+
+  constructor(from: MapDef, flags: Set<string>, public night: boolean, private skin: Skin = {}) {
+    // a ship lies in the open, and nothing about it is a room
+    const map: MapDef = (this.map = skin.sea ? { ...from, kind: 'town' } : from);
     const H = map.rows.length;
     const W = map.rows[0].length;
     for (let y = 0; y < H; y++) {
       const row: Cell[] = [];
-      for (let x = 0; x < W; x++) row.push(cellAt(map, x, y, flags));
+      for (let x = 0; x < W; x++) row.push(skin.cells ? skin.cells(x, y) : cellAt(map, x, y, flags));
       this.cells.push(row);
     }
-    this.areas = areaExits(map, flags);
-    this.exits = [...exitGroups(map, flags), ...this.areas];
+    // bridges over lava, not water
+    const near = (x: number, y: number, base: string) => [1, 2, 3].find((d) => [[d, 0], [-d, 0], [0, d], [0, -d]].some(([dx, dy]) => this.cells[y + dy]?.[x + dx]?.base === base)) ?? 9;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (/^bridge/.test(this.cells[y][x].base) && near(x, y, 'lava') < near(x, y, 'water')) this.cells[y][x] = Object.assign({ ...this.cells[y][x] }, { fire: true });
+    this.areas = skin.areas ?? areaExits(map, flags);
+    this.exits = [...(skin.exits ?? exitGroups(map, flags)), ...this.areas];
     for (const a of this.areas)
       if (a.sign) {
         this.cells[a.sign.y][a.sign.x] = { ...this.cells[a.sign.y][a.sign.x], obj: 'sign' };
         this.signs.set(`${a.sign.x},${a.sign.y}`, a);
       }
     for (const o of map.objects ?? []) if (o.emptyIf && o.emptyTile && flags.has(o.emptyIf)) this.cells[o.y][o.x] = { ...this.cells[o.y][o.x], obj: o.emptyTile };
-    const filler = fillerFor(map.kind, map.theme);
+    const filler = skin.sea ? { base: 'water' } : skin.filler !== undefined ? skin.filler : fillerFor(map.kind, map.theme);
     const count = new Map<string, number>();
     for (const r of this.cells) for (const c of r) if (!c.solid && !built(c) && !isWater(c) && c.base !== 'path') count.set(c.base, (count.get(c.base) ?? 0) + 1);
     const plain = filler && map.kind === 'town' ? filler.base : ([...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'stone');
-    const land = (this.land = makeLand(map, this.cells, map.kind === 'town' ? filler : null, plain));
-    this.mood = moodFor(map, night);
+    const land = (this.land = makeLand(map, skin.sea ? this.cells.map((r) => r.map((k) => ({ ...k, base: 'water' }))) : this.cells, map.kind === 'town' ? filler : null, plain));
+    land.paint = skin.ground;
+    this.mood = { ...moodFor(map, night), ...skin.mood };
 
     // floor carried on through an 'X' gap in the outer wall
     const through = new Set<string>();
@@ -112,7 +128,7 @@ export class Diorama {
     const smokes: [number, number, number][] = [];
     const c: Ctx3 & { smoke: typeof smokes } = {
       g: geo,
-      h: (x, z) => land.height(x, z),
+      h: (x, z) => (skin.sea ? this.height(x, z) : land.height(x, z)),
       emit: (e) => (this.emitters.push(e), e),
       glow: (x, y, z, s, col, a) => (glows.add(x, y, z, s, col, a), this.group),
       night: night || !!map.dark || map.theme === 'camp' || map.theme === 'dusk',
@@ -124,6 +140,7 @@ export class Diorama {
     // how much each tile shades the ground round it
     const occ = (x: number, y: number) => {
       const k = cell(x, y);
+      if (skin.sea) return 0;
       if (!k) return map.kind === 'town' ? (hash2(x, y, 40) < 0.4 ? 0.55 : 0.2) : 0;
       if (PEAKS.has(k.base) || isWater(k)) return 0;
       if (built(k) && k.base !== 'void') return 1;
@@ -133,21 +150,24 @@ export class Diorama {
     const ground = buildGround(land, map, occ);
     this.group.add(ground);
     if (land.water) this.group.add(buildWater(land, map, 'water', this.mood.sky));
+    if (this.cells.some((r) => r.some((k) => k.base === 'lamplit'))) this.group.add(litTiles((x, y) => this.cells[y]?.[x]?.base === 'lamplit', W, H, (x, z) => c.h(x, z)));
     if (land.lava) {
       this.group.add(buildWater(land, map, 'lava', 0));
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.cells[y][x].base === 'lava' && (x + y * 2) % 5 === 0) this.emitters.push({ x: x + 0.5, y: 0.6, z: y + 0.5, color: 0xff5818, power: 7, range: 6, flicker: 0.2 });
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.cells[y][x].base === 'lava' && (x + y * 2) % 5 === 0) this.emitters.push({ x: x + 0.5, y: 0.6, z: y + 0.5, color: 0xff5818, power: 5, range: 6, flicker: 0.2 });
     }
 
     // walls
     let faceName = '';
     for (const r of this.cells) for (const k of r) if (k.base in WALL_STYLE && !faceName && !(map.kind === 'town' && (k.base === 'houseFace' || k.base === 'canvasFace'))) faceName = k.base;
-    const hasWalls = this.cells.some((r) => r.some((k) => /Top$/.test(k.base) && !/^(roof|canvas)/.test(k.base))) || map.kind === 'interior';
+    const hasWalls = !skin.sea && this.cells.some((r) => r.some((k) => /Top$/.test(k.base) && !/^(roof|canvas)/.test(k.base))) || map.kind === 'interior';
     if (hasWalls && map.kind !== 'town' && map.kind !== 'world') {
-      buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`), faceName);
+      buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`), faceName, skin.walls?.[faceName]);
       if (map.kind === 'interior') this.windows(c, W);
-    } else if (hasWalls && map.kind === 'town') buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`) || !this.isBrick(x, y), faceName || 'brickFace');
+    } else if (hasWalls && map.kind === 'town') buildWalls(c, this.cells, (x, y) => through.has(`${x},${y}`) || !this.isBrick(x, y), faceName || 'brickFace', skin.walls?.[faceName || 'brickFace']);
 
-    if (map.kind === 'town') findHouses(this.cells).forEach((h, i) => house(c, h, i + map.id.length));
+    if (map.kind === 'town') findHouses(this.cells).forEach((h, i) => house(c, h, i + map.id.length, skin.house));
+
+    if (skin.sea) this.hull(c);
 
     // objects
     const world = map.kind === 'world';
@@ -158,7 +178,7 @@ export class Diorama {
         const jx = (hash2(x, y, 1) - 0.5) * 0.3;
         const jz = (hash2(x, y, 2) - 0.5) * 0.25;
         if (k.obj && k.obj !== 'door') {
-          const a: At = { x: x + 0.5, z: y + 0.5, tx: x, ty: y, seed, same: (dx, dy) => cell(x + dx, y + dy)?.obj === k.obj, open: (dx, dy) => !cell(x + dx, y + dy)?.solid };
+          const a: At = { x: x + 0.5, z: y + 0.5, tx: x, ty: y, seed, map: map.id, tint: SHARD[map.objects?.find((q) => q.x === x && q.y === y)?.script ?? ''], same: (dx, dy) => cell(x + dx, y + dy)?.obj === k.obj, open: (dx, dy) => !cell(x + dx, y + dy)?.solid };
           if (k.obj in TREES) tree(c, k.obj, a.x + jx, a.z + jz, ((world ? 0.62 : 0.92) + hash2(x, y, 3) * 0.32) * (map.kind === 'town' && y >= H - 2 ? 0.62 : 1), seed, world ? 0.55 : 1);
           else if (ICONS[k.obj]) ICONS[k.obj](c, a);
           else if (PROPS[k.obj]) PROPS[k.obj](c, a);
@@ -171,7 +191,7 @@ export class Diorama {
         if (k.base.startsWith('bridge') || k.base === 'dock') this.deck(c, x, y, k.base);
         this.scatter(c, x, y, k, world);
       }
-    if (map.kind === 'town') this.surround(c, W, H, filler?.obj ?? 'tree');
+    if (map.kind === 'town' && skin.filler !== null) this.surround(c, W, H, filler?.obj ?? 'tree');
     if (map.kind === 'cave' && !map.theme) this.caveLife(c, W, H);
     this.edge(c);
 
@@ -180,7 +200,7 @@ export class Diorama {
     if (gl) this.group.add(gl);
     const sm = smoke(smokes);
     if (sm) this.group.add(sm);
-    for (const [w, n] of airFor(map, night)) this.group.add(weather(w, n));
+    for (const [w, n] of skin.air ?? airFor(map, night)) this.group.add(weather(w, n));
     this.group.traverse((o) => ((o.matrixAutoUpdate = false), o.updateMatrix()));
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();
@@ -191,16 +211,33 @@ export class Diorama {
     return !!b && b in { brickTop: 1, brickFace: 1 } ? true : !!b && /(Top|Face)$/.test(b) && !/^(roof|house|vesper|canvas)/.test(b);
   }
 
+  private isDeck(k: Cell) {
+    return !!this.skin.sea && k.base !== 'void' && !isWater(k);
+  }
+  /** The decks of a ship: planks over a hull that goes down into the water, with a low rail where they end. */
+  private hull(c: Ctx3) {
+    const { deck = 'lumberFloor', hull = 'timberH' } = this.skin.sea!;
+    this.cells.forEach((r, y) =>
+      r.forEach((k, x) => {
+        if (!this.isDeck(k)) return;
+        c.g.box({ side: mat(hull), top: mat(this.skin.ground?.[k.base] ?? deck) }, x + 0.5, -0.8, y + 0.5, 1, 0.8, 1);
+        for (const [dx, dy] of Object.values(STEP)) if (this.cells[y + dy]?.[x + dx]?.base === 'water') c.g.box(mat(hull), x + 0.5 + dx * 0.47, 0, y + 0.5 + dy * 0.47, dx ? 0.08 : 1, 0.16, dy ? 0.08 : 1);
+      }),
+    );
+  }
+
   height(x: number, z: number) {
     const cx = Math.floor(x);
     const cz = Math.floor(z);
     const k = this.cells[cz]?.[cx];
+    if (k && this.isDeck(k)) return 0;
     if (k && (k.base === 'dock' || k.base.startsWith('bridge'))) return 0.1;
     return this.land.height(x, z);
   }
 
   private scatter(c: Ctx3, x: number, y: number, k: Cell, world: boolean) {
-    const gr = GROWS[k.base];
+    const own = this.skin.grows?.[k.base];
+    const gr = own === undefined && !this.skin.sea ? GROWS[k.base] : own;
     if (!gr || (k.solid && !k.obj)) return;
     const [tex, n] = gr;
     const lush = vnoise(x * 0.4, y * 0.4, 12) * 1.7;
@@ -309,7 +346,7 @@ export class Diorama {
       const cz = g.cells.reduce((a, k) => a + k.y, 0) / g.cells.length + 0.5;
       const n = g.cells.length;
       const dungeon = this.map.kind !== 'town' && this.map.kind !== 'interior';
-      this.group.add(pool(cx + dx * 0.4, c.h(cx, cz), cz + dy * 0.4, dy ? n + 1.6 : 2.6, dy ? 2.6 : n + 1.6, 0xffe4a8, this.map.kind === 'cave' ? 0.6 : 0.35));
+      this.group.add(pool(cx + dx * 0.4, c.h(cx, cz), cz + dy * 0.4, dy ? n + 1.6 : 2.6, dy ? 2.6 : n + 1.6, 0xffe4a8, this.map.kind === 'cave' ? 0.3 : 0.35));
       if (dungeon) {
         if (dy <= 0) this.group.add(shaft(cx + dx * 2.4 + 0.4, 3.4, cz + dy * 2.4, n + 0.8, 3.2, -dx * 0.6 - 0.12, -dy * 0.6 || -0.2, 0xffe8b8, 0.55));
         this.emitters.push({ x: cx + dx * 0.5, y: 1.8, z: cz + dy * 0.5, color: 0xffdca0, power: 14, range: 8 });
@@ -319,12 +356,14 @@ export class Diorama {
 
   private markExits() {
     const sh = new THREE.Shape();
-    sh.moveTo(0, 0.2);
-    sh.lineTo(0.2, -0.05);
-    sh.lineTo(0.1, -0.05);
-    sh.lineTo(0, 0.07);
-    sh.lineTo(-0.1, -0.05);
-    sh.lineTo(-0.2, -0.05);
+    // an arrow with a shaft: a bare chevron, blurred, reads as a heart
+    sh.moveTo(0, 0.26);
+    sh.lineTo(0.24, 0);
+    sh.lineTo(0.09, 0);
+    sh.lineTo(0.09, -0.24);
+    sh.lineTo(-0.09, -0.24);
+    sh.lineTo(-0.09, 0);
+    sh.lineTo(-0.24, 0);
     const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
     for (const e of this.exits) {
       const [dx, dy] = STEP[e.dir];
@@ -360,4 +399,3 @@ export class Diorama {
     });
   }
 }
-void MAPS;

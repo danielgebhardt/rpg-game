@@ -2,6 +2,7 @@
 import type { MapDef, MapKind, Theme } from '../core/data/maps';
 import { Diorama } from './gfx/diorama';
 import { hash2 } from './gfx/noise';
+import type { Skin } from './gfx/skin';
 import type { Mood } from './gfx/stage';
 
 export type Bg = NonNullable<MapDef['battleBg']>;
@@ -13,7 +14,7 @@ const H = 19;
 export const CX = 10.5;
 export const CZ = 10.5;
 
-interface Ground {
+export interface Ground {
   kind: MapKind;
   theme?: Theme;
   /** what stands round the edge */
@@ -45,8 +46,9 @@ const GROUNDS: Record<Bg, Ground> = {
   dusk: { kind: 'keep', theme: 'dusk', edge: '#', deco: [[5, 5, 'I'], [15, 5, 'I'], [8, 5, 'W'], [12, 5, 'W'], [4, 9, 'F'], [16, 9, 'F']], mood: { lantern: 0, ambient: 1.7, sunPower: 1.8 } },
 };
 
-export function arena(bg: Bg, night: boolean): Diorama {
-  const g = GROUNDS[bg] ?? GROUNDS.field;
+/** `bg` is one of Dawnshard's grounds, or a ground of your own. */
+export function arena(bg: Bg | Ground, night: boolean, skin?: Skin): Diorama {
+  const g = typeof bg === 'string' ? (GROUNDS[bg] ?? GROUNDS.field) : bg;
   const open = g.kind === 'town';
   const rows: string[][] = [];
   for (let y = 0; y < H; y++) {
@@ -64,8 +66,8 @@ export function arena(bg: Bg, night: boolean): Diorama {
     rows.push(r);
   }
   for (const [x, y, c] of g.deco) rows[y][x] = c;
-  const map = { id: `arena_${bg}`, name: '', kind: g.kind, theme: g.theme, dark: g.dark, rows: rows.map((r) => r.join('')), music: '', npcs: [], warps: [], chests: [], triggers: [], battleBg: bg } as unknown as MapDef;
-  const d = new Diorama(map, new Set(), night && open);
+  const map = { id: `arena_${typeof bg === 'string' ? bg : 'own'}`, name: '', kind: g.kind, theme: g.theme, dark: g.dark, rows: rows.map((r) => r.join('')), music: '', npcs: [], warps: [], chests: [], triggers: [], battleBg: typeof bg === 'string' ? bg : 'field' } as unknown as MapDef;
+  const d = new Diorama(map, new Set(), night && open, skin);
   d.mood = { ...d.mood, ...(g.mood && !(night && open) ? g.mood : {}) };
   // a light over the fight, underground
   if (!open) d.emitters.push({ x: CX + 0.6, y: 4.6, z: CZ + 2.2, color: g.kind === 'cave' ? 0xffc890 : 0xffdcb0, power: 26, range: 14, flicker: 0.03 });

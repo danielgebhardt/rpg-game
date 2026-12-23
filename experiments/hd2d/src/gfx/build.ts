@@ -1,5 +1,6 @@
 /** Houses and walls. */
 import * as THREE from 'three';
+import type { HouseStyle, WallStyle } from './skin';
 import type { Cell } from '../../core/world/legend';
 import { clamp, fbm, hash2, rng, vnoise } from './noise';
 import { mat, type Geo, type V3 } from './geo';
@@ -50,7 +51,8 @@ export function findHouses(cells: Cell[][]): House[] {
   return out;
 }
 
-export function house(c: Ctx3, h: House, seed: number) {
+export function house(c: Ctx3, h: House, seed: number, own: HouseStyle = {}) {
+  const roofTex = h.style === 'roofTopB' ? (own.roofB ?? 'roofBlue') : h.style === 'slate' ? (own.roofSlate ?? 'roofSlate') : (own.roof ?? 'roofRed');
   const r = rng(seed * 31 + 7);
   const { g } = c;
   const storeys = Math.max(1, h.f1 - h.f0 + 1);
@@ -61,9 +63,9 @@ export function house(c: Ctx3, h: House, seed: number) {
   const x1 = h.x1 - 0.12;
   const y = Math.min(c.h(x0, zf), c.h(x1, zf)) - 0.05;
   const tent = h.style.startsWith('canvas');
-  const wall = W(tent ? 'canvas' : h.style === 'slate' ? 'cryptFace' : 'plaster');
-  const beam = W('timber');
-  const beamH = W('timberH');
+  const wall = W(tent ? 'canvas' : h.style === 'slate' ? 'cryptFace' : (own.wall ?? 'plaster'));
+  const beam = W(own.beam ?? 'timber');
+  const beamH = W(own.beamH ?? 'timberH');
   const shade = (_x: number, yy: number) => (yy < y + 0.4 ? 0.72 : yy > y + wallH - 0.05 ? 0.78 : 1);
   g.box(W('base'), (x0 + x1) / 2, y, (zb + zf) / 2, x1 - x0 + 0.12, 0.36, zf - zb + 0.12);
   g.box(wall, (x0 + x1) / 2, y + 0.3, (zb + zf) / 2, x1 - x0, wallH - 0.3, zf - zb, { shade });
@@ -110,7 +112,7 @@ export function house(c: Ctx3, h: House, seed: number) {
       g.box(W('stone'), cx, y - 0.02, zf + 0.24, 1.05, 0.12, 0.42);
       // a little porch roof and a lantern
       if (!tent) {
-        const tex = W(h.style === 'roofTopB' ? 'roofBlue' : h.style === 'slate' ? 'roofSlate' : 'roofRed');
+        const tex = W(roofTex);
         g.quad(tex, [cx - 0.68, y + 1.86, zf], [cx + 0.68, y + 1.86, zf], [cx + 0.68, y + 1.56, zf + 0.62], [cx - 0.68, y + 1.56, zf + 0.62]);
         g.box(beamH, cx, y + 1.49, zf + 0.6, 1.36, 0.07, 0.05);
         for (const s of [-1, 1]) limb(g, beam, [cx + s * 0.58, y + 1.12, zf + 0.04], [cx + s * 0.58, y + 1.52, zf + 0.5], 0.04, 0.04, 4);
@@ -133,7 +135,7 @@ export function house(c: Ctx3, h: House, seed: number) {
     roof(g, m, W('lumberH'), x0 - 0.2, x1 + 0.2, zb - 0.1, zf + 0.3, top - 0.1, 1.2, wall);
     return;
   }
-  const tex = W(h.style === 'roofTopB' ? 'roofBlue' : h.style === 'slate' ? 'roofSlate' : 'roofRed');
+  const tex = W(roofTex);
   const rise = clamp((zf - zb) * 0.52, 1.1, 2.1);
   roof(g, tex, beamH, x0 - 0.32, x1 + 0.32, zb - 0.32, zf + 0.42, top - 0.08, rise, wall);
   // dormer window on wide houses
@@ -180,16 +182,6 @@ function ivy(g: Geo, x: number, y: number, z: number, r: () => number) {
 
 // ------------------------------------------------------------------ walls
 
-export interface WallStyle {
-  side: string;
-  top: string;
-  /** natural rock: pushed about and craggy */
-  rough: number;
-  high: number;
-  /** thin and flat topped, indoors */
-  room?: boolean;
-}
-
 export const WALL_STYLE: Record<string, WallStyle> = {
   caveFace: { side: 'caveFace', top: 'caveFace', rough: 0.34, high: 2.6 },
   brickFace: { side: 'brick', top: 'base', rough: 0, high: 1.9 },
@@ -201,7 +193,7 @@ export const WALL_STYLE: Record<string, WallStyle> = {
   slagFace: { side: 'slagFace', top: 'slagFace', rough: 0.34, high: 2.6 },
   forgeFace: { side: 'forgeFace', top: 'forgeFace', rough: 0.02, high: 2.6 },
   mirrorFace: { side: 'mirrorFace', top: 'mirrorFace', rough: 0, high: 2.6 },
-  glassFace: { side: 'mirrorFace', top: 'lumberH', rough: 0, high: 2.4 },
+  glassFace: { side: 'panes', top: 'vale2', rough: 0, high: 2.4 },
   manorFace: { side: 'manorFace', top: 'timberH', rough: 0, high: 2.8, room: true },
   cryptFace: { side: 'cryptFace', top: 'cryptFace', rough: 0.05, high: 2.5 },
   canvasFace: { side: 'canvas', top: 'lumberH', rough: 0, high: 2.0 },
@@ -211,10 +203,10 @@ export const WALL_STYLE: Record<string, WallStyle> = {
 const isWall = (b: string) => /^(brick|cave|tower|keep|ice|sunken|slag|forge|mirror|glass|manor|crypt|dusk|canvas)(Top|Face)$/.test(b) || b === 'houseFace';
 
 /** Raises every wall tile. Walls in front of a room are kept low, so the room stays in view. */
-export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number) => boolean, faceName: string) {
+export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number) => boolean, faceName: string, own?: Partial<WallStyle>) {
   const H = cells.length;
   const W2 = cells[0].length;
-  const st = WALL_STYLE[faceName] ?? WALL_STYLE.brickFace;
+  const st = { ...(WALL_STYLE[faceName] ?? WALL_STYLE.brickFace), ...own };
   const pad = 5;
   const wallAt = (x: number, y: number) => {
     if (x < 0 || y < 0 || x >= W2 || y >= H) return true;
@@ -338,8 +330,8 @@ export function glowcap(c: Ctx3, x: number, z: number, s: number, color: number,
     const px = x + Math.cos(a) * d;
     const pz = z + Math.sin(a) * d * 0.7;
     c.g.lathe(flat(0xa8c0b0, col.clone().multiplyScalar(0.12).getHex()), px, y, pz, [[0.05 * q, 0], [0.035 * q, 0.3 * q]], 6);
-    c.g.lathe(flat(col.clone().multiplyScalar(0.5).getHex(), col.clone().multiplyScalar(0.8).getHex()), px, y + 0.27 * q, pz, [[0.16 * q, 0], [0.17 * q, 0.03 * q], [0.1 * q, 0.13 * q], [0, 0.17 * q]], 9);
+    c.g.lathe(flat(col.clone().multiplyScalar(0.5).getHex(), col.clone().multiplyScalar(0.5).getHex()), px, y + 0.27 * q, pz, [[0.16 * q, 0], [0.17 * q, 0.03 * q], [0.1 * q, 0.13 * q], [0, 0.17 * q]], 9);
   }
-  c.glow(x, y + 0.25 * s, z, 1.7 * s, color, 0.42);
+  c.glow(x, y + 0.25 * s, z, 1.7 * s, color, 0.3);
   if (light) c.emit({ x, y: y + 0.55, z: z + 0.15, color, power: 3.2, range: 5, flicker: 0.05 });
 }

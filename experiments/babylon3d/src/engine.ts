@@ -11,7 +11,7 @@ import { advance, clamp, clock, lerp } from './clock';
 export { B };
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-export const engine = new B.Engine(canvas, false, { preserveDrawingBuffer: true, stencil: false, powerPreference: 'high-performance', antialias: false }, false);
+export const engine = new B.Engine(canvas, false, { preserveDrawingBuffer: new URLSearchParams(location.search).has('manual'), stencil: false, powerPreference: 'high-performance', antialias: false }, false);
 engine.enableOfflineSupport = false;
 export const scene = new B.Scene(engine);
 scene.skipPointerMovePicking = true;
@@ -41,6 +41,14 @@ try {
   /* blocked storage: keep auto */
 }
 if (quality.mode !== 'auto') quality.now = quality.mode;
+else
+  try {
+    // what auto settled on last time, so that a slower phone doesn't stutter at every start
+    const q = localStorage.getItem(QKEY + '.auto') as Quality | null;
+    if (q === 'medium' || q === 'low') quality.now = q;
+  } catch {
+    /* start high */
+  }
 
 // ------------------------------------------------------------------ light
 
@@ -55,6 +63,24 @@ shadows.bias = 0.004;
 shadows.normalBias = 0.02;
 shadows.transparencyShadow = true;
 shadows.enableSoftTransparentShadow = false;
+
+// Only what can throw a shadow into view is drawn into the shadow map: Babylon itself would draw every caster of the whole map.
+const cast: B.AbstractMesh[] = [];
+shadows.getShadowMap()!.getCustomRenderList = (_, list) => {
+  cast.length = 0;
+  const wide = isTall() ? 8.5 * (shadowSpan / baseSpan) : shadowSpan;
+  const d = sun.direction;
+  for (const m of list ?? []) {
+    if (!m.isEnabled()) continue;
+    const s = m.getBoundingInfo().boundingSphere;
+    const c = s.centerWorld;
+    // where its middle falls on the ground, along the light
+    const k = c.y / Math.max(0.2, -d.y);
+    const r = s.radiusWorld;
+    if (Math.abs(c.x + d.x * k - focus.x) < wide + r && Math.abs(c.z + d.z * k - focus.z) < shadowSpan + 1 + r) cast.push(m);
+  }
+  return cast;
+};
 
 /** A few coloured lamps (torches, spells) that move to wherever they matter most; see `lamps`. */
 const POINTS = 3;
@@ -76,6 +102,14 @@ export const lamps = new Set<Lamp>();
 /** Where the action is: shadows and lamps are worked out around this point. */
 export const focus = V();
 let shadowSpan = 13;
+let baseSpan = 13;
+let baseFog: [number, number] = [30, 90];
+/** The view pulled back (or closer): shadows reach further with it, and the fog starts as much later as the camera stands back. */
+export function pullBack(zoom: number, extra: number) {
+  shadowSpan = baseSpan * Math.max(1, zoom);
+  scene.fogStart = baseFog[0] + extra;
+  scene.fogEnd = baseFog[1] + extra;
+}
 
 function placeLight() {
   sun.position.copyFrom(focus).subtractInPlace(sun.direction.normalizeToNew().scale(40));
@@ -182,9 +216,10 @@ export function setMood(m: Mood) {
   sky.specular = B.Color3.Black();
   sky.intensity = m.ambient;
   shadows.setDarkness(m.shadowDark ?? 0.25);
-  shadowSpan = m.shadowSpan ?? 13;
+  shadowSpan = baseSpan = m.shadowSpan ?? 13;
   // fog is mixed in before the picture is graded, in linear light
   scene.fogColor = hex(m.fog);
+  baseFog = [m.fogNear, m.fogFar];
   scene.fogStart = m.fogNear;
   scene.fogEnd = m.fogFar;
   scene.clearColor = hex(m.fog).toLinearSpace().toColor4(1);
@@ -226,13 +261,18 @@ export function applyQuality(q: Quality) {
   quality.now = q;
   engine.setHardwareScalingLevel(1 / pixelRatio());
   pipeline.bloomEnabled = q !== 'low';
+  // the shadow map is half the work of a frame: every other frame is enough once the phone struggles
+  shadows.getShadowMap()!.refreshRate = q === 'high' ? 1 : 2;
   shadows.filteringQuality = q === 'high' ? B.ShadowGenerator.QUALITY_MEDIUM : B.ShadowGenerator.QUALITY_LOW;
   engine.resize();
 }
 export function setQuality(m: Quality | 'auto') {
   quality.mode = m;
   try {
-    if (m === 'auto') localStorage.removeItem(QKEY);
+    if (m === 'auto') {
+      localStorage.removeItem(QKEY);
+      localStorage.removeItem(QKEY + '.auto');
+    }
     else localStorage.setItem(QKEY, m);
   } catch {
     /* storage blocked */
@@ -255,6 +295,11 @@ function watchSpeed(dt: number) {
     slow = 0;
     settle = clock.now + 3000;
     applyQuality(quality.now === 'high' ? 'medium' : 'low');
+    try {
+      localStorage.setItem(QKEY + '.auto', quality.now);
+    } catch {
+      /* storage blocked */
+    }
   }
 }
 

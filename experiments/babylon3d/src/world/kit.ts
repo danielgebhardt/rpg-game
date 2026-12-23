@@ -22,6 +22,8 @@ export interface PropOpts {
   y?: number;
   tint?: number;
   boost?: number;
+  /** keeps its colour by moonlight */
+  warm?: boolean;
   glow?: number;
   /** how much it sways */
   wind?: number;
@@ -81,6 +83,9 @@ const CHUNK = 10;
 /** Off while a battle is on screen: fires and smoke of the place hold still. */
 export const stage = { on: true };
 
+export const LEAVES = /^(?!.*(Snow|Palm|_snow)).*(Tree_|Pine_|Bush|Grass|Fern|Clover|Plant_|hx_tree|hx_.*_trees|hx_hills|hx_mountain)/;
+export const MOONLEAF = new B.Color3(0.55, 0.76, 1.12);
+
 export class Kit {
   readonly root: B.TransformNode;
   r: () => number;
@@ -95,6 +100,8 @@ export class Kit {
   private jobs: (() => void)[] = [];
   private casters: B.Mesh[] = [];
   dead = false;
+  /** by moonlight leaves and grass lose their sunny yellow */
+  night = false;
 
   constructor(name: string, parent: B.TransformNode | null) {
     this.root = new B.TransformNode(name, scene);
@@ -118,7 +125,7 @@ export class Kit {
     this.jobs.push(() => {
       const p = this.props.get(name);
       if (!p) return;
-      const s = o.s ?? (o.w ? o.w / Math.max(p.max.x - p.min.x, p.max.z - p.min.z) : (o.h ?? 1) / Math.max(0.01, p.max.y - Math.max(p.min.y, p.max.y < 0.3 ? p.min.y : 0)));
+      const s = o.s ?? (o.w ? o.w / Math.max(p.max.x - p.min.x, p.max.z - p.min.z) : (o.h ?? 1) / Math.max(0.01, p.max.y - Math.max(p.min.y, p.max.y < 0.3 || o.centre ? p.min.y : 0)));
       const [a, b, c] = o.stretch ?? [1, 1, 1];
       const M = B.Matrix.Translation(o.centre ? -(p.min.x + p.max.x) / 2 : 0, p.min.y < -0.3 || o.centre ? -p.min.y : 0, o.centre ? -(p.min.z + p.max.z) / 2 : 0)
         .multiply(B.Matrix.Compose(V(s * a, s * b, s * c), B.Quaternion.RotationYawPitchRoll(yaw, o.tilt ?? 0, o.roll ?? 0), V(x, y, z)));
@@ -128,6 +135,7 @@ export class Kit {
       if (!q) this.slots.set(key, (q = { name, o: { glow: o.glow, wind: o.wind }, shadow, m: [], c: [] }));
       q.m.push(...M.asArray());
       const t = hex(o.tint ?? 0xffffff).scale(o.boost ?? 1);
+      if (this.night && !o.warm && LEAVES.test(name)) t.multiplyInPlace(MOONLEAF);
       q.c.push(t.r, t.g, t.b, 1);
     });
   }

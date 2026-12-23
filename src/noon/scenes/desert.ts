@@ -40,17 +40,45 @@ export function desertField(s: Phaser.Scene, W: number, H: number) {
 }
 
 /** What stands behind a battle. */
-export type Backdrop = 'desert' | 'coast' | 'cave' | 'tower';
+export type Backdrop = 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night';
 export function backdrop(s: Phaser.Scene, bg: Backdrop, W: number, H: number) {
   if (bg === 'desert') return desertField(s, W, H);
   const mid = Math.floor(H * 0.45);
   const g = s.add.graphics();
   const rnd = new Phaser.Math.RandomDataGenerator([bg]);
-  if (bg === 'coast') {
+  if (bg === 'sea' || bg === 'beach') {
+    // a day that won't move on: flat bright water, clouds stood in a row
+    g.fillGradientStyle(0x4aa8d8, 0x4aa8d8, 0xd8f0f0, 0xd8f0f0, 1).fillRect(0, 0, W, mid - 34);
+    sun(s, Math.round(W * 0.74), 78, 13);
+    for (let i = 0; i < 5; i++) {
+      const x = i * (W / 4) - 10;
+      g.fillStyle(0xffffff, 0.75).fillEllipse(x, mid - 50, 44, 12).fillEllipse(x + 8, mid - 56, 24, 12);
+    }
+    g.fillGradientStyle(0x3a90b0, 0x3a90b0, 0x58b8c0, 0x58b8c0, 1).fillRect(0, mid - 34, W, 36);
+    g.fillStyle(0xe8ffff, 0.6);
+    for (let i = 0; i < 16; i++) g.fillRect(rnd.between(0, W), mid - 30 + rnd.between(0, 28), rnd.between(4, 14), 1);
+    if (bg === 'sea') {
+      // the other ships, and the deck underfoot
+      for (const x of [0.08, 0.3, 0.52, 0.93]) {
+        const X = Math.round(W * x);
+        g.fillStyle(0x4a3430, 1).fillRect(X - 12, mid - 32, 24, 5).fillRect(X, mid - 66, 2, 34);
+        g.fillStyle(0xd8ccb0, 1).fillRect(X - 9, mid - 60, 20, 18);
+      }
+      g.fillGradientStyle(0xb88850, 0xb88850, 0x7a5434, 0x7a5434, 1).fillRect(0, mid, W, H - mid);
+      g.fillStyle(0x5a3a24, 1).fillRect(0, mid - 8, W, 3).fillRect(0, mid - 1, W, 2);
+      for (let x = 6; x < W; x += 24) g.fillRect(x, mid - 8, 3, 8);
+      g.lineStyle(1, 0x5a3a24, 0.6);
+      for (let i = -12; i <= 12; i++) g.lineBetween(W / 2 + i * 14, mid, W / 2 + i * 46, H);
+    } else {
+      g.fillGradientStyle(0xf0dca0, 0xf0dca0, 0xc8a468, 0xc8a468, 1).fillRect(0, mid, W, H - mid);
+      g.fillStyle(0xa88450, 0.7);
+      for (let i = 0; i < 46; i++) g.fillRect(rnd.between(0, W), mid + Math.pow(rnd.frac(), 1.4) * (H - mid), rnd.between(2, 6), 1);
+    }
+  } else if (bg === 'coast' || bg === 'night') {
     // a morning that hasn't: stars, a grey sea, one line of light
     g.fillGradientStyle(0x101a40, 0x101a40, 0x5a5a88, 0x5a5a88, 1).fillRect(0, 0, W, mid - 34);
     for (let i = 0; i < 26; i++) s.add.image(rnd.between(0, W), rnd.between(50, mid - 60), 'px').setScale(0.5).setAlpha(rnd.realInRange(0.3, 0.9));
-    g.fillStyle(0xe0a878, 1).fillRect(0, mid - 36, W, 2);
+    g.fillStyle(bg === 'night' ? 0x7a80b0 : 0xe0a878, 1).fillRect(0, mid - 36, W, 2);
     g.fillGradientStyle(0x2a3a68, 0x2a3a68, 0x3a5a80, 0x3a5a80, 1).fillRect(0, mid - 34, W, 36);
     g.fillStyle(0x8aa0c0, 0.6);
     for (let i = 0; i < 18; i++) g.fillRect(rnd.between(0, W), mid - 30 + rnd.between(0, 28), rnd.between(4, 12), 1);

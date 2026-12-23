@@ -30,6 +30,8 @@ export interface Mood {
   wind: number;
   /** a lamp the party carries */
   lantern: number;
+  /** night lies east of this column, softly over about two tiles */
+  nightX?: number;
 }
 
 export const DAY: Mood = {
@@ -97,6 +99,9 @@ export class Stage {
   shadowSpan = 13;
   private slow = 0;
   private frames = 0;
+  private drawn = 0;
+  /** frames left to draw with every shadow, after a change of scene */
+  private fresh = 3;
   private lastT = 0;
   autoQuality = true;
 
@@ -113,6 +118,8 @@ export class Stage {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.035;
     this.sun.shadow.radius = 2.2;
+    this.sun.shadow.autoUpdate = false;
+    this.lamp.shadow.autoUpdate = false;
     this.lamp.castShadow = true;
     this.lamp.shadow.mapSize.set(512, 512);
     this.lamp.shadow.bias = -0.004;
@@ -227,6 +234,7 @@ export class Stage {
     this.scene.fog = new THREE.Fog(m.fog, 10, 60);
     U.uCloud.value = m.cloud;
     U.uWind.value = m.wind;
+    U.uNightX.value = m.nightX ?? 1e6;
     this.lamp.intensity = m.lantern;
     this.lamp.visible = m.lantern > 0;
     const u = this.mOut.uniforms;
@@ -344,6 +352,13 @@ export class Stage {
     const focus = this.dist;
     if (fog) fog.near = focus + m.fogNear;
     if (fog) fog.far = focus + m.fogFar;
+    // shadows are the dearest part: the sun's and the lamp's are redrawn on alternate frames, the lamp's only where it is lit
+    const all = !this.autoQuality;
+    const n = this.drawn++;
+    const every = this.scale < 0.8 ? 4 : 2;
+    this.sun.shadow.needsUpdate = all || n % every === 0 || this.fresh > 0;
+    this.lamp.shadow.needsUpdate = m.lantern > 0 && (all || n % every === 1 || this.fresh > 0);
+    this.fresh = Math.max(0, this.fresh - 1);
     const r = this.renderer;
     r.info.reset();
     r.setRenderTarget(this.rt);
@@ -411,5 +426,6 @@ export class Stage {
   settle() {
     this.frames = 0;
     this.slow = 16;
+    this.fresh = 3;
   }
 }

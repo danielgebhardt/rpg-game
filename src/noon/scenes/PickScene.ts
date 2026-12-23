@@ -15,7 +15,8 @@ import { newGame } from '../rules/state';
 import { latest } from '../save';
 import { setNoon } from '../session';
 import { peopleSheets } from '../art/people';
-import { NOON_MAPS } from '../data/maps';
+import { noonTiles } from '../art/tiles';
+import { NOON_MAPS } from '../data/world';
 import { dunes, sun } from './desert';
 
 const FIRST = ['kael', 'lyra', 'tobin', 'vex'];
@@ -147,6 +148,7 @@ export class PickScene extends Phaser.Scene {
       addSheet(this, `ch_${h.id}`, characterFrames(h.look));
       addSheet(this, `bt_${h.id}`, battleFrames(h.look, CALLINGS[h.main].weapon));
     }
+    addTexture(this, 'noontiles', noonTiles());
     for (const [id, draw] of Object.entries(FOE_ART)) addTexture(this, `foe_${id}`, draw());
     for (const [k, f] of Object.entries(peopleSheets())) addSheet(this, `ch_${k}`, f);
     addTexture(this, 'st_slow', slowIcon());

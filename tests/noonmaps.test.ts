@@ -5,16 +5,15 @@ import { PEOPLE } from '../src/noon/art/people';
 import { FOE_ART } from '../src/noon/art/foes';
 import { TROOPS } from '../src/noon/data/foes';
 import { ITEMS, SHOPS } from '../src/noon/data/items';
-import { NOON_MAPS } from '../src/noon/data/maps';
+import { NOON_MAPS } from '../src/noon/data/world';
 import { newGame } from '../src/noon/rules/state';
 import { NOON_SONGS } from '../src/noon/songs';
-import { CH1 } from '../src/noon/story/ch1';
+import { SCRIPTS } from '../src/noon/story/scripts';
 import { questLog } from '../src/noon/story/quests';
 import { areaExits, cellAt } from '../src/world/legend';
 import { explore, on, stand } from './noonwalk';
 
 const maps = Object.values(NOON_MAPS);
-const LEVERS = new Set(maps.flatMap((m) => (m.levers ?? []).map((l) => l.flag)));
 const missing = (r: ReturnType<typeof explore>, want: string[]) => want.filter((w) => !r.touched.has(w));
 
 describe('maps', () => {
@@ -40,7 +39,7 @@ describe('maps', () => {
 
   it('names only things that exist', () => {
     const scripts = maps.flatMap((m) => [...m.npcs.map((n) => n.talk), ...m.triggers.map((t) => t.script), ...(m.objects ?? []).map((o) => o.script), ...(m.arrive ?? []).map((a) => a.script), ...(m.foes ?? []).flatMap((f) => f.still ?? [])]);
-    expect([...scripts, 'intro', 'leverFirst', 'ch1End'].filter((s) => !CH1[s])).toEqual([]);
+    expect([...scripts, 'intro', 'leverFirst', 'ch1End'].filter((s) => !SCRIPTS[s])).toEqual([]);
     expect(maps.flatMap((m) => m.npcs.map((n) => n.look)).filter((l) => l.startsWith('nw_') && l !== 'nw_rooster' && !PEOPLE[l])).toEqual([]);
     expect(maps.flatMap((m) => (m.foes ?? []).map((f) => f.troop)).filter((t) => !TROOPS[t]?.every((f) => FOE_ART[f]))).toEqual([]);
     expect(maps.flatMap((m) => m.chests.flatMap((c) => c.item ?? [])).filter((i) => !ITEMS[i])).toEqual([]);
@@ -49,56 +48,130 @@ describe('maps', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('opens up in the order the story tells it', () => {
-    const at = (m: string, id: string) => {
-      const o = [...NOON_MAPS[m].npcs, ...NOON_MAPS[m].chests, ...(NOON_MAPS[m].foes ?? [])].find((q) => q.id === id)!;
-      return `${m}:${o.x},${o.y}`;
-    };
-    const steps: [string[], string[], string[]][] = [
-      // flags, what must be in reach, what must not
-      [['started'], [at('portwyn', 'mags'), at('pw_chapel', 'tobin'), at('pw_store', 'keeper'), at('pw_inn', 'baker')], ['headland:20,10']],
-      [['started', 'met_tobin'], ['headland:20,10', at('headland', 'admiral'), at('tidestair', 'smudge')], [at('light3', 'wickmoth')]],
-      [['started', 'met_tobin', 'pinch_quest'], [at('headland', 'oldpinch')], []],
-      [['started', 'met_tobin', 'smudge'], [at('light3', 'wickmoth'), 'light1:8,17'], []],
-      [['started', 'met_tobin', 'smudge', 'light_open', 'beat_wickmoth'], [at('light3', 'orrin')], []],
-    ];
-    for (const [flags, want, not] of steps) {
-      const r = explore(flags);
-      expect(missing(r, want), flags.at(-1)).toEqual([]);
-      expect(not.filter((n) => r.touched.has(n)), flags.at(-1)).toEqual([]);
-      expect(r.stuck, `${flags.at(-1)}: stuck`).toEqual([]);
-      expect(r.crushed, `${flags.at(-1)}: standing on a shadow that moves away`).toEqual([]);
-    }
+  // chapters are joined only by ship, so each is walked on its own
+  const at = (m: string, id: string) => {
+    const o = [...NOON_MAPS[m].npcs, ...NOON_MAPS[m].chests, ...(NOON_MAPS[m].foes ?? [])].find((q) => q.id === id)!;
+    return `${m}:${o.x},${o.y}`;
+  };
+  type Step = [flags: string[], reach: string[], not: string[]];
+  const DAY1 = ['started', 'met_tobin'];
+  const DAY2 = ['ch1_done', 'smudge', 'storm', 'landed'];
+  const CHAPTERS: { name: string; from: { map: string; x: number; y: number }; maps: string[]; steps: Step[]; end: string[]; within?: string[] }[] = [
+    {
+      name: 'chapter 1', from: { map: 'pw_home', x: 7, y: 5 }, maps: ['portwyn', 'pw_home', 'pw_chapel', 'pw_store', 'pw_inn', 'headland', 'tidestair', 'light1', 'light2', 'light3'],
+      steps: [
+        [['started'], [at('portwyn', 'mags'), at('pw_chapel', 'tobin'), at('pw_store', 'keeper'), at('pw_inn', 'baker')], ['headland:20,10']],
+        [DAY1, ['headland:20,10', at('headland', 'admiral'), at('tidestair', 'smudge')], [at('light3', 'wickmoth')]],
+        [[...DAY1, 'pinch_quest'], [at('headland', 'oldpinch')], []],
+        [[...DAY1, 'smudge'], [at('light3', 'wickmoth'), 'light1:8,17'], []],
+        [[...DAY1, 'smudge', 'light_open', 'beat_wickmoth'], [at('light3', 'orrin')], []],
+        [[...DAY1, 'smudge', 'light_open', 'beat_wickmoth', 'ch1_done'], [at('portwyn', 'bram_dock')], []],
+      ],
+      end: [...DAY1, 'smudge', 'light_open'],
+    },
+    {
+      name: 'the crossing', from: { map: 'helping', x: 10, y: 13 }, maps: ['helping'],
+      steps: [[['ch1_done'], [at('helping', 'bram_wheel'), 'helping:9,2'], []], [['storm'], [at('helping', 'bram_wheel')], []]], end: ['ch1_done'],
+    },
+    {
+      name: 'chapter 2', from: { map: 'halfway', x: 16, y: 26 }, maps: ['halfway', 'hw_hall', 'hw_store', 'hw_inn', 'hw_vex', 'strand', 'becalm1', 'becalm2', 'becalm3', 'coldside1', 'coldside2'],
+      steps: [
+        [DAY2, [at('hw_hall', 'odalys'), at('halfway', 'bram2'), at('halfway', 'pim2'), 'halfway:20,14', at('hw_vex', 'vex'), at('strand', 'rower'), at('coldside2', 'penumbra'), at('coldside2', 'longsleep')], [at('becalm1', 'n_bec1')]],
+        [[...DAY2, 'met_halfway', 'b_bosun', 'b_eel'], [at('becalm3', 'doldrum'), at('strand', 'bosun'), at('coldside1', 'mooneel')], []],
+      ],
+      end: [...DAY2, 'met_halfway', 'beat_doldrum'],
+    },
+    {
+      name: 'chapter 3', from: { map: 'oldharbour', x: 17, y: 30 },
+      maps: ['oldharbour', 'solenne', 'sol_clock', 'sol_shop', 'sol_lio', 'sol_guard', 'cistern1', 'cistern2'],
+      within: ['oldharbour', 'solenne', 'sol_clock', 'sol_shop', 'sol_lio', 'sol_guard', 'cistern1', 'cistern2'],
+      steps: [
+        [['ch3_start'], [at('oldharbour', 'teo'), at('oldharbour', 'halla'), at('oldharbour', 'bram3'), 'oldharbour:21,14', at('solenne', 'juno'), at('solenne', 'doorguard'), at('sol_lio', 'lio')], ['meridian1:16,26']],
+        [['ch3_start', 'lio_quest', 'b_drain', 'b_taxman'], [at('cistern1', 'lioshade'), at('cistern2', 'drain'), at('solenne', 'taxman')], []],
+        [['ch3_start', 'north_open', 'beat_aurel'], ['oldharbour:18,2', 'solenne:21,8'], []],
+        // repairs must not wall anybody in
+        [['ch3_start', 'north_open', 'beat_aurel', 'hb_kitchen', 'hb_forge', 'hb_clock', 'ch3_done', 'pen_done'], [at('oldharbour', 'pim4'), at('oldharbour', 'halla2'), at('oldharbour', 'ysolt3'), at('oldharbour', 'pen3')], []],
+      ],
+      end: ['ch3_start', 'north_open', 'beat_aurel', 'beat_engine', 'lio_quest'],
+    },
+    {
+      name: 'chapter 3, indoors', from: { map: 'meridian1', x: 16, y: 27 }, maps: ['meridian1', 'meridian2', 'meridian3'], within: ['meridian1', 'meridian2', 'meridian3'],
+      steps: [[['beat_aurel'], [at('meridian3', 'engine'), at('meridian3', 'ysolt'), at('meridian2', 'clerk')], []]], end: ['beat_aurel', 'beat_engine'],
+    },
+    {
+      name: 'chapter 4', from: { map: 'flats', x: 31, y: 38 }, maps: ['flats', 'sill', 'sill_shop', 'sill_kiln', 'glasscave', 'ftower1', 'ftower2', 'ftower3'],
+      steps: [
+        [['ch4_start'], [at('flats', 'dunn'), at('sill', 'oda'), at('sill', 'tamsin'), 'sill_kiln:6,5', 'flats:22,3', at('glasscave', 'undertow')], ['ftower1:16,30']],
+        [['ch4_start', 'met_sill', 'b_devil', 'b_thorn'], [at('flats', 'devil'), at('flats', 'thorn'), at('ftower3', 'burning')], []],
+        [['ch4_start', 'met_sill', 'beat_undertow', 'beat_glass'], ['glasscave:29,5', at('ftower3', 'oda2')], []],
+      ],
+      end: ['ch4_start', 'met_sill', 'beat_undertow', 'beat_glass'],
+    },
+    {
+      name: 'chapter 5', from: { map: 'orchard', x: 24, y: 41 }, maps: ['orchard', 'eventide', 'ev_ward', 'ev_shop', 'ev_ilse', 'hive', 'trunk1', 'trunk2', 'trunk3'],
+      steps: [
+        [['ch5_start'], [at('orchard', 'dunn2'), at('eventide', 'wenna'), at('eventide', 'ilse'), at('eventide', 'rowan'), at('hive', 'queen')], ['trunk1:17,32']],
+        [['ch5_start', 'beat_queen', 'honey_given', 'b_magpie', 'b_fly'], [at('orchard', 'magpie'), at('orchard', 'kite'), at('trunk3', 'everbloom')], []],
+        [['ch5_start', 'beat_queen', 'honey_given', 'beat_ever'], [at('trunk3', 'ilse2'), at('trunk3', 'rowan2')], []],
+        [['ch5_start', 'beat_queen', 'honey_given', 'beat_ever', 'ch5_done'], [at('eventide', 'ilse3')], []],
+      ],
+      end: ['ch5_start', 'beat_queen', 'honey_given', 'beat_ever'],
+    },
+  ];
+  it('every map belongs to a chapter here', () => {
+    expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
   });
-
-  it('puts every chest, person and lever in reach by the end', () => {
-    const r = explore(['started', 'met_tobin', 'smudge', 'light_open']);
-    const want = maps.flatMap((m) => [...m.chests, ...(m.levers ?? []), ...m.npcs.filter((n) => on(n, new Set(['started', 'smudge']))), ...(m.objects ?? []).filter((o) => !o.emptyIf)].map((o) => `${m.id}:${o.x},${o.y}`));
-    expect(missing(r, want)).toEqual([]);
-    expect(LEVERS.size).toBe(5);
+  describe.each(CHAPTERS)('$name', ({ from, maps: ids, steps, end, within }) => {
+    it('opens up in the order the story tells it', () => {
+      for (const [flags, want, not] of steps) {
+        const r = explore(flags, from, undefined, within);
+        expect(missing(r, want), flags.at(-1)).toEqual([]);
+        expect(not.filter((n) => r.touched.has(n)), flags.at(-1)).toEqual([]);
+        expect(r.stuck, `${flags.at(-1)}: stuck`).toEqual([]);
+        expect(r.crushed, `${flags.at(-1)}: standing on a shadow that moves away`).toEqual([]);
+      }
+    }, 30_000);
+    it('has every chest, person and lever in reach by the end', () => {
+      const r = explore(end, from, undefined, within);
+      const f = new Set(end);
+      const want = ids.map((i) => NOON_MAPS[i]).flatMap((m) => [...m.chests, ...(m.levers ?? []), ...m.npcs.filter((n) => on(n, f)), ...(m.objects ?? []).filter((o) => !o.emptyIf)].map((o) => `${m.id}:${o.x},${o.y}`));
+      expect(missing(r, want)).toEqual([]);
+    });
   });
-
-  it('needs the levers: the way up is shut until some are pulled', () => {
-    const r = explore(['started', 'met_tobin', 'smudge']);
-    const up = [...r.seen.values()].filter((s) => s.map === 'light3');
-    expect(up.length).toBeGreaterThan(0);
-    expect(up.every((s) => s.l.length >= 2)).toBe(true);
-  });
+  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
+    const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);
+  }, 30_000);
 });
 
 describe('the quest log', () => {
-  it('always has a next step until the chapter is over', () => {
+  it('always has a next step until the story so far is over', () => {
     const st = newGame();
-    for (const f of ['started', 'met_tobin', 'light_locked', 'smudge', 'saw_lever', 'beat_wickmoth']) {
+    const order = ['started', 'met_tobin', 'light_locked', 'smudge', 'saw_lever', 'beat_wickmoth', 'ch1_done', 'ch2_start', 'storm', 'landed', 'met_halfway', 'saw_becalm', 'saw_doldrum', 'beat_doldrum', 'wind_back'];
+    for (const f of order) {
       st.flags.push(f);
       expect(questLog(st)[0], f).toMatchObject({ done: false, side: false });
     }
-    st.flags.push('ch1_done');
-    expect(questLog(st)[0].done).toBe(true);
+    for (const f of ['ch2_done', 'ch3_start', 'saw_harbour', 'teo_joined', 'saw_shop', 'juno_city', 'beat_aurel', 'beat_engine']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The City of Noon', done: false });
+    }
+    for (const f of ['ch3_done', 'saw_flats', 'met_sill', 'saw_ftower', 'beat_glass']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Glass Flats', done: false });
+    }
+    for (const f of ['ch4_done', 'saw_orchard', 'met_eventide', 'beat_queen', 'honey_given', 'beat_ever']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Tall Orchard', done: false });
+    }
+    st.flags.push('ch5_done');
+    expect(questLog(st).filter((q) => !q.side && !q.done)).toEqual([]);
   });
   it('watches only flags that something sets', () => {
-    const src = readFileSync('src/noon/story/ch1.ts', 'utf8');
+    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
     const used = [...readFileSync('src/noon/story/quests.ts', 'utf8').matchAll(/(?:until|from): '([^']+)'/g)].map((m) => m[1]);
-    expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`))).toEqual([]);
+    // set by name, by paying for repairs, or one of a bounty's three flags
+    expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);
   });
 });

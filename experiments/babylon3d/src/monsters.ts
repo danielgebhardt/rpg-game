@@ -629,7 +629,7 @@ const BY_ID: Record<string, Maker> = {
   silvertobin: H(() => silver('tobin')),
   silvervex: H(() => silver('vex')),
   // beasts of the later chapters
-  rimehorn: M({ model: 'mo_Yeti', tall: 2.8, rim: 0xd0f0ff, rimPower: 0.5, colors: { Yeti_Secondary: 0x5a90c0 }, extra: hornsOn(2.35, 0, 0.5, 1.4, 0x8ad0f0) }),
+  rimehorn: M({ model: 'mo_Yeti', tall: 2.8, rim: 0xd0f0ff, rimPower: 0.5, colors: { Yeti_Secondary: 0x5a90c0 }, extra: hornsOn(2.12, 0.05, 0.3, 0.95, 0x8ad0f0) }),
   murkmother: C(kraken(), 2.7, { raw: 1.05 }),
   glassstag: M({ model: 'an_Stag', tall: 1.8, shine: 1, colors: { Material: 0x7ac8b8, 'Material.001': 0x3a8a80, 'Material.003': 0xc8f4ec, 'Material.010': 0xffd0a0 }, glow: 0x0c2824 }),
   mirrorqueen: H((t) => robed(t, { body: 'Mage', tall: 2.4, shine: 5, show: ['Cape'], cape: 0xa8b8f0, rim: 0xffffff, rimPower: 0.6, paint: { skin: 0xe8f0ff, hair: 0xe8ecff, cloth: 0xb8a8e8, cloth2: 0xf0f0ff, trim: 0xffffff, eyes: 0x6040c0 }, extras: async (k, on) => { wear.long(k, on, 0xf0f0ff, 1.5); await wear.crown(k, on, 0xf0e8ff, 0.95); const o = orbit(k, on, 0xd8e8ff, 6, 1.35, 1.0); ticks.set(k, o); } })),
