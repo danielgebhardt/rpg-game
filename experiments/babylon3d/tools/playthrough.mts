@@ -29,13 +29,13 @@ siegeWinch=siege_winch brazierA=brazier_a brazierB=brazier_b galleryA=gallery_a 
 thane=met_thane rimeLeverA=rime_a rimeLeverB=rime_b rimeLeverC=rime_c rimehorn=beat_rimehorn frostShrine=frost_found
 pell=met_pell seaGate=archive_open archLeverA=arch_a archLeverB=arch_b archLeverC=arch_c murkmother=beat_murkmother tideShrine=chapter6_done
 cuGate=cullet_met ansa=met_ansa slagLeverA=slag_a slagLeverB=slag_b slagLeverC=slag_c slagfather=beat_slagfather firstHearth=flame_taken ansa=reforged
-bellowsA=bellows_a bellowsB=bellows_b twins=beat_twins mirrorA=mirror_a mirrorB=mirror_b mirrorC=mirror_c glasswyrm=beat_glasswyrm dawnforge=chapter7_done ansa=ch8_start
+bellowsA=bellows_a bellowsB=bellows_b twins=beat_twins mirrorA/it_right=mirror_a mirrorB/it_left=mirror_b mirrorC/it_up=mirror_c glasswyrm=beat_glasswyrm dawnforge=chapter7_done ansa=ch8_start
 cmFarmer=candle_met ansel=met_ansel manorGate=manor_open gardenLeverA=garden_a gardenLeverB=garden_b wray=beat_wray duet=beat_duet
-candleSun=candle_sun candleMoon=candle_moon candleBell=candle_bell candleRose=candle_rose elianne=lyra_truth codex=beat_codex journal=read_journal hallClock/Ten_past_four=clock_set aldricGrave=aldric_grave
+candleSun=candle_sun candleMoon=candle_moon candleBell=candle_bell candleRose=candle_rose nurseryCradle=lyra_truth codex=beat_codex journal=read_journal hallClock/Ten_past_four=clock_set plotGate=plot_open aldricGrave=aldric_grave
 sanctumLeverA=sanct_a sanctumLeverB=sanct_b sanctumLeverC=sanct_c morvaneShadow=beat_shadow
 valeCoach/Lastlight=ch9_start llSable=gatehouse_key gatehouse=gatehouse_open ironLeverA=iron_a ironLeverB=iron_b chainwarden=beat_chainwarden
 lampA=lamp_a lampB=lamp_b lampC=lamp_c lampD=lamp_d lampeater=beat_lampeater
-mirrorA${MIRRORS.a.truth}=silver_a mirrorB${MIRRORS.b.truth}=silver_b mirrorC${MIRRORS.c.truth}=silver_c silverFour=beat_silver watchLever=watch_open NIGHT=night_3 stoppedHour=beat_stoppedhour lastKeeper=beat_morvane llSable=chapter9_done`.split(/\s+/);
+mirrorA${MIRRORS.a.truth}=silver_a mirrorB${MIRRORS.b.truth}=silver_b mirrorC${MIRRORS.c.truth}=silver_c silverFour=beat_silver watchLever=watch_open NIGHT stoppedHour=beat_stoppedhour lastKeeper=beat_morvane llSable=chapter9_done`.split(/\s+/);
 
 /** goal that starts a stretch, and the level the party has by then */
 const LEVELS: Record<string, number> = { 'odile=met_odile': 5, 'vexScene=vex_joined': 8, 'stormwing=beat_stormwing': 11, 'sluiceA=sluice_a': 11, 'pyreclaw=beat_pyreclaw': 13, 'leverA=mine_lever_a': 15, 'rockworm=beat_rockworm': 17, 'grimmald=beat_grimmald': 18, 'siegeA=siege_a': 20, 'sentinel=beat_sentinel': 21, 'sable=beat_sable': 22, 'rimeLeverA=rime_a': 23, 'rimehorn=beat_rimehorn': 24, 'murkmother=beat_murkmother': 24, 'slagfather=beat_slagfather': 25, 'twins=beat_twins': 28, 'glasswyrm=beat_glasswyrm': 29, 'wray=beat_wray': 31, 'codex=beat_codex': 33, 'morvaneShadow=beat_shadow': 34, 'chainwarden=beat_chainwarden': 36, 'silverFour=beat_silver': 37 };

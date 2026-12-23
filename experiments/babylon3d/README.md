@@ -8,4 +8,6 @@ An experiment: the same story, maps and rules as the main game, drawn in full 3D
 - `src/world/`: places built from the ASCII maps (ground, walls, houses, objects). `src/world.ts`: walking, talking, story scripts.
 - `src/battle.ts`, `src/arena.ts`, `src/fx.ts`: battles. `src/monsters.ts`, `src/actors*.ts`: everyone who moves. `src/ui/`: menus and dialogue.
 - `?map=cave2&x=12&y=10&ch=1` opens one place. `tools/world-shot.mts` walks about and takes pictures.
+- `tools/playthrough.mts` plays one game from New game to the end by itself, on foot and with real fights: run it after changing walking, maps or battles.
+- All people share one file of clips, `public/m/rig.bin` (`src/rig.ts`); after rebuilding the `ch_` models with `tools/assets.ts`, run `tools/rig.mts`.
 - Models: see `CREDITS.md`.
