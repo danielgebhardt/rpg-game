@@ -46,11 +46,32 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
     walls: { brickFace: { side: 'n:shaderock', top: 'n:shaderock', rough: 0.2 }, caveFace: { side: 'n:shaderock', top: 'n:shaderock' }, houseFace: { side: 'n:duskwash' }, towerFace: { side: 'n:nadirbrick', top: 'n:nadirtop', high: 2.6 } },
     house: { wall: 'n:duskwash', roof: 'n:roofPlum', roofB: 'n:roofPlum' },
   },
+  garden: {
+    obj: { tree: 'n:topiary', bush: 'n:hedge', pine: 'n:cypress', statue: 'statue' },
+    filler: { base: 'grass', obj: 'n:cypress' },
+    ground: { path: 'n:goldpave', stone: 'n:marble' },
+    walls: { brickFace: { side: 'n:palace', top: 'n:palacetop', high: 3 } },
+    house: { wall: 'n:limewash', roof: 'n:roofPlum', roofB: 'n:roofPlum' },
+  },
+  // hedges taller than a guest: walls of leaf, which cost far less to draw than bushes
+  maze: {
+    obj: { tree: 'n:topiary', bush: 'n:hedge', pine: 'n:cypress' },
+    filler: { base: 'grass', obj: 'n:cypress' },
+    ground: { path: 'n:goldpave', grass: 'n:gravel', grass2: 'n:gravel', flowers: 'n:gravel' },
+    grows: { grass: null, grass2: null, flowers: ['tuftF', 3] },
+    walls: { brickFace: { side: 'n:hedgeface', top: 'n:hedgetop', high: 1.5, rough: 0.12 } },
+  },
+  dream: {
+    obj: { bush: 'n:shroom', tree: 'n:cap' },
+    ground: { stone: 'n:nightboards', wood: 'n:nightboards' },
+    grows: { stone: null },
+    walls: { towerFace: { side: 'n:nightpaper', top: 'n:nadirtop', high: 2.8 } },
+  },
   palace: {
     obj: { bush: 'n:hedge', tree: 'n:topiary' },
-    ground: { grass: 'n:inlay', stone: 'n:palace', path: 'n:goldtile' },
+    ground: { grass: 'n:inlay', stone: 'n:palace', path: 'n:goldtile', wood: 'n:marble' },
     grows: { grass: null },
-    walls: { towerFace: { side: 'n:palace', top: 'n:palacetop', high: 2.9 }, brickFace: { side: 'n:palace', top: 'n:palacetop', high: 2.6 } },
+    walls: { towerFace: { side: 'n:palace', top: 'n:palacetop', high: 2.9 }, brickFace: { side: 'n:palace', top: 'n:palacetop', high: 2.6 }, houseFace: { side: 'n:limewash', top: 'n:gilt', high: 2.4 } },
   },
 };
 const SPAN = { shade: 'n:shade', light: 'n:beam', leaf: 'n:leaf' };
@@ -114,8 +135,51 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
       if (n && n.base !== 'gap' && !n.solid) extra.quad(face, [x, 0.03, y], [x + 1, 0.03, y], [x + 1, 0.03, y + 0.72], [x, 0.03, y + 0.72], { n: [0, 0.75, 0.65], cast: false, shade: (_x, _y, z) => 0.62 * (1 - (z - y) / 0.74) });
     }),
   );
+  if (m.id === 'avenue' && !flags.includes('ch7_done')) palace(extra);
   extra.build(d.group);
   return d;
+}
+
+/** The front of the great house at the end of the avenue: three storeys, a colonnade and too many domes, stood on the map's own wall. */
+function palace(g: Geo) {
+  const wall = mat('n:limewash');
+  const trim = mat('n:gilt');
+  const dome = mat('n:roofGold');
+  const pane = mat('flat', { color: 0xffc868 });
+  const dark = mat('flat', { color: 0x4a3a50 });
+  const [L, R, Z] = [10, 36, 6];
+  const mid = (L + R) / 2;
+  const storey = (x0: number, x1: number, y: number, h: number, z: number, deep: number) => {
+    const w = x1 - x0;
+    g.box(wall, (x0 + x1) / 2, y, z - deep / 2, w, h, deep, { shade: 0.95 });
+    g.box(trim, (x0 + x1) / 2, y + h, z - deep / 2, w + 0.3, 0.18, deep + 0.3);
+    const n = Math.round(w / 1.3);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + ((i + 0.5) * w) / n;
+      g.box(trim, x, y + 0.24, z + 0.02, 0.62, h - 0.5, 0.06);
+      g.box((i * 7 + y * 3) % 5 < 3 ? pane : dark, x, y + 0.32, z + 0.05, 0.42, h - 0.68, 0.06);
+    }
+  };
+  const cap = (x: number, y: number, z: number, r: number) => {
+    g.lathe(wall, x, y, z, [[r * 0.86, 0], [r * 0.86, r * 0.6], [r, r * 0.62], [r, r * 0.74]], 16);
+    g.lathe(dome, x, y + r * 0.74, z, [[r * 0.94, 0], [r * 1.02, r * 0.3], [r * 0.86, r * 0.75], [r * 0.46, r * 1.12], [r * 0.12, r * 1.32], [r * 0.06, r * 1.8], [0, r * 2.1]], 16);
+  };
+  // the ground floor's columns stand in front of the map's wall
+  for (let x = L + 0.6; x < R; x += 1.55) if (Math.abs(x - mid) > 1.7) {
+    g.lathe(wall, x, 0, Z + 0.2, [[0.24, 0], [0.24, 0.16], [0.16, 0.2], [0.14, 2.6], [0.22, 2.74], [0.22, 2.9]], 10);
+    if (Math.round(x / 1.55) % 2) { g.box(trim, x + 0.78, 0.7, Z + 0.03, 0.7, 1.7, 0.06); g.box(pane, x + 0.78, 0.8, Z + 0.06, 0.5, 1.5, 0.06); }
+  }
+  g.box(trim, mid, 2.9, Z - 2.3, R - L + 0.5, 0.24, 5.4);
+  storey(L + 0.4, R - 0.4, 3.14, 1.7, Z - 0.5, 4);
+  storey(mid - 7, mid + 7, 5, 1.5, Z - 1, 3.2);
+  storey(mid - 2.6, mid + 2.6, 5, 2.6, Z - 0.6, 3);
+  // the porch over the doors
+  for (const s of [-1, 1]) for (const o of [1.35, 1.9]) g.lathe(wall, mid + s * o, 0, Z + 0.42, [[0.28, 0], [0.28, 0.2], [0.19, 0.24], [0.16, 3.2], [0.27, 3.34], [0.27, 3.5]], 12);
+  g.box(trim, mid, 3.5, Z - 0.05, 4.7, 0.3, 1.2);
+  for (let i = 0; i < 6; i++) g.box(trim, mid, 3.8 + i * 0.15, Z - 0.05, 4.4 - i * 0.74, 0.15, 1);
+  g.box(dark, mid, 0, Z + 0.04, 2.1, 2.7, 0.1);
+  cap(mid, 7.7, Z - 2, 1.9);
+  for (const s of [-1, 1]) { cap(mid + s * 5.8, 6.6, Z - 2.2, 0.85); cap(mid + s * 11.4, 4.95, Z - 2, 1.15); cap(mid + s * 8.6, 4.95, Z - 1.4, 0.6); }
 }
 
 /** The orchard's wood is alive: leaves along the top of it, a shelf of fungus down the side, flowers where the light gets in. */

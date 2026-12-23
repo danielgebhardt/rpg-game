@@ -63,7 +63,7 @@ export const MAPS5: Record<string, NoonMap> = {
       'T............................................T',
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
-    npcs: [{ id: 'pen5', x: 30, y: 41, look: 'nw_penumbra', dir: 'left', talk: 'underDown', showIf: 'ch5_done' }, { id: 'dunn2', x: 26, y: 40, look: 'nw_dunn', dir: 'left', talk: 'dunnBack' }, { id: 'picker', x: 20, y: 26, look: 'nw_picker', wander: true, talk: 'picker' }],
+    npcs: [{ id: 'hobb5', x: 22, y: 42, look: 'nw_hobb', dir: 'right', talk: 'hobbGo', showIf: 'ch6_done' }, { id: 'pen5', x: 30, y: 41, look: 'nw_penumbra', dir: 'left', talk: 'underDown', showIf: 'ch5_done' }, { id: 'dunn2', x: 26, y: 40, look: 'nw_dunn', dir: 'left', talk: 'dunnBack' }, { id: 'picker', x: 20, y: 26, look: 'nw_picker', wander: true, talk: 'picker' }],
     foes: [
       { id: 'q1', x: 10, y: 27, troop: 'aphid4', roam: 3 }, { id: 'q2', x: 33, y: 25, troop: 'snout2', roam: 3 }, { id: 'q3', x: 34, y: 33, troop: 'aphidsnout', roam: 3 },
       { id: 'q4', x: 10, y: 16, troop: 'looper2', roam: 3 }, { id: 'q5', x: 33, y: 10, troop: 'looperpod', roam: 3 }, { id: 'q6', x: 16, y: 33, troop: 'snoutpod', roam: 3 },

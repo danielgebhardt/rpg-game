@@ -1,6 +1,7 @@
 /** Chapter 6. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
+import { invite } from './invite';
 import type { Ctx, Script } from './ctx';
 
 const VOTES = ['vote_a', 'vote_b', 'vote_c'];
@@ -84,6 +85,7 @@ export const CH6: Record<string, Script> = {
   },
   tarry: async (c) => {
     const { st } = c;
+    if (await invite(c, 'tarry')) return;
     if (has(st, 'chair_done')) {
       if (has(st, 'chair_thanks')) return c.say('I go up at nine, and I sit. Children climb on me. At night I come home, and I sit HERE, for a change.', 'Tarry');
       await c.say('I was standing there, this morning, with my hands up. And I felt something against the backs of my knees.', 'Tarry');
@@ -108,7 +110,7 @@ export const CH6: Record<string, Script> = {
     if (votes(c) === 3) return moot(c);
     if (has(st, 'met_ennelos')) return c.say(`${['No stones', 'One stone', 'Two stones'][votes(c)]} so far. Ask Second: he's by the east gate, not standing in front of anybody. Ask Miss Umber, by the school. And somebody ought to ask old Dwindle, if you can get to him. He's gone to live on the island in the Still Water, east of here.`, 'Tarry');
     await c.say('Do sit down. I always say it. You can\'t think how nice it is to be able to.', 'Tarry');
-    await c.say('I\'m Tarry. I belong to the statue, in the square, upstairs. Thirty years, with both hands in the air. Then one day it was noon, and I came off, and I put them DOWN.', 'Tarry');
+    await c.say('I\'m Tarry. I belong to the statue, in the square, upstairs. Fifteen years, with both hands in the air. Then one day it was noon, and I came off, and I put them DOWN.', 'Tarry');
     await c.say('You all came off at noon.', 'Maris');
     await c.say('Everyone in Solenne who had a shadow. There was a tug, and we were falling, and then we were here. It was dreadful, for about a week. And then somebody opened a shop.', 'Tarry');
     await c.say('That\'s the crier\'s shadow. He whispers. He says that it\'s such a relief. That\'s the sweeper\'s. She makes a mess. We\'d never been asked what we LIKED, you see.', 'Tarry');
@@ -343,7 +345,7 @@ export const CH6: Record<string, Script> = {
     await c.say('Where\'s the knot? There was a post, at the other two. There was something to untie it FROM.', 'Teo');
     await c.say('The thread comes down through the roof of the world, as thin as a hair and too bright to look at. It goes round and round on the floor, and it is tied, very tight, about a pair of footprints.');
     await c.say('They are small, and quite dark. There is nobody standing in them.');
-    await c.say('I thought it might be you. When you came into the square I thought, that\'s my face. I\'ve had it carved over me for thirty years. I ought to know the back of it.', 'Tarry');
+    await c.say('I thought it might be you. When you came into the square I thought, that\'s my face. I\'ve had it carved over me for fifteen years. I ought to know the back of it.', 'Tarry');
     await c.say('What do you mean?', 'Smudge');
     await c.say('I\'m only the shadow of a stone that looks like her, dear.', 'Tarry');
     await c.say('Nobody moves. Then Smudge goes across the floor, very slowly, the way you would go up to a horse, and puts one foot in one footprint, and the other foot in the other.');
@@ -387,7 +389,7 @@ export const CH6: Record<string, Script> = {
     await c.say('She\'s doing it by hand.', 'Smudge');
     await c.say('Then every bell in the empire speaks, not loudly. There is a noise behind it, like somebody breathing very carefully.');
     await c.say('I did promise you dinner. I think that you had better come now. I should so like not to be on my own.', 'Halcyon');
-    await c.say('End of chapter 6. The road to the palace is not open yet. Penumbra will take you up and down whenever you like, Ennelos still has a board, and Tarry has something that she would like to ask.');
+    await c.say('End of chapter 6. A carriage is waiting on the orchard road. Penumbra will take you up and down whenever you like, Ennelos still has a board, and Tarry has something that she would like to ask.');
   },
 };
 async function moot(c: Ctx) {

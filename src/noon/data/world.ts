@@ -5,5 +5,6 @@ import { MAPS3 } from './maps3';
 import { MAPS4 } from './maps4';
 import { MAPS5 } from './maps5';
 import { MAPS6 } from './maps6';
+import { MAPS7 } from './maps7';
 
-export const NOON_MAPS: Record<string, NoonMap> = { ...MAPS1, ...MAPS2, ...MAPS3, ...MAPS4, ...MAPS5, ...MAPS6 };
+export const NOON_MAPS: Record<string, NoonMap> = { ...MAPS1, ...MAPS2, ...MAPS3, ...MAPS4, ...MAPS5, ...MAPS6, ...MAPS7 };
