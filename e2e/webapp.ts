@@ -46,7 +46,7 @@ try {
   // a look experiment (scripts/experiments.ts) goes straight to the network and stays out of the game's cache
   const cached = () => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)))).flat());
   const before = await cached();
-  if (before.some((u) => u.includes('/experiments/') && !u.includes('/long-noon/'))) fail('experiments are precached');
+  if (before.some((u) => u.includes('/experiments/') && !/\/(long-noon|hd2d)\//.test(u))) fail('experiments are precached');
   await page.goto(new URL('experiments/e2e-probe/', url).href);
   if ((await page.title()) !== 'probe') fail('the service worker answered for an experiment');
   await page.evaluate(() => fetch('asset.txt').then((r) => r.text()));
@@ -64,6 +64,9 @@ try {
   await page.waitForFunction(() => (window as any).__rpg?.title?.on && document.querySelector('#ui .title-menu .row'), null, { timeout: 20000 });
   await page.evaluate(() => document.fonts.ready);
   console.log('ok: the second game boots offline too');
+  await page.goto(new URL('experiments/hd2d/', url).href);
+  await page.waitForFunction(() => (window as any).__hd?.title.on && document.querySelector('#ui .title-menu .row'), null, { timeout: 20000 });
+  console.log('ok: and the first game in HD-2D');
   await page.goto(url);
   await booted();
   console.log('ok: and the first game after it');

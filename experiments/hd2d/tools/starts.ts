@@ -10,7 +10,7 @@ const D = <T>(f: string) => g.page.evaluate(`(async () => { const h = __hd; ${f}
 await g.shot(`${out}/start0.png`);
 await D(`h.ui.closeAll(); h.stop(); window.__noEnc = true; h.battle.speed = 4; h.title.close(); document.querySelectorAll('.title').forEach((e) => e.remove())`);
 const last = await D<number>('return h.chapters');
-ok(last === (process.env.CH10 === 'closed' ? 9 : 10), `${last} chapters to start from`);
+ok(last === 10, `${last} chapters to start from`);
 for (let n = 2; n <= last; n++) {
   const r = await D<{ map: string; walked: boolean; flags: string[]; party: string }>(`const s = h.chapterStart(${n}); h.setGame(s.st); await h.world.enter({ then: s.then }); await D.settle(60000);
     const w = h.world; const a = { ...w.at }; let walked = false;

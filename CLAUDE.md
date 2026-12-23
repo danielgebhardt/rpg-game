@@ -18,7 +18,7 @@
 - CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
 - Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
   `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
-  ignores that path, except for the second game's. They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
+  ignores that path (not for `GAME_PAGES`, see "Two looks"). They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
 
 ## Code map
 - `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).
@@ -195,12 +195,20 @@
   card previews each hero's version under "Attune to...". Checked by `tests/resonance.test.ts` (each hero's version vs the
   shard as it was, in boss sims) and `e2e/resonance.ts`. A new shard needs a `resonance` entry for all four heroes.
 
+- Two looks, one game (`src/look.ts`): 2D (`src/`, Phaser) and HD-2D (`experiments/hd2d/`, its own page). One choice for both games (`dawnshard.look.v1`; `SECOND_2D` says whether the second game has a 2D
+  version), changed on the opening screen (`lookSwitch` in PickScene), in either title menu, or in Settings, which autosaves, replaces the page and carries on there (`#resume`; nothing happens if the
+  save fails). Both read the same saves and settings: `experiments/hd2d/core/` only re-exports `src/` (never put code there), so a new item, map or flag is in both looks at once, but needs drawing in
+  both. HD-2D's Chapters are visits: `setVisiting` keeps them out of the saves. HD-2D's own old saves (`ds-hd2d.*`) are offered once (`oldsave.ts`) and never deleted.
+  Checked by `tests/look.test.ts`, `e2e/looks.ts`, `e2e/pick.ts`.
+- Battery saver (setting `saver`, HD-2D in both games): `Stage.saver` and `Stage.due` in `experiments/hd2d/src/gfx/stage.ts`: 30 frames a second, fewer pixels, no depth of field or cast shadows. Compare with `tools/saver.ts`.
+- `experiments/hd2d` and `experiments/long-noon` are real parts of the site (`GAME_PAGES` in `scripts/lib/webapp.ts`): both must build or nothing is deployed, and both are stored for offline play.
+
 ## The second game: Dawnshard II, The Long Noon (`src/noon/`)
 - The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
 - It is drawn in HD-2D (the owner's pick). Story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
   from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts) and must not edit it.
 - Its own page, `/rpg-game/experiments/long-noon/`, opened from the main page's opening screen (keep the path: old links use it). It is a real game, not an experiment: the deploy fails if it
-  can't be built, and `scripts/experiments.ts` writes its files into the service worker (`withSecondGame` in `scripts/lib/webapp.ts`), which keeps them in a cache of their own (`dawnshard2-*`) for offline play.
+  can't be built, and `scripts/experiments.ts` writes its files into the service worker (`withGamePages` in `scripts/lib/webapp.ts`), which keeps them in a cache of their own (`dawnshard2-*`) for offline play.
 - `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure. Keep drawing out of them.
 - In `experiments/long-noon/src/`: `title.ts`, `roam.ts` (walking about), `dial.ts` (a battle), `places.ts` (a skin per region: ground, walls, trees; battlegrounds in `FIELDS`), `textures.ts`
   (`n:*` textures, trees, props), `moods.ts` (light by story progress), `cast.ts` (people's builds), `art/boss*.ts` (sculpted bosses, joined in `foes.ts`; other foes are the small

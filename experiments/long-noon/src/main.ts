@@ -3,7 +3,7 @@
  * saves are src/noon/; the renderer, windows and sounds are the first game's HD-2D version (experiments/hd2d).
  */
 import { currentMusic, pauseAudioWhenHidden } from '../../hd2d/core/game/audio';
-import { applySettings } from '../../hd2d/core/game/session';
+import { applySettings, settings } from '../../hd2d/core/game/session';
 import { PX } from '../../hd2d/src/gfx/air';
 import { DAY, Stage } from '../../hd2d/src/gfx/stage';
 import { UI } from '../../hd2d/src/ui/ui';
@@ -90,6 +90,7 @@ async function howTo() {
 let last = 0;
 let stopped = false;
 function frame(dt: number) {
+  stage.saver = !!settings().saver;
   PX.value = stage.renderer.domElement.height / (2 * Math.tan((stage.camera.fov * Math.PI) / 360));
   if (world.active) world.update(dt);
   if (battle.on) battle.update(dt);
@@ -99,6 +100,7 @@ function frame(dt: number) {
 function loop(t: number) {
   if (stopped) return;
   requestAnimationFrame(loop);
+  if (!stage.due(t)) return;
   const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
   last = t;
   frame(dt);

@@ -7,7 +7,8 @@ import { skillFacts } from '../data/skillinfo';
 import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
-import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
+import { switchLook } from '../look';
+import { addItem, allHeroes, attune, autosave, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
 import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
 import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
 import { questLog, questTag } from '../game/quests';
@@ -572,6 +573,7 @@ async function settingsMenu(ui: UI, y: number) {
         { label: 'Sound', right: c.sound ? 'On' : 'Off' },
         { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
         { label: 'Party bar', right: c.partyBar ? 'On' : 'Off' },
+        { label: 'Look', right: '2D' },
       ],
       { x: ui.panelX + 84, y, w: 150 },
     );
@@ -580,5 +582,12 @@ async function settingsMenu(ui: UI, y: number) {
     if (r === 1) updateSettings({ sound: !c.sound });
     if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
     if (r === 3) updateSettings({ partyBar: !c.partyBar });
+    if (r === 4 && (await ui.ask('Switch to HD-2D? The game autosaves and carries on from this spot. HD-2D uses more battery.'))) {
+      if (autosave(game())) {
+        switchLook(1, 'hd2d', true);
+        return new Promise(() => {}); // the page is on its way out
+      }
+      ui.toast('Could not save, so nothing was switched.');
+    }
   }
 }

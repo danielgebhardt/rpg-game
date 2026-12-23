@@ -5,6 +5,7 @@ import { COLORS, UI } from '../../ui/ui';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { applySettings, setGame } from '../session';
 import { hasSave, latestSave, loadGame, newGame, saveInfo, type SaveInfo, type Slot } from '../state';
+import { LOOK_NAME, switchLook } from '../../look';
 import { MAPS } from '../../data/maps';
 import { fmtTime } from '../../ui/fieldmenu';
 
@@ -98,11 +99,11 @@ export class TitleScene extends Phaser.Scene {
       const save = hasSave();
       // big buttons for thumbs; under them, a snapshot of the save Continue loads
       const bw = Math.min(W - 40, 150);
-      const by = Math.min(Math.round(H * 0.6), H - (3 * BTN_ROW + 16 + 58 + 14));
-      const card = this.saveCard(latestSave(), by + 3 * BTN_ROW + 10 + 6);
-      const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Other game' }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
+      const by = Math.min(Math.round(H * 0.6), H - (4 * BTN_ROW + 16 + 58 + 14));
+      const card = this.saveCard(latestSave(), by + 4 * BTN_ROW + 10 + 6);
+      const r = await this.ui.choose([{ label: 'New Game' }, { label: 'Continue', disabled: !save }, { label: 'Look', right: LOOK_NAME['2d'] }, { label: 'Other game' }], { x: Math.round(W / 2 - bw / 2), y: by, w: bw, cancel: false, start: save ? 1 : 0, row: BTN_ROW });
       for (const o of card) o.destroy();
-      if (r === 2) {
+      if (r === 3) {
         this.scene.start('pick');
         return;
       }
@@ -111,6 +112,11 @@ export class TitleScene extends Phaser.Scene {
         setGame(newGame());
         await this.prologue();
         this.scene.start('world', { intro: true });
+        return;
+      }
+      if (r === 2) {
+        if (!(await this.ui.ask('Switch to HD-2D? It has the same saved games. It looks richer, but uses more battery.'))) continue;
+        switchLook(1, 'hd2d', false);
         return;
       }
       if (r === 1) {

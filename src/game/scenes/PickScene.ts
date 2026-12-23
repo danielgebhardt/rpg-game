@@ -3,6 +3,7 @@ import { characterFrames } from '../../art/chars';
 import { MAPS } from '../../data/maps';
 import { PixelCanvas } from '../../engine/pixel';
 import { addSheet, addTexture, FONT, FONT_BIG } from '../../engine/textures';
+import { getLook, LOOK_NAME, lookUrl, otherLook, setLook } from '../../look';
 import { GAME_NAME } from '../../name';
 import { HERO_IDS, HEROES } from '../../noon/data/heroes';
 import { latest } from '../../noon/save';
@@ -15,13 +16,15 @@ const CARD = 72;
 
 /**
  * The opening screen: the first game above, The Long Noon below, each with its newest save. The first game goes on in
- * this page; the second is a page of its own (experiments/long-noon/), which reads the same browser storage.
+ * this page, or in HD-2D on its own (experiments/hd2d/) by the switch in its half; the second is a page of its own (experiments/long-noon/), which reads the same browser storage.
  */
 export class PickScene extends Phaser.Scene {
   private sel = 0;
   private gone = false;
   private labels: Phaser.GameObjects.BitmapText[] = [];
   private cursors: Phaser.GameObjects.Image[] = [];
+  /** the switch between 2D and HD-2D: where a tap changes it */
+  private look?: { hit: Phaser.Geom.Rectangle; flip: () => void };
 
   constructor() {
     super('pick');
@@ -44,6 +47,8 @@ export class PickScene extends Phaser.Scene {
     this.words(0, W, mid, GAME_NAME.toUpperCase(), 'A tale of Aldmere', COLORS.gold, 0xc8b8e8);
     this.card(0, W, mid, one ? one.party.map((p) => p.id) : ['kael', 'lyra', 'tobin', 'vex'], one ? 'Continue' : 'New Game', one ? (MAPS[one.map]?.name ?? '') : '', one?.party[0]?.level);
 
+    this.lookSwitch(W, mid);
+
     this.day(W, mid, H - mid);
     this.words(mid, W, H - mid, `${GAME_NAME.toUpperCase()} II`, 'The Long Noon', 0xfff8e0, 0xffffff);
     const where = this.card(mid, W, H - mid, two ? two.party.map((u) => `n_${u.id}`) : HERO_IDS.map((id) => `n_${id}`), two ? 'Continue' : 'New Game', '', two?.party[0]?.level);
@@ -56,13 +61,14 @@ export class PickScene extends Phaser.Scene {
     this.add.bitmapText(4, 4, FONT, `v${__APP_VERSION__}`).setTint(0x5a5a7a);
 
     this.mark();
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.go(p.y < mid ? 0 : 1));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => (this.look?.hit.contains(p.x, p.y) ? this.look.flip() : this.go(p.y < mid ? 0 : 1)));
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         this.sel = e.key === 'ArrowUp' ? 0 : 1;
         sfx('cursor');
         this.mark();
-      } else if (['Enter', ' ', 'z', 'Z'].includes(e.key)) this.go(this.sel);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.look?.flip();
+      else if (['Enter', ' ', 'z', 'Z'].includes(e.key)) this.go(this.sel);
     });
 
     // another screen shape: draw it again. Coming back from the second game's page can bring this one back as it was left.
@@ -88,11 +94,35 @@ export class PickScene extends Phaser.Scene {
     this.mark();
     unlockAudio();
     sfx('confirm');
-    if (game === 0) return void this.scene.start('title', { open: true });
-    this.labels[1].setText('Loading...');
-    this.cursors[1].setVisible(false);
+    if (game === 0 && getLook(1) === '2d') return void this.scene.start('title', { open: true });
+    this.labels[game].setText('Loading...');
+    this.cursors[game].setVisible(false);
     // a moment for the word to be drawn and the sound to be heard
-    this.time.delayedCall(150, () => window.location.assign('./experiments/long-noon/'));
+    this.time.delayedCall(150, () => window.location.assign(lookUrl(game === 0 ? 1 : 2, 'hd2d')));
+  }
+
+  /** Which look the first game opens in: a small button in its half's right-hand corner, by the crystal. Left out where there's no room. */
+  private lookSwitch(W: number, h: number) {
+    this.look = undefined;
+    const at = this.gap(0, h);
+    const [w, tall] = [50, 32];
+    if (at.size < tall + 4) return;
+    const x = W - w - 8;
+    const y = Math.round(at.y - tall / 2);
+    drawWindow(this.add.graphics(), x, y, w, tall);
+    this.add.bitmapText(Math.round(x + w / 2), y + 4, FONT, 'Look').setOrigin(0.5, 0).setTint(COLORS.dim);
+    const now = this.add.bitmapText(Math.round(x + w / 2), y + 17, FONT, LOOK_NAME[getLook(1)]).setOrigin(0.5, 0).setTint(COLORS.gold);
+    this.look = {
+      // a little past its frame, for thumbs
+      hit: new Phaser.Geom.Rectangle(x - 6, y - 6, w + 14, tall + 12),
+      flip: () => {
+        if (this.gone) return;
+        unlockAudio();
+        setLook(otherLook(getLook(1)));
+        now.setText(LOOK_NAME[getLook(1)]);
+        sfx('cursor');
+      },
+    };
   }
 
   private words(y: number, W: number, h: number, name: string, line: string, c1: number, c2: number) {

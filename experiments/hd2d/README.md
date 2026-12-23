@@ -1,10 +1,10 @@
 # Dawnshard in HD-2D
 
-A look experiment: the game rebuilt with [Three.js](https://threejs.org) as pixel-art figures in lit 3D dioramas.
+The first game's second look (Settings or title, `src/look.ts`): the game rebuilt with [Three.js](https://threejs.org) as pixel-art figures in lit 3D dioramas.
 Published at `/rpg-game/experiments/hd2d/` by `scripts/experiments.ts`.
 
-- `core/` is a copy of the main game's story, data and rules (`src/data`, `src/game`, `src/world`) as of 2026-12-22, with its own
-  save keys (`ds-hd2d.*`). Nothing here reads or writes the main game's saves, and there is no service worker.
+- `core/` holds no code: each file re-exports the main game's own (`src/data`, `src/game`, `src/world`), so both looks always have the
+  same story, rules and saves (`dawnshard.*`). `src/oldsave.ts` offers a game from when HD-2D kept its own saves (`ds-hd2d.*`), once.
 - `src/gfx/` turns a map into a scene: ground and water, houses, walls, trees and props, weather, and the renderer (shadows, depth of
   field, bloom, colour grade). `src/art/` draws the figures and monsters. `src/ui/` is the HTML interface.
 - `src/world.ts` is exploring, `src/battle.ts` fights (`src/arena.ts` the places they happen, `src/fx.ts` the magic), `src/title.ts` the title.

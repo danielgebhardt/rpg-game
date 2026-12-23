@@ -295,7 +295,13 @@ const AUTO_KEY = 'dawnshard.autosave.v1';
 export type Slot = 'manual' | 'auto';
 const keyOf = (slot: Slot) => (slot === 'auto' ? AUTO_KEY : KEY);
 
+let visiting = false;
+/** A game started from HD-2D's Chapters list has a made-up party: while it is played, nothing is written to the real saves. */
+export const setVisiting = (on: boolean) => void (visiting = on);
+export const isVisiting = () => visiting;
+
 function write(slot: Slot, st: GameState) {
+  if (visiting) return false;
   try {
     localStorage.setItem(keyOf(slot), JSON.stringify({ ...st, savedAt: Date.now() }));
     return true;
@@ -344,11 +350,20 @@ export interface Settings {
   textSpeed: number;
   /** the party status strip at the top while exploring */
   partyBar: boolean;
+  /** the see-through map in the corner (HD-2D) */
+  minimap?: boolean;
+  /** how far back the camera stands while exploring: 1 is normal (HD-2D) */
+  view?: number;
+  /** fewer frames, no blur, no cast shadows (HD-2D) */
+  saver?: boolean;
 }
 const SKEY = 'dawnshard.settings.v1';
+/** where HD-2D kept its own settings before both looks shared these; only read */
+const OLD_HD_SKEY = 'ds-hd2d.settings.v1';
 export function loadSettings(): Settings {
   try {
-    return { music: true, sound: true, textSpeed: 2, partyBar: true, ...JSON.parse(localStorage.getItem(SKEY) ?? '{}') };
+    const { minimap, view } = JSON.parse(localStorage.getItem(OLD_HD_SKEY) ?? '{}') ?? {};
+    return { music: true, sound: true, textSpeed: 2, partyBar: true, ...(minimap === undefined ? {} : { minimap }), ...(view === undefined ? {} : { view }), ...JSON.parse(localStorage.getItem(SKEY) ?? '{}') };
   } catch {
     return { music: true, sound: true, textSpeed: 2, partyBar: true };
   }
