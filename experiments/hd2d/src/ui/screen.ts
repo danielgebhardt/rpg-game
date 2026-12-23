@@ -68,19 +68,20 @@ export function stat(name: string, value: number, max: number, cls = '') {
   return s;
 }
 
-/** One hero: face, name, level, HP and MP. */
-export function heroCard(m: Hero): HTMLElement {
+/** One hero: face, name, level, HP and MP, and a note in place of the level. */
+export function heroCard(m: Hero, note = ''): HTMLElement {
   const cls = CLASSES[m.id];
   const s = heroStats(m);
   const c = h('div', `card${m.hp <= 0 ? ' ko' : ''}`);
   const face = c.appendChild(h('div', 'face'));
   face.append(portrait(cls.look, 56));
   const who = c.appendChild(h('div', 'who'));
-  who.append(h('b', '', cls.hero), h('span', '', `Lv ${m.level} ${cls.className}`));
+  who.append(h('b', '', cls.hero), h('span', '', note || `Lv ${m.level} ${cls.className}`));
   if (m.poison) who.append(h('br'), h('span', 'psn', 'Poisoned'));
   const bars = c.appendChild(h('div', 'bars'));
   bars.append(stat('HP', m.hp, s.hp, 'hp'), stat('MP', m.mp, s.mp, 'mp'));
   return c;
 }
 
-export const heroRows = (filter?: (m: Hero) => boolean): Row[] => game().party.map((m) => ({ label: CLASSES[m.id].hero, el: heroCard(m), disabled: filter ? !filter(m) : false }));
+/** A card for each hero; `why` greys one out and says why. */
+export const heroRows = (why: (m: Hero) => string = () => ''): Row[] => game().party.map((m) => ({ label: CLASSES[m.id].hero, el: heroCard(m, why(m)), disabled: !!why(m) }));

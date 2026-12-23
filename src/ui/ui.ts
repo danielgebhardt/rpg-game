@@ -7,16 +7,25 @@ import Phaser from 'phaser';
 import { sfx } from '../game/audio';
 import { FONT, textWidth } from '../engine/textures';
 import { LINE_HEIGHT } from '../engine/fontdata';
+import { menuKey, type MenuKey } from '../game/keys';
 import { settings } from '../game/session';
 
 export const DEPTH_UI = 1000;
+/** a line of text in a window */
 export const ROW = 12;
+/** a row to tap, unless a list asks for another height: about 30 pixels on a phone */
+export const TAP_ROW = 16;
 /** height of the tabs over a list */
 const TAB_H = 20;
 
 export const COLORS = {
   text: 0xffffff,
-  dim: 0x8890b0,
+  /** small print: light enough to read on the window's blue */
+  dim: 0xc4cce8,
+  /** a row that can't be used now */
+  off: 0x8890b0,
+  good: 0x8cf09a,
+  bad: 0xff9a86,
   gold: 0xffd860,
   hp: 0x7cf08a,
   low: 0xff6a5a,
@@ -92,11 +101,15 @@ export interface Tabs {
 
 interface Modal {
   /** what kind of window this is (tests wait for a menu before pressing keys) */
-  kind?: 'say' | 'choose';
-  key: (k: 'up' | 'down' | 'left' | 'right' | 'ok' | 'cancel') => void;
+  kind?: 'say' | 'choose' | 'hero';
+  key: (k: MenuKey) => void;
   tap: (x: number, y: number) => void;
   /** a finger dragged dy logical pixels since it went down (lists scroll with it); end on release */
   drag?: (dy: number, end: boolean) => void;
+  /** the mouse is over a spot (never a finger): lists put the cursor there */
+  hover?: (x: number, y: number) => void;
+  /** the wheel turned by this many rows */
+  wheel?: (rows: number) => void;
 }
 
 export class UI {
@@ -110,28 +123,17 @@ export class UI {
     kb?.on('keydown', (e: KeyboardEvent) => {
       const m = this.modals[this.modals.length - 1];
       if (!m) return;
-      const map: Record<string, Parameters<Modal['key']>[0]> = {
-        ArrowUp: 'up',
-        ArrowDown: 'down',
-        ArrowLeft: 'left',
-        ArrowRight: 'right',
-        z: 'ok',
-        Z: 'ok',
-        Enter: 'ok',
-        ' ': 'ok',
-        x: 'cancel',
-        X: 'cancel',
-        Escape: 'cancel',
-        Backspace: 'cancel',
-      };
-      const k = map[e.key];
+      const k = menuKey(e);
       if (k) m.key(k);
     });
     let dragging = false;
     scene.input.on('pointerdown', () => (dragging = false));
     scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.isDown) return;
       const m = this.modals[this.modals.length - 1];
+      if (!p.isDown) {
+        if (!p.wasTouch) m?.hover?.(p.x, p.y);
+        return;
+      }
       if (!m?.drag) return;
       if (!dragging && Math.abs(p.y - p.downY) <= 8) return;
       dragging = true;
@@ -140,6 +142,8 @@ export class UI {
     scene.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       const m = this.modals[this.modals.length - 1];
       if (!m) return;
+      // the right button goes back
+      if (!p.wasTouch && p.button === 2) return m.key('cancel');
       if (dragging) {
         dragging = false;
         m.drag?.(p.upY - p.downY, true);
@@ -149,15 +153,25 @@ export class UI {
       if (Math.hypot(p.upX - p.downX, p.upY - p.downY) > 10) return;
       m.tap(p.x, p.y);
     });
-    // a mouse wheel scrolls lists too
+    // a mouse wheel scrolls lists too; a trackpad sends many small turns, which add up to rows
+    let turned = 0;
     scene.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => {
       const m = this.modals[this.modals.length - 1];
-      if (m?.kind === 'choose') m.key(dy > 0 ? 'down' : 'up');
+      if (!m?.wheel) return;
+      turned = Math.sign(dy) === Math.sign(turned) ? turned + dy : dy;
+      const rows = Math.trunc(turned / 40);
+      if (!rows) return;
+      turned -= rows * 40;
+      m.wheel(Math.max(-3, Math.min(3, rows)));
     });
+    scene.input.mouse?.disableContextMenu();
   }
 
   /** Toasts sit below this many logical pixels from the top (the world's party strip sets it). */
   topInset = 0;
+  /** toasts go to the foot of the screen (the field menu, whose top shows the party) */
+  toastLow = false;
+  private toasts: { objs: (Phaser.GameObjects.Graphics | Phaser.GameObjects.BitmapText)[] }[] = [];
 
   get W() {
     return this.scene.scale.gameSize.width;
@@ -198,6 +212,7 @@ export class UI {
 
   private pop() {
     this.modals.pop();
+    this.pointer(false);
     const objs = this.objs.pop() ?? [];
     for (const o of objs) o.destroy();
   }
@@ -285,17 +300,19 @@ export class UI {
    */
   choose(
     rows: (Row | string)[],
-    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height (taller rows are easier to tap) */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined; /** where the list is scrolled to: read when it opens and kept up to date, so a list shown again stays put */ view?: { top: number }; /** a row of tabs on top (left and right move along it): one that is picked resolves as TAB + its number */ tabs?: Tabs } = {},
+    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined; /** where the list is scrolled to: read when it opens and kept up to date, so a list shown again stays put */ view?: { top: number }; /** a row of tabs on top (left and right move along it): one that is picked resolves as TAB + its number */ tabs?: Tabs } = {},
   ): Promise<number> {
-    const R = o.row ?? ROW;
+    const R = o.row ?? TAP_ROW;
     // text and cursor sit in the middle of a taller row
     const pad = Math.floor((R - ROW) / 2);
     return new Promise((resolve) => {
       const items: Row[] = rows.map((r) => (typeof r === 'string' ? { label: r } : r));
-      const maxRows = Math.min(o.maxRows ?? 10, items.length || 1);
-      const contentW = Math.max(...items.map((r) => textWidth(r.label) + (r.right ? textWidth(r.right) + 12 : 0)), o.title ? textWidth(o.title) : 0, 40);
+      const title = o.title ? o.title.split('\n') : [];
+      const titleH = title.length ? title.length * ROW + 2 : 0;
+      // never taller than the screen
+      const maxRows = Math.max(1, Math.min(o.maxRows ?? 10, items.length || 1, Math.floor((this.H - titleH - 18) / R)));
+      const contentW = Math.max(...items.map((r) => textWidth(r.label) + (r.right ? textWidth(r.right) + 12 : 0)), ...title.map((t) => textWidth(t) - 10), 40);
       const w = o.w ?? Math.min(this.panelW, contentW + 28);
-      const titleH = o.title ? ROW + 2 : 0;
       const h = maxRows * R + 10 + titleH;
       const x = o.x ?? Math.floor((this.W - w) / 2);
       let y = o.y ?? Math.floor((this.H - h) / 2);
@@ -311,14 +328,12 @@ export class UI {
           const tw = Math.round(x + (i + 1) * tabW) - tx;
           const on = i === tabs.at;
           objs.push(this.win(tx, tabY, tw, TAB_H, on ? 1 : 0.7));
-          objs.push(this.text(tx + Math.floor((tw - textWidth(name)) / 2), tabY + Math.floor((TAB_H - ROW) / 2) + 1, name, on ? COLORS.gold : tabs.dim?.[i] ? COLORS.dim : COLORS.text));
+          objs.push(this.text(tx + Math.floor((tw - textWidth(name)) / 2), tabY + Math.floor((TAB_H - ROW) / 2) + 1, name, on ? COLORS.gold : tabs.dim?.[i] ? COLORS.off : COLORS.text));
         });
       }
       const g = this.win(x, y, w, h);
       objs.push(g);
-      if (o.title) {
-        objs.push(this.text(x + 8, y + 6, o.title, COLORS.name));
-      }
+      title.forEach((t, i) => objs.push(this.text(x + 8, y + 6 + i * ROW, t, i ? COLORS.text : COLORS.name)));
       const top = y + 6 + titleH;
       const labels: Phaser.GameObjects.BitmapText[] = [];
       const rights: Phaser.GameObjects.BitmapText[] = [];
@@ -342,8 +357,8 @@ export class UI {
         if (o.view) o.view.top = scroll;
         for (let i = 0; i < maxRows; i++) {
           const it = items[scroll + i];
-          labels[i].setText(it ? it.label : '').setTint(it?.disabled ? COLORS.dim : (it?.color ?? COLORS.text));
-          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.dim : (it?.rightColor ?? COLORS.text));
+          labels[i].setText(it ? it.label : '').setTint(it?.disabled ? COLORS.off : (it?.color ?? COLORS.text));
+          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.off : (it?.rightColor ?? COLORS.text));
         }
         cursor.setY(top + (sel - scroll) * R + pad + 4);
         cursor.setVisible(items.length > 0);
@@ -374,6 +389,14 @@ export class UI {
         sfx('cursor');
         render();
       };
+      const scrollTo = (to: number) => {
+        const next = Math.max(0, Math.min(items.length - maxRows, to));
+        if (next === scroll) return;
+        scroll = next;
+        sel = Math.max(scroll, Math.min(scroll + maxRows - 1, sel));
+        sfx('cursor');
+        render();
+      };
       this.push(
         {
           kind: 'choose',
@@ -389,17 +412,23 @@ export class UI {
               done(-1);
             }
           },
+          hover: (px, py) => {
+            this.pointer(false);
+            if (tabs && px >= x && px < x + w && py >= tabY && py < y) return this.pointer(true);
+            const i = Math.floor((py - top + 1) / R);
+            if (px < x || px > x + w || i < 0 || i >= maxRows || scroll + i >= items.length) return;
+            this.pointer(true);
+            if (scroll + i === sel) return;
+            sel = scroll + i;
+            render();
+          },
+          // the view moves and stops at the ends; the cursor stays in it
+          wheel: (n) => scrollTo(scroll + n),
           // swipe to scroll: the list follows the finger a row at a time
           drag: (dy, end) => {
             if (items.length <= maxRows) return;
             if (dragFrom < 0) dragFrom = scroll;
-            const next = Math.max(0, Math.min(items.length - maxRows, dragFrom - Math.round(dy / R)));
-            if (next !== scroll) {
-              scroll = next;
-              sel = Math.max(scroll, Math.min(scroll + maxRows - 1, sel));
-              sfx('cursor');
-              render();
-            }
+            scrollTo(dragFrom - Math.round(dy / R));
             if (end) dragFrom = -1;
           },
           tap: (px, py) => {
@@ -465,17 +494,39 @@ export class UI {
     return r === 0;
   }
 
-  /** A brief banner at the top (location names, "Saved"). */
+  /** A brief banner (location names, "Saved"). */
   toast(s: string, ms = 1400) {
-    const lines = s.split('\n');
+    const lines = s.split('\n').flatMap((l) => wrap(l, this.panelW - 20));
     const w = Math.max(...lines.map((l) => textWidth(l))) + 20;
+    const h = 18 + (lines.length - 1) * ROW;
     const x = Math.floor((this.W - w) / 2);
-    const y = this.topInset ? this.topInset + 4 : 8;
-    const g = this.win(x, y, w, 18 + (lines.length - 1) * ROW, 0.92);
-    const t = this.text(x + 10, y + 4, s);
-    g.setDepth(DEPTH_UI + 5);
-    t.setDepth(DEPTH_UI + 6);
-    this.scene.tweens.add({ targets: [g, t], alpha: 0, delay: ms, duration: 400, onComplete: () => (g.destroy(), t.destroy()) });
+    // one at a time: the last one makes room
+    this.clearToasts();
+    const y = this.toastLow ? this.H - h - 8 : this.topInset ? this.topInset + 4 : 8;
+    const g = this.win(x, y, w, h, 0.92);
+    const t = this.text(x + 10, y + 4, lines.join('\n'));
+    g.setDepth(DEPTH_UI + 8);
+    t.setDepth(DEPTH_UI + 9);
+    const me = { objs: [g, t] };
+    this.toasts.push(me);
+    this.scene.tweens.add({ targets: me.objs, alpha: 0, delay: ms, duration: 400, onComplete: () => this.dropToast(me) });
+  }
+
+  private dropToast(t: UI['toasts'][number]) {
+    const i = this.toasts.indexOf(t);
+    if (i < 0) return;
+    this.toasts.splice(i, 1);
+    this.scene.tweens.killTweensOf(t.objs);
+    for (const o of t.objs) o.destroy();
+  }
+
+  /** Takes banners down at once (a menu opens over the name of the place). */
+  clearToasts() {
+    while (this.toasts.length) this.dropToast(this.toasts[0]);
+  }
+
+  private pointer(on: boolean) {
+    this.scene.game.canvas.style.cursor = on ? 'pointer' : '';
   }
 
   /** Blocks input until tapped; used for "hold" moments. */

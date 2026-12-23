@@ -98,6 +98,7 @@ let last = 0;
 let stopped = false;
 function frame(dt: number) {
   stage.saver = !!settings().saver;
+  stage.calm = !!settings().calm;
   PX.value = stage.renderer.domElement.height / (2 * Math.tan((stage.camera.fov * Math.PI) / 360));
   if (world.active) world.update(dt);
   if (battle.on) battle.update(dt);

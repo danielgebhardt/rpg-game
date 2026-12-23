@@ -290,7 +290,10 @@ export class Stage {
     this.mOut.uniforms.uFlashA.value = a;
   }
 
+  /** Settings > Screen shake Off */
+  calm = false;
   shake(amp = 0.12, ms = 300) {
+    if (this.calm) return;
     this.shakeAmp = amp;
     this.shakeT = ms;
   }

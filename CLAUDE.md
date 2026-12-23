@@ -43,6 +43,11 @@
 - After a defeat, or an error in a script or battle (`trouble`), the party can try again from `remember()` (session.ts: the state before the scene or fight) or load a save (`waysBack`). In a script, `c.battle` lost without `loseOk` ends the game.
 - The phone's Back button: `src/back.ts` (presses Escape while a game is played). A page that replaces itself calls `letGo` first. Play time counts through `tick`, never by the raw gap between frames.
   All of this is checked by `tests/saves.test.ts` and `e2e/saves.ts` (both looks). `window.__rpg.scripts` / `__hd.scripts` let a check add a script of its own.
+- Menus of both looks share their rules, so they always agree: `src/game/gear.ts` (what a piece of gear changes, what matters to that hero first; who gains; sell prices, also for found gear;
+  amounts), `src/game/useitem.ts` (who needs an item or a healing spell, and why not; nothing is wasted), `src/game/keys.ts` (`menuKey`: WASD, any case; `CONTROLS`, the Controls page) and
+  `settingRows()` in `session.ts` (volumes, text and battle speed, screen shake = `calm`, party bar). A new common setting is one row there. Tested in `tests/menus.test.ts` (also that names fit a phone's windows).
+- 2D lists (`UI.choose`): rows of 16 px or more (`TAP_ROW`), 18 to 20 where there is room. `COLORS.dim` is for details to read, `COLORS.off` for what can't be picked. Toasts show one at a time, at the foot of the
+  screen while the field menu is open (`toastLow`). A row that can't be picked should say why. In e2e use `tapRow(page, 'Equip')` (lib.ts), never row positions.
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
   element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
   (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.

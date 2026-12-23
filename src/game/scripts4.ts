@@ -92,7 +92,7 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
         if (!slot) continue;
         if (saveGame(c.st, slot)) {
           c.sfx('chest');
-          await c.say(`Your journey was saved in ${slotName(slot)}.`, '');
+          c.toast(`Saved in ${slotName(slot)}.`);
         } else await c.say('The game could not be saved.', '');
         continue;
       }

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chapterStart } from '../experiments/hd2d/src/chapters.ts';
 import type { GameState } from '../src/game/state.ts';
-import { serve, sleep } from './lib.ts';
+import { serve, sleep, tapRow } from './lib.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const only = process.argv.slice(2).find((a) => !a.startsWith('--'));
@@ -169,7 +169,7 @@ const parts: Record<string, (hd: boolean, say: (c: unknown, m: string) => void) 
     await t.calm();
     await t.menu();
     if (hd) await t.p.locator('.list .row', { hasText: 'Save' }).first().evaluate((e) => (e as HTMLElement).click());
-    else await t.nth(6); // Items, Skills, Equip, Shards, Status, Quests, Save
+    else await tapRow(t.p, 'Save'), await sleep(450);
     say(await t.see(/Slot 1[\s\S]*Slot 2[\s\S]*Slot 3[\s\S]*Copy this game/), 'three slots and the way to copy');
     await t.shot('slots');
     await t.nth(1);

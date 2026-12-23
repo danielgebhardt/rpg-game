@@ -8,6 +8,7 @@ import { BootScene } from './game/scenes/BootScene';
 import { CreditsScene } from './game/scenes/CreditsScene';
 import { GameOverScene } from './game/scenes/GameOverScene';
 import { PickScene } from './game/scenes/PickScene';
+import { settings } from './game/session';
 import { TitleScene } from './game/scenes/TitleScene';
 import { WorldScene } from './game/scenes/WorldScene';
 
@@ -24,6 +25,17 @@ function metrics() {
 }
 
 (window as unknown as { __rpg: Record<string, unknown> }).__rpg = {};
+
+/** Settings > Screen shake Off: every scene's camera stays still, and flashes are faint. */
+const camera = Phaser.Cameras.Scene2D.Camera.prototype;
+const { shake, flash } = camera;
+camera.shake = function (...a) {
+  return settings().calm ? this : shake.apply(this, a);
+};
+camera.flash = function (ms, r = 255, g = 255, b = 255, ...rest) {
+  const k = settings().calm ? 0.25 : 1;
+  return flash.call(this, ms, r * k, g * k, b * k, ...rest);
+};
 
 function boot() {
   const m = metrics();
@@ -46,6 +58,11 @@ function boot() {
   // the phone's Back button stays in a game that is being played
   const on = (k: string) => game.scene.isActive(k);
   handleBack(() => on('world') || on('battle') || on('gameover') || on('credits'));
+  // Settings > Battle speed (the first game's battles)
+  game.events.once('ready', () => {
+    const battle = game.scene.getScene('battle');
+    battle.events.on('create', () => (battle.tweens.timeScale = battle.time.timeScale = settings().battleSpeed ?? 1));
+  });
   let pending = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(pending);

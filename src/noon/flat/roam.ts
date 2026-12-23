@@ -465,7 +465,7 @@ export class RoamScene extends Phaser.Scene {
       unlockAudio();
       if (!free()) return;
       if (['z', 'Z', 'Enter', ' '].includes(e.key)) void this.interact();
-      if (['x', 'X', 'Escape', 'm'].includes(e.key)) void this.menu();
+      if (['x', 'escape', 'm'].includes(e.key.toLowerCase())) void this.menu();
     });
     const drop = () => {
       this.joy?.ring.destroy();

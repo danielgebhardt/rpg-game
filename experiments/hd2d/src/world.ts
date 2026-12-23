@@ -417,7 +417,7 @@ export class World {
       this.keys.add(e.key.toLowerCase());
       if (this.ui.busy || this.busy || e.repeat) return;
       if (['z', 'Z', 'Enter', ' '].includes(e.key)) void this.interact();
-      if (['x', 'X', 'Escape', 'm'].includes(e.key)) void this.openMenu();
+      if (['x', 'escape', 'm'].includes(e.key.toLowerCase())) void this.openMenu();
     });
     on(window, 'keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     on(window, 'blur', () => this.keys.clear());

@@ -337,7 +337,7 @@ async function quests(ui: UI, st: NoonState, party: Party) {
   const y = party.bottom + 3;
   for (let start = 0; ; ) {
     // tapping a row again does nothing more; a tap outside closes
-    start = await ui.choose(log.map((q) => ({ label: q.title, right: q.done ? 'Done' : q.side ? 'Side' : 'Story', color: q.done ? COLORS.dim : q.side ? undefined : COLORS.name })), {
+    start = await ui.choose(log.map((q) => ({ label: q.title, right: q.done ? 'Done' : q.side ? 'Side' : 'Story', color: q.done ? COLORS.off : q.side ? undefined : COLORS.name })), {
       x: ui.panelX, y, w: ui.panelW, row: ROW, maxRows: Math.max(3, Math.min(log.length, Math.floor((ui.H - y - 90) / ROW))), title: `Quests: ${log.filter((q) => !q.done).length} open`, tapSelects: true, start, onMove: (i) => sheet.draw({ y: ui.H - 4, bottom: true, lines: [log[i].text] }),
     });
     if (start >= 0) continue;

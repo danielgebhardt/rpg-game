@@ -2,8 +2,9 @@
 import { CLASSES } from '../../core/data/classes';
 import { ITEMS, SHOPS, type Item, type ItemKind } from '../../core/data/items';
 import { sfx } from '../../core/game/audio';
+import { amounts, betterFor, betterForText, changes, isGear, longChanges, sellPrice, shortChanges } from '../../core/game/gear';
 import { game } from '../../core/game/session';
-import { addItem, canEquip, equip, gearDelta, healAll } from '../../core/game/state';
+import { addItem, canEquip, equip, healAll, heroStats } from '../../core/game/state';
 import { itemIcon } from './fieldmenu';
 import { ICONS } from './icons';
 import { Screen } from './screen';
@@ -21,11 +22,11 @@ const SELL_TABS: { name: string; kind: ItemKind }[] = [
 
 /** Who can wear an item, and what it would change. */
 function equipInfo(it: Item): string {
-  if (it.kind !== 'weapon' && it.kind !== 'armor' && it.kind !== 'accessory') return '';
+  if (!isGear(it)) return '';
   const slot = it.kind;
   const parts = game()
     .party.filter((m) => canEquip(m.id, it.id))
-    .map((m) => `${CLASSES[m.id].hero}: ${m.equip[slot] === it.id ? 'wearing one' : delta(gearDelta(m, slot, it.id)) || 'no change'}`);
+    .map((m) => `${CLASSES[m.id].hero}: ${m.equip[slot] === it.id ? 'wearing one' : (slot === 'accessory' ? shortChanges(changes(m, slot, it.id), 4).replace(/ (?=[+-])/g, ', ') : delta(longChanges(changes(m, slot, it.id)))) || 'no change'}`);
   return parts.length ? parts.join('\n') : 'Nobody in the party can use this.';
 }
 
@@ -84,7 +85,7 @@ async function buy(s: Screen, list: string[]) {
     const it = ITEMS[list[pick]];
     let qty = 1;
     if (it.kind === 'use') {
-      const opts = [1, 3, 5, 10].filter((n) => n * it.price <= st.gold);
+      const opts = amounts(Math.min(99, Math.floor(st.gold / it.price)));
       const q = await ui.choose(opts.map((n) => ({ label: `×${n}`, right: `${n * it.price} G` })), { title: `How many ${it.name}?` });
       if (q < 0) continue;
       qty = opts[q];
@@ -95,11 +96,13 @@ async function buy(s: Screen, list: string[]) {
     s.refreshGold();
     ui.toast(`Bought ${it.name}${qty > 1 ? ` ×${qty}` : ''}`);
     // offer to equip new gear straight away
-    if (it.kind === 'weapon' || it.kind === 'armor' || it.kind === 'accessory') {
+    if (isGear(it)) {
       const slot = it.kind;
-      const able = st.party.filter((m) => canEquip(m.id, it.id));
+      // those who gain most first
+      const best = betterFor(st, it.id);
+      const able = st.party.filter((m) => canEquip(m.id, it.id)).sort((a, b) => (best.indexOf(a) + 1 || 9) - (best.indexOf(b) + 1 || 9));
       if (!able.length) continue;
-      const r = await ui.choose([...able.map((m) => ({ label: CLASSES[m.id].hero, right: delta(gearDelta(m, slot, it.id).split(' ').slice(0, 2).join(' ')) || 'same' })), { label: 'Keep in bag' }], { title: 'Equip it now?' });
+      const r = await ui.choose([...able.map((m) => ({ label: CLASSES[m.id].hero, right: shortChanges(changes(m, slot, it.id), 3).replace(/ (?=[+-])/g, ', ') || 'same', rightColor: best.includes(m) ? 0xa5dc7c : undefined })), { label: 'Keep in bag' }], { title: 'Equip it now?' });
       if (r >= 0 && r < able.length) equip(st, able[r], slot, it.id);
     }
   }
@@ -112,7 +115,7 @@ async function sell(s: Screen) {
   let start = 0;
   const view = { top: 0 };
   for (;;) {
-    const all = Object.keys(st.inv).filter((i) => ITEMS[i] && ITEMS[i].kind !== 'key' && ITEMS[i].price > 0);
+    const all = Object.keys(st.inv).filter((i) => sellPrice(i) > 0);
     if (!all.length) {
       ui.toast('You have nothing I can buy.');
       return;
@@ -123,10 +126,11 @@ async function sell(s: Screen) {
     const ids = of(tab);
     s.page('Sell');
     const host = s.box('body');
-    const price = (i: string) => Math.floor(ITEMS[i].price / 2);
+    const price = sellPrice;
+    const about = (i: string) => ({ head: ITEMS[i].name, text: ITEMS[i].desc, facts: [betterForText(st, i), st.inv[i] === 1 ? 'Your last one.' : '', `I'll give you ${price(i)} G for one.`].filter(Boolean).join('\n') });
     const pick = await ui.choose(
       ids.map((i) => ({ label: `${ITEMS[i].name} ×${st.inv[i]}`, right: `${price(i)} G`, icon: itemIcon(ITEMS[i]) })),
-      { host, infoHost: s.info(), start, view, tabs: { names: SELL_TABS.map((t) => t.name), at: tab, dim, none: 'You have none of these to sell.' }, tapSelects: true, keep: true, action: 'Sell', info: (i) => ({ head: ITEMS[ids[i]].name, text: `I'll give you ${price(ids[i])} G for that.`, facts: ITEMS[ids[i]].desc }) },
+      { host, infoHost: s.info(), start, view, tabs: { names: SELL_TABS.map((t) => t.name), at: tab, dim, none: 'You have none of these to sell.' }, tapSelects: true, keep: true, action: 'Sell', info: (i) => about(ids[i]) },
     );
     if (pick < 0) return;
     if (pick >= TAB) {
@@ -136,16 +140,20 @@ async function sell(s: Screen) {
     }
     start = pick;
     const id = ids[pick];
-    if ((await ui.choose([`Sell for ${price(id)} G`, 'Cancel'], { title: ITEMS[id].name })) !== 0) continue;
-    addItem(st, id, -1);
-    st.gold += price(id);
+    // one, or how many of a stack
+    const opts = amounts(st.inv[id]);
+    const n = await ui.choose([...(opts.length === 1 ? [`Sell for ${price(id)} G`] : opts.map((k) => ({ label: k === st.inv[id] ? `All ${k}` : `×${k}`, right: `${k * price(id)} G` }))), 'Cancel'], { title: ITEMS[id].name });
+    if (n < 0 || n >= opts.length) continue;
+    addItem(st, id, -opts[n]);
+    st.gold += opts[n] * price(id);
     sfx('buy');
   }
 }
 
 export async function innFlow(ui: UI, price: number, who: string, sleep: () => Promise<void>) {
   const st = game();
-  const yes = await ui.ask(`Welcome, travellers! A warm bed is ${price} gold a night per party. Would you like to rest?`, who);
+  const rested = st.party.every((m) => m.hp >= heroStats(m).hp && m.mp >= heroStats(m).mp && !m.poison);
+  const yes = await ui.ask(`Welcome, travellers! ${rested ? 'You all look well rested already. ' : ''}A warm bed is ${price} gold a night per party. Would you like to rest?`, who);
   if (!yes) {
     await ui.say('Safe travels, then.', who);
     return;

@@ -102,7 +102,7 @@ async function switch2d(p: Page, quickHeal: boolean) {
   await p.evaluate(() => void (window as any).__rpg.world.openMenu());
   await sleep(500);
   await nth(p, quickHeal ? 8 : 7);
-  await nth(p, 4);
+  await nth(p, 6); // under Music, Sound, Text speed, Battle speed, Screen shake, Party bar
 }
 async function switchHd(p: Page) {
   await p.evaluate(() => void (window as any).__hd.world.openMenu());

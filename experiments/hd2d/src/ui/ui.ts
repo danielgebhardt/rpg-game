@@ -10,9 +10,10 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/alegreya-sans/latin-900-italic.css';
 import './style.css';
 import { sfx, unlockAudio } from '../../core/game/audio';
+import { menuKey, type MenuKey } from '../../core/game/keys';
 import { settings } from '../../core/game/session';
 
-export type Key = 'up' | 'down' | 'left' | 'right' | 'ok' | 'cancel';
+export type Key = MenuKey;
 
 export interface Row {
   label: string;
@@ -89,8 +90,6 @@ export const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?
 export const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 export const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-const KEYS: Record<string, Key> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', z: 'ok', Z: 'ok', Enter: 'ok', ' ': 'ok', x: 'cancel', X: 'cancel', Escape: 'cancel', Backspace: 'cancel' };
-
 export class UI {
   readonly root: HTMLElement;
   /** css px at the top taken by the party strip; toasts and the area title sit below it */
@@ -109,13 +108,18 @@ export class UI {
     for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'click', 'wheel'] as const) this.root.addEventListener(ev, (e) => e.stopPropagation());
     this.root.addEventListener('pointerdown', () => unlockAudio());
     window.addEventListener('keydown', (e) => {
-      const k = KEYS[e.key];
+      const k = menuKey(e);
       if (!k || !this.busy) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat && k !== 'up' && k !== 'down') return;
       unlockAudio();
       this.key(k);
+    });
+    // the right button goes back, instead of opening the browser's own menu
+    window.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (this.busy && !matchMedia('(pointer: coarse)').matches) this.key('cancel');
     });
   }
 
@@ -469,6 +473,7 @@ export class UI {
     const f = this.root.appendChild(h('div', 'flash'));
     f.style.background = css(color);
     f.style.animationDuration = `${ms}ms`;
+    if (settings().calm) f.classList.add('calm');
     setTimeout(() => f.remove(), ms);
   }
 
