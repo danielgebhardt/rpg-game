@@ -332,6 +332,8 @@ export interface Settings {
   textSpeed: number;
   /** the party status strip at the top while exploring */
   partyBar: boolean;
+  /** the see-through map in the corner (HD-2D version) */
+  minimap?: boolean;
 }
 const SKEY = 'ds-hd2d.settings.v1';
 export function loadSettings(): Settings {

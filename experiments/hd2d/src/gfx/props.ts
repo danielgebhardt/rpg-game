@@ -23,6 +23,10 @@ export interface At {
   tx: number;
   ty: number;
   seed: number;
+  /** the map's id */
+  map: string;
+  /** a colour for crystals */
+  tint?: number;
   /** same object on the neighbouring tile? */
   same(dx: number, dy: number): boolean;
   /** open ground on the neighbouring tile? */
@@ -54,7 +58,7 @@ definePix('tuftReed', () => tufts(32, 6, [0x3a4a28, 0x506432, 0x688040, 0x849a50
 definePix('tuftMoss', () => tufts(24, 8, [0x1c3a30, 0x285242, 0x366c52, 0x4a8860, 0x66a672, 0x8cc48a], 28));
 
 const F = { fade: true } as const;
-const W = (n: string, o: MatOpts = {}) => mat(n, { ...F, ...o });
+export const W = (n: string, o: MatOpts = {}) => mat(n, { ...F, ...o });
 
 export const TREES: Record<string, { leaf: string[]; bark: string; kind: 'round' | 'pine' | 'bare' | 'palm'; tint?: number }> = {
   tree: { leaf: ['leafA', 'leafB', 'leafC'], bark: 'bark', kind: 'round' },
@@ -70,7 +74,7 @@ export const TREES: Record<string, { leaf: string[]; bark: string; kind: 'round'
 };
 
 /** A card of leaves: faces the camera more or less, but is lit as part of a round crown. */
-function card(g: Geo, m: THREE.Material, x: number, y: number, z: number, s: number, roll: number, tilt: number, n: V3, shade: number) {
+export function card(g: Geo, m: THREE.Material, x: number, y: number, z: number, s: number, roll: number, tilt: number, n: V3, shade: number) {
   const c = Math.cos(roll) * s * 0.5;
   const d = Math.sin(roll) * s * 0.5;
   const ct = Math.cos(tilt);
@@ -197,9 +201,9 @@ export function tuft(c: Ctx3, tex: string, x: number, z: number, s: number, k: n
   c.g.tri(b, [p[0], p[2], p[1]], [0, 1, 0], [[u0, 0], [u1, 1], [u1, 0]], [shade * 1.08, lo, shade * 1.08]);
 }
 
-const flat = (color: number, emissive?: number) => mat('flat', { color, emissive, fade: true });
+export const flat = (color: number, emissive?: number) => mat('flat', { color, emissive, fade: true });
 
-function flame(c: Ctx3, x: number, y: number, z: number, s: number, color = 0xffa040) {
+export function flame(c: Ctx3, x: number, y: number, z: number, s: number, color = 0xffa040) {
   c.g.box(flat(0x000000, 0xffe0a0), x, y, z, 0.09 * s, 0.16 * s, 0.09 * s);
   c.g.box(flat(0x000000, color), x, y - 0.02, z, 0.15 * s, 0.1 * s, 0.15 * s);
   c.glow(x, y + 0.1 * s, z, 1.5 * s, color, 0.5);
@@ -414,12 +418,13 @@ export const PROPS: Record<string, Prop> = {
   },
   crystal: (c, a) => {
     const y = c.h(a.x, a.z);
+    const col = a.tint ?? 0x88d0ff;
     c.g.rock(W('caveFace'), a.x, y, a.z, 0.5, 0.26, 0.42, 7, 1);
-    crystal(c, a.x, y + 0.1, a.z, 1.15, 0xffb050, 0.05);
-    crystal(c, a.x - 0.24, y + 0.1, a.z + 0.06, 0.6, 0xffb050, 0.45);
-    crystal(c, a.x + 0.25, y + 0.1, a.z + 0.02, 0.7, 0xffb050, -0.4);
-    c.glow(a.x, y + 0.7, a.z, 4, 0xffa040, 0.55);
-    c.emit({ x: a.x, y: y + 1.0, z: a.z + 0.3, color: 0xffa648, power: 20, range: 11, flicker: 0.08 });
+    crystal(c, a.x, y + 0.1, a.z, 1.15, col, 0.05);
+    crystal(c, a.x - 0.24, y + 0.1, a.z + 0.06, 0.6, col, 0.45);
+    crystal(c, a.x + 0.25, y + 0.1, a.z + 0.02, 0.7, col, -0.4);
+    c.glow(a.x, y + 0.7, a.z, 4, col, 0.55);
+    c.emit({ x: a.x, y: y + 1.0, z: a.z + 0.3, color: col, power: 20, range: 11, flicker: 0.08 });
   },
   stairsUp: (c, a) => {
     const y = c.h(a.x, a.z);
@@ -470,7 +475,7 @@ export function pillar(c: Ctx3, a: At, tex: string) {
 
 export function crystal(c: Ctx3, x: number, y: number, z: number, h: number, color: number, lean: number) {
   const k = new THREE.Color(color);
-  const m = mat('flat', { color: k.clone().multiplyScalar(0.55).getHex(), emissive: k.getHex(), fade: true, gloss: true });
+  const m = mat('flat', { color: k.clone().multiplyScalar(0.55).getHex(), emissive: k.clone().multiplyScalar(0.55).getHex(), fade: true, gloss: true });
   c.g.push(x, y, z, 0.4, 1, 0, lean);
   c.g.lathe(m, 0, 0, 0, [[h * 0.13, 0], [h * 0.2, h * 0.32], [h * 0.17, h * 0.62], [0, h]], 6, { shade: 0.9 });
   c.g.pop();
