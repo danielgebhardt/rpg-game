@@ -4,7 +4,7 @@
  * Needs `npm run build` and `npx tsx scripts/experiments.ts` first.
  */
 import { sleep } from './lib';
-import { TOP, back, enter, fail, finish, key, leave, look, page, press, settle, shot, srv, top, until } from './noonplay';
+import { HOME, TOP, back, enter, fail, finish, key, leave, look, page, press, settle, shot, srv, top, until } from './noonplay';
 
 const MENU = `window.__rpg.battle.on && !window.__rpg.battle.b.over && ${TOP} === 'choose'`;
 const battle = <T,>(f: string) => page.evaluate((f) => (0, eval)(`((b) => ${f})(window.__rpg.battle)`), f) as Promise<T>;
@@ -15,7 +15,7 @@ await finish(async () => {
   await page.goto(srv.url);
   await until(`window.__rpg?.game?.scene?.isActive('title')`, 'first game title');
   await page.evaluate(() => localStorage.setItem('dawnshard.save.v1', '{"keep":"me"}'));
-  await page.goto(`${srv.url}experiments/long-noon/`);
+  await page.goto(HOME);
   await until('window.__rpg?.title.on', 'opening screen');
   await shot('1-open');
 
