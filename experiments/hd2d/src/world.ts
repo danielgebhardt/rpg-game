@@ -354,13 +354,17 @@ export class World {
     if (this.aboard()) return !this.isSea(x, y) && (this.cell(x, y)?.solid ?? true);
     if (this.shipAt(x, y)) return false;
     const c = this.cell(x, y);
-    return !c || c.solid || !!this.chestAt(x, y) || !!this.npcAt(x, y);
+    return !c || c.solid || this.barred(x, y) || !!this.chestAt(x, y) || !!this.npcAt(x, y);
+  }
+  /** A door with something to say instead of a way in (Brindle under siege): knock on it, don't stand in it. */
+  private barred(x: number, y: number) {
+    return this.cell(x, y)?.obj === 'door' && !this.warpAt(x, y) && !!this.map.objects?.some((o) => o.x === x && o.y === y);
   }
   private passable = (x: number, y: number) => {
     if (this.aboard()) return this.isSea(x, y);
     if (this.shipAt(x, y)) return true;
     const c = this.cell(x, y);
-    if (!c || c.solid || this.chestAt(x, y)) return false;
+    if (!c || c.solid || this.barred(x, y) || this.chestAt(x, y)) return false;
     const n = this.npcAt(x, y);
     return !n || !!n.def.wander;
   };
