@@ -20,7 +20,7 @@ const SUNSET: Partial<Mood> = { sun: 0xff7848, sunPower: 4.2, sunFrom: [-0.95, 0
 /** the last rim of it */
 const RIM: Partial<Mood> = { ...SUNSET, sun: 0xe86a78, sunPower: 1.5, sunFrom: [-0.98, 0.12, 0.2], sky: 0x5a5cb0, ground: 0x4a4060, fog: 0x6a5080, back: 0x544878, ambient: 1.1, bloom: 0.95, shadows: 0xc8ccff, lantern: 4 };
 /** It isn't held up any more. It is just up. */
-const GLARE: Partial<Mood> = { sun: 0xffffff, sunPower: 4.7, sunFrom: [0.02, 1, 0.06], sky: 0xd8ecff, ground: 0xd8c8a0, ambient: 1.25, fog: 0xfff4d8, back: 0xf4ecd0, fogNear: 7, fogFar: 40, bloom: 1, exposure: 1.06, saturation: 0.82, cloud: 0, wind: 0.05 };
+const GLARE: Partial<Mood> = { sun: 0xffffff, sunPower: 4.1, sunFrom: [0.02, 1, 0.06], sky: 0xd8ecff, ground: 0xd8c8a0, ambient: 1.25, fog: 0xfff4d8, back: 0xf4ecd0, fogNear: 13, fogFar: 46, bloom: 0.8, exposure: 0.9, saturation: 0.86, cloud: 0, wind: 0.05 };
 const CAVE = mood({ sunPower: 1.0, sun: 0x90a8ff, sunFrom: [-0.3, 0.9, 0.35], sky: 0x4a6a9a, ground: 0x3a2c30, ambient: 1.55, fog: 0x0a0e18, fogNear: 6, fogFar: 26, back: 0x04050a, saturation: 1.1, shadows: 0xd8e4ff, lights: 0xfff0dc, bloom: 0.8, vignette: 0.58, cloud: 0, wind: 0.25, lantern: 19, exposure: 1.18 });
 const HALL = mood({ ...CAVE, sun: 0xffecd0, sky: 0x9ab0d0, ground: 0x4a4038, ambient: 1.05, sunPower: 2.0, fog: 0x283040, back: 0x10141e, lantern: 6, vignette: 0.48, fogFar: 32 });
 const ROOM = mood({ sunPower: 2.5, sun: 0xffe0b0, sunFrom: [-0.45, 0.8, 0.5], sky: 0xffe8cc, ground: 0x8a6a4c, ambient: 1.35, fog: 0x100a08, fogNear: 20, fogFar: 60, back: 0x070504, bloom: 0.6, vignette: 0.52, cloud: 0, wind: 0.2, shadows: 0xece4ff });

@@ -98,12 +98,12 @@ export const NOON_SONGS: Record<string, Song> = {
   },
   // Below Stairs: a lullaby somebody is humming over the washing up
   noonStairs: {
-    bpm: 84,
+    bpm: 96,
     loop: true,
     parts: {
-      lead: 'c5:6 d5:2 c5:4 | a4:8 f4:4 | g4:6 a4:2 g4:4 | e4:12 | f4:6 g4:2 a4:4 | c5:8 a4:4 | g4:4 e4:4 g4:4 | f4:12',
-      harm: 'a4:12 | f4:12 | e4:12 | c4:12 | c4:12 | f4:12 | e4:12 | c4:12',
-      bass: 'f2:4 c3:4 a2:4 | d3:4 a2:4 f2:4 | c3:4 g2:4 e2:4 | a2:4 e3:4 c3:4 | f2:4 c3:4 a2:4 | d3:4 a2:4 f2:4 | c3:4 g2:4 c3:4 | f2:12',
+      lead: 'c5:6 d5:2 c5:8 | a4:8 f4:8 | g4:6 a4:2 g4:8 | e4:16 | f4:6 g4:2 a4:8 | c5:8 a4:8 | g4:4 e4:4 g4:8 | f4:16',
+      harm: 'a4:16 | f4:16 | e4:16 | c4:16 | c4:16 | f4:16 | e4:16 | c4:16',
+      bass: 'f2:4 c3:4 a2:8 | d3:4 a2:4 f2:8 | c3:4 g2:4 e2:8 | a2:4 e3:4 c3:8 | f2:4 c3:4 a2:8 | d3:4 a2:4 f2:8 | c3:4 g2:4 c3:8 | f2:16',
     },
   },
   // the Green Maze: the same turning, twice, and then not
@@ -119,12 +119,12 @@ export const NOON_SONGS: Record<string, Song> = {
   },
   // the house at night: Below Stairs' lullaby, with the steps between its notes missing
   noonDream: {
-    bpm: 58,
+    bpm: 66,
     loop: true,
     parts: {
-      lead: 'c5:6 .:2 c5:4 | g#4:8 .:4 | g4:6 .:2 g4:4 | d#4:12 | f4:6 .:2 g#4:4 | b4:8 .:4 | c5:4 .:4 f#4:4 | g4:12',
-      harm: 'd#4:12 | c4:12 | d#4:12 | b3:12 | c4:12 | d4:12 | d#4:8 c4:4 | b3:12',
-      bass: 'c2:12 | f2:12 | c2:12 | g2:12 | f2:12 | g2:12 | g#2:8 d2:4 | g2:12',
+      lead: 'c5:6 .:2 c5:8 | g#4:8 .:8 | g4:6 .:2 g4:8 | d#4:16 | f4:6 .:2 g#4:8 | b4:8 .:8 | c5:4 .:4 f#4:8 | g4:16',
+      harm: 'd#4:16 | c4:16 | d#4:16 | b3:16 | c4:16 | d4:16 | d#4:8 c4:8 | b3:16',
+      bass: 'c2:16 | f2:16 | c2:16 | g2:16 | f2:16 | g2:16 | g#2:8 d2:8 | g2:16',
     },
   },
   // the Undershade: the orchard's waltz heard through a floor, falling where it used to rise
