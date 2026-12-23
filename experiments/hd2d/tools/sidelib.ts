@@ -138,6 +138,11 @@ Object.assign(D, {
     }
     return r;
   },
+  /** the answer that buys or sells just one: gear's only answer, or ×1 of a list of amounts */
+  async one(l) {
+    await Promise.race([D.row(l), D.row('×1')]);
+    return D.rows().find((q) => { const t = q.querySelector('.row-label').textContent; return t.includes(l) || t === '×1'; });
+  },
   /** talk until a list or page opens, and stop there */
   async until(sel, x, y) {
     const h = window.__hd; const t0 = performance.now();
@@ -160,7 +165,7 @@ Object.assign(D, {
       if (r.classList.contains('off')) throw new Error(name + ' costs too much');
       const g = st.gold;
       await D.pick(name);
-      const b = await Promise.race([D.row('Buy for'), D.row('×')]);
+      const b = await D.one('Buy for');
       b.click();
       for (let i = 0; i < 60 && st.gold === g; i++) await D.step(1);
       if (st.gold >= g) throw new Error('did not pay for ' + name);
@@ -174,7 +179,7 @@ Object.assign(D, {
       while (!document.querySelector('.screen .tabs')) await D.step(1);
       for (let i = 0; i < 4 && !shown(); i++) { document.querySelectorAll('.screen .tab')[i].click(); await D.step(3); }
       await D.pick(sell);
-      const g = st.gold; (await D.row('Sell for')).click();
+      const g = st.gold; (await D.one('Sell for')).click();
       for (let i = 0; i < 60 && st.gold === g; i++) await D.step(1);
       got = st.gold - g; if (got <= 0) throw new Error('sold for nothing');
       await D.step(3); await back();
