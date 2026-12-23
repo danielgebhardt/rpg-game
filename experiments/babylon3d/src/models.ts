@@ -4,6 +4,7 @@
  */
 import '@babylonjs/loaders/glTF';
 import { B, scene, shadows } from './engine';
+import { loadRig, RigClips } from './rig';
 
 const base = new URL('./m/', document.baseURI).href;
 const cache = new Map<string, Promise<B.AssetContainer>>();
@@ -81,7 +82,8 @@ export interface Clone {
 
 /** A separate animated copy of a model, facing +z (north) with its feet at y = 0, unscaled. Materials are shared: use `ownMaterials` before tinting. */
 export async function clone(name: string): Promise<Clone> {
-  const k = await load(name);
+  const person = name.startsWith('ch_');
+  const [k, rig] = await Promise.all([load(name), person ? loadRig(base) : undefined]);
   const e = k.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true });
   const root = new B.TransformNode(name, scene);
   for (const r of e.rootNodes) r.parent = root;
@@ -93,13 +95,15 @@ export async function clone(name: string): Promise<Clone> {
     m.alwaysSelectAsActiveMesh = true;
     shadows.addShadowCaster(m, false);
   }
+  // skeletons keep the toes they were made with
+  const anims = rig ? new RigClips(rig, new Map(root.getDescendants(false).filter((n): n is B.TransformNode => n instanceof B.TransformNode).map((n) => [n.name, n])), name.includes('Skeleton') ? /^toes/ : undefined) : new Map(e.animationGroups.map((g) => [g.name, g]));
   return {
     root,
     meshes,
-    anims: new Map(e.animationGroups.map((g) => [g.name, g])),
+    anims,
     dispose() {
       for (const m of meshes) shadows.removeShadowCaster(m, false);
-      for (const g of e.animationGroups) g.dispose();
+      for (const g of anims.values()) g.dispose();
       for (const s of e.skeletons) s.dispose();
       root.dispose(false, false);
     },

@@ -1,7 +1,7 @@
 /** Everything that stands on the ground, built in 3D from pixel-textured parts. One function per map object. */
 import * as THREE from 'three';
 import { clamp, hash2, rng } from './noise';
-import { definePix, leafCluster, tilePix, tufts } from './tex';
+import { definePix, leafCluster, paint, tilePix, tufts } from './tex';
 import { Geo, mat, type MatOpts, type V3 } from './geo';
 import type { Emitter } from './stage';
 
@@ -47,6 +47,20 @@ leaf('leafRose', [0x141018, 0x201a24, 0x2e2632, 0x5a1a2c, 0x8a2438, 0x3a4a34], 9
 leaf('leafWhite', [0x8a92a8, 0xa8b0c4, 0xc4ccdc, 0xdce2ee, 0xf0f4fa, 0xffffff], 10);
 leaf('hedge', [0x142a18, 0x1e3c20, 0x2a5028, 0x386632, 0x4c7e3e, 0x66984e], 12, 110, 4, 3);
 leaf('coral', [0x6a2440, 0x94344e, 0xbc4c5c, 0xd86c6c, 0xf0948a, 0xffc0ac], 13, 50, 3, 5);
+/** one palm frond, stem down the middle, root at the top */
+definePix('frond', () => {
+  const [w, h] = [32, 64];
+  return paint(w, h, 1, (px, py) => {
+    const d = Math.abs(px - 15.5);
+    const v = py / h;
+    const wide = 15.5 * Math.min(1, v * 5 + 0.25) * Math.min(1, (1 - v) * 1.9 + 0.12);
+    const slit = (py + Math.floor(d * 1.15)) % 6;
+    if (d < 1) return [0x8a9a4a, 0.8, 255];
+    if (d > wide || slit < 1.2 + (d / 16) * 1.5) return [0x2c5a34, 0.4, 0];
+    const lit = slit > 4 ? 2 : slit > 2.6 ? 1 : 0;
+    return [[0x2a5a36, 0x3e7a42, 0x5c9a4c, 0x86ba5c][Math.min(3, lit + (d < 6 ? 1 : 0))], 0.6, 255];
+  });
+});
 const G5 = [0x2c4a22, 0x3e6229, 0x54802f, 0x70a03c, 0x92bc50, 0xb4d468];
 definePix('tuftA', () => tufts(24, 8, G5, 21));
 definePix('tuftF', () => tufts(24, 8, G5, 22, [[0xd85050, 0xf08070, 0xf8d860], [0xe0b030, 0xf8d858, 0xb06020], [0xb8c8f0, 0xf4f8ff, 0xf0d050], [0xa060c8, 0xc890e8, 0xf8e080]]));
@@ -115,12 +129,36 @@ export function tree(c: Ctx3, kind: string, x: number, z: number, size: number, 
     const seg = detail < 1 ? 3 : 5;
     limb(g, bark, [x, y - 0.1, z], [x + lean * H, y + H * 0.6, z], 0.15 * size, 0.09 * size, seg);
     if (t.kind === 'palm') {
-      limb(g, bark, [x + lean * H, y + H * 0.6, z], [x + lean * H * 1.7, y + H * 1.15, z], 0.09 * size, 0.07 * size);
-      for (let k = 0; k < 9; k++) {
-        const a = (k / 9) * Math.PI * 2 + r();
-        const px = x + lean * H * 1.7;
-        for (let j = 0; j < 3; j++) card(g, lf!, px + Math.cos(a) * (0.35 + j * 0.42) * size, y + H * 1.18 - j * j * 0.13, z + Math.sin(a) * (0.3 + j * 0.36) * size, 0.7 - j * 0.12, a, 0.9, [Math.cos(a) * 0.4, 0.8, Math.sin(a) * 0.4], 0.95 - j * 0.1);
+      const top: V3 = [x + lean * H * 1.7, y + H * 1.15, z];
+      limb(g, bark, [x + lean * H, y + H * 0.6, z], top, 0.09 * size, 0.07 * size);
+      const m = W('frond', { cut: true, wind: 'leaf' });
+      const n = detail < 0.9 ? 6 : 8;
+      for (let k = 0; k < n; k++) {
+        // each frond arches out and hangs: three strips, wide in the middle
+        const a = (k / n) * Math.PI * 2 + r() * 0.4;
+        const [cx, cz] = [Math.cos(a), Math.sin(a) * 0.85];
+        const L = size * (1.15 + r() * 0.35);
+        const up = 0.55 + r() * 0.35;
+        const at = (q: number): V3 => [top[0] + cx * L * q, top[1] + (up * q - 1.35 * q * q) * L * 0.75 + 0.05, top[2] + cz * L * q];
+        const W0 = 0.3 * size;
+        // across the frond, tipped so its face is seen from the front
+        const [sx, sz] = [-Math.sin(a) * W0, Math.cos(a) * W0];
+        const hang = 0.42 * W0;
+        for (let j = 0; j < 3; j++) {
+          const [p, q] = [at(j / 3), at((j + 1) / 3)];
+          const b = g.buf(m);
+          const [v0, v1] = [j / 3, (j + 1) / 3];
+          const sh = 0.72 + 0.3 * (1 - j / 3) + (cz > 0 ? 0.08 : -0.1);
+          for (const s of [-1, 1]) {
+            const e = (c: V3): V3 => [c[0] + sx * s, c[1] - hang, c[2] + sz * s];
+            const nn: V3 = [cx * 0.3 + s * sx, 0.8, 0.35 + s * sz];
+            const u = s < 0 ? 0 : 1;
+            g.tri(b, [p, e(p), e(q)], nn, [[0.5, v0], [u, v0], [u, v1]], [sh * 1.1, sh * 0.85, sh * 0.85]);
+            g.tri(b, [p, e(q), q], nn, [[0.5, v0], [u, v1], [0.5, v1]], [sh * 1.1, sh * 0.85, sh * 1.1]);
+          }
+        }
       }
+      if (detail > 0.9) for (let k = 0; k < 3; k++) g.rock(mat('flat', { color: 0x6a4426, fade: true }), top[0] + (k - 1) * 0.1 * size, top[1] - 0.06, z + 0.09 * size, 0.08 * size, 0.09 * size, 0.08 * size, k, 0);
       return;
     }
     for (let k = 0; k < (detail < 1 ? 5 : 7); k++) {

@@ -5,7 +5,7 @@ import { NOON_MAPS } from '../src/noon/data/world';
 import { ITEMS } from '../src/noon/data/items';
 import type { NoonState } from '../src/noon/rules/state';
 import { route, type Place } from '../tests/noonwalk';
-import { phone, serve, sleep, tapGame } from './lib';
+import { phone, serve, sleep } from './lib';
 
 const NAME = path.basename(process.argv[1], '.ts');
 export const SHOTS = path.join(import.meta.dirname, 'shots');
@@ -16,33 +16,51 @@ export const { browser, page, errors } = await phone();
 export const fail = (m: string): never => {
   throw new Error(m);
 };
-export const shot = async (n: string) => shots && (await page.screenshot({ path: path.join(SHOTS, `${NAME}-${n}.png`) }));
+const draw = (file: string) => page.evaluate(() => {
+  const h = (window as any).__rpg;
+  h.stage.autoQuality = false;
+  h.stage.settle();
+  h.stage.render(0.016);
+}).then(() => page.screenshot({ path: path.join(SHOTS, `${NAME}-${file}.png`) }));
+export const shot = async (n: string) => shots && (await draw(n));
 export const key = async (...ks: string[]) => {
   for (const k of ks) {
     await page.keyboard.press(k);
     await sleep(45);
   }
 };
+/** Taps a button, row or card by its words. */
+export const press = (label: string) => page.evaluate((label) => {
+  const all = [...document.querySelectorAll<HTMLElement>('#ui button')].filter((e) => !e.closest('.leaving, .stale') && e.textContent!.includes(label));
+  all.at(-1)?.click();
+  return all.length > 0;
+}, label);
 export const until = (f: string, what: string, timeout = 20_000) => page.waitForFunction(f, undefined, { timeout }).catch(() => fail(`timed out: ${what}`));
 
-export const look = () => page.evaluate(() => {
+/** What has the player's attention: text to read ('say'), a list ('choose') or nothing (''). */
+export const TOP = `(() => {
+  if (!window.__rpg?.ui.busy) return '';
+  const up = [...document.querySelectorAll('#ui .say-layer, #ui .list')].filter((e) => !e.closest('.leaving, .ghost, .stale'));
+  return up.at(-1)?.matches('.say-layer') ? 'say' : 'choose';
+})()`;
+export const top = (what: 'say' | 'choose', why: string, timeout?: number) => until(`${TOP} === '${what}'`, why, timeout);
+export const look = () => page.evaluate(([top]) => {
   const r = (window as any).__rpg;
   const st = r.noon();
   const w = r.world;
-  const dial: boolean = r.game.scene.isActive('dial');
-  const roam: boolean = r.game.scene.isActive('roam');
+  const dial: boolean = r.battle.on;
   return {
-    dial, roam, title: r.game.scene.isActive('title') as boolean, top: (dial ? r.battle?.ui?.top : roam ? w?.ui?.top : '') ?? '' as string,
-    over: dial ? r.battle?.b?.over : undefined, auto: dial ? r.battle?.mode : undefined,
-    still: roam && !w.busy && !w.moving && !w.path.length && !w.goal,
+    dial, title: r.title.on as boolean, top: (0, eval)(top) as string, over: dial ? r.battle.b?.over : undefined,
+    zoom: w.cam.zoom as number, still: w.active && !w.busy && !w.me?.moving && !w.path.length && !w.goal,
     map: st.map as string, x: st.x as number, y: st.y as number, flags: st.flags as string[], gold: st.gold as number,
     party: st.party.map((h: any) => ({ id: h.id, level: h.level, hp: h.hp, gear: h.gear })) as { id: string; level: number; hp: number; gear: Record<string, string> }[], inv: st.inv as Record<string, number>,
   };
-});
+}, [TOP]);
 export type Now = Awaited<ReturnType<typeof look>>;
 const started = Date.now();
 let fights = 0;
 let inFight = false;
+let losses = 0;
 /** lines read so far */
 let read = 0;
 
@@ -52,25 +70,23 @@ export async function settle(ms = 120_000): Promise<Now> {
   let quiet = 0;
   while (Date.now() < end) {
     const s = await look();
-    if (s.title) fail('lost a fight and was sent back to the opening screen');
-    if ((await page.evaluate(() => (window as any).__rpg.world?.cameras?.main?.zoom ?? 1)) !== 1 && !s.dial && !s.top && s.still) fail('the map stayed zoomed in');
+    if (s.title) {
+      // All out plays badly, so it may lose; then it does what a player would, and picks the game up again
+      if (++losses > 4) fail('lost too many fights');
+      console.log(`lost a fight on ${s.map}, trying again`);
+      for (let i = 0; i < 4 && (await look()).top === 'say'; i++) await key('Enter');
+      await enter('Continue');
+      continue;
+    }
+    if (!s.dial && !s.top && s.still && s.zoom !== 1) fail('the map stayed zoomed in');
     if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
     if (s.dial) {
       if (!inFight) fights++;
       inFight = true;
       if (s.top === 'say') await key('Enter');
       else if (s.top === 'choose' && !s.over) {
-        const b = await page.evaluate(() => (window as any).__rpg.battle.buttons.find((q: any) => q.id === 'allout')?.r);
-        if (b) await tapGame(page, b.x + b.w / 2, b.y + b.h / 2);
+        await press('All out');
       }
-      // All out never heals, so drink a tonic for it as a player would (without spending the turn)
-      await page.evaluate(() => {
-        const b = (window as any).__rpg.battle?.b;
-        for (const h of b?.over ? [] : b?.heroes ?? []) if (h.hp > 0 && h.hp < h.mhp * 0.4 && b.inv.tonic > 0) {
-          h.hp = Math.min(h.mhp, h.hp + Math.max(40, h.mhp * 0.4));
-          if (!--b.inv.tonic) delete b.inv.tonic;
-        }
-      });
       quiet = 0;
     } else {
       inFight = false;
@@ -84,6 +100,7 @@ export async function settle(ms = 120_000): Promise<Now> {
     }
     await sleep(25);
   }
+  await shot('unsettled');
   return fail('never settled');
 }
 /** What a player does between fights: drinks a tonic when hurt. */
@@ -130,9 +147,12 @@ export async function go(map: string, x: number, y: number) {
     if (i < 0) {
       const last = way.at(-1)!;
       if (last.x === s.x && last.y === s.y) {
+        const lost = losses;
         await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
         await sleep(70);
-        return settle();
+        const now = await settle();
+        if (losses === lost) return now;
+        continue;
       }
       await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [last.x, last.y]);
     } else {
@@ -176,11 +196,14 @@ export const flag = (s: Now, f: string) => s.flags.includes(f) || fail(`flag ${f
 export const tell = (what: string, s: Now) => console.log(`${Math.round((Date.now() - started) / 1000)}s ${what}: ${s.party.map((h) => `${h.id} L${h.level} ${h.hp}hp`).join(', ')}, ${s.gold} G, ${fights} fights`);
 /** Backs out of every menu. */
 export async function leave() {
+  await back();
+  return settle();
+}
+export async function back() {
   for (let i = 0; i < 8 && (await look()).top === 'choose'; i++) {
     await key('Escape');
     await sleep(150);
   }
-  return settle();
 }
 /** As `go`, without the tap at the end. */
 export async function walkBeside(map: string, x: number, y: number) {
@@ -195,25 +218,44 @@ export async function walkBeside(map: string, x: number, y: number) {
   }
 }
 
-// the game's clock runs four times as fast, so a chapter takes minutes
+// The game's clock runs twelve times as fast and nothing is drawn but the pictures asked for, so a chapter takes a minute or two.
+const FAST = 12;
 await page.addInitScript(`{
-  const now = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), later = window.setTimeout.bind(window);
-  const date = Date.now.bind(Date), t0 = date();
-  performance.now = () => now() * 4;
-  Date.now = () => t0 + (date() - t0) * 4;
-  window.requestAnimationFrame = (f) => raf((t) => f(t * 4));
-  window.setTimeout = (f, ms, ...a) => later(f, (ms || 0) / 4, ...a);
+  const now = performance.now.bind(performance), later = window.setTimeout.bind(window), date = Date.now.bind(Date), t0 = date();
+  performance.now = () => now() * ${FAST};
+  Date.now = () => t0 + (date() - t0) * ${FAST};
+  window.setTimeout = (f, ms, ...a) => later(f, (ms || 0) / ${FAST}, ...a);
+  let last = 0;
+  const step = () => {
+    const h = window.__rpg;
+    // the first game's page keeps its own time
+    if (!h?.stop) return void later(step, 50);
+    if (!h.driven) h.driven = (h.stop(), true);
+    const t = now();
+    // All out never heals, so a tonic is drunk for it as a player would (without spending the turn)
+    const b = h?.battle.on && h.battle.b;
+    for (const u of b && !b.over ? b.heroes : []) if (u.hp > 0 && u.hp < u.mhp * 0.4 && b.inv.tonic > 0) {
+      u.hp = Math.min(u.mhp, u.hp + Math.round(Math.max(40, u.mhp * 0.4)));
+      if (!--b.inv.tonic) delete b.inv.tonic;
+    }
+    // in small steps, as a phone would take them
+    for (let ms = Math.min(400, (t - last) * ${FAST}); h && ms > 0; ms -= 40) for (const v of [h.title, h.battle]) v.on && v.update(Math.min(40, ms) / 1000);
+    for (let ms = Math.min(400, (t - last) * ${FAST}); h && ms > 0; ms -= 40) h.world.active && h.world.update(Math.min(40, ms) / 1000);
+    last = t;
+    later(step, 4);
+  };
+  later(step, 4);
 }`);
 
 /** Rests at the campfire. */
 export async function rest(map: string, x: number, y: number) {
   await walkBeside(map, x, y);
   await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
-  await until(`window.__rpg.world.ui.top === 'choose'`, 'campfire menu');
+  await top('choose', 'campfire menu');
   await shot('camp');
   await key('Enter');
-  await sleep(2500);
-  await until(`window.__rpg.world.ui.top === 'choose'`, 'campfire menu again');
+  await sleep(400);
+  await top('choose', 'campfire menu again');
   const s = await leave();
   if (s.party.some((h) => h.hp <= 1)) fail('resting did not heal');
   return s;
@@ -239,17 +281,20 @@ export const wear = (buy: Record<string, number> = {}) => page.evaluate(([score,
     }
   }
 }, [score, buy] as [Record<string, (string | number)[]>, Record<string, number>]);
+/** From the opening screen into the second game: `row` is Continue or New Game. */
+export async function enter(row: 'Continue' | 'New Game') {
+  await until('window.__rpg?.title.on', 'opening screen');
+  await sleep(100);
+  await press('DAWNSHARD II');
+  await top('choose', 'the second game\'s menu');
+  await press(row);
+  await until('window.__rpg.world.active', row);
+}
 /** Opens the page with this save in the autosave slot, and continues it. */
 export async function continueFrom(st: NoonState) {
   await page.addInitScript(`if (!localStorage.getItem('dawnshard2.autosave.v1')) localStorage.setItem('dawnshard2.autosave.v1', ${JSON.stringify(JSON.stringify({ ...st, savedAt: 1 }))})`);
   await page.goto(`${srv.url}experiments/long-noon/`);
-  await until(`window.__rpg?.game?.scene?.isActive('title')`, 'opening screen');
-  await sleep(500);
-  const h = await page.evaluate(() => (window as any).__rpg.game.scale.gameSize.height);
-  await tapGame(page, 100, h * 0.9);
-  await sleep(400);
-  await key('Enter');
-  await until(`window.__rpg.game.scene.isActive('roam')`, 'Continue');
+  await enter('Continue');
 }
 /** Ends a run: the failure, if there was one, with a picture and the state of play. */
 export async function finish(run: () => Promise<void>) {
@@ -257,7 +302,7 @@ export async function finish(run: () => Promise<void>) {
     await run();
     console.log(`${NAME}: ok`);
   } catch (e) {
-    await page.screenshot({ path: path.join(SHOTS, `${NAME}-fail.png`) });
+    await draw('fail').catch(() => {});
     console.error(e, errors, JSON.stringify(await look().catch(() => null)));
     process.exitCode = 1;
   } finally {

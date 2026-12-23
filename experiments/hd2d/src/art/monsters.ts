@@ -14,6 +14,7 @@ import { HD6 } from './mon6';
 import { HD7 } from './mon7';
 import { HD8 } from './mon8';
 import { HD9 } from './mon9';
+import { BOSSES as SCULPTED } from './mon10';
 import { enhance } from './monauto';
 
 export interface MonSprite {
@@ -61,12 +62,15 @@ export function monsterSprite(enemyId: string, tint?: number): MonSprite {
   }
   const e = ENEMIES[enemyId];
   const t = tint ?? e.tint ?? 0x888888;
-  const key = `${e.art}:${t}`;
+  const boss = (SCULPTED as Partial<typeof SCULPTED>)[enemyId];
+  const key = `${boss ? enemyId : e.art}:${t}`;
   let m = cache.get(key);
   if (!m) {
-    const d = HD[e.art]?.(t) ?? enhance(monsterArt(e.art, t));
+    const d = boss?.(t) ?? HD[e.art]?.(t) ?? enhance(monsterArt(e.art, t));
     const flip = FLIP.has(e.art);
     m = { canvas: plain(d.canvas, flip)!, glow: plain(d.glow, flip), scale: 3 };
+    // on a map it still covers the tiles its small original did
+    if (boss) m.scale = Math.max(3, m.canvas.w / monsterArt(e.art, t).w);
     cache.set(key, m);
   }
   return m;

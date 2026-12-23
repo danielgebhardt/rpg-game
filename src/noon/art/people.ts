@@ -70,7 +70,7 @@ export const PEOPLE: Record<string, Look> = {
 };
 
 /** Admiral the rooster, as a walking sheet: he only ever stands. */
-function rooster(): PixelCanvas[] {
+export function rooster(): PixelCanvas[] {
   const one = () => {
     const p = new PixelCanvas(16, 20);
     p.poly([[2, 5], [6, 7], [8, 13], [3, 12]], 0x2a5a4a);

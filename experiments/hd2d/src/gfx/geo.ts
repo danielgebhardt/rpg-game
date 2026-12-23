@@ -73,6 +73,8 @@ export class Geo {
   private nm = new THREE.Matrix3();
   /** colour multiplier applied to everything added */
   tint: [number, number, number] = [1, 1, 1];
+  /** whether what is added next throws a shadow; small things on walls needn't, and shadows are drawn many times over at night */
+  cast = true;
 
   push(x: number, y: number, z: number, ry = 0, s = 1, rx = 0, rz = 0) {
     this.stack.push(this.m.clone());
@@ -86,7 +88,7 @@ export class Geo {
     return this;
   }
 
-  buf(m: THREE.Material, cast = true): Buf {
+  buf(m: THREE.Material, cast = this.cast): Buf {
     const key = m.uuid + cast;
     let b = this.bufs.get(key);
     if (!b) {
@@ -111,7 +113,7 @@ export class Geo {
 
   /** Four corners: top-left, top-right, bottom-right, bottom-left as seen from the front. uv in tiles (w x h from [u0,v0]). */
   quad(m: THREE.Material, a: V3, b: V3, c: V3, d: V3, o: { uv?: [number, number, number, number]; full?: boolean; shade?: Shade; cast?: boolean; n?: V3 } = {}) {
-    const bf = this.buf(m, o.cast ?? true);
+    const bf = this.buf(m, o.cast ?? this.cast);
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     let n: V3 = o.n ?? [e2[1] * e1[2] - e2[2] * e1[1], e2[2] * e1[0] - e2[0] * e1[2], e2[0] * e1[1] - e2[1] * e1[0]];

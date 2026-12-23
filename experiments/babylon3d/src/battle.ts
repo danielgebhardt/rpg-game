@@ -100,7 +100,7 @@ class Rig {
   }
 }
 
-class BattleStage {
+export class BattleStage {
   b: Battle;
   auto: false | 'attack' | 'allout' = false;
   private lastActs: (Action | undefined)[] | null = null;

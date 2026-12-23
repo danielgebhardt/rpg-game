@@ -33,7 +33,7 @@ await finish(async () => {
     s = await to('flats', 'dunn');
     if (s.map === 'oldharbour') {
       // Enter takes the first stop on Dunn's list; the orchard is the second
-      await page.evaluate(() => (window as any).__rpg.world.scene.restart({ map: 'orchard', x: 24, y: 41, dir: 'up' }));
+      await page.evaluate(() => void (window as any).__rpg.world.warp('orchard', 24, 41, 'up'));
       s = await settle();
     }
     flag(s, 'saw_orchard');
