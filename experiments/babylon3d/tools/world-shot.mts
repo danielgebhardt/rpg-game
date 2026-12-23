@@ -29,6 +29,7 @@ if (query.includes('map=')) { await settle(); console.log('ready', Date.now() - 
 else for (let i = 0; i < 600 && !(await p.$('.titlescreen')); i++) { await pass(50); await draw(); await p.waitForTimeout(50); }
 for (const s of steps.split(' ').filter(Boolean)) {
   if (/^\d+$/.test(s)) await pass(+s);
+  else if (s.startsWith('real:')) await p.waitForTimeout(+s.slice(5));
   else if (s.startsWith('s:')) await shot(s.slice(2));
   else if (s.startsWith('key:')) { await p.keyboard.press(s.slice(4)); await pass(60); }
   else if (s.startsWith('click:')) { await p.click(s.slice(6).replaceAll('_', ' ')); await pass(100); }

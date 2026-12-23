@@ -331,7 +331,7 @@ const barrow = (k: Kit, p: Place) => {
     if (n % 6 === 1) {
       // black glass that came up through the floor when the sky cracked
       for (let i = 0; i < 4; i++) k.prop('rp_Crystal3', x + k.R(-0.32, 0.32), z - k.R(0, 0.12), { h: k.R(0.45, 1.15), yaw: k.r() * 6, tilt: k.R(-0.35, 0.1), tint: 0x3a6a68, boost: 1.2, glow: 0x105040 });
-      if (n % 12 === 1) crystals(k, x + 0.2, z - 0.05, 0.4, 0x70ffd0, near, 0.9);
+      if (n % 12 === 1) crystals(k, x + 0.2, z - 0.05, 0.8, 0x70ffd0, near, 0.9);
     } else if (n % 6 === 4) {
       // a name stone let into the wall, with a candle before it
       k.box('stone', x, 0.5, z + 0.06, 0.7, 1.1, 0.08, { color: 0xa8beb8 });

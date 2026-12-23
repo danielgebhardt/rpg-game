@@ -12,7 +12,7 @@ import { addItem, autosave, hasFlag, setFlag } from '@game/game/state';
 import { markVisited } from '@game/game/teleport';
 import { mapBodies } from '@game/world/body';
 import { areaName, type AreaExit, type ExitDir } from '@game/world/legend';
-import { findPath } from '@game/world/path';
+import { findWalk } from '@game/world/path';
 import { actors } from './actors';
 import { runBattle } from './battle';
 import { clamp, clock, lerp, onTick, wait } from './clock';
@@ -80,6 +80,10 @@ export class World {
   private moving = false;
   private t = 0;
   private path: At[] = [];
+  private ends: At[] = [];
+  private wait: { since: number; next: number } | null = null;
+  /** the stroller a tap was on */
+  private prey?: Npc;
   private goal: At | null = null;
   private shore: At | null = null;
   /** a tap or key too many at the end of a talk must not start it again */
@@ -141,6 +145,7 @@ export class World {
     this.hud.setParty(settings().partyBar !== false);
     this.hud.setShown(true);
     this.camSnap = true;
+    this.fanOut();
     this.refreshParty();
     this.update(0);
     // let the new shaders compile behind the curtain
@@ -156,6 +161,25 @@ export class World {
       autosave(st);
       const s = d.then ?? arrivalScript(this.map, st.flags);
       if (s) void this.runScript(s);
+    }
+  }
+
+  /** The others come in behind the leader (or beside, where there is no room), not all on one tile. */
+  private fanOut() {
+    if (this.aboard()) return;
+    const pl = this.player;
+    const [dx, dy] = DIRS[pl.dir];
+    const used = [{ x: pl.x, y: pl.y }];
+    let from: At = pl;
+    this.trail = [];
+    for (const w of this.party.slice(1)) {
+      const at = [[-dx, -dy], [dy, dx], [-dy, -dx]].map(([x, y]) => ({ x: from.x + x, y: from.y + y })).find((c) => !this.blocked(c.x, c.y) && !this.warpAt(c.x, c.y) && this.map.rows[c.y][c.x] !== 'X' && !used.some((u) => u.x === c.x && u.y === c.y));
+      if (!at) break;
+      Object.assign(w, { x: at.x, y: at.y, fx: at.x, fy: at.y });
+      this.face(w, from.x > at.x ? 'right' : from.x < at.x ? 'left' : from.y > at.y ? 'down' : 'up');
+      this.trail.push({ ...at, dir: w.dir });
+      used.push(at);
+      from = at;
     }
   }
 
@@ -379,14 +403,21 @@ export class World {
   private stopWalking() {
     this.path = [];
     this.goal = null;
+    this.prey = undefined;
+    this.wait = null;
     this.shore = null;
     this.marker?.setEnabled(false);
   }
 
-  tapTile(tx: number, ty: number) {
+  tapTile(tx: number, ty: number): void {
     const pl = this.player;
     if (!this.live || !pl) return;
     if (tx === pl.x && ty === pl.y) return void this.interact();
+    // a tap on a counter means whoever is behind it
+    if (this.cell(tx, ty)?.obj === 'counter') {
+      const behind = [0, -1, 1, -2, 2].flatMap((d) => [this.npcAt(tx + d, ty - 1), this.npcAt(tx + d, ty + 1), this.npcAt(tx - 1, ty + d), this.npcAt(tx + 1, ty + d)]).find((n) => n && !n.def.wander && n.shown);
+      if (behind) return this.tapTile(behind.x, behind.y);
+    }
     const target = this.interactable(tx, ty);
     const dist = Math.abs(tx - pl.x) + Math.abs(ty - pl.y);
     this.shore = null;
@@ -399,7 +430,8 @@ export class World {
     }
     const sides = (x: number, y: number) => ALL.map((d) => ({ x: x + DIRS[d][0], y: y + DIRS[d][1] })).filter((g) => this.passable(g.x, g.y));
     let goals: At[] = [{ x: tx, y: ty }];
-    if (!this.passable(tx, ty)) {
+    const stroller = this.strollerAt(tx, ty);
+    if (stroller || !this.passable(tx, ty)) {
       goals = sides(tx, ty);
       const across = ALL.filter((d) => this.cell(tx + DIRS[d][0], ty + DIRS[d][1])?.obj === 'counter').map((d) => ({ x: tx + DIRS[d][0] * 2, y: ty + DIRS[d][1] * 2 })).filter((g) => this.passable(g.x, g.y));
       if (across.length) goals = across;
@@ -434,19 +466,12 @@ export class World {
           landings.set(`${g.x},${g.y}`, l);
         }
       }
-    let best: At[] | null = null;
-    const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    // round anybody standing in the way, if there is a way round
-    const clear = (x: number, y: number) => around(x, y) && ((x === tx && y === ty) || !this.npcAt(x, y));
-    for (const ok of [clear, around, this.passable]) {
-      for (const g of goals) {
-        const p = findPath({ x: pl.x, y: pl.y }, g, ok, W, H, 700);
-        if (p && (!best || p.length < best.length)) best = p;
-      }
-      if (best) break;
-    }
+    const best = this.walkTo(goals);
     if (!best) return void sfx('bump');
     this.path = best;
+    this.ends = goals;
+    this.wait = null;
+    this.prey = target ? stroller : undefined;
     const last = best[best.length - 1] ?? pl;
     const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
     this.goal = target ? touch : null;
@@ -457,6 +482,49 @@ export class World {
       this.face(pl, this.toward(touch.x, touch.y));
       void this.interact();
     }
+  }
+
+  /** Someone who strolls about, standing or stepping here. They can move, so a walk goes round them but may wait for them. */
+  private strollerAt(x: number, y: number) {
+    const n = this.npcAt(x, y);
+    return n?.def.wander ? n : undefined;
+  }
+  private walkTo(goals: At[]) {
+    const pl = this.player;
+    const door = (x: number, y: number) => !!this.warpAt(x, y) && !(goals.length === 1 && goals[0].x === x && goals[0].y === y);
+    return findWalk({ x: pl.x, y: pl.y }, goals, { open: this.passable, person: (x, y) => !!this.strollerAt(x, y), door }, this.place.W, this.place.H, 1500);
+  }
+  /** Before each step of a tapped walk: goes round anyone now in the way. False while the only way is shut. */
+  private wayClear(): boolean {
+    const now = clock.now;
+    if (this.path.some((p) => this.strollerAt(p.x, p.y)) && now >= (this.wait?.next ?? 0)) {
+      const p = this.walkTo(this.ends);
+      if (this.wait) this.wait.next = now + 250;
+      if (p) {
+        this.path = p;
+        const end = p[p.length - 1] ?? this.player;
+        this.marker.position.set(end.x, 0.05, -end.y);
+      }
+    }
+    const next = this.path[0];
+    const n = next && this.strollerAt(next.x, next.y);
+    if (!n) {
+      this.wait = null;
+      return true;
+    }
+    this.wait ??= { since: now, next: now + 250 };
+    if (n.t < 0) {
+      // they step aside if there is room beside the path, otherwise along it
+      const free = ALL.filter((d) => this.roomFor(n.x + DIRS[d][0], n.y + DIRS[d][1]));
+      const d = free.find((q) => !this.path.some((p) => p.x === n.x + DIRS[q][0] && p.y === n.y + DIRS[q][1])) ?? free[0];
+      if (d) void this.npcStep(n, d);
+    }
+    if (now - this.wait.since > 4000) this.stopWalking();
+    return false;
+  }
+  /** Can someone strolling about step here? Never into a doorway, where they would shut it. */
+  private roomFor(x: number, y: number) {
+    return !this.blocked(x, y) && !this.warpAt(x, y) && !this.party.some((w) => w.x === x && w.y === y);
   }
 
   // ------------------------------------------------------------------ every frame
@@ -495,6 +563,7 @@ export class World {
     }
     const pl = this.player;
     if (this.path.length) {
+      if (!this.wayClear() || !this.path.length) return false;
       const n = this.path.shift()!;
       const ok = this.step(n.x > pl.x ? 'right' : n.x < pl.x ? 'left' : n.y > pl.y ? 'down' : 'up');
       if (!ok) this.path = [];
@@ -508,7 +577,14 @@ export class World {
     }
     if (this.goal) {
       const g = this.goal;
+      const prey = this.prey;
       this.goal = null;
+      this.prey = undefined;
+      // whoever was tapped has strolled on: after them
+      if (prey && (prey.x !== g.x || prey.y !== g.y)) {
+        this.tapTile(prey.x, prey.y);
+        return false;
+      }
       const dx = g.x - pl.x, dy = g.y - pl.y;
       const over = (Math.abs(dx) === 2 && !dy) || (Math.abs(dy) === 2 && !dx) ? this.cell(pl.x + dx / 2, pl.y + dy / 2)?.obj === 'counter' : false;
       if (Math.abs(dx) + Math.abs(dy) === 1 || over) {
@@ -570,7 +646,7 @@ export class World {
       const d = ALL[Math.floor(Math.random() * 4)];
       const x = n.x + DIRS[d][0], y = n.y + DIRS[d][1];
       this.face(n, d, 220);
-      if (Math.abs(x - n.home.x) > 2 || Math.abs(y - n.home.y) > 2 || this.blocked(x, y) || this.party.some((w) => w.x === x && w.y === y) || this.path.some((p) => p.x === x && p.y === y)) continue;
+      if (Math.abs(x - n.home.x) > 2 || Math.abs(y - n.home.y) > 2 || !this.roomFor(x, y) || this.path.some((p) => p.x === x && p.y === y)) continue;
       this.npcStep(n, d);
     }
   }
