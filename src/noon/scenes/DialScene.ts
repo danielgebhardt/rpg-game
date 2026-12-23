@@ -12,7 +12,7 @@ import { SKILLS, skillFacts, type Skill, type StatusId } from '../data/skills';
 import { act, canAct, canRun, canUse, canWait, current, finish, forecast, inShade, planFor, pushBy, skillCost, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../rules/battle';
 import { allOutAct, autoAct, repeatAct } from '../rules/auto';
 import type { NoonState } from '../rules/state';
-import { desertField } from './desert';
+import { backdrop, type Backdrop } from './desert';
 import { burst, fxColor, playFx, wait } from './fx';
 
 const CMD_ROW = 19;
@@ -26,10 +26,15 @@ export interface DialData {
   state: NoonState;
   troop: string;
   music?: string;
+  /** the party came up on them unseen */
+  edge?: boolean;
+  bg?: Backdrop;
+  /** hands out what winning pays, and says so in lines (test battles pay nothing) */
+  pay?: (b: Battle) => { xp: number; gold: number; lines: string[] };
   onDone: (r: 'win' | 'lose' | 'escape', b: Battle) => void;
 }
 interface View { spr: Phaser.GameObjects.Image; foot: Phaser.GameObjects.Image; x: number; y: number; scale: number; icons: Phaser.GameObjects.Image[] }
-interface Shown { hp: number; mp: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean }
+interface Shown { hp: number; mp: number; shield: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean }
 type Mode = null | { kind: 'auto' | 'allout' } | { kind: 'repeat'; done: number[] };
 
 export class DialScene extends Phaser.Scene {
@@ -66,7 +71,7 @@ export class DialScene extends Phaser.Scene {
     this.rows = [];
     this.buttons = [];
     this.ui = new UI(this);
-    this.b = startBattle(d.state, d.troop);
+    this.b = startBattle(d.state, d.troop, Math.random, d.edge);
     const before = currentMusic();
     this.events.once('shutdown', () => playMusic(before));
     playMusic(d.music ?? (this.b.boss ? 'noonBoss' : 'noonBattle'));
@@ -74,7 +79,7 @@ export class DialScene extends Phaser.Scene {
     const H = this.scale.gameSize.height;
     const panelH = 6 * CMD_ROW + 10;
     this.panelY = H - panelH - 4;
-    desertField(this, W, this.panelY);
+    backdrop(this, d.bg ?? 'desert', W, this.panelY);
     this.place(W);
     this.buildPanel(panelH);
     this.buildStrip(W);
@@ -166,7 +171,7 @@ export class DialScene extends Phaser.Scene {
 
   /** Catch what the player sees up with the battle. */
   private sync() {
-    const of = (u: Unit): Shown => ({ hp: u.hp, mp: u.mp, status: { ...u.status }, charging: !!u.charging, guard: u.guard });
+    const of = (u: Unit): Shown => ({ hp: u.hp, mp: u.mp, shield: u.shield, status: { ...u.status }, charging: !!u.charging, guard: u.guard });
     this.shown = { hero: this.b.heroes.map(of), foe: this.b.foes.map(of) };
     for (const u of [...this.b.heroes, ...this.b.foes]) {
       this.foot(u, u.hp > 0 ? u.lit : undefined);
@@ -181,7 +186,7 @@ export class DialScene extends Phaser.Scene {
       const r = this.rows[i];
       const low = s.hp > 0 && s.hp <= u.mhp / 4;
       r.name.setTint(s.hp <= 0 ? COLORS.low : i === hi ? COLORS.gold : COLORS.text);
-      r.hp.setText(`${s.hp}/${u.mhp}`).setTint(s.hp <= 0 ? COLORS.low : low ? 0xffd060 : COLORS.text);
+      r.hp.setText(`${s.hp + s.shield}/${u.mhp}`).setTint(s.hp <= 0 ? COLORS.low : s.shield ? 0x90e0ff : low ? 0xffd060 : COLORS.text);
       r.mp.setText(`${s.mp}`);
     });
     this.foeList.setText(this.b.foes.filter((_, i) => this.shown.foe[i].hp > 0).map((f) => f.name).join('\n'));
@@ -318,7 +323,7 @@ export class DialScene extends Phaser.Scene {
 
   private async run() {
     await wait(this, 300);
-    this.message(this.b.boss ? `${this.b.foes[0].name} stands in the way.` : 'Something stirs in the sand!');
+    this.message(this.b.boss ? `${this.b.foes[0].name} stands in the way.` : this.d.edge ? 'You catch them unawares!' : `${this.b.foes[0].name.replace(/ [A-D]$/, '')}${this.b.foes.length > 1 ? ' and company' : ''}!`);
     await wait(this, 900);
     this.message('');
     while (!this.b.over) {
@@ -416,7 +421,7 @@ export class DialScene extends Phaser.Scene {
   private async pickSkill(u: Unit): Promise<Action | null> {
     const sk = u.skills.map((id) => SKILLS[id]);
     const r = await this.ui.choose(
-      sk.map((s) => ({ label: s.name, right: `${skillCost(this.b, s)}`, disabled: !canUse(this.b, u, s) })),
+      sk.map((s) => ({ label: s.name, right: `${skillCost(this.b, s, u)}`, disabled: !canUse(this.b, u, s) })),
       {
         ...this.listBox(sk.length, 14), title: `MP ${u.mp}/${u.mmp}${inShade(this.b) ? '  half cost' : ''}`, tapSelects: true, start: Math.max(0, u.skills.indexOf(this.lastSkill[u.idx])),
         onMove: (k) => {
@@ -553,6 +558,12 @@ export class DialScene extends Phaser.Scene {
           this.panel();
           await wait(this, 260);
           break;
+        case 'shield':
+          s!.shield = e.shield;
+          this.pop(e, e.amount > 0 ? `+${e.amount} shield` : 'Shielded', 0x90e0ff);
+          this.panel();
+          await wait(this, 260);
+          break;
         case 'mp':
           s!.mp = e.mp;
           this.panel();
@@ -562,7 +573,7 @@ export class DialScene extends Phaser.Scene {
           }
           break;
         case 'ko':
-          Object.assign(s!, { hp: 0, status: {}, charging: false, guard: false });
+          Object.assign(s!, { hp: 0, shield: 0, status: {}, charging: false, guard: false });
           sfx('ko');
           this.icons(e);
           this.foot(e);
@@ -669,7 +680,12 @@ export class DialScene extends Phaser.Scene {
         v.spr.setFrame(2);
         this.tweens.add({ targets: v.spr, y: v.y - 6, yoyo: true, repeat: 3, duration: 180 });
       });
-      await this.ui.say(`Victory, in ${this.b.turn} turns!`);
+      const r = this.d.pay?.(this.b);
+      await this.ui.say(r ? `Victory! ${r.xp} XP and ${r.gold} gold.` : `Victory, in ${this.b.turn} turns!`);
+      for (const l of r?.lines ?? []) {
+        sfx('levelup');
+        await this.ui.say(l);
+      }
     } else if (r === 'lose') {
       playMusic('gameover');
       await wait(this, 500);

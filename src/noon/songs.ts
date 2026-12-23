@@ -13,6 +13,38 @@ export const NOON_SONGS: Record<string, Song> = {
       drum: 'k:4 h:2 h:2 s:4 h:4 | k:4 h:2 h:2 s:4 h:2 h:2',
     },
   },
+  // Port Wyn, waiting for its morning: a sailor's waltz that keeps looking out of the window
+  noonTown: {
+    bpm: 104,
+    loop: true,
+    parts: {
+      lead: 'g4:4 c5:4 e5:4 d5:4 | c5:6 b4:2 a4:8 | a4:4 d5:4 f5:4 e5:4 | d5:12 .:4 | e5:4 g5:4 f5:4 e5:4 | d5:6 c5:2 a4:8 | f4:4 a4:4 g4:4 b4:4 | c5:12 .:4',
+      harm: 'e4:8 g4:8 | e4:8 c4:8 | f4:8 a4:8 | g4:8 b3:8 | c5:8 g4:8 | f4:8 f4:8 | d4:8 d4:8 | e4:12 .:4',
+      bass: 'c3:4 g3:4 c3:4 g2:4 | a2:4 e3:4 a2:4 e3:4 | d3:4 a3:4 d3:4 a2:4 | g2:4 d3:4 g2:4 b2:4 | c3:4 g3:4 e3:4 c3:4 | f2:4 c3:4 f2:4 a2:4 | d3:4 a2:4 g2:4 d3:4 | c3:8 g2:4 .:4',
+    },
+  },
+  // the headland: wind, a long road, and a light that is the wrong colour
+  noonWild: {
+    bpm: 116,
+    loop: true,
+    parts: {
+      lead: 'd5:6 e5:2 f5:4 a5:4 | g5:6 f5:2 e5:4 c5:4 | d5:6 e5:2 f5:4 d5:4 | e5:12 .:4 | f5:6 g5:2 a5:4 c6:4 | bb5:6 a5:2 g5:4 e5:4 | f5:4 e5:4 d5:4 c#5:4 | d5:12 .:4',
+      harm: 'a4:16 | c5:8 g4:8 | a4:8 f4:8 | a4:8 c#5:8 | c5:16 | d5:8 bb4:8 | a4:8 g4:8 | f4:12 .:4',
+      bass: 'd3:4 a2:4 d3:4 a2:4 | c3:4 g2:4 c3:4 g2:4 | bb2:4 f3:4 bb2:4 f3:4 | a2:4 e3:4 a2:4 c#3:4 | f2:4 c3:4 f2:4 c3:4 | g2:4 d3:4 g2:4 d3:4 | a2:4 e3:4 a2:4 e3:4 | d3:4 a2:4 d3:8',
+      drum: 'k:4 h:4 s:4 h:2 h:2 | k:4 h:2 k:2 s:4 h:4',
+    },
+  },
+  // under and inside the lighthouse
+  noonDeep: {
+    bpm: 80,
+    loop: true,
+    parts: {
+      lead: 'e5:4 .:4 b4:4 .:4 | c5:4 .:4 f#4:8 | g4:4 .:4 e5:4 .:4 | d#5:8 b4:8 | e5:4 .:4 g5:4 .:4 | f#5:4 e5:4 c5:8 | b4:4 .:4 a4:4 g4:4 | f#4:8 .:8',
+      harm: 'g4:16 | e4:16 | b3:16 | f#4:16 | b4:16 | a4:16 | e4:16 | d#4:16',
+      bass: 'e2:8 b2:8 | a2:8 e3:8 | e2:8 b2:8 | b2:8 f#2:8 | e2:8 e3:8 | c3:8 a2:8 | g2:8 a2:8 | b2:8 b2:4 .:4',
+      drum: 'k:8 .:8 | .:8 h:4 .:4',
+    },
+  },
   noonBattle: {
     bpm: 152,
     loop: true,
