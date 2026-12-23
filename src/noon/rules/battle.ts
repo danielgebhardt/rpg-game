@@ -58,6 +58,10 @@ export interface Unit extends Omit<Stats, 'hp' | 'mp'> {
   spared?: boolean;
   /** the Receipt has paid for a blow already */
   paid?: boolean;
+  /** nothing has landed on it since its last turn */
+  rested?: boolean;
+  /** the last thing a copycat copied: it does not do the same trick twice running */
+  copied?: string;
 }
 export interface Battle {
   heroes: Unit[];
@@ -69,6 +73,8 @@ export interface Battle {
   flips?: number;
   /** turns whose light was changed by a skill */
   cover: Record<number, boolean>;
+  /** the last skill a hero used, for whoever wants to do the same */
+  last?: string;
   boss: boolean;
   over?: 'win' | 'lose' | 'escape';
   rand: () => number;
@@ -174,11 +180,13 @@ export function forecast(b: Battle, n: number, plan: Plan = {}): Slot[] {
     const t = now.at;
     if (plan.push) for (const x of line) if (plan.push.who.some((r) => r.side === x.u.side && r.idx === x.u.idx) && x !== now) x.at = pushed(x.at, t, x.u, plan.push.by);
     now.at += gap(now.u) * (plan.time ?? 1);
+    turnRound(line, now);
   }
   for (; i < n; i++) {
     const x = first(line);
     out.push({ ...ref(x.u), shade: shadeAt(cover, b.turn + i) });
     x.at += gap(x.u);
+    turnRound(line, x);
   }
   return out;
 }
@@ -194,6 +202,13 @@ function robbed(line: { u: Unit; at: number }[]) {
   const t = line.find((x) => x.u.foe?.thieves);
   if (t) t.at = Math.min(...line.map((x) => x.at)) - 0.001;
   return t;
+}
+/** After its turn a `backward` foe turns the line round: whoever was next is last. It says so by where it stands, not in words. */
+function turnRound(line: { u: Unit; at: number }[], me: { u: Unit; at: number }) {
+  if (!me.u.foe?.backward) return;
+  const rest = line.filter((x) => x !== me).sort((a, c) => a.at - c.at);
+  const times = rest.map((x) => x.at).reverse();
+  rest.forEach((x, i) => (x.at = times[i]));
 }
 const pushed = (at: number, now: number, u: Unit, by: number) => Math.max(now + 0.001, at + gap(u) * by);
 /** How far this unit's skill moves a turn (Teo moves it further). A boss gives less ground. */
@@ -253,11 +268,13 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
   else d *= sk.inShade ?? 1;
   if (u.status.atkUp) d *= MIGHT;
   if (u.waited && u.id === 'maris') d *= 1.25;
+  if (u.rested) d *= 1 + charm(u, 'sparechair');
   if (light(t) === 'sun') d *= SUN_HURT;
   if (t.status.defUp) d *= WARD;
   if (t.guard) d *= GUARD;
   if (t.lit === 'shade') d *= Math.max(1, charm(u, 'glasseye'));
   if (t.foe?.lofty && t.lit !== 'shade') d *= t.foe.lofty;
+  if (t.foe?.murky && shade) d *= t.foe.murky;
   if (t.foe?.guarded && b.foes.some((f) => f !== t && alive(f))) d *= t.foe.guarded;
   const sear = SEARING[sk.id];
   if (sear) d *= sear[light(t) === 'sun' ? 0 : 1];
@@ -267,6 +284,7 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
 const ATTACK: Skill = { id: 'attack', name: '', mp: 0, target: 'enemy', kind: 'phys', power: 1, fx: 'attack' as Skill['fx'], desc: '' };
 
 function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], x: { crit?: boolean; weak?: boolean; resist?: boolean } = {}) {
+  t.rested = false;
   const owed = charm(t, 'receipt');
   if (owed && !t.paid) {
     t.paid = true;
@@ -381,7 +399,8 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
             t.at = pushed(t.at, now, t, -t.foe.startles);
             evs.push({ t: 'push', ...ref(t), later: false });
           }
-          if (sk.drain && alive(u) && before > t.hp) heal(u, (before - t.hp) * sk.drain, evs);
+          const back = (sk.drain ?? 0) + (inShade(b) ? charm(u, 'inkwell') : 0);
+          if (back && alive(u) && before > t.hp) heal(u, (before - t.hp) * back, evs);
         }
       } else if (sk.kind === 'heal') heal(t, u.mag * sk.power * (0.95 + b.rand() * 0.1) * (u.waited && u.id === 'maris' ? 1.25 : 1), evs);
       if (!landed) continue;
@@ -406,6 +425,16 @@ function useSkill(b: Battle, u: Unit, sk: Skill, target: number, evs: Ev[]) {
     paintShade(b, sk.shade);
     evs.push({ t: 'dial' });
   }
+}
+
+/** Does what the last hero did, as well as this one can. With nothing to copy it is a plain blow. */
+function again(b: Battle, u: Unit, target: number, evs: Ev[]) {
+  const sk = b.last ? SKILLS[b.last] : ATTACK;
+  // a kindness goes to whoever needs it most
+  const low = () => b.heroes.filter(alive).reduce((a, h) => (h.hp / h.mhp < a.hp / a.mhp ? h : a)).idx;
+  const at = sk.target === 'ally' ? low() : sk.target === 'deadAlly' ? b.heroes.findIndex((h) => !alive(h)) : target;
+  if (sk.target === 'deadAlly' && at < 0) return useSkill(b, u, ATTACK, target, evs);
+  useSkill(b, u, sk, at, evs);
 }
 
 /** Is the unit whose turn it is able to choose? If not, `act` still has to be called to pass its turn. */
@@ -446,8 +475,12 @@ export function act(b: Battle, a?: Action): Ev[] {
         u.mp -= skillCost(b, sk, u);
         u.skillsUsed++;
         evs.push({ t: 'mp', ...ref(u), mp: u.mp });
-        useSkill(b, u, sk, a.target, evs);
         time = sk.time ?? 1;
+        if (sk.repeats) again(b, u, a.target, evs);
+        else {
+          useSkill(b, u, sk, a.target, evs);
+          b.last = sk.id;
+        }
         break;
       }
       case 'item': {
@@ -492,6 +525,7 @@ export function act(b: Battle, a?: Action): Ev[] {
 function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
   u.turns++;
   u.waited = false;
+  u.rested = true;
   if (alive(u)) {
     const lit = inShade(b) ? 'shade' : 'sun';
     if (lit !== u.lit) evs.push({ t: 'light', ...ref(u), lit });
@@ -514,6 +548,11 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
     }
   }
   u.at += gap(u) * time;
+  if (alive(u)) {
+    const line = live(b).map((x) => ({ u: x, at: x.at }));
+    turnRound(line, line.find((x) => x.u === u)!);
+    for (const x of line) x.u.at = x.at;
+  }
   delete b.cover[b.turn];
   b.turn++;
   evs.push({ t: 'dial' });
@@ -558,7 +597,13 @@ function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
   const pool = u.moves.filter((m) => !(u.foe!.boss && m === u.lastMove) && !(m === 'f_wind' && u.status.atkUp));
   const m = pool[Math.floor(b.rand() * pool.length)];
   u.lastMove = m;
-  const sk = m === 'attack' ? ATTACK : SKILLS[m];
+  // a copycat does whatever the party did last, whenever it was the hurting kind
+  const seen = u.foe!.copies && b.last && b.last !== u.copied && SKILLS[b.last].target !== 'deadAlly' && b.rand() < 0.75 ? SKILLS[b.last] : undefined;
+  const sk = seen ? { ...seen, power: seen.power * u.foe!.copies!, shade: seen.shade } : m === 'attack' ? ATTACK : SKILLS[m];
+  if (seen) {
+    u.copied = b.last;
+    evs.push({ t: 'msg', text: `${u.name} has been watching.` });
+  }
   if (u.foe!.interest) {
     u.atk *= 1 + u.foe!.interest;
     if (u.turns && u.turns % 6 === 0) evs.push({ t: 'msg', text: `${u.name} adds the interest.` });
@@ -568,6 +613,15 @@ function foeTurn(b: Battle, u: Unit, evs: Ev[]): number {
     const cosy = hs.filter((h) => h.lit === 'shade' && !h.status.sleep);
     if (cosy.length) evs.push({ t: 'msg', text: 'It is so very comfortable in the shade.' });
     for (const h of cosy) addStatus(b, h, 'sleep', 0.45, evs);
+  }
+  if (u.foe!.sips) {
+    const wet = hs.filter((h) => h.lit === 'shade' && h.mp > 0);
+    if (wet.length) evs.push({ t: 'msg', text: `${u.name} drinks from the shade.` });
+    for (const h of wet) {
+      h.mp = Math.max(0, h.mp - u.foe!.sips);
+      evs.push({ t: 'mp', ...ref(h), mp: h.mp });
+    }
+    if (wet.length) heal(u, u.mhp * 0.012 * wet.length, evs);
   }
   // foes lean toward whoever stands in the sun
   if (u.foe!.moth && !hs.some((h) => h.lit === 'sun')) {

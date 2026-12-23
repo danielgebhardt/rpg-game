@@ -229,7 +229,7 @@ export const CH5: Record<string, Script> = {
     await c.say('Below, somebody has started to laugh, and then a lot of people have. An apple has come down, all by itself.');
     await c.say('Nobody speaks out of the bells, this time. But all the way down the stairs there is a sound in them, very faint, like someone trying to be quiet.');
     await c.say('She knew their names. She\'ll be going through all of them.', 'Juno');
-    await c.say('End of chapter 5. The way down to the third tower is not open yet. Eventide still has a board, and Ilse may still need her colors.');
+    await c.say('End of chapter 5. Somebody is waiting by the road at the south end of the orchard, where the longest shadow stops. Eventide still has a board, and Ilse may still need her colors.');
   },
 };
 async function ilsePaint(c: Ctx) {

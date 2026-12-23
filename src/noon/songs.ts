@@ -86,6 +86,38 @@ export const NOON_SONGS: Record<string, Song> = {
       bass: 'c3:4 g2:4 f2:4 c3:4 | c3:4 g2:4 g2:4 d3:4 | a2:4 e3:4 g2:4 d3:4 | c3:4 g2:4 e2:4 g2:4 | f2:4 c3:4 g2:4 d3:4 | f2:4 c3:4 a2:4 e3:4 | d3:4 a2:4 g2:4 d3:4 | c3:4 g2:4 c3:8',
     },
   },
+  // the Undershade: the orchard's waltz heard through a floor, falling where it used to rise
+  noonUnder: {
+    bpm: 76,
+    loop: true,
+    parts: {
+      lead: 'a5:6 g5:2 e5:8 | f5:4 e5:4 c5:8 | d5:6 c5:2 a4:4 c5:4 | b4:12 .:4 | c6:6 b5:2 g5:8 | a5:4 e5:4 f5:4 d5:4 | e5:4 c5:4 b4:4 g#4:4 | a4:12 .:4',
+      harm: 'c5:16 | a4:16 | f4:16 | g#4:8 e4:8 | e5:16 | c5:8 a4:8 | a4:8 e4:8 | e4:12 .:4',
+      bass: 'a2:8 e3:8 | f2:8 c3:8 | d3:8 a2:8 | e2:8 b2:8 | c3:8 g2:8 | f2:8 d3:8 | c3:8 e2:8 | a2:12 .:4',
+    },
+  },
+  // Ennelos: Solenne's march, turned round and let off its lead
+  noonEnnelos: {
+    bpm: 90,
+    loop: true,
+    parts: {
+      lead: 'b4:4 g4:4 e4:6 f#4:2 | g4:4 a4:4 b4:8 | a4:4 f#4:4 d4:6 e4:2 | e4:12 .:4 | g4:4 a4:4 b4:4 d5:4 | e5:4 d5:4 b4:8 | c5:4 b4:4 a4:4 f#4:4 | e4:12 .:4',
+      harm: 'e4:16 | b3:8 g4:8 | f#4:16 | b3:16 | e4:8 g4:8 | g4:8 g4:8 | e4:8 d#4:8 | b3:12 .:4',
+      bass: 'e2:4 b2:4 g2:4 b2:4 | e3:4 b2:4 g2:4 b2:4 | d3:4 a2:4 f#2:4 a2:4 | e2:4 b2:4 e2:8 | c3:4 g2:4 e3:4 g2:4 | c3:4 g2:4 e3:4 b2:4 | a2:4 c3:4 b2:4 f#2:4 | e2:4 b2:4 e2:8',
+      drum: '.:4 h:4 .:4 h:4 | .:4 h:4 k:4 h:4',
+    },
+  },
+  // the Nadir: one clock, going back the way it came
+  noonNadir: {
+    bpm: 104,
+    loop: true,
+    parts: {
+      lead: '.:2 e4:2 .:2 g4:2 .:2 e4:2 .:2 e4:2 | .:4 d4:4 .:2 e4:2 .:2 f4:2 | e5:8 b4:4 g4:4 | f#4:12 .:4 | .:2 c5:2 .:2 e5:2 .:2 c5:2 .:2 c5:2 | .:4 b4:4 .:2 c5:2 .:2 d5:2 | d#5:4 b4:4 c5:4 a4:4 | e4:12 .:4',
+      harm: 'b3:16 | a3:16 | b3:16 | d#4:16 | a4:16 | g4:16 | f#4:8 e4:8 | g3:12 .:4',
+      bass: 'e2:8 b2:4 e2:4 | f2:8 c3:4 f2:4 | e2:8 g2:4 b2:4 | b2:8 f#2:8 | a2:8 e3:4 a2:4 | g2:8 d3:4 g2:4 | b2:8 c3:4 a2:4 | e2:12 .:4',
+      drum: '.:4 h:4 .:4 h:4 | s:4 h:4 h:4 h:4',
+    },
+  },
   // the Glass Flats: very wide, very bright, and nobody in it
   noonGlass: {
     bpm: 84,

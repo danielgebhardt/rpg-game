@@ -31,6 +31,8 @@ export interface Skill {
   /** the user is healed by this share of the damage done */
   drain?: number;
   desc: string;
+  /** does again whatever the last hero's skill did */
+  repeats?: boolean;
   /** usable outside battle */
   field?: boolean;
 }
@@ -146,6 +148,32 @@ const list: Skill[] = [
   { id: 'waxguard', name: 'Wax Guard', mp: 5, target: 'ally', kind: 'status', power: 0, status: 'defUp', time: 0.5, fx: 'buff', desc: 'Takes a quarter off every hit on one ally for 3 turns, and is quickly done.' },
   { id: 'swarm', name: 'Swarm', mp: 12, target: 'enemies', kind: 'phys', power: 1, status: 'poison', chance: 0.6, fx: 'poison', desc: 'All of the bees, at every foe. May poison.' },
   { id: 'royaljelly', name: 'Royal Jelly', mp: 14, target: 'ally', kind: 'heal', power: 3, status: 'atkUp', fx: 'holy', desc: 'Restores a great deal of one ally\'s HP and raises their attack for 3 turns.' },
+  // Understudy
+  { id: 'cue', name: 'Your Cue', mp: 5, target: 'ally', kind: 'status', power: 0, push: -0.35, status: 'atkUp', time: 0.8, fx: 'buff', desc: 'Brings an ally\'s next turn closer and raises their attack for 3 turns.' },
+  { id: 'sayagain', name: 'Say It Again', mp: 6, target: 'enemy', kind: 'status', power: 0, repeats: true, fx: 'dark', desc: 'Does again whatever skill the party used last. Healing goes to whoever needs it most.' },
+  { id: 'doubleact', name: 'Double Act', mp: 8, target: 'enemy', kind: 'phys', power: 0.95, hits: 2, fx: 'slash', desc: 'Two blows, one from each of you. Whoever that is.' },
+  { id: 'prompt', name: 'Prompt', mp: 7, target: 'allies', kind: 'heal', power: 0.55, status: 'cure', time: 0.6, fx: 'heal', desc: 'A whispered word: heals the party a little, cures what ails it, and is quickly done.' },
+  { id: 'stagefright', name: 'Stage Fright', mp: 8, target: 'enemy', kind: 'status', power: 0, push: 0.4, status: 'slow', chance: 1, fx: 'sleep', desc: 'One foe forgets its lines: its turn comes later, and it is slowed.' },
+  { id: 'curtain', name: 'Curtain', mp: 14, target: 'allies', kind: 'status', power: 0, status: 'defUp', shade: 3, time: 0.8, fx: 'buff', desc: 'Takes a quarter off every hit on the party for 3 turns each, and brings three turns of shade.' },
+  // chapter 6
+  { id: 'f_drip', name: 'Drip', mp: 0, target: 'enemy', kind: 'magic', power: 1.15, element: 'dark', fx: 'dark', drain: 0.5, desc: '' },
+  { id: 'f_kick', name: 'Kick', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, push: 0.12, fx: 'slash', desc: '' },
+  { id: 'f_spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'magic', power: 0.55, status: 'slow', chance: 0.2, fx: 'poison', desc: '' },
+  { id: 'f_sleeve', name: 'Long Sleeve', mp: 0, target: 'enemy', kind: 'phys', power: 1.1, push: 0.3, fx: 'dark', desc: '' },
+  { id: 'f_coldflame', name: 'Cold Flame', mp: 0, target: 'enemy', kind: 'magic', power: 1.35, element: 'ice', fx: 'ice', desc: '' },
+  { id: 'f_flicker', name: 'Flicker', mp: 0, target: 'enemies', kind: 'magic', power: 0.65, element: 'dark', fx: 'dark', desc: '' },
+  { id: 'f_snuff', name: 'Snuff Out', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, shade: 2, fx: 'smoke', desc: '' },
+  { id: 'f_smother', name: 'Smother', mp: 0, target: 'enemies', kind: 'magic', power: 0.75, element: 'dark', shade: 2, fx: 'smoke', desc: '' },
+  { id: 'f_wick', name: 'Trim the Wick', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, status: 'slow', chance: 0.6, fx: 'slash', desc: '' },
+  { id: 'f_blotch', name: 'Spill', mp: 0, target: 'enemies', kind: 'magic', power: 0.7, element: 'dark', shade: 2, fx: 'dark', desc: '' },
+  { id: 'f_quill', name: 'Quill', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, fx: 'slash', desc: '' },
+  { id: 'f_bow', name: 'Take a Bow', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
+  { id: 'f_upstage', name: 'Upstage', mp: 0, target: 'enemy', kind: 'phys', power: 1.35, push: 0.35, fx: 'slash', desc: '' },
+  { id: 'f_flourish', name: 'Flourish', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
+  { id: 'f_corona', name: 'Corona', mp: 0, target: 'enemies', kind: 'magic', power: 0.75, element: 'dark', fx: 'dark', desc: '' },
+  { id: 'f_blindspot', name: 'Blind Spot', mp: 0, target: 'enemy', kind: 'magic', power: 1.45, element: 'dark', fx: 'dark', desc: '' },
+  { id: 'f_backhand', name: 'Widdershins', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, push: 0.3, fx: 'slash', desc: '' },
+  { id: 'f_totality', name: 'Totality', mp: 0, target: 'enemies', kind: 'magic', power: 1.5, element: 'dark', shade: 3, fx: 'meteor', desc: '' },
   // chapter 5
   { id: 'f_sap', name: 'Sap', mp: 0, target: 'enemy', kind: 'phys', power: 0.9, drain: 0.6, fx: 'poison', desc: '' },
   { id: 'f_snout', name: 'Snout First', mp: 0, target: 'enemy', kind: 'phys', power: 1.45, time: 1.25, fx: 'bite', desc: '' },

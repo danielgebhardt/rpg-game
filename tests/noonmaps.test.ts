@@ -117,6 +117,19 @@ describe('maps', () => {
       ],
       end: ['ch5_start', 'beat_queen', 'honey_given', 'beat_ever'],
     },
+    {
+      name: 'chapter 6', from: { map: 'under', x: 26, y: 40 }, maps: ['under', 'ennelos', 'en_play', 'en_shop', 'en_school', 'en_lady', 'stillwater'], within: ['under', 'ennelos', 'en_play', 'en_shop', 'en_school', 'en_lady', 'stillwater'],
+      steps: [
+        [['ch6_start'], [at('under', 'pen6'), at('ennelos', 'tarry'), at('ennelos', 'second'), at('ennelos', 'umber'), at('stillwater', 'dwindle'), 'under:24,6'], ['under:24,5']],
+        [['ch6_start', 'met_ennelos', 'hide_quest', 'b_play', 'b_ink'], [at('under', 'snuffer'), at('under', 'hid1'), at('under', 'hid2'), at('under', 'hid3'), at('en_play', 'understudy'), at('stillwater', 'inkwell')], []],
+        [['ch6_start', 'met_ennelos', 'nadir_open'], ['under:24,5'], []],
+      ],
+      end: ['ch6_start', 'met_ennelos', 'hide_quest', 'nadir_open'],
+    },
+    {
+      name: 'chapter 6, downstairs', from: { map: 'nadir1', x: 19, y: 31 }, maps: ['nadir1', 'nadir2', 'nadir3'], within: ['nadir1', 'nadir2', 'nadir3'],
+      steps: [[['nadir_open'], [at('nadir3', 'sunshade')], []], [['nadir_open', 'beat_sunshade'], [at('nadir3', 'tarry3')], []]], end: ['nadir_open', 'beat_sunshade'],
+    },
   ];
   it('every map belongs to a chapter here', () => {
     expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
@@ -138,7 +151,7 @@ describe('maps', () => {
       expect(missing(r, want)).toEqual([]);
     });
   });
-  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
+  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2], ['nadir3', ['nadir_open'], { map: 'nadir1', x: 19, y: 31 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
     const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
     expect(seen.length).toBeGreaterThan(0);
     expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);
@@ -165,11 +178,15 @@ describe('the quest log', () => {
       st.flags.push(f);
       expect(questLog(st)[0], f).toMatchObject({ title: 'The Tall Orchard', done: false });
     }
-    st.flags.push('ch5_done');
+    for (const f of ['ch5_done', 'saw_under', 'met_ennelos', 'nadir_open', 'beat_sunshade']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Undershade', done: false });
+    }
+    st.flags.push('ch6_done');
     expect(questLog(st).filter((q) => !q.side && !q.done)).toEqual([]);
   });
   it('watches only flags that something sets', () => {
-    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
+    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'chair'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
     const used = [...readFileSync('src/noon/story/quests.ts', 'utf8').matchAll(/(?:until|from): '([^']+)'/g)].map((m) => m[1]);
     // set by name, by paying for repairs, or one of a bounty's three flags
     expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);
