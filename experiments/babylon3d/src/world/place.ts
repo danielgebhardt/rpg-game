@@ -41,7 +41,7 @@ function houseLook(map: MapDef, roof: string, night: boolean): HouseLook {
   }
 }
 
-/** Set by places.ts: extra scenery for particular maps, by map id. */
+/** Set by the files in src/marks: extra scenery for particular maps, by map id. */
 export const LANDMARKS: Record<string, (k: Kit, p: Place) => void> = {};
 
 export class Place {
