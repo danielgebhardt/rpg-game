@@ -2,13 +2,13 @@
 import { CLASSES } from '../../core/data/classes';
 import { ITEMS, SHOPS, type Item, type ItemKind } from '../../core/data/items';
 import { sfx } from '../../core/game/audio';
-import { amounts, betterFor, betterForText, changes, isGear, longChanges, sellPrice, shortChanges } from '../../core/game/gear';
+import { amounts, betterFor, betterForText, changes, isGear, longChanges, sellPrice, shortChanges, type Slot } from '../../core/game/gear';
 import { game } from '../../core/game/session';
 import { addItem, canEquip, equip, healAll, heroStats } from '../../core/game/state';
 import { itemIcon } from './fieldmenu';
 import { ICONS } from './icons';
 import { Screen } from './screen';
-import { TAB, type UI } from './ui';
+import { ACT, MORE, TAB, type UI } from './ui';
 
 export const delta = (d: string) => d.replace(/ (?=[A-Z])/g, ', ').replaceAll('>', ' → ');
 
@@ -73,7 +73,9 @@ async function buy(s: Screen, list: string[]) {
         view,
         tapSelects: true,
         keep: true,
-        action: 'Buy',
+        // gear that helps someone can go straight to them
+        action: (i) => (forWhom(list[i]) ? `Buy for ${CLASSES[forWhom(list[i])!.id].hero}` : 'Buy'),
+        more: (i) => (forWhom(list[i]) ? 'Buy' : undefined),
         info: (i) => {
           const it = ITEMS[list[i]];
           return { head: it.name, text: `${it.desc.replace(/([^.!?])$/, '$1.')} You have ${st.inv[it.id] ?? 0}.`, facts: [equipInfo(it), it.price > st.gold ? 'Not enough gold.' : ''].filter(Boolean).join('\n') };
@@ -81,32 +83,41 @@ async function buy(s: Screen, list: string[]) {
       },
     );
     if (pick < 0) return;
-    start = pick;
-    const it = ITEMS[list[pick]];
+    // a button beside the description says it all; a second tap on the row asks
+    const button = pick >= ACT;
+    start = pick % ACT % (MORE - ACT);
+    const it = ITEMS[list[start]];
+    let who = pick >= ACT && pick < MORE ? forWhom(it.id) : undefined;
     let qty = 1;
     if (it.kind === 'use') {
       const opts = amounts(Math.min(99, Math.floor(st.gold / it.price)));
       const q = await ui.choose(opts.map((n) => ({ label: `×${n}`, right: `${n * it.price} G` })), { title: `How many ${it.name}?` });
       if (q < 0) continue;
       qty = opts[q];
-    } else if ((await ui.choose([`Buy for ${it.price} G`, 'Cancel'], { title: it.name })) !== 0) continue;
+    } else if (!button) {
+      const best = betterFor(st, it.id);
+      const r = await ui.choose(
+        [
+          ...best.map((m) => ({ label: `Buy for ${CLASSES[m.id].hero}`, right: comma(shortChanges(changes(m, it.kind as Slot, it.id), 2)), rightColor: 0xa5dc7c })),
+          { label: best.length ? 'Buy, keep in bag' : 'Buy', right: `${it.price} G` },
+          'Cancel',
+        ],
+        { title: it.name },
+      );
+      if (r < 0 || r > best.length) continue;
+      who = best[r];
+    }
     st.gold -= it.price * qty;
     addItem(st, it.id, qty);
     sfx('buy');
     s.refreshGold();
-    ui.toast(`Bought ${it.name}${qty > 1 ? ` ×${qty}` : ''}`);
-    // offer to equip new gear straight away
-    if (isGear(it)) {
-      const slot = it.kind;
-      // those who gain most first
-      const best = betterFor(st, it.id);
-      const able = st.party.filter((m) => canEquip(m.id, it.id)).sort((a, b) => (best.indexOf(a) + 1 || 9) - (best.indexOf(b) + 1 || 9));
-      if (!able.length) continue;
-      const r = await ui.choose([...able.map((m) => ({ label: CLASSES[m.id].hero, right: shortChanges(changes(m, slot, it.id), 3).replace(/ (?=[+-])/g, ', ') || 'same', rightColor: best.includes(m) ? 0xa5dc7c : undefined })), { label: 'Keep in bag' }], { title: 'Equip it now?' });
-      if (r >= 0 && r < able.length) equip(st, able[r], slot, it.id);
-    }
+    if (who && isGear(it) && equip(st, who, it.kind, it.id)) ui.toast(`${CLASSES[who.id].hero} puts on the ${it.name}.`);
+    else ui.toast(`Bought ${it.name}${qty > 1 ? ` ×${qty}` : ''}`);
   }
 }
+const comma = (t: string) => t.replace(/ (?=[+-])/g, ', ');
+/** The hero a piece of gear in a shop would help most. */
+const forWhom = (id: string) => betterFor(game(), id)[0];
 
 async function sell(s: Screen) {
   const st = game();

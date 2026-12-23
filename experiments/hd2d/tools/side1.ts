@@ -2,7 +2,7 @@
 import { side } from './sidelib';
 await side('side1', async ({ t, saveLoad }) => {
   await t('Brindle, everybody in it', `await D.chapter(2, 'brindle', 15, 19); await D.sweeps('brindle', 'kael_house', 'elder_house', 'inn', 'shop')`);
-  await t('Garrick sells a blade, puts it in hand, and buys the old one', `await D.warp('brindle', 13, 14); __hd.game().inv.leather = 1; globalThis.r = await D.trade(13, 12, [['Bronze Sword', 'Kael']], 'Leather')`, `r.spent > 0 && r.got > 0 && __hd.game().party[0].equip.weapon === 'bronzesword'`);
+  await t('Garrick sells a blade, puts it in hand, and buys the old one', `await D.warp('brindle', 13, 14); __hd.game().inv.leather = 1; delete __hd.game().party[0].equip.weapon; globalThis.r = await D.trade(13, 12, [['Bronze Sword', 'Kael']], 'Leather')`, `r.spent > 0 && r.got > 0 && __hd.game().party[0].equip.weapon === 'bronzesword'`);
   await t('the grocer sells three at once', `await D.warp('shop', 2, 5); globalThis.had = __hd.game().inv.tonic ?? 0; globalThis.r = await D.trade(2, 3, [['Ether']], 'Ether')`, `r.spent > r.got`);
   await t('a night at the Brindle inn', `await D.warp('inn', 2, 5); globalThis.cost = await D.sleep(2, 3)`, `cost === 10`);
   await t('and one refused', `const g = __hd.game().gold; D.last = true; await D.use(2, 3); globalThis.same = g === __hd.game().gold; __hd.game().gold = 3; D.picks = ['Yes']; await D.use(2, 3)`, `same && __hd.game().gold === 3`);

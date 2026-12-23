@@ -55,7 +55,7 @@ export function teleportBlock(st: GameState, map: MapDef): string {
   if (st.away) return 'Not while the party is split.';
   if (map.kind === 'world') return st.sailing ? 'Land the ship first.' : '';
   if (townOf(map)) return '';
-  return 'Only in towns and on the world map.';
+  return 'Only on the world map and in its towns.';
 }
 
 /** The towns on offer from here: visited ones, minus the town the party is standing in. */

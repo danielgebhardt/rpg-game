@@ -4,7 +4,7 @@ import { sideDriver } from './sidelib';
 
 const out = process.argv[2] ?? '/tmp/s';
 const only = process.argv.slice(3);
-const g = await open({ dpr: +(process.env.DPR ?? 2) });
+const g = await open({ dpr: +(process.env.DPR ?? 2), w: +(process.env.W ?? 412), h: +(process.env.H ?? 915) });
 await g.page.evaluate(sideDriver);
 const D = (s: string) => g.page.evaluate(`(async () => { D.last = false; D.picks = []; ${s} })()`);
 const BACK = `for (let i = 0; i < 12 && __hd.ui.busy; i++) { __hd.ui.key('cancel'); await D.step(3); await new Promise((r) => setTimeout(r, 20)); } await D.settle();`;
@@ -12,25 +12,30 @@ const MENU = `void __hd.world.openMenu(); await D.step(2);`;
 /** name, how to get there, how to get away */
 const PICTURES: [string, string, string?][] = [
   ['menu', `const p = __hd.game().party; p[1].hp = 40; p[2].hp = 0; p[3].poison = true; ${MENU}`],
+  ['heal', `const p = __hd.game().party; p[2].hp = 300; p[1].hp = 40; ${MENU}`],
   ['items', `${MENU} await D.pick('Items')`],
+  ['baggear', `${MENU} await D.pick('Items'); await D.tab('Gear')`],
+  ['bagwho', `${MENU} await D.pick('Items'); await D.tab('Gear'); await D.pick('Vale Blade')`],
+  ['bagkey', `${MENU} await D.pick('Items'); await D.tab('Key')`],
   ['itemwho', `${MENU} await D.pick('Items', 'Hi-Tonic')`],
-  ['skills', `${MENU} await D.pick('Skills', 'Kael')`],
-  ['skills2', `__hd.healAll(__hd.game()); ${MENU} await D.pick('Skills', 'Lyra')`],
-  ['teleport', `${MENU} await D.pick('Skills', 'Lyra', 'Teleport')`],
-  ['equip', `${MENU} await D.pick('Equip', 'Kael')`],
-  ['equipslot', `${MENU} await D.pick('Equip', 'Kael', 'Weapon')`],
-  ['equipacc', `${MENU} await D.pick('Equip', 'Kael', 'Accessory')`],
+  ['gear', `${MENU} await D.hero('Kael', 'Gear')`],
+  ['slot', `${MENU} await D.hero('Kael', 'Gear'); await D.pick('Keeper Steel')`],
+  ['slotacc', `${MENU} await D.hero('Vex', 'Gear'); await D.pick('Accessory')`],
+  ['heroshard', `${MENU} await D.hero('Vex', 'Gear'); await D.pick('No shard')`],
+  ['skills', `${MENU} await D.hero('Tobin', 'Skills')`],
+  ['status', `${MENU} await D.hero('Lyra', 'Status')`],
   ['shards', `${MENU} await D.pick('Shards')`],
   ['board', `${MENU} await D.pick('Shards', 'Ember Shard')`],
   ['attune', `${MENU} await D.pick('Shards', 'Ember Shard', 'Attune')`],
-  ['status', `${MENU} await D.pick('Status', 'Lyra')`],
   ['quests', `${MENU} await D.pick('Quests')`],
   ['settings', `${MENU} await D.pick('Settings')`],
+  ['travel', `${MENU} await D.pick('Map & travel')`],
+  ['help', `${MENU} await D.pick('Help')`],
+  ['lessons', `${MENU} await D.pick('Help'); await D.tab('Lessons')`],
   ['saved', `${MENU} await D.pick('Save')`],
   ['shop', `await D.warp('cm_smith', 2, 5); await D.until('.screen .menu-grid', 2, 3)`],
   ['buy', `await D.warp('cm_smith', 2, 5); await D.until('.screen .menu-grid', 2, 3); await D.pick('Buy')`],
   ['buyask', `await D.warp('cm_smith', 2, 5); await D.until('.screen .menu-grid', 2, 3); await D.pick('Buy', 'Candle Charm')`],
-  ['buywear', `await D.warp('cm_smith', 2, 5); await D.until('.screen .menu-grid', 2, 3); await D.pick('Buy', 'Candle Charm', 'Buy for')`],
   ['qty', `await D.warp('cm_shop', 2, 5); await D.until('.screen .menu-grid', 2, 3); await D.pick('Buy', 'Hi-Tonic')`],
   ['sell', `await D.warp('cm_shop', 2, 5); await D.until('.screen .menu-grid', 2, 3); await D.pick('Sell')`],
   ['say', `await D.warp('cm_hall', 5, 5); __hd.world.tapAt(5, 3); while (!document.querySelector('.say')) await D.step(1); __hd.ui.key('ok')`],
