@@ -139,7 +139,7 @@ export class Place {
         if (town) return beyond(x, y) ?? common;
         if (this.open.has(key(x, y))) {
           const b = cells[clamp(y, 0, H - 1)][clamp(x, 0, W - 1)].base;
-          return KINDS[b] && b !== 'void' ? b : common;
+          return KINDS[b] && b !== 'void' && !ROCKY.has(b) ? b : common;
         }
         return rocky ? common : 'dark';
       }
@@ -195,11 +195,13 @@ export class Place {
       if (!c.obj || !c.solid || LIGHT.has(c.obj) || LIQUID.has(c.base)) return 0;
       return c.obj === 'tree' || c.obj === 'pine' ? 0.34 : 0.26;
     };
-    this.land = buildLand({ map: m, W, H, margin: this.margin, style, ground, shade, liquid, rock, peaks: world, hill: town ? hill : undefined, kinds: style.kinds ? Object.fromEntries(Object.entries(KINDS).map(([n, g]) => [n, { ...g, ...style.kinds![n] }])) : KINDS, cells }, this.root);
+    this.land = buildLand({ map: m, W, H, margin: this.margin, style, ground, shade, liquid, rock, peaks: world, hill: town ? hill : undefined, kinds: Object.fromEntries(Object.entries(KINDS).map(([n, g]) => [n, { ...g, ...(n === 'dark' && style.rockTop !== undefined ? { color: style.rockTop } : {}), ...style.kinds?.[n] }])), cells }, this.root);
 
     // ---- everything that never changes
     const k = new Kit('static:' + m.id, this.root);
     k.night = this.night || !!this.style.moonlit;
+    // snow throws every lamp back at the eye
+    if (this.map.theme === 'snow' && this.map.kind === 'town') k.dim = 0.42;
     this.kits.set('static', k);
     if (!world) k.ground = (x, z) => (inside(Math.round(x), Math.round(-z)) ? 0 : this.land.height(x, z));
     const dyn = this.dynamic();
@@ -279,6 +281,8 @@ export class Place {
     const [x, y] = id.split(',').map(Number);
     const k = new Kit(`cell:${this.map.id}:${id}`, this.root);
     k.night = this.night || !!this.style.moonlit;
+    // snow throws every lamp back at the eye
+    if (this.map.theme === 'snow' && this.map.kind === 'town') k.dim = 0.42;
     const old = this.kits.get(id);
     this.kits.set(id, k);
     const chest = this.map.chests.find((c) => c.x === x && c.y === y);
