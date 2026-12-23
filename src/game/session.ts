@@ -1,5 +1,5 @@
 /** The running game: the current save state and settings, shared by all scenes. */
-import { setMusicOn, setSoundOn } from './audio';
+import { setMusicOn, setSoundOn, setVolumes } from './audio';
 import { loadSettings, newGame, saveSettings, type GameState, type Settings } from './state';
 
 let state: GameState = newGame();
@@ -17,6 +17,36 @@ export function updateSettings(p: Partial<Settings>) {
   applySettings();
 }
 export function applySettings() {
+  setVolumes(cfg.musicVol ?? 1, cfg.soundVol ?? 1);
   setMusicOn(cfg.music);
   setSoundOn(cfg.sound);
+}
+
+// ------------------------------------------------------------------ settings as the menus of both looks show them
+
+const VOLS = [1, 0.75, 0.5, 0.25];
+const volume = (on: boolean, v = 1) => (on ? `${Math.round(v * 100)}%` : 'Off');
+/** One step quieter; from the quietest to off, and from off to full. */
+const quieter = (on: boolean, v = 1): [boolean, number] => (!on ? [true, 1] : v <= VOLS[VOLS.length - 1] ? [false, 1] : [true, VOLS.find((x) => x < v) ?? 1]);
+const SPEEDS = [1, 1.5, 2];
+
+export interface SettingRow {
+  label: string;
+  sub: string;
+  right: string;
+  next: () => Partial<Settings>;
+}
+
+/** The rows that mean the same in every look, each with what a tap on it changes. */
+export function settingRows(): SettingRow[] {
+  const c = cfg;
+  const speed = c.battleSpeed ?? 1;
+  return [
+    { label: 'Music', sub: 'How loud the music is', right: volume(c.music, c.musicVol), next: () => { const [music, musicVol] = quieter(c.music, c.musicVol); return { music, musicVol }; } },
+    { label: 'Sound', sub: 'How loud everything else is', right: volume(c.sound, c.soundVol), next: () => { const [sound, soundVol] = quieter(c.sound, c.soundVol); return { sound, soundVol }; } },
+    { label: 'Text speed', sub: 'How fast people talk', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed], next: () => ({ textSpeed: (c.textSpeed + 1) % 4 }) },
+    { label: 'Battle speed', sub: 'How fast blows and spells play out', right: speed === 1 ? 'Normal' : speed < 2 ? 'Fast' : 'Fastest', next: () => ({ battleSpeed: SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] }) },
+    { label: 'Screen shake', sub: 'Off also softens the flashes', right: c.calm ? 'Off' : 'On', next: () => ({ calm: !c.calm }) },
+    { label: 'Party bar', sub: 'The party strip while exploring', right: c.partyBar ? 'On' : 'Off', next: () => ({ partyBar: !c.partyBar }) },
+  ];
 }

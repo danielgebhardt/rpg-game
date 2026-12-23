@@ -331,6 +331,8 @@ let sfxBus: GainNode;
 let noise: AudioBuffer;
 let musicOn = true;
 let soundOn = true;
+let musicVol = 1;
+let soundVol = 1;
 
 function ensure(): AudioContext | null {
   if (ctx) return ctx;
@@ -341,10 +343,10 @@ function ensure(): AudioContext | null {
   master.gain.value = 0.6;
   master.connect(ctx.destination);
   musicBus = ctx.createGain();
-  musicBus.gain.value = musicOn ? 0.5 : 0;
+  musicBus.gain.value = musicOn ? 0.5 * musicVol : 0;
   musicBus.connect(master);
   sfxBus = ctx.createGain();
-  sfxBus.gain.value = soundOn ? 0.7 : 0;
+  sfxBus.gain.value = soundOn ? 0.7 * soundVol : 0;
   sfxBus.connect(master);
   noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
   const d = noise.getChannelData(0);
@@ -506,13 +508,18 @@ function stopSequencer() {
 
 export const currentMusic = () => current;
 
+/** How loud music and sounds are, 0 to 1. Heard after the next `setMusicOn` and `setSoundOn`. */
+export function setVolumes(music: number, sound: number) {
+  musicVol = music;
+  soundVol = sound;
+}
 export function setMusicOn(on: boolean) {
   musicOn = on;
-  if (ctx) musicBus.gain.value = on ? 0.5 : 0;
+  if (ctx) musicBus.gain.value = on ? 0.5 * musicVol : 0;
 }
 export function setSoundOn(on: boolean) {
   soundOn = on;
-  if (ctx) sfxBus.gain.value = on ? 0.7 : 0;
+  if (ctx) sfxBus.gain.value = on ? 0.7 * soundVol : 0;
 }
 
 // ------------------------------------------------------------- sound effects

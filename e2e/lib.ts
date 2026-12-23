@@ -59,3 +59,28 @@ export async function tapGame(page: Page, x: number, y: number) {
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The middle of the row or line that says `label` in the scene on top (a menu row's words sit left in it), in logical pixels. */
+export async function spotOf(page: Page, label: string): Promise<{ x: number; y: number }> {
+  const find = () =>
+    page.evaluate((label) => {
+      const g = (window as any).__rpg.game;
+      for (const s of g.scene.getScenes(true).reverse())
+        for (const o of [...s.children.list].reverse()) {
+          if (o.type !== 'BitmapText' || !o.visible || o.text !== label) continue;
+          return { x: o.x - o.originX * o.width + o.width / 2, y: o.y - o.originY * o.height + o.height / 2 };
+        }
+      return null;
+    }, label);
+  for (let i = 0; i < 20; i++) {
+    const at = await find();
+    if (at) return at;
+    await sleep(100);
+  }
+  throw new Error(`nothing on the screen says "${label}"`);
+}
+
+export async function tapRow(page: Page, label: string) {
+  const at = await spotOf(page, label);
+  await tapGame(page, at.x, at.y);
+}

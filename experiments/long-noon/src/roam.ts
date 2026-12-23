@@ -307,7 +307,7 @@ export class Roam {
       this.keys.add(e.key.toLowerCase());
       if (!this.free() || e.repeat) return;
       if (['z', 'Z', 'Enter', ' '].includes(e.key)) void this.interact();
-      if (['x', 'X', 'Escape', 'm'].includes(e.key)) void this.menu();
+      if (['x', 'escape', 'm'].includes(e.key.toLowerCase())) void this.menu();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => this.keys.clear());

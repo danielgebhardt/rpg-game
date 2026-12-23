@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -52,21 +52,13 @@ try {
   await press('ArrowDown', 2);
   await press('z');
   await sleep(500);
-  // the item list sits under the slot menu: menu y + 10, a title row, padding 6, rows 16 tall
-  const { x, n } = await page.evaluate(() => ({ x: (window as any).__rpg.world.ui.panelX as number, n: (window as any).__rpg.world.ctx().st.party.length as number }));
-  const menuY = 34 + n * 30 + 10 + 4;
-  const listTop = menuY + 10 + 6 + 12 + 2;
-  const rowY = (i: number) => listTop + i * 16 + 8;
-  // rows: (Remove), then the accessories in inventory order; find the Swift Charm row
-  const order = await page.evaluate(() => Object.keys((window as any).__rpg.world.ctx().st.inv).filter((i) => i === 'charm' || i === 'bracer'));
-  const ci = 1 + order.indexOf('charm');
-  await tapGame(page, x + 40, rowY(ci));
+  await tapRow(page, 'Swift Charm');
   await sleep(400);
   await shot('equip-01-one-tap');
   if ((await acc()) !== undefined) fail(`one tap equipped ${await acc()}`);
   else console.log('ok: one tap only shows the comparison');
   if ((await top()) !== 'choose') fail('the list closed after one tap');
-  await tapGame(page, x + 40, rowY(ci));
+  await tapRow(page, 'Swift Charm');
   await sleep(400);
   if ((await acc()) !== 'charm') fail(`the second tap did not equip the charm (got ${await acc()})`);
   else console.log('ok: tapping the same row again equips it');

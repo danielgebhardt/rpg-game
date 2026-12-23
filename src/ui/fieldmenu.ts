@@ -6,15 +6,18 @@ import { SKILLS, type Skill } from '../data/skills';
 import { skillFacts } from '../data/skillinfo';
 import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
-import { game, settings, updateSettings } from '../game/session';
+import { game, settingRows, updateSettings } from '../game/session';
 import { switchLook } from '../look';
-import { addItem, allHeroes, attune, autosave, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
+import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, shardsAtHand, saveGame, shardHolder, shardSp, xpLeft, type Hero } from '../game/state';
 import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
-import { healAmount, quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
-import { questLog, questTag } from '../game/quests';
+import { changes, DODGE_TEXT, gain, isGear, longChanges, shortChanges } from '../game/gear';
+import { CONTROLS } from '../game/keys';
+import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem } from '../game/useitem';
+import { quickHeal, quickHealMessage, quickHealUnlocked } from '../game/quickheal';
+import { questLog, questTag, type QuestEntry } from '../game/quests';
 import { arrival, teleportBlock, teleportTowns } from '../game/teleport';
 import { MAPS, type Dir } from '../data/maps';
-import { COLORS, DEPTH_UI, ROW, UI, wrap } from './ui';
+import { COLORS, DEPTH_UI, ROW, TAB, UI, wrap } from './ui';
 
 const D = DEPTH_UI + 3;
 
@@ -65,10 +68,11 @@ function partyPanel(ui: UI, top: number) {
       tn.setPosition(x + 30, y).setText(`${cls.hero}`).setTint(h.hp <= 0 ? COLORS.low : COLORS.name);
       tl.setPosition(x + 30, y + 11).setText(`Lv ${h.level} ${cls.className}${h.poison ? ' (Psn)' : ''}`).setTint(COLORS.dim);
       const bx = x + Math.max(110, w - 110);
+      const bw = x + w - 9 - bx;
       thp.setPosition(bx, y).setText(`HP ${h.hp}/${s2.hp}`).setTint(h.hp <= s2.hp / 4 ? COLORS.low : COLORS.text);
       tmp.setPosition(bx, y + 13).setText(`MP ${h.mp}/${s2.mp}`);
-      bar(g, bx, y + 9, 96, h.hp, s2.hp, COLORS.hp);
-      bar(g, bx, y + 22, 96, h.mp, s2.mp, COLORS.mp);
+      bar(g, bx, y + 9, bw, h.hp, s2.hp, COLORS.hp);
+      bar(g, bx, y + 22, bw, h.mp, s2.mp, COLORS.mp);
       sprites[i].setTint(h.hp <= 0 ? 0x606070 : 0xffffff);
     });
   };
@@ -76,24 +80,29 @@ function partyPanel(ui: UI, top: number) {
   return { redraw, objs, h };
 }
 
-async function pickHero(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, filter?: (h: Hero) => boolean): Promise<number> {
+/** Choose a hero on the party panel. `why` says why one can't be picked ('' if they can). */
+async function pickHero(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, why: (h: Hero) => string = () => ''): Promise<number> {
   const st = game();
   // a transparent chooser over the party cards
-  const rows = st.party.map((h) => ({ label: '', disabled: filter ? !filter(h) : false }));
-  void top;
+  const rows = st.party.map((h) => ({ disabled: !!why(h), why: why(h) }));
+  const refuse = (i: number) => {
+    sfx('bump');
+    ui.toast(`${CLASSES[st.party[i].id].hero}: ${rows[i].why}`);
+  };
   return new Promise((resolve) => {
     let sel = Math.max(0, rows.findIndex((r) => !r.disabled));
     panel.redraw(sel);
     const cardTop = top + 6;
     const close = ui.modal(
       {
+        kind: 'hero',
         key: (k) => {
           if (k === 'up' || k === 'down') {
             sel = (sel + (k === 'up' ? -1 : 1) + rows.length) % rows.length;
             sfx('cursor');
             panel.redraw(sel);
           } else if (k === 'ok') {
-            if (rows[sel].disabled) return sfx('bump');
+            if (rows[sel].disabled) return refuse(sel);
             sfx('confirm');
             close();
             panel.redraw();
@@ -114,7 +123,7 @@ async function pickHero(ui: UI, panel: ReturnType<typeof partyPanel>, top: numbe
             resolve(-1);
             return;
           }
-          if (rows[i].disabled) return sfx('bump');
+          if (rows[i].disabled) return refuse(i);
           sfx('confirm');
           close();
           panel.redraw();
@@ -140,14 +149,21 @@ export interface FieldMenuResult {
 export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuResult> {
   const st = game();
   sfx('confirm');
-  const top = 34;
+  // the name of the place would run over the menu, and over messages from it
+  ui.clearToasts();
+  ui.toastLow = true;
+  const top = 46;
   const panel = partyPanel(ui, top);
-  const infoG = ui.win(ui.panelX, 6, ui.panelW, 24).setDepth(D);
-  const infoL = ui.text(ui.panelX + 9, 13, place).setDepth(D + 1);
-  const infoR = ui.text(ui.panelX + ui.panelW - 9, 13, '').setOrigin(1, 0).setDepth(D + 1);
-  const updInfo = () => infoR.setText(`${st.gold} G   ${fmtTime(st.playtime)}`).setTint(COLORS.gold);
+  const infoG = ui.win(ui.panelX, 4, ui.panelW, 38).setDepth(D);
+  const infoL = ui.text(ui.panelX + 9, 11, place).setDepth(D + 1);
+  const infoT = ui.text(ui.panelX + 9, 24, '', COLORS.dim).setDepth(D + 1);
+  const infoR = ui.text(ui.panelX + ui.panelW - 9, 24, '', COLORS.gold).setOrigin(1, 0).setDepth(D + 1);
+  const updInfo = () => {
+    infoT.setText(`Time ${fmtTime(st.playtime)}`);
+    infoR.setText(`${st.gold} G`);
+  };
   updInfo();
-  const objs = [...panel.objs, infoG, infoL, infoR];
+  const objs = [...panel.objs, infoG, infoL, infoT, infoR];
   const menuY = top + panel.h + 4;
   const msg = (t: string) => ui.toast(t);
   let result: FieldMenuResult = {};
@@ -156,8 +172,9 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
     for (;;) {
       // Quick Heal joins the menu once Tobin (the Cleric) is in the party
       const opts = ['Items', ...(quickHealUnlocked(st) ? ['Quick Heal'] : []), 'Skills', 'Equip', 'Shards', 'Status', 'Quests', 'Save', 'Settings', 'Close'];
-      // rows a little taller than text so they're easy to tap on a phone
-      const r = await ui.choose(opts, { x: ui.panelX, y: menuY, w: 84, start, row: 16 });
+      // rows a good deal taller than text where the screen has room, so they're easy to tap
+      const row = Math.max(16, Math.min(20, Math.floor((ui.H - menuY - 16) / opts.length)));
+      const r = await ui.choose(opts, { x: ui.panelX, y: menuY, w: 84, start, row });
       const pick = opts[r];
       if (r < 0 || pick === 'Close') break;
       start = r;
@@ -184,11 +201,12 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
           sfx('chest');
           msg('Game saved.');
         } else msg('Could not save!');
-      } else if (pick === 'Settings') await settingsMenu(ui, menuY);
+      } else if (pick === 'Settings') await settingsMenu(ui, panel, top);
       panel.redraw();
       updInfo();
     }
   } finally {
+    ui.toastLow = false;
     objs.forEach((o) => o.destroy());
   }
   return result;
@@ -197,6 +215,7 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
 async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number) {
   const st = game();
   let start = 0;
+  const view = { top: 0 };
   for (;;) {
     const ids = Object.keys(st.inv).filter((i) => ITEMS[i]);
     ids.sort((a, b) => order(ITEMS[a].kind) - order(ITEMS[b].kind));
@@ -204,28 +223,22 @@ async function itemsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
       ui.toast('Your bag is empty.');
       return;
     }
+    const about = (i: string): [string, string] => [ITEMS[i].desc, itemBlock(st, ITEMS[i]) || 'Tap again to use.'];
     // the description wraps; the window is as tall as the longest one in the bag so it doesn't jump about
-    const lines = Math.max(1, ...ids.map((i) => wrap(ITEMS[i].desc, ui.panelW - 18).length));
-    const help = helpWindow(ui, lines);
+    const help = helpWindow(ui, Math.max(2, ...ids.map((i) => about(i).reduce((n, t) => n + wrap(t, ui.panelW - 18).length, 0))));
     const pick = await ui.choose(
-      ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: ITEMS[i].kind !== 'use' || !!ITEMS[i].battleOnly })),
-      { x: ui.panelX + 84, y, w: ui.panelW - 84, maxRows: Math.min(10, ids.length, Math.floor((help.top - y - 22) / 16)), row: 16, start, onMove: (i) => help.show(ITEMS[ids[i]].desc) },
+      ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: !!itemBlock(st, ITEMS[i]) })),
+      { x: ui.panelX, y, w: ui.panelW, maxRows: Math.max(1, Math.min(10, ids.length, Math.floor((help.top - y - 14) / 18))), row: 18, start, view, tapSelects: true, onMove: (i) => help.show(...about(ids[i])) },
     );
     help.destroy();
     if (pick < 0) return;
     start = pick;
     const it = ITEMS[ids[pick]];
-    const fx = it.effect ?? {};
-    const who = await pickHero(ui, panel, top, (h) => (fx.revive ? h.hp <= 0 : h.hp > 0));
+    const who = await pickHero(ui, panel, top, (h) => itemNoNeed(it, h));
     if (who < 0) continue;
-    const h = st.party[who];
-    const s = heroStats(h);
-    if (fx.revive) h.hp = Math.max(1, Math.round(s.hp * fx.revive));
-    if (fx.hp) h.hp = Math.min(s.hp, h.hp + fx.hp);
-    if (fx.mp) h.mp = Math.min(s.mp, h.mp + fx.mp);
-    if (fx.cure) h.poison = false;
-    addItem(st, it.id, -1);
-    sfx('heal');
+    const said = useItem(st, it, st.party[who]);
+    sfx(said ? 'heal' : 'bump');
+    if (said) ui.toast(said);
     panel.redraw();
   }
 }
@@ -266,14 +279,15 @@ function fieldBlock(s: Skill, caster: Hero) {
     if (why) return why;
     if (!teleportTowns(st, MAPS[st.map]).length) return 'No other town visited yet.';
   }
+  if (caster.hp <= 0) return `${CLASSES[caster.id].hero} has fallen.`;
   if (caster.mp < s.mp) return 'Not enough MP.';
-  return '';
+  return s.id === 'teleport' ? '' : skillWasted(game(), s);
 }
 
 /** The field Skills list. Returns where to go if a Teleport was cast. */
 async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number, y: number): Promise<FieldMenuResult['warp']> {
   const st = game();
-  const who = await pickHero(ui, panel, top, (h) => h.hp > 0);
+  const who = await pickHero(ui, panel, top);
   if (who < 0) return;
   const caster = st.party[who];
   let start = 0;
@@ -290,15 +304,15 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
     };
     // tall enough for the longest of them (a Dawn Art with a strong Bond has the most to say)
     const help = helpWindow(ui, Math.max(5, ...sk.map((_, i) => about(i).reduce((n, t) => n + wrap(t, ui.panelW - 18).length, 0))));
-    const rows = Math.max(1, Math.min(10, sk.length, Math.floor((help.top - y - 14 - 12) / 16)));
+    const rows = Math.max(1, Math.min(10, sk.length, Math.floor((help.top - y - 14 - 12) / 18)));
     const pick = await ui.choose(
       sk.map((s) => ({ label: s.name, right: s.tide && !s.mp ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${s.mp}`, disabled: !!fieldBlock(s, caster), color: s.tide ? 0xffe080 : undefined })),
       {
-        x: ui.panelX + 84,
+        x: ui.panelX,
         y,
-        w: ui.panelW - 84,
+        w: ui.panelW,
         maxRows: rows,
-        row: 16,
+        row: 18,
         start,
         tapSelects: true,
         title: `${CLASSES[caster.id].hero}  MP ${caster.mp}`,
@@ -313,7 +327,7 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
       const towns = teleportTowns(st, MAPS[st.map]);
       const t = await ui.choose(
         towns.map((tw) => ({ label: tw.name })),
-        { x: ui.panelX + 84, y, w: ui.panelW - 84, row: 16, title: 'Teleport to' },
+        { x: ui.panelX + 84, y, w: ui.panelW - 84, row: 18, title: 'Teleport to' },
       );
       if (t < 0) continue;
       caster.mp -= s.mp;
@@ -322,17 +336,11 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
     }
     const targets = s.target === 'allies' ? st.party.filter((h) => h.hp > 0) : [];
     if (s.target === 'ally' || s.target === 'deadAlly') {
-      const t = await pickHero(ui, panel, top, (h) => (s.target === 'deadAlly' ? h.hp <= 0 : h.hp > 0));
+      const t = await pickHero(ui, panel, top, (h) => skillNoNeed(s, h));
       if (t < 0) continue;
       targets.push(st.party[t]);
     }
-    caster.mp -= s.mp;
-    for (const h of targets) {
-      const hs = heroStats(h);
-      if (s.kind === 'heal') h.hp = Math.min(hs.hp, h.hp + healAmount(s, caster));
-      if (s.status === 'cure') h.poison = false;
-      if (s.status === 'revive') h.hp = Math.max(1, Math.round(hs.hp * 0.4));
-    }
+    castInField(s, caster, targets);
     sfx('heal');
     panel.redraw();
   }
@@ -344,47 +352,37 @@ async function equipMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: numb
   if (who < 0) return;
   const h = st.party[who];
   const slots = ['weapon', 'armor', 'accessory'] as const;
+  let at = 0;
   for (;;) {
     const s = heroStats(h);
     const slot = await ui.choose(
-      slots.map((sl) => ({ label: `${sl[0].toUpperCase()}${sl.slice(1)}: ${h.equip[sl] ? ITEMS[h.equip[sl]!].name : '-'}` })),
-      { x: ui.panelX + 84, y, w: ui.panelW - 84, title: `${CLASSES[h.id].hero}  ATK ${s.atk} DEF ${s.def} MAG ${s.mag}` },
+      slots.map((sl) => ({ label: h.equip[sl] ? ITEMS[h.equip[sl]!].name : 'Nothing', right: `${sl[0].toUpperCase()}${sl.slice(1)}`, rightColor: COLORS.dim })),
+      { x: ui.panelX, y, w: ui.panelW, row: 20, start: at, title: `${CLASSES[h.id].hero}\nATK ${s.atk}  DEF ${s.def}  MAG ${s.mag}  SPD ${s.spd}` },
     );
     if (slot < 0) return;
+    at = slot;
     const sl = slots[slot];
-    const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(h.id, i));
     const cur = h.equip[sl];
-    const ids: (string | undefined)[] = [undefined, ...opts];
-    // each row shows the change to the slot's main stat; the box below has every stat that changes
-    const main = sl === 'weapon' ? 'atk' : sl === 'armor' ? 'def' : null;
+    // the best for this hero first, then the empty slot
+    const opts = Object.keys(st.inv).filter((i) => ITEMS[i]?.kind === sl && canEquip(h.id, i));
+    const worth = new Map(opts.map((i) => [i, gain(h, sl, i)]));
+    opts.sort((a, b) => worth.get(b)! - worth.get(a)!);
+    const ids: (string | undefined)[] = [...opts, undefined];
+    // each row shows what changes most for this hero; the box below has every stat that changes
     const rows = ids.map((id) => {
-      const label = id ? ITEMS[id].name : '(Remove)';
-      if (!main) {
-        // accessories: the stats that change, shortest first, e.g. "SPD+5" or "ATK+5 DEF+5"
-        const after = statsWith(h, sl, id);
-        const keys = (['atk', 'def', 'mag', 'spd', 'hp', 'mp'] as const).filter((k) => after[k] !== s[k]);
-        const parts = keys.map((k) => `${k.toUpperCase()}${after[k] > s[k] ? '+' : ''}${after[k] - s[k]}`);
-        return { label, right: parts.length ? parts.slice(0, 2).join(' ') + (parts.length > 2 ? '..' : '') : 'same' };
-      }
-      const d = statsWith(h, sl, id)[main] - s[main];
-      return { label, right: d === 0 ? 'same' : `${d > 0 ? '+' : ''}${d} ${main.toUpperCase()}` };
+      const g = id ? worth.get(id)! : gain(h, sl, id);
+      return { label: id ? ITEMS[id].name : '(Remove)', right: shortChanges(changes(h, sl, id), 1) || 'same', rightColor: g > 0.01 ? COLORS.good : g < -0.01 ? COLORS.bad : COLORS.dim };
     });
-    const infoY = ui.H - 50;
-    const infoG = ui.win(ui.panelX, infoY, ui.panelW, 44);
-    const infoT = ui.text(ui.panelX + 9, infoY + 7, '');
-    for (const o of [infoG, infoT]) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(DEPTH_UI + 3);
-    const show = (i: number) => {
-      const id = ids[i];
+    const about = (id?: string): [string, string] => {
       const head = id ? `${ITEMS[id].name}: ${ITEMS[id].desc}` : cur ? `Take off the ${ITEMS[cur].name}.` : 'Leave the slot empty.';
-      const delta = id === cur ? (id ? 'Equipped now.' : 'The slot is empty.') : `${gearDelta(h, sl, id) || 'No change.'}  Tap again to ${id ? 'equip' : 'remove'}.`;
-      infoT.setText(wrap(`${head}\n${delta}`, ui.panelW - 18).slice(0, 3).join('\n'));
+      return [head, id === cur ? (id ? 'Equipped now.' : 'The slot is empty.') : `${longChanges(changes(h, sl, id)) || 'No change.'}  Tap again to ${id ? 'equip' : 'remove'}.`];
     };
-    const maxRows = Math.max(1, Math.min(8, rows.length, Math.floor((infoY - (y + 10) - 12 - ROW) / 16)));
-    const pick = await ui.choose(rows, { x: ui.panelX, y: y + 10, w: ui.panelW, maxRows, row: 16, tapSelects: true, title: `Now: ${cur ? ITEMS[cur].name : 'nothing'}`, onMove: show });
-    infoG.destroy();
-    infoT.destroy();
+    const help = helpWindow(ui, Math.max(3, ...ids.map((id) => about(id).reduce((n, t) => n + wrap(t, ui.panelW - 18).length, 0))));
+    const maxRows = Math.max(1, Math.min(10, rows.length, Math.floor((help.top - y - 14 - ROW) / 18)));
+    const pick = await ui.choose(rows, { x: ui.panelX, y, w: ui.panelW, maxRows, row: 18, tapSelects: true, title: `Now: ${cur ? ITEMS[cur].name : 'nothing'}`, onMove: (i) => help.show(...about(ids[i])) });
+    help.destroy();
     if (pick < 0) continue;
-    equip(st, h, sl, pick === 0 ? undefined : opts[pick - 1]);
+    equip(st, h, sl, ids[pick]);
     sfx('confirm');
     panel.redraw();
   }
@@ -405,7 +403,7 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
         const h = shardHolder(st, id);
         return { label: SHARDS[id].name, right: h ? CLASSES[h.id].hero : '-', color: 0xffe080 };
       }),
-      { x: ui.panelX + 84, y, w: Math.min(ui.panelW - 84, 150), start },
+      { x: ui.panelX, y, w: ui.panelW, row: 20, start },
     );
     if (r < 0) return;
     start = r;
@@ -418,7 +416,7 @@ async function shardsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
       const holder = shardHolder(st, id);
       const flip = page === 1 ? 'See tier 2' : 'See tier 1';
       const opts = ['Attune to...', ...(tier2 ? [flip] : []), ...(holder ? ['Set it down'] : []), 'Back'];
-      const a = await ui.choose(opts, { x: ui.panelX, y: ui.H - opts.length * ROW - 16, w: 110 });
+      const a = await ui.choose(opts, { x: ui.panelX, y: ui.H - opts.length * 18 - 16, w: 110, row: 18 });
       close();
       if (a < 0 || opts[a] === 'Back') break;
       if (opts[a] === flip) {
@@ -468,7 +466,7 @@ function shardCard(ui: UI, id: string, page: 1 | 2 = 1, forHero?: string, previe
   const x = ui.panelX;
   const blurb = wrap(def.blurb, w - 16);
   const lines = nodes.length * 2 + blurb.length + 3;
-  const h = lines * ROW + 12;
+  const h = lines * ROW + 12 + 7;
   const top = 8;
   const objs: Phaser.GameObjects.GameObject[] = [ui.win(x, top, w, h).setDepth(D + 5)];
   let ty = top + 6;
@@ -481,21 +479,41 @@ function shardCard(ui: UI, id: string, page: 1 | 2 = 1, forHero?: string, previe
   line(two ? `${def.name}, tier 2` : def.name, 0xffe080);
   for (const b of blurb) line(b, COLORS.dim);
   const next = [...def.nodes, ...(st.party[0].tier2 ? TIER2[id].nodes : [])][full];
+  // how far it is to the next node
+  const line0 = [...def.nodes, ...(st.party[0].tier2 ? TIER2[id].nodes : [])][full - 1]?.sp ?? 0;
+  const track = ui.scene.add.graphics().setScrollFactor(0).setDepth(D + 6);
+  objs.push(track);
   line(`Shard Points ${sp}${next ? `  (next at ${next.sp})` : '  (complete)'}`, COLORS.mp);
+  bar(track, x + 8, ty, w - 16, next ? sp - line0 : 1, next ? next.sp - line0 : 1, COLORS.gold);
+  ty += 7;
   const RES = 0x9fe0ff;
   nodes.forEach((n, i) => {
     // the last node of tier 2 is the hero's own: it opens with their quest, not with Shard Points
     const mine = two && i === 5;
     const got = mine ? heart : i < open;
     const own = who && def.resonance?.[who] && (i === 2 || i === 5);
-    line(`${got ? '*' : '-'} ${n.name}`, own ? RES : got ? COLORS.text : COLORS.dim);
-    if (own) objs.push(ui.text(x + w - 8, ty - ROW, `${CLASSES[who].hero}'s own`, RES, D + 6).setOrigin(1, 0));
-    for (const d of mine && !heart ? [`${CLASSES[who!].hero}'s own quest opens this`] : [n.desc]) line(d, COLORS.dim, 10);
+    // open nodes are lit, locked ones dim, with a filled or an empty diamond
+    track.fillStyle(got ? COLORS.gold : COLORS.off, 1);
+    for (let k = 0; k < 7; k++) {
+      const half = 3 - Math.abs(k - 3);
+      if (got) track.fillRect(x + 11 - half, ty + 1 + k, half * 2 + 1, 1);
+      else (track.fillRect(x + 11 - half, ty + 1 + k, 1, 1), track.fillRect(x + 11 + half, ty + 1 + k, 1, 1));
+    }
+    line(n.name, got ? (own ? RES : COLORS.text) : COLORS.off, 12);
+    if (own) objs.push(ui.text(x + w - 8, ty - ROW, `${CLASSES[who].hero}'s own`, got ? RES : COLORS.off, D + 6).setOrigin(1, 0));
+    for (const d of mine && !heart ? [`${CLASSES[who!].hero}'s own quest opens this`] : [n.desc]) line(d, COLORS.dim, 12);
   });
   return () => objs.forEach((o) => o.destroy());
 }
 
-/** Quest log: side quests and bounties taken on, open first; the box below says where to go next. */
+/** The tabs of the quest log. */
+const QUEST_TABS: { name: string; has: (e: QuestEntry) => boolean }[] = [
+  { name: 'Quests', has: (e) => e.kind === 'quest' && e.state !== 'done' },
+  { name: 'Bounties', has: (e) => e.kind === 'bounty' && e.state !== 'done' },
+  { name: 'Done', has: (e) => e.state === 'done' },
+];
+
+/** Quest log: side quests and bounties taken on, a tab for each; the box below says where to go next. */
 async function questsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: number) {
   const log = questLog(game());
   if (!log.length) {
@@ -507,28 +525,34 @@ async function questsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
   const show = (v: boolean) => hidden.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(v));
   show(false);
   const w = ui.panelW;
-  const boxH = 5 * ROW + 12;
+  // as tall as the longest step, so nothing is cut and the box doesn't jump about
+  const boxH = (2 + Math.max(...log.map((e) => wrap(e.step, w - 18).length))) * ROW + 12;
   const boxY = ui.H - boxH - 6;
   const box = ui.win(ui.panelX, boxY, w, boxH).setDepth(D);
   const head = ui.text(ui.panelX + 9, boxY + 6, '', COLORS.name, D + 1);
   const from = ui.text(ui.panelX + 9, boxY + 6 + ROW, '', COLORS.dim, D + 1);
   const body = ui.text(ui.panelX + 9, boxY + 6 + 2 * ROW, '', COLORS.text, D + 1);
+  const lists = QUEST_TABS.map((t) => log.filter(t.has));
+  let tab = Math.max(0, lists.findIndex((l) => l.length));
   const describe = (i: number) => {
-    const e = log[i];
-    head.setText(e.title);
-    from.setText(wrap(`From ${e.from}`, w - 18)[0]);
-    body.setText(wrap(e.step, w - 18).slice(0, 3).join('\n')).setTint(e.state === 'done' ? COLORS.dim : COLORS.text);
+    const e = lists[tab][i];
+    head.setText(e?.title ?? '');
+    from.setText(e ? wrap(`From ${e.from}`, w - 18)[0] : 'Nothing here.');
+    body.setText(e ? wrap(e.step, w - 18).join('\n') : '');
   };
-  const open = log.filter((e) => e.state !== 'done').length;
-  const rows = log.map((e) => ({ label: e.title, right: questTag(e), color: e.state === 'done' ? COLORS.dim : e.state === 'report' ? COLORS.gold : undefined }));
-  const maxRows = Math.max(1, Math.min(rows.length, Math.floor((boxY - 4 - top - 10 - ROW - 2) / 16)));
   try {
     let start = 0;
     for (;;) {
+      const list = lists[tab];
+      const rows = list.map((e) => ({ label: e.title, right: e.state === 'report' ? questTag(e) : undefined, rightColor: COLORS.gold }));
+      const maxRows = Math.max(1, Math.min(rows.length, Math.floor((boxY - 4 - top - 20 - 10) / 18)));
       // tapping a row shows it below; tapping it again does nothing more, Back closes
-      const r = await ui.choose(rows, { x: ui.panelX, y: top, w, maxRows, row: 16, start, tapSelects: true, title: `Quests  ${open} open`, onMove: describe });
+      const r = await ui.choose(rows, { x: ui.panelX, y: top, w, maxRows, row: 18, start, tapSelects: true, onMove: describe, tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length) } });
       if (r < 0) return;
-      start = r;
+      if (r >= TAB) {
+        tab = r - TAB;
+        start = 0;
+      } else start = r;
     }
   } finally {
     [box, head, from, body].forEach((o) => o.destroy());
@@ -560,34 +584,57 @@ async function statusMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
   ];
   await ui.say(lines.slice(0, 3).join('\n'));
   await ui.say(lines.slice(3, 6).join('\n'));
+  await ui.say(DODGE_TEXT);
   await ui.say(lines.slice(7, 10).join('\n'));
   await ui.say(`${lines[11]}\n${lines[12]}`);
 }
 
-async function settingsMenu(ui: UI, y: number) {
-  for (;;) {
-    const c = settings();
-    const r = await ui.choose(
-      [
-        { label: 'Music', right: c.music ? 'On' : 'Off' },
-        { label: 'Sound', right: c.sound ? 'On' : 'Off' },
-        { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
-        { label: 'Party bar', right: c.partyBar ? 'On' : 'Off' },
-        { label: 'Look', right: '2D' },
-      ],
-      { x: ui.panelX + 84, y, w: 150 },
-    );
-    if (r < 0) return;
-    if (r === 0) updateSettings({ music: !c.music });
-    if (r === 1) updateSettings({ sound: !c.sound });
-    if (r === 2) updateSettings({ textSpeed: (c.textSpeed + 1) % 4 });
-    if (r === 3) updateSettings({ partyBar: !c.partyBar });
-    if (r === 4 && (await ui.ask('Switch to HD-2D? The game autosaves and carries on from this spot. HD-2D uses more battery.'))) {
-      if (autosave(game())) {
-        switchLook(1, 'hd2d', true);
-        return new Promise(() => {}); // the page is on its way out
+async function settingsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, y: number) {
+  panel.objs.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false));
+  try {
+    let start = 0;
+    for (;;) {
+      const common = settingRows();
+      const rows = [...common, { label: 'Look', sub: 'Carry on from here in HD-2D', right: '2D' }, { label: 'Controls', sub: 'Every tap and key', right: '' }];
+      const help = helpWindow(ui, 2);
+      const r = await ui.choose(rows, { x: ui.panelX, y, w: ui.panelW, row: 20, start, title: 'Settings', onMove: (i) => help.show(rows[i].sub) });
+      help.destroy();
+      if (r < 0) return;
+      start = r;
+      if (common[r]) updateSettings(common[r].next());
+      else if (rows[r].label === 'Controls') await controlsPage(ui, y);
+      else if (await ui.ask('Switch to HD-2D? The game autosaves and carries on from this spot. HD-2D uses more battery.')) {
+        if (autosave(game())) {
+          switchLook(1, 'hd2d', true);
+          return new Promise(() => {}); // the page is on its way out
+        }
+        ui.toast('Could not save, so nothing was switched.');
       }
-      ui.toast('Could not save, so nothing was switched.');
     }
+  } finally {
+    panel.objs.forEach((o) => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(true));
   }
+}
+
+/** Every tap and key, on one page. A tap closes it. */
+async function controlsPage(ui: UI, y: number) {
+  const x = ui.panelX;
+  const w = ui.panelW;
+  const objs: Phaser.GameObjects.GameObject[] = [];
+  let ty = y + 7;
+  for (const { head, lines } of CONTROLS) {
+    objs.push(ui.text(x + 9, ty, head, COLORS.gold, D + 1));
+    ty += ROW + 2;
+    for (const [what, does] of lines) {
+      objs.push(ui.text(x + 9, ty, what, COLORS.text, D + 1));
+      for (const l of wrap(does, w - 125)) {
+        objs.push(ui.text(x + 116, ty, l, COLORS.dim, D + 1));
+        ty += ROW;
+      }
+    }
+    ty += 6;
+  }
+  objs.push(ui.win(x, y, w, ty - y + 2).setDepth(D));
+  await ui.waitTap();
+  objs.forEach((o) => o.destroy());
 }
