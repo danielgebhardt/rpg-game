@@ -130,6 +130,8 @@
   someone shutting the only way steps aside, and someone tapped waits for the party. Checked by `tests/walk.test.ts`, `e2e/walkround.ts`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
+  Later ranks strengthen that Art (`artAt` in bonds.ts: power, plus something of its own at rank 3), worked out from the flags so old saves count. Never read a
+  Dawn Art straight from `SKILLS` where its numbers or details matter: `skillFor(st, id)` in menus, `battleSkill(b, id)` in a battle. Checked by `tests/bondarts.test.ts`, `e2e/bonds.ts`.
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
   from any side, not as tile triggers you can walk around. `tests/arrivals.test.ts` fails if a trigger beside an entrance can be
   bypassed (unless an NPC on the map has the same talk script); `e2e/arrivals.ts` walks into Gullsnest Cove.

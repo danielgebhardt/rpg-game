@@ -1,5 +1,5 @@
 /** Battle windows: the party, commands, skill and item lists, the Dawn Tide, messages and damage numbers. */
-import { heroArts } from '../../core/data/bonds';
+import { heroArts, skillFor } from '../../core/data/bonds';
 import { CLASSES } from '../../core/data/classes';
 import { ITEMS } from '../../core/data/items';
 import { SKILLS } from '../../core/data/skills';
@@ -240,7 +240,7 @@ export class BattleUI {
   async chooseSkill(heroIdx: number, lastSkill?: string): Promise<string | null> {
     const u = this.b.heroes[heroIdx];
     const ids = [...heroSkills(u.hero!), ...heroArts(game(), u.id)].filter((id) => !SKILLS[id].fieldOnly || SKILLS[id].pair);
-    const sk = ids.map((id) => SKILLS[id]);
+    const sk = ids.map((id) => skillFor(game(), id));
     if (!sk.length) {
       sfx('bump');
       this.ui.toast(`${u.name} has no skills yet.`);

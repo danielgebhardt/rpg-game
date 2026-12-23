@@ -5,7 +5,8 @@
  */
 import { rng } from '../src/engine/pixel';
 import { SKILLS, type Element } from '../src/data/skills';
-import { runRound, startBattle, type Action, type Battle, type Ev } from '../src/game/battle';
+import { PAIRS, bondFlag, heroArts } from '../src/data/bonds';
+import { artPartner, battleSkill, canAct, canUseSkill, runRound, startBattle, tidePhase, type Action, type Battle, type Ev } from '../src/game/battle';
 import { addItem, heroSkills, newGame, newHero, raiseShards, type GameState } from '../src/game/state';
 import { kit, sk } from './sim';
 
@@ -32,6 +33,8 @@ export interface Setup {
   /** keep Ward (or Frost Ward) up at all times, or never cast it (default: Ward every fifth round) */
   ward?: 'always' | 'never' | 'frost';
   tonics?: number;
+  /** every pair's Bond rank: with one, the party plays its Dawn Arts whenever the Tide allows (default: never) */
+  bond?: number;
 }
 /** Frost and Tide only, as the party arrives; all five once Ansa has recast them. */
 export const TWO: Setup['shards'] = { kael: ['shard4', 260], lyra: ['shard5', 260] };
@@ -48,7 +51,36 @@ export function party7(o: Setup): GameState {
   }
   kit(st, o.gear ?? CH6_GEAR);
   for (const [i, n] of [['megatonic', o.tonics ?? 10], ['plume', 4], ['rimeflask', 5], ['antidote', 8], ['hiether', 4]] as const) st.inv[i] = 0, addItem(st, i, n);
+  for (const p of PAIRS) for (let rank = 1; rank <= (o.bond ?? 0); rank++) st.flags.push(bondFlag(p.pair, rank));
   return st;
+}
+
+/** The Dawn Art worth most right now, as the two turns it takes: Second Chance for the fallen, Aegis Oath for a hurt party, else the biggest hit. */
+function artTurns(b: Battle, st: GameState, t: number): [number, Action, number, Action] | null {
+  const down = b.heroes.some((h) => h.hp <= 0);
+  const hurt = b.heroes.filter((h) => h.hp > 0 && h.hp < h.mhp * 0.6).length > 1;
+  const foe = b.enemies[t];
+  let best: { v: number; id: string; by: number; partner: number } | null = null;
+  for (const u of b.heroes.filter(canAct)) {
+    for (const id of heroArts(st, u.id)) {
+      const s = battleSkill(b, id);
+      const p = artPartner(b, u, s);
+      if (!p || !canUseSkill(b, u, s) || u.status.marked || p.status.marked) continue;
+      let v = 0;
+      if (s.kind === 'heal') v = id === 'secondchance' ? (down ? 1e6 : hurt ? 1e4 : 0) : hurt ? 2e4 : 0;
+      else {
+        const el = s.element ?? 'none';
+        const fit = foe.weak.includes(el) ? 1.6 : foe.resist.includes(el) ? 0.4 : 1;
+        if (foe.stance === (s.kind === 'phys' ? 'blades' : 'mirror')) continue;
+        const one = s.kind === 'phys' ? (Math.max(u.atk, p.atk) * s.power - foe.def / 3) * (s.hits ?? 1) : (s.power + Math.max(u.mag, p.mag) * 1.1 - foe.def * 0.2) * b.enemies.filter((e) => e.hp > 0).length;
+        v = one * fit * (s.mul ?? 1);
+      }
+      // the quicker of the two starts it, before the foe can drag the Tide away
+      v += u.spd / 1000;
+      if (v > 1 && v > (best?.v ?? 0)) best = { v, id, by: u.idx, partner: p.idx };
+    }
+  }
+  return best && [best.by, { kind: 'skill', skill: best.id, target: t }, best.partner, { kind: 'assist', by: best.by }];
 }
 
 
@@ -168,6 +200,10 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
     }
     return { kind: 'attack', target: t };
   });
+  if (o.bond && (!charging || cancel) && tidePhase(b.tide) === 'dawn') {
+    const art = artTurns(b, st, t);
+    if (art) [acts[art[0]], acts[art[2]]] = [art[1], art[3]];
+  }
   return runRound(b, st, acts);
 }
 

@@ -1,6 +1,6 @@
 /** The menu opened from the map: items, skills, equipment, shards, status, quests, save, settings. */
 import { CLASSES, xpToNext } from '../../core/data/classes';
-import { heroArts } from '../../core/data/bonds';
+import { heroArts, skillFor } from '../../core/data/bonds';
 import { ITEMS, type Item } from '../../core/data/items';
 import { MAPS, type Dir } from '../../core/data/maps';
 import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../../core/data/shards';
@@ -183,7 +183,7 @@ async function skillsMenu(s: Screen): Promise<FieldMenuResult['warp']> {
   let start = 0;
   for (;;) {
     // every skill is listed so it can be read; field spells can be cast from here
-    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => SKILLS[id]);
+    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => skillFor(st, id));
     if (!sk.length) {
       ui.toast(`${name} has no skills yet.`);
       return;

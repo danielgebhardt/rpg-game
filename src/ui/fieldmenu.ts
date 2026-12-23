@@ -4,7 +4,7 @@ import { CLASSES, xpToNext } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { SKILLS, type Skill } from '../data/skills';
 import { skillFacts } from '../data/skillinfo';
-import { heroArts } from '../data/bonds';
+import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
 import { game, settings, updateSettings } from '../game/session';
 import { addItem, allHeroes, attune, canEquip, equip, gearDelta, heroSkills, heroStats, shardsAtHand, statsWith, saveGame, shardHolder, shardSp, type Hero } from '../game/state';
@@ -278,12 +278,17 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
   let start = 0;
   for (;;) {
     // every skill is listed so it can be read; field heals cast on a second tap
-    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => SKILLS[id]);
+    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => skillFor(st, id));
     if (!sk.length) {
       ui.toast(`${CLASSES[caster.id].hero} has no skills yet.`);
       return;
     }
-    const help = helpWindow(ui, 5);
+    const about = (i: number): [string, string] => {
+      const why = fieldBlock(sk[i], caster);
+      return [sk[i].desc, skillFacts(sk[i], caster.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '') + (why ? ` ${why}` : ' Tap again to use.')];
+    };
+    // tall enough for the longest of them (a Dawn Art with a strong Bond has the most to say)
+    const help = helpWindow(ui, Math.max(5, ...sk.map((_, i) => about(i).reduce((n, t) => n + wrap(t, ui.panelW - 18).length, 0))));
     const rows = Math.max(1, Math.min(10, sk.length, Math.floor((help.top - y - 14 - 12) / 16)));
     const pick = await ui.choose(
       sk.map((s) => ({ label: s.name, right: s.tide && !s.mp ? (s.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${s.mp}`, disabled: !!fieldBlock(s, caster), color: s.tide ? 0xffe080 : undefined })),
@@ -296,10 +301,7 @@ async function skillsMenu(ui: UI, panel: ReturnType<typeof partyPanel>, top: num
         start,
         tapSelects: true,
         title: `${CLASSES[caster.id].hero}  MP ${caster.mp}`,
-        onMove: (i) => {
-          const why = fieldBlock(sk[i], caster);
-          help.show(sk[i].desc, skillFacts(sk[i], caster.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '') + (why ? ` ${why}` : ' Tap again to use.'));
-        },
+        onMove: (i) => help.show(...about(i)),
       },
     );
     help.destroy();
