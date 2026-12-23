@@ -38,7 +38,7 @@ export const press = (label: string) => page.evaluate((label) => {
 export const until = (f: string, what: string, timeout = 20_000) => page.waitForFunction(f, undefined, { timeout }).catch(() => fail(`timed out: ${what}`));
 
 /** What has the player's attention: text to read ('say'), a list ('choose') or nothing (''). */
-const TOP = `(() => {
+export const TOP = `(() => {
   if (!window.__rpg?.ui.busy) return '';
   const up = [...document.querySelectorAll('#ui .say-layer, #ui .list')].filter((e) => !e.closest('.leaving, .ghost, .stale'));
   return up.at(-1)?.matches('.say-layer') ? 'say' : 'choose';
@@ -196,11 +196,14 @@ export const flag = (s: Now, f: string) => s.flags.includes(f) || fail(`flag ${f
 export const tell = (what: string, s: Now) => console.log(`${Math.round((Date.now() - started) / 1000)}s ${what}: ${s.party.map((h) => `${h.id} L${h.level} ${h.hp}hp`).join(', ')}, ${s.gold} G, ${fights} fights`);
 /** Backs out of every menu. */
 export async function leave() {
+  await back();
+  return settle();
+}
+export async function back() {
   for (let i = 0; i < 8 && (await look()).top === 'choose'; i++) {
     await key('Escape');
     await sleep(150);
   }
-  return settle();
 }
 /** As `go`, without the tap at the end. */
 export async function walkBeside(map: string, x: number, y: number) {
@@ -225,7 +228,9 @@ await page.addInitScript(`{
   let last = 0;
   const step = () => {
     const h = window.__rpg;
-    if (h && !h.driven) h.driven = (h.stop(), true);
+    // the first game's page keeps its own time
+    if (!h?.stop) return void later(step, 50);
+    if (!h.driven) h.driven = (h.stop(), true);
     const t = now();
     // All out never heals, so a tonic is drunk for it as a player would (without spending the turn)
     const b = h?.battle.on && h.battle.b;
