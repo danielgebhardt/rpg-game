@@ -100,6 +100,16 @@ export const PEOPLE: Record<string, Look> = {
   nw_sleepA: { hair: 0x6a4a34, clothes: 0xe8ecf4, pants: 0xe8ecf4, skin: 0xe8b890, accent: 0x90a8c8 },
   nw_sleepB: { hair: 0xc88a48, clothes: 0xf4e4e8, pants: 0xf4e4e8, skin: 0xc08a60, accent: 0xd898a8 },
   nw_sleepC: { hair: 0xc0c0c8, clothes: 0xe4f0e4, pants: 0xe4f0e4, skin: 0xd8a078, accent: 0x90b898 },
+  // Owlight: a town that has not seen the sun for a year, wrapped up warm in what colors it has
+  nw_ebba: { hair: 0xd8d4dc, clothes: 0x8a3a5a, pants: 0x4a2440, skin: 0xd8b098, accent: 0xe8c860 },
+  nw_tansy: { hair: 0xd87838, clothes: 0xf0b838, pants: 0x4a5a8a, skin: 0xf0d0b8, accent: 0xffffff },
+  nw_sorrel: { hair: 0x6a3a28, clothes: 0x3a6a5a, pants: 0x3a3448, skin: 0xe8c8b0, accent: 0xf8c050, hat: 'bandana', hatColor: 0xc85a3a },
+  nw_osk: { hair: 0xa8a8b0, clothes: 0x3a5488, pants: 0x2c3450, skin: 0xd8b098, accent: 0xe0d8c0, hat: 'bandana', hatColor: 0xb84038 },
+  nw_bolster: { hair: 0x3a2c30, clothes: 0x7a5a9a, pants: 0x3c3050, skin: 0x8a5e48, accent: 0xf4f0e8 },
+  nw_quill: { hair: 0x28202c, clothes: 0x3f8a90, pants: 0x28485a, skin: 0xb08468, accent: 0xf4e8c8 },
+  nw_fern: { hair: 0xa8602c, clothes: 0x7aa860, pants: 0x4a6040, skin: 0xf0d0b8, accent: 0xf8f0e0 },
+  nw_hale: { hair: 0xe8e8f0, clothes: 0x2a3068, pants: 0x20244a, skin: 0xe0c0a8, accent: 0xe8d070 },
+  nw_moon: { hair: 0xf4f6ff, clothes: 0xb8c4f0, pants: 0x98a4d8, skin: 0xe4e4f4, accent: 0xffffff },
   nw_penumbra: { hair: 0x5a4a78, clothes: 0x3a3058, pants: 0x241c3c, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xb0a0e0 },
 };
 

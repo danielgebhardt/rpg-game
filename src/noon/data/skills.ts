@@ -33,11 +33,20 @@ export interface Skill {
   desc: string;
   /** does again whatever the last hero's skill did */
   repeats?: boolean;
+  /** a duet: one move by these two, when the other's turn is right behind; it takes both turns, and both pay */
+  pair?: [string, string];
   /** usable outside battle */
   field?: boolean;
 }
 
 const list: Skill[] = [
+  // Duets, learned from campfire talks (story/talks.ts). Power counts both heroes' better hands, and stands for two turns.
+  { id: 'maris-smudge', pair: ['maris', 'smudge'], name: 'The Long Way Round', mp: 9, target: 'enemies', kind: 'phys', power: 2, element: 'dark', shade: 3, fx: 'dark', desc: 'Strikes every foe from behind its own back, and leaves the next 3 turns in shade.' },
+  { id: 'maris-teo', pair: ['maris', 'teo'], name: 'On My Mark', mp: 9, target: 'enemies', kind: 'magic', power: 1.7, element: 'bolt', push: 0.3, fx: 'bolt', desc: 'Everything lands on the same tick. Every foe\'s next turn comes later.' },
+  { id: 'maris-juno', pair: ['maris', 'juno'], name: 'Left and Right', mp: 9, target: 'enemy', kind: 'phys', power: 4, hits: 2, fx: 'slash', desc: 'Two great blows at one foe, from both sides at once.' },
+  { id: 'juno-teo', pair: ['juno', 'teo'], name: 'Changing of the Guard', mp: 10, target: 'allies', kind: 'heal', power: 1.7, status: 'defUp', fx: 'heal', desc: 'Restores the whole party\'s HP, and takes a quarter off every hit on them for 3 turns each.' },
+  { id: 'juno-smudge', pair: ['juno', 'smudge'], name: 'And Again', mp: 9, target: 'enemy', kind: 'phys', power: 3.6, hits: 2, element: 'dark', inShade: 1.25, drain: 0.12, fx: 'slash', desc: 'Juno strikes, and then her shadow does. Stronger from the shade.' },
+  { id: 'teo-smudge', pair: ['teo', 'smudge'], name: 'Twice Round the Dial', mp: 10, target: 'enemies', kind: 'magic', power: 1.7, element: 'ice', status: 'slow', chance: 0.7, fx: 'ice', desc: 'Hours go by all at once. Cold for every foe, and it may slow them.' },
   // Warrior
   { id: 'power', name: 'Power Strike', mp: 4, target: 'enemy', kind: 'phys', power: 1.7, time: 1.2, fx: 'slash', desc: 'A heavy blow at one foe.' },
   { id: 'shove', name: 'Shield Shove', mp: 4, target: 'enemy', kind: 'phys', power: 0.8, push: 0.35, fx: 'slash', desc: 'Knocks one foe back, so its turn comes later.' },
@@ -163,6 +172,39 @@ const list: Skill[] = [
   { id: 'candlelit', name: 'By Candlelight', mp: 12, target: 'enemies', kind: 'magic', power: 0.95, element: 'light', inShade: 1.6, fx: 'holy', desc: 'Light magic on every foe, far stronger from the shade.' },
   { id: 'lastorders', name: 'Last Orders', mp: 15, target: 'allies', kind: 'status', power: 0, status: 'atkUp', push: -0.3, fx: 'buff', desc: 'Brings the whole party\'s turns sooner, and raises their attack for 3 turns each.' },
   // chapter 7
+  // Chorister: songs, most of them for everybody
+  { id: 'hum', name: 'Hum', mp: 5, target: 'allies', kind: 'heal', power: 0.5, time: 0.6, fx: 'heal', desc: 'Heals the whole party a little, and quickly.', field: true },
+  { id: 'descant', name: 'Descant', mp: 7, target: 'enemy', kind: 'magic', power: 1.35, element: 'light', inShade: 1.4, fx: 'holy', desc: 'One high note of light at a foe, stronger out of the shade.' },
+  { id: 'groundbass', name: 'Ground Bass', mp: 9, target: 'enemies', kind: 'magic', power: 0.9, element: 'dark', push: 0.15, fx: 'dark', desc: 'A note so low that every foe loses its place a little.' },
+  { id: 'roundelay', name: 'Round', mp: 12, target: 'allies', kind: 'status', power: 0, status: 'defUp', time: 0.8, fx: 'buff', desc: 'Everybody comes in one after another: blows do a quarter less to the whole party for 3 turns each.' },
+  { id: 'dawnchorus', name: 'Dawn Chorus', mp: 14, target: 'enemies', kind: 'magic', power: 1.15, element: 'light', shade: -3, fx: 'holy', desc: 'Light on every foe, and the shade burned off the next three turns.' },
+  { id: 'morningsong', name: 'Morning Song', mp: 18, target: 'allies', kind: 'heal', power: 1.25, status: 'cure', fx: 'heal', desc: 'Heals the whole party, and cures whatever ails them.' },
+  // chapter 8's foes
+  { id: 'f_trail', name: 'Trailing Threads', mp: 0, target: 'enemies', kind: 'magic', power: 0.6, element: 'bolt', fx: 'bolt', desc: '' },
+  { id: 'f_glowsting', name: 'Glow and Sting', mp: 0, target: 'enemy', kind: 'magic', power: 1.2, element: 'bolt', status: 'poison', chance: 0.35, fx: 'poison', desc: '' },
+  { id: 'f_barnacle', name: 'Barnacled Fist', mp: 0, target: 'enemy', kind: 'phys', power: 1.35, fx: 'slash', desc: '' },
+  { id: 'f_heave', name: 'Heave', mp: 0, target: 'enemy', kind: 'phys', power: 1.1, push: 0.3, fx: 'slash', desc: '' },
+  { id: 'f_deepnote', name: 'Drowned Note', mp: 0, target: 'enemies', kind: 'magic', power: 0.65, element: 'dark', push: 0.08, fx: 'dark', desc: '' },
+  { id: 'f_clang', name: 'Clang', mp: 0, target: 'enemy', kind: 'phys', power: 1.25, status: 'slow', chance: 0.3, fx: 'slash', desc: '' },
+  { id: 'f_swoop8', name: 'Out of the Dark', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, time: 0.8, fx: 'bite', desc: '' },
+  { id: 'f_nuzzle', name: 'Nuzzle', mp: 0, target: 'enemy', kind: 'phys', power: 1.25, push: 0.2, fx: 'slash', desc: '' },
+  { id: 'f_moo', name: 'Low', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.2, fx: 'sleep', desc: '' },
+  { id: 'f_dust', name: 'Moondust', mp: 0, target: 'enemies', kind: 'magic', power: 0.65, element: 'ice', fx: 'ice', desc: '' },
+  { id: 'f_ray8', name: 'Pale Ray', mp: 0, target: 'enemy', kind: 'magic', power: 1.3, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_swallow', name: 'Swallow', mp: 0, target: 'enemy', kind: 'phys', power: 1.9, fx: 'bite', desc: '' },
+  { id: 'f_gulp', name: 'Gulp', mp: 0, target: 'enemy', kind: 'phys', power: 1.25, drain: 0.4, fx: 'bite', desc: '' },
+  { id: 'f_blackwater', name: 'Black Water', mp: 0, target: 'enemies', kind: 'magic', power: 0.85, element: 'dark', fx: 'dark', desc: '' },
+  { id: 'f_falsedawn', name: 'False Dawn', mp: 0, target: 'enemies', kind: 'magic', power: 1, element: 'fire', fx: 'meteor', desc: '' },
+  { id: 'f_sweep8', name: 'Sweeping Beam', mp: 0, target: 'enemies', kind: 'magic', power: 0.8, element: 'light', fx: 'holy', desc: '' },
+  { id: 'f_timber', name: 'Falling Timber', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
+  { id: 'f_ontherocks', name: 'On the Rocks', mp: 0, target: 'enemy', kind: 'phys', power: 1.15, push: 0.3, fx: 'slash', desc: '' },
+  { id: 'f_boot', name: 'Both Feet', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
+  { id: 'f_pestle', name: 'Pestle', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, status: 'slow', chance: 0.4, fx: 'slash', desc: '' },
+  { id: 'f_bounce', name: 'All Over the Place', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
+  { id: 'f_farside', name: 'The Far Side', mp: 0, target: 'enemies', kind: 'magic', power: 0.95, element: 'dark', fx: 'dark', desc: '' },
+  { id: 'f_cold8', name: 'Cold Shoulder', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, element: 'ice', fx: 'ice', desc: '' },
+  { id: 'f_pull', name: 'Pull of the Tide', mp: 0, target: 'enemies', kind: 'magic', power: 0.8, element: 'ice', push: 0.12, fx: 'ice', desc: '' },
+  { id: 'f_neverturn', name: 'Never Turn Round', mp: 0, target: 'enemies', kind: 'magic', power: 1.15, element: 'dark', fx: 'meteor', desc: '' },
   { id: 'f_tray', name: 'Tray', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'slash', desc: '' },
   { id: 'f_bowlow', name: 'Bow and Scrape', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
   { id: 'f_shears', name: 'Shears', mp: 0, target: 'enemies', kind: 'phys', power: 0.62, fx: 'slash', desc: '' },
@@ -244,10 +286,11 @@ const NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightni
 /** The numbers under a skill's description. */
 export function skillFacts(s: Skill): string {
   const out = [WHO[s.target]];
+  if (s.pair) out.unshift('Duet');
   const x = (n: number) => `${Math.round(n * 100) / 100}x`;
-  if (s.kind === 'phys') out.push(`${x(s.power)} ATK${s.hits ? `, ${s.hits} hits` : ''}`);
-  if (s.kind === 'magic') out.push(`${x(s.power)} MAG`);
-  if (s.kind === 'heal') out.push(`heals ${x(s.power)} MAG`);
+  if (s.kind === 'phys') out.push(`${x(s.power)} ${s.pair ? 'the best of both' : 'ATK'}${s.hits ? `, ${s.hits} hits` : ''}`);
+  if (s.kind === 'magic') out.push(`${x(s.power)} ${s.pair ? 'the best of both' : 'MAG'}`);
+  if (s.kind === 'heal') out.push(`heals ${x(s.power)} ${s.pair ? 'the best of both' : 'MAG'}`);
   if (s.element) out.push(NAME[s.element]);
   if (s.inSun) out.push(`${x(s.inSun)} more in the sun`);
   if (s.inShade) out.push(`${x(s.inShade)} more in the shade`);

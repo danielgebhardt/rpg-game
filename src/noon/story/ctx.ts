@@ -8,8 +8,8 @@ export interface Ctx {
   ask: (text: string, who?: string) => Promise<boolean>;
   choose: (options: string[], title?: string) => Promise<number>;
   shop: (id: string) => Promise<void>;
-  /** the campfire menu: rest, callings, save */
-  camp: () => Promise<void>;
+  /** the campfire menu: rest, callings, save; and, if that is what was picked, which of these talks to have */
+  camp: (talks: { name: string; title: string }[]) => Promise<number>;
   battle: (troop: string, o?: { music?: string }) => Promise<'win' | 'lose' | 'escape'>;
   /** redraws who and what is on the map after flags changed */
   refresh: () => void;

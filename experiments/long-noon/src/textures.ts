@@ -136,6 +136,46 @@ definePix('n:duskwash', () => plaster([0x48466c, 0x585680, 0x6a6894, 0x7e7ca8, 0
 definePix('n:leafCap', () => leafCluster(48, [0x34184e, 0x4c266c, 0x68388c, 0x8450a8, 0xa470c4, 0xcc9ce4], 256, 80, 6, 4));
 definePix('n:tuftGlow', () => tufts(24, 8, [0x1c3450, 0x28506c, 0x3a7488, 0x54a0a8, 0x80d4cc, 0xb8f8ec], 257));
 
+// ------------------------------------------------------------------ the back of the world, and the Moon
+definePix('n:heath', () => grassy([0x26383a, 0x324a48, 0x405c56, 0x507068, 0x648678], [0x507068, 0x7a9a88, 0x9ab4a0, 0x6a6a8a], 281, 7000));
+definePix('n:heath2', () => grassy([0x2c3a3e, 0x3a4c50, 0x4a5e5e, 0x607670], [0x7a8a90, 0x8a7a9a, 0xa8b0b0], 282, 8000));
+definePix('n:nightsand', () => sandy([0x5e6478, 0x747a8c, 0x8a90a0, 0xa2a6b2, 0xbcbec6], 283, 0.4));
+definePix('n:coaltrail', () => dirt([0x4a4650, 0x5c5862, 0x706a72, 0x847e84, 0x9a9498], [0xb4aeb0, 0x403c48], 284, 0.2));
+definePix('n:tarwash', () => plaster([0x3a4458, 0x485468, 0x58667a, 0x687890, 0x7c8ca4], 285));
+definePix('n:roofSlate', () => shingles([0x181c2c, 0x262c40, 0x363e56, 0x48526c, 0x5c6884, 0x788498], 286));
+definePix('n:tuftHeath', () => tufts(24, 8, [0x2c443c, 0x3e5a4c, 0x54745e, 0x6e9076, 0x94b094], 287, [[0xc8c0f0, 0xffffff, 0x54508a], [0x8a7ac8, 0xb8a8f0, 0x3a3060]]));
+definePix('n:tiderock', () => rocky([0x12282e, 0x1c3a40, 0x2a5054, 0x3c6a6a, 0x588a84, 0x88b4a6], 288, 2.4, 6));
+definePix('n:tidefloor', () => {
+  // wet slabs, with weed in the joints
+  const p = blocks([0x223e42, 0x34565a, 0x446c6e, 0x568282, 0x6c9a96, 0x90b8ae], 289, 64, 64, 1.3);
+  for (let i = 0; i < p.height.length; i++) if (p.height[i] < 0.2) for (let k = 0; k < 3; k++) p.rgb[i * 3 + k] *= [0.6, 1, 0.7][k];
+  return p;
+});
+/** powder, and the rings where things have landed in it */
+definePix('n:moondust', () => paint(256, 256, 1.5, (x, y) => {
+  let v = 0.55 + (fbm(x / 32, y / 32, 4, 290, 8) - 0.5) * 0.5;
+  for (let i = 0; i < 26; i++) {
+    const r = 5 + hash2(i, 3, 291) ** 2 * 24;
+    const dx = Math.abs(((x - hash2(i, 1, 291) * 256 + 384) % 256) - 128);
+    const dy = Math.abs(((y - hash2(i, 2, 291) * 256 + 384) % 256) - 128);
+    const d = Math.hypot(dx, dy) / r;
+    if (d < 0.8) v -= 0.2 * (1 - d * 0.5);
+    else if (d < 1.12) v += 0.22;
+  }
+  return [pick([0x7c80a4, 0x989cbc, 0xb2b6d0, 0xcccfe2, 0xe4e6f2, 0xfbfbff], v, x, y), v];
+}));
+definePix('n:moonrock', () => rocky([0x6c7098, 0x8a8eb2, 0xa8acca, 0xc6cae0, 0xe2e4f2, 0xffffff], 292, 2.2, 6));
+hard('n:starry', () => paint(256, 256, 0, (x, y) => {
+  const r = hash2(x, y, 293);
+  if (r > 0.9965) return [r > 0.9988 ? 0xffffff : 0xffe8b0, 0];
+  const n = fbm(x / 64, y / 64, 4, 294, 4);
+  return [r > 0.991 ? 0x8890e0 : pick([0x04040e, 0x080a1c, 0x10122c, 0x1a1a40, 0x2a2456], n * 1.15 - 0.15, x, y), 0];
+}));
+hard('n:moonbeam', () => paint(256, 256, 0.2, (x, y) => {
+  const v = fbm(x / 4, y / 64, 3, 295, 64);
+  return [pick([0x8898f0, 0xa8b8ff, 0xc8d4ff, 0xe8eeff, 0xffffff], v * 1.2, x, y), v];
+}));
+
 // ------------------------------------------------------------------ the Noon Palace, and Meridian House
 hard('n:inlay', () => carpet([0xd8c69c, 0xe8dab4, 0xf4eacc, 0xfcf6e0], [0xc08a28, 0xdcaa40, 0xf4cc68], 261));
 hard('n:goldtile', () => blocks([0x8a5c1c, 0xb07c28, 0xcc9836, 0xe2b44c, 0xf2ce6e, 0xfce69c], 262, 32, 32, 1));
@@ -162,6 +202,17 @@ export function ball(c: Pick<Ctx3, 'g'>, x: number, y: number, z: number, r: num
   }
 }
 type Prop = (c: Ctx3, a: At) => void;
+function shoreLamp(c: Ctx3, a: At, lit: boolean) {
+  const y = c.h(a.x, a.z);
+  const iron = W('metal', { color: 0x4a5068 });
+  c.g.lathe(W('stone'), a.x, y, a.z, [[0.34, 0], [0.3, 0.2], [0.2, 0.22]], 10);
+  c.g.lathe(iron, a.x, y + 0.2, a.z, [[0.09, 0], [0.06, 0.2], [0.05, 1.5], [0.2, 1.56], [0.2, 1.62]], 8);
+  c.g.lathe(mat('flat', { color: lit ? 0xffd070 : 0x3a4058, emissive: lit ? 0xffb040 : 0 }), a.x, y + 1.82, a.z, [[0.15, 0], [0.18, 0.2], [0.13, 0.36]], 8);
+  c.g.lathe(iron, a.x, y + 2.18, a.z, [[0.24, 0], [0.12, 0.14], [0.03, 0.2], [0, 0.32]], 8);
+  if (!lit) return;
+  c.glow(a.x, y + 2, a.z + 0.1, 3.4, 0xffb050, 0.6);
+  c.emit({ x: a.x, y: y + 2, z: a.z + 0.3, color: 0xffb050, power: 18, range: 11, flicker: 0.1 });
+}
 const props: Record<string, Prop> = {
   /** clipped to a ball, in a pot */
   'n:topiary': (c, a) => {
@@ -231,6 +282,76 @@ const props: Record<string, Prop> = {
     for (const [dx, dz, r, h] of [[0, 0, 0.27, 0.95], [-0.26, 0.08, 0.17, 0.5], [0.25, 0.1, 0.2, 0.62]]) c.g.lathe(m, a.x + dx, y, a.z + dz, [[r * 1.15, 0], [r, h * 0.3], [r * 0.85, h * 0.7], [r * 0.4, h * 0.95], [0, h]], 8);
     c.glow(a.x, y + 0.6, a.z, 3.4, 0xffa838, 0.4);
     c.emit({ x: a.x, y: y + 0.9, z: a.z + 0.3, color: 0xffb050, power: 15, range: 10, flicker: 0.06 });
+  },
+  /** something solid that is built elsewhere */
+  'n:none': () => {},
+  /** a folding chair, looking out to sea */
+  'n:chair': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const cloth = mat('linen', { color: [0xd86858, 0x58a0c0, 0xe0b050, 0x78a868][Math.floor(hash2(a.x, a.z, 9) * 4)] });
+    for (const s of [-1, 1]) {
+      limb(c.g, W('lumber'), [a.x - 0.24, y, a.z + s * 0.24], [a.x + 0.22, y + 0.46, a.z + s * 0.24], 0.028, 0.028, 4);
+      limb(c.g, W('lumber'), [a.x + 0.24, y, a.z + s * 0.24], [a.x - 0.34, y + 1, a.z + s * 0.24], 0.028, 0.028, 4);
+    }
+    c.g.box(cloth, a.x, y + 0.42, a.z, 0.44, 0.05, 0.46);
+    c.g.push(a.x - 0.28, y + 0.6, a.z, 0, 1, 0, 0.5);
+    c.g.box(cloth, 0, 0, 0, 0.05, 0.4, 0.46);
+    c.g.pop();
+  },
+  /** a shore lamp on an iron post, with nothing in it */
+  'n:deadlamp': (c, a) => shoreLamp(c, a, false),
+  'n:shorelamp': (c, a) => shoreLamp(c, a, true),
+  /** a ladder of rope, going up out of sight */
+  'n:ropeladder': (c, a) => {
+    const y = c.h(a.x, a.z);
+    for (const s of [-1, 1]) limb(c.g, W('linen'), [a.x + s * 0.26, y, a.z + 0.1], [a.x + s * 0.2, y + 5, a.z - 1], 0.035, 0.03, 5);
+    for (let k = 0; k < 13; k++) c.g.box(W('lumberH'), a.x, y + 0.24 + k * 0.38, a.z + 0.06 - k * 0.083, 0.56, 0.07, 0.1);
+    c.glow(a.x, y + 1.2, a.z + 0.1, 2.4, 0xb8c8ff, 0.35);
+  },
+  /** a bronze bell as tall as a door, green with it */
+  'n:tidebell': (c, a) => {
+    const y = c.h(a.x, a.z);
+    for (const s of [-1, 1]) c.g.box(W('timber'), a.x + s * 0.46, y, a.z - 0.1, 0.12, 1.75, 0.14);
+    c.g.box(W('timberH'), a.x, y + 1.7, a.z - 0.1, 1.2, 0.16, 0.18);
+    const m = W('metal', { color: 0x58b898 });
+    c.g.lathe(m, a.x, y + 0.36, a.z - 0.1, [[0.42, 0], [0.44, 0.08], [0.34, 0.2], [0.27, 0.6], [0.2, 0.9], [0.1, 1.04], [0, 1.08]], 14);
+    c.g.lathe(W('metal', { color: 0xc89a48 }), a.x, y + 0.5, a.z - 0.1, [[0.4, 0], [0.4, 0.06]], 14);
+    c.g.lathe(W('metal', { color: 0x6a5a48 }), a.x, y + 0.2, a.z - 0.1, [[0.02, 0], [0.09, 0.06], [0.06, 0.16], [0.02, 0.3]], 8);
+    limb(c.g, W('linen'), [a.x + 0.3, y + 1.6, a.z + 0.08], [a.x + 0.34, y + 0.5, a.z + 0.2], 0.022, 0.03, 4);
+    c.glow(a.x, y + 0.9, a.z + 0.2, 2, 0x68f0d0, 0.3);
+    c.emit({ x: a.x, y: y + 1, z: a.z + 0.5, color: 0x60e8d0, power: 7, range: 6, flicker: 0.04 });
+  },
+  /** a silver winch with four handles */
+  'n:winch': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const m = W('metal', { color: 0xd8dcf4 });
+    const brass = W('metal', { color: 0xe8c068 });
+    c.g.lathe(W('n:moonrock'), a.x, y, a.z, [[0.42, 0], [0.42, 0.14], [0.34, 0.18]], 12);
+    c.g.lathe(m, a.x, y + 0.16, a.z, [[0.2, 0], [0.14, 0.2], [0.16, 0.5], [0.25, 0.56], [0.25, 0.7], [0, 0.72]], 12);
+    for (let k = 0; k < 4; k++) {
+      const an = k * 1.571 + 0.5;
+      limb(c.g, brass, [a.x, y + 0.78, a.z], [a.x + Math.cos(an) * 0.52, y + 0.84, a.z + Math.sin(an) * 0.4], 0.035, 0.03, 6);
+      c.g.lathe(brass, a.x + Math.cos(an) * 0.52, y + 0.8, a.z + Math.sin(an) * 0.4, [[0.05, 0], [0.07, 0.06], [0, 0.14]], 7);
+    }
+    c.glow(a.x, y + 0.9, a.z + 0.2, 2, 0xc0d0ff, 0.35);
+    c.emit({ x: a.x, y: y + 1.2, z: a.z + 0.4, color: 0xc0d0ff, power: 8, range: 6, flicker: 0.02 });
+  },
+  /** the great key: a wheel in the wall, and a brass bow to turn it by */
+  'n:gear': (c, a) => {
+    const y = c.h(a.x, a.z);
+    const brass = W('metal', { color: 0xe0b050 });
+    c.g.push(a.x, y + 1.7, a.z - 0.2, 0, 1, Math.PI / 2);
+    c.g.lathe(W('metal', { color: 0xc8ccec }), 0, 0, 0, [[0, -0.2], [1.5, -0.2], [1.5, 0.1], [1.2, 0.14], [0.5, 0.14], [0, 0.2]], 20);
+    for (let k = 0; k < 14; k++) c.g.box(W('metal', { color: 0xc8ccec }), Math.cos(k * 0.4488) * 1.58, -0.2, Math.sin(k * 0.4488) * 1.58, 0.28, 0.28, 0.28);
+    c.g.lathe(brass, 0, 0.1, 0, [[0.2, 0], [0.16, 0.7], [0, 0.72]], 10);
+    c.g.pop();
+    for (const s of [-1, 1]) {
+      c.g.push(a.x + s * 0.42, y + 1.7, a.z + 0.62, 0, 1, Math.PI / 2);
+      c.g.lathe(brass, 0, -0.06, 0, [[0.2, 0], [0.4, 0], [0.4, 0.13], [0.2, 0.13], [0.2, 0]], 14);
+      c.g.pop();
+    }
+    c.glow(a.x, y + 1.7, a.z + 0.8, 4, 0xffd890, 0.3);
+    c.emit({ x: a.x, y: y + 2, z: a.z + 1.2, color: 0xffe0a0, power: 14, range: 9, flicker: 0.02 });
   },
   /** a tuft-capped mushroom, waist high */
   'n:shroom': (c, a) => {

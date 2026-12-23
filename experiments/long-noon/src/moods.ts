@@ -25,6 +25,10 @@ const CAVE = mood({ sunPower: 1.0, sun: 0x90a8ff, sunFrom: [-0.3, 0.9, 0.35], sk
 const HALL = mood({ ...CAVE, sun: 0xffecd0, sky: 0x9ab0d0, ground: 0x4a4038, ambient: 1.05, sunPower: 2.0, fog: 0x283040, back: 0x10141e, lantern: 6, vignette: 0.48, fogFar: 32 });
 const ROOM = mood({ sunPower: 2.5, sun: 0xffe0b0, sunFrom: [-0.45, 0.8, 0.5], sky: 0xffe8cc, ground: 0x8a6a4c, ambient: 1.35, fog: 0x100a08, fogNear: 20, fogFar: 60, back: 0x070504, bloom: 0.6, vignette: 0.52, cloud: 0, wind: 0.2, shadows: 0xece4ff });
 
+/** the back of the world: starlight on wet sand, and every bit of warmth somebody's lamp */
+const BACK = mood({ ...DARK, sun: 0x90a8f8, sunPower: 1.5, sunFrom: [0.62, 0.62, 0.42], sky: 0x4a62b8, ground: 0x343450, ambient: 1.05, fog: 0x141c3c, back: 0x0c1230, fogNear: 9, fogFar: 44, bloom: 0.95, vignette: 0.48, cloud: 0.12, wind: 0.4, lantern: 6, exposure: 1.12 });
+/** and once she is up */
+const MOONLIT: Partial<Mood> = { sun: 0xc0d0ff, sunPower: 2.3, sunFrom: [0.35, 0.8, 0.45], sky: 0x5870c8, ground: 0x40466a, ambient: 1.05, fog: 0x1c2850, back: 0x162044, lantern: 3 };
 export function moodOf(m: NoonMap, flags: string[]): Mood {
   return { ...lightOf(m, flags), nightX: m.night?.x };
 }
@@ -39,6 +43,9 @@ function lightOf(m: NoonMap, flags: string[]): Mood {
   }
   if (m.id === 'hall7') return has('dinner_done') ? { ...ROOM, sun: 0x9090e0, sky: 0x7078c0, ground: 0x4a3a58, sunPower: 1.4, ambient: 1.15 } : { ...ROOM, sun: 0xff9058, sunFrom: [-0.85, 0.42, 0.3], sky: 0xc8a0c0, ground: 0x8a5a48, sunPower: 2.8, ambient: 1.25 };
   if (m.kind === 'interior') return m.skin === 'under' ? { ...ROOM, sun: 0xb8b0ff, sky: 0x9088e0, ground: 0x5a4a80, sunPower: 2, ambient: 1.4 } : m.skin === 'gold' ? { ...ROOM, sun: 0xfff0c8, sunPower: 3, ambient: 1.5 } : ROOM;
+  if (m.skin === 'shore') return has('ch8_done') ? { ...BACK, ...MOONLIT } : BACK;
+  if (m.skin === 'tide') return mood({ ...CAVE, sun: 0x88e8e0, sky: 0x3a8a98, ground: 0x24404a, fog: 0x08222a, back: 0x03121a, ambient: 1.6, lantern: 16 });
+  if (m.skin === 'moon') return mood({ ...HALL, sun: 0xf0f4ff, sunFrom: [-0.5, 0.72, 0.42], sky: 0x8898e0, ground: 0x5a5888, ambient: 1.2, sunPower: 2.4, fog: 0x101234, back: 0x060718, fogFar: 44, lantern: 4, bloom: 0.85, vignette: 0.5, shadows: 0xc0ccff });
   if (m.kind === 'cave') {
     if (m.skin === 'orchard') return mood({ ...CAVE, sun: 0xffd070, sky: 0xc89848, ground: 0x6a4420, fog: 0x2a1808, back: 0x120a04, ambient: 1.35, sunPower: 1.7, lantern: 9 });
     if (m.skin === 'under') return mood({ ...CAVE, sun: 0x98a0ff, sky: 0x5a68c0, ground: 0x3a2c60, fog: 0x14143a, back: 0x0a0a20, ambient: 1.7, lantern: 14 });
@@ -61,7 +68,8 @@ function lightOf(m: NoonMap, flags: string[]): Mood {
 export function airOf(m: NoonMap, flags: string[]): [Weather, number][] {
   if (m.sea) return m.id.startsWith('becalm') ? [['motes', 0.6]] : [];
   if (m.kind === 'interior') return [['motes', 0.7]];
-  if (m.skin === 'dream') return [['motes', 1.4]];
+  if (m.skin === 'dream' || m.skin === 'moon') return [['motes', 1.4]];
+  if (m.skin === 'shore') return [['fireflies', 0.5], ['motes', 0.4]];
   if (m.skin === 'garden' || m.skin === 'maze') return flags.includes('ch7_done') ? [['motes', 1.5]] : [['leaves', 0.35], ['fireflies', 0.7]];
   if (m.skin === 'under') return m.kind === 'tower' ? [['motes', 1.2]] : [['spores', 1.2], ['fireflies', 0.5]];
   if (m.skin === 'orchard') return m.kind === 'town' ? [['leaves', 0.8], ['motes', 1]] : [['motes', 1.4]];

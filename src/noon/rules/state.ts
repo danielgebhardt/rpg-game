@@ -64,6 +64,14 @@ export function rest(h: Hero): Hero {
 /** The skills of one calling a hero has learned, in order. */
 export const learned = (h: Hero, c: CallingId) => CALLINGS[c].learns.filter((l) => (h.cp[c] ?? 0) >= l.cp).map((l) => l.skill);
 /** What the hero can do now: the main calling's skills, then the second one's. */
+/** A pair of heroes, always written the same way round: the id of their duet. */
+export const duetId = (a: string, b: string) => (DUETS.includes(`${b}-${a}`) ? `${b}-${a}` : `${a}-${b}`);
+export const DUETS = ['maris-smudge', 'maris-teo', 'maris-juno', 'juno-teo', 'juno-smudge', 'teo-smudge'];
+/** How many talks these two have had by the fire. */
+export const duetRank = (st: Pick<NoonState, 'flags'>, a: string, b: string) => [1, 2, 3].filter((n) => st.flags.includes(`talk:${duetId(a, b)}:${n}`)).length;
+export const DUET_RULES: Record<number, string> = { 1: 'once in each battle, when their turns are side by side.', 2: 'it can now be done with one other turn between theirs.', 3: 'it can now be done twice in a battle.' };
+/** The duets a hero has with others in the party. */
+export const heroDuets = (st: NoonState, h: Hero) => DUETS.filter((d) => d.split('-').includes(h.id) && d.split('-').every((id) => st.party.some((p) => p.id === id)) && st.flags.includes(`talk:${d}:1`));
 export const heroSkills = (h: Hero) => [...new Set([...learned(h, h.main), ...learned(h, h.second)])];
 /** The next skill of a calling and how many points it still needs. */
 export function nextSkill(h: Hero, c: CallingId) {

@@ -62,6 +62,16 @@ export interface Foe {
   fussy?: number;
   /** each of its turns adds a turn of shade to every eight; when it is all shade it does this, and begins again. Light shortens it. */
   lengthens?: string;
+  /** lives where it is always night: most turns of the battle are shade */
+  night?: boolean;
+  /** hangs a lure over a turn to come: whichever hero takes that turn is bitten with this skill */
+  hangs?: { skill: string; text: string };
+  /** a turn that falls in the sun is followed at once by another */
+  rouses?: boolean;
+  /** jumps in after every so many turns the party takes */
+  leaps?: number;
+  /** how much of it shows, turn by turn: it can only be hurt there, and only strikes with as much */
+  wanes?: number[];
   /** each time it is hurt its next turn comes this much sooner */
   startles?: number;
   /** grows stronger by this much each of its turns */
@@ -245,6 +255,35 @@ export const FOES: Record<string, Foe> = {
   bump: { id: 'bump', level: 24, name: 'Bump in the Night', hp: 760, atk: 232, mag: 90, def: 56, mdef: 46, spd: 13, weak: ['light', 'bolt'], resist: ['dark'], moves: ['f_bump', 'attack', 'f_clamp'], xp: 186, gold: 150 },
   draught: { id: 'draught', level: 24, name: 'Draught', hp: 520, atk: 120, mag: 224, def: 40, mdef: 58, spd: 21, weak: ['fire', 'light'], resist: ['ice'], moves: ['f_chill', 'f_underdoor', 'f_chill'], xp: 184, gold: 146 },
   underbed: { id: 'underbed', level: 24, name: 'Something Under the Bed', hp: 640, atk: 226, mag: 180, def: 50, mdef: 50, spd: 18, weak: ['light'], resist: ['dark'], moves: ['f_ankle', 'attack', 'f_flicker'], xp: 188, gold: 152 },
+  // chapter 8: things that have had the dark to themselves
+  lampjelly: { id: 'lampjelly', level: 27, name: 'Lamp Jelly', hp: 640, atk: 130, mag: 262, def: 44, mdef: 62, spd: 17, weak: ['dark', 'fire'], resist: ['bolt', 'light'], night: true, moves: ['f_glowsting', 'f_trail', 'f_glowsting'], xp: 230, gold: 170 },
+  barnacler: { id: 'barnacler', level: 27, name: 'Barnacled Hand', hp: 820, atk: 268, mag: 100, def: 68, mdef: 46, spd: 14, weak: ['bolt', 'light'], resist: ['ice'], night: true, moves: ['f_barnacle', 'attack', 'f_heave'], xp: 236, gold: 176 },
+  drownedbell: { id: 'drownedbell', level: 27, name: 'Drowned Bell', hp: 760, atk: 240, mag: 230, def: 66, mdef: 54, spd: 15, weak: ['bolt', 'ice'], resist: ['dark'], night: true, moves: ['f_deepnote', 'f_clang', 'attack'], xp: 244, gold: 190 },
+  nightgull: { id: 'nightgull', level: 27, name: 'Night Gull', hp: 580, atk: 258, mag: 120, def: 46, mdef: 48, spd: 26, weak: ['light', 'bolt'], resist: ['dark'], night: true, moves: ['f_swoop8', 'attack', 'f_swoop8'], xp: 226, gold: 160 },
+  mooncalf: { id: 'mooncalf', level: 28, name: 'Mooncalf', hp: 940, atk: 280, mag: 140, def: 60, mdef: 56, spd: 14, weak: ['fire', 'dark'], resist: ['light'], moves: ['f_nuzzle', 'f_moo', 'attack'], xp: 262, gold: 200 },
+  dustling: { id: 'dustling', level: 28, name: 'Dustling', hp: 640, atk: 200, mag: 270, def: 46, mdef: 60, spd: 22, weak: ['bolt', 'fire'], resist: ['ice'], moves: ['f_dust', 'f_ray8', 'attack'], xp: 256, gold: 196 },
+  craterling: { id: 'craterling', level: 28, name: 'Crater Eye', hp: 760, atk: 190, mag: 282, def: 64, mdef: 52, spd: 16, weak: ['dark', 'ice'], resist: ['light'], moves: ['f_ray8', 'f_dust', 'f_ray8'], xp: 268, gold: 210 },
+  lamplure: {
+    id: 'lamplure', level: 28, name: 'The Little Light', hp: 4900, atk: 320, mag: 290, def: 60, mdef: 58, spd: 15, weak: ['bolt', 'light'], resist: ['ice', 'dark'], boss: true, night: true, xp: 2700, gold: 2200,
+    hangs: { skill: 'f_swallow', text: 'A small warm light comes down, and hangs over a turn.' },
+    moves: ['f_gulp', 'f_blackwater', 'f_heave', 'attack'],
+    phases: [{ below: 0.5, text: 'It opens its mouth. All of the cave behind the light was its mouth.', moves: ['f_gulp', 'f_blackwater', 'f_falsedawn', 'f_heave'], power: 1.1 }],
+  },
+  wrecklight: {
+    id: 'wrecklight', level: 28, name: 'The Wrecklight', hp: 6000, atk: 372, mag: 300, def: 64, mdef: 52, spd: 15, weak: ['fire', 'dark'], resist: ['light'], boss: true, night: true, rouses: true, xp: 2600, gold: 0,
+    moves: ['f_sweep8', 'f_timber', 'f_ontherocks', 'attack'],
+    phases: [{ below: 0.45, text: 'The Wrecklight pulls up its feet out of the sand, and turns up its wick.', moves: ['f_sweep8', 'f_timber', 'f_ontherocks', 'f_falsedawn'], power: 1.1 }],
+  },
+  moonhare: {
+    id: 'moonhare', level: 29, name: 'The Hare', hp: 5000, atk: 312, mag: 200, def: 54, mdef: 58, spd: 15, weak: ['fire', 'bolt'], resist: ['light', 'ice'], boss: true, leaps: 3, xp: 2800, gold: 0,
+    moves: ['f_boot', 'f_pestle', 'f_bounce', 'attack'],
+    phases: [{ below: 0.4, text: 'The Hare puts down the pestle, and picks up the other one.', moves: ['f_boot', 'f_pestle', 'f_bounce', 'f_heave'], power: 1.1 }],
+  },
+  darkmoon: {
+    id: 'darkmoon', level: 30, name: 'The Dark of the Moon', hp: 5900, atk: 330, mag: 318, def: 64, mdef: 64, spd: 16, weak: ['light', 'fire'], resist: ['dark', 'ice'], boss: true, wanes: [0, 0.35, 0.7, 1, 0.7, 0.35], xp: 3900, gold: 3200,
+    moves: ['f_cold8', 'f_farside', 'f_pull', 'attack'],
+    phases: [{ below: 0.45, text: 'It isn\'t angry. It is only that nobody has ever been round here before.', moves: ['f_cold8', 'f_farside', 'f_neverturn', 'f_pull'], power: 1.1 }],
+  },
   majordomo: {
     id: 'majordomo', level: 24, name: 'The Majordomo', hp: 4700, atk: 296, mag: 220, def: 60, mdef: 54, spd: 16, weak: ['bolt', 'dark'], resist: ['light'], boss: true, precedence: true, xp: 1740, gold: 1500,
     moves: ['f_announce', 'f_cane', 'f_tray', 'attack'],
@@ -296,6 +335,9 @@ export const TROOPS: Record<string, string[]> = {
   snuffer: ['snuffer'], inkwell: ['inkwell'], understudy: ['understudy'], sunshade: ['sunshade'],
   livery3: ['footman', 'footman', 'footman'], hound3: ['hedgehound', 'hedgehound', 'hedgehound'], houndlivery: ['hedgehound', 'footman', 'hedgehound'], candlelivery: ['candelabra', 'footman', 'candelabra'], glove3: ['gloves', 'gloves', 'gloves'], glovecandle: ['gloves', 'candelabra', 'gloves'],
   bump2: ['bump', 'bump'], draught3: ['draught', 'draught', 'draught'], bumpdraught: ['bump', 'draught', 'draught'], underbed2: ['underbed', 'underbed'], underdraught: ['underbed', 'draught', 'underbed'],
+  jelly3: ['lampjelly', 'lampjelly', 'lampjelly'], hands2: ['barnacler', 'barnacler'], gull3: ['nightgull', 'nightgull', 'nightgull'], bellhand: ['drownedbell', 'barnacler'], jellybell: ['lampjelly', 'drownedbell', 'lampjelly'], gulljelly: ['nightgull', 'lampjelly', 'nightgull'],
+  calf2: ['mooncalf', 'mooncalf'], dust3: ['dustling', 'dustling', 'dustling'], calfdust: ['mooncalf', 'dustling', 'dustling'], crater2: ['craterling', 'craterling', 'dustling'],
+  lamplure: ['lamplure'], wrecklight: ['wrecklight'], moonhare: ['moonhare'], darkmoon: ['darkmoon'],
   majordomo: ['majordomo'], peacock: ['peacock'], hedgelion: ['hedgelion'], firstnight: ['firstnight'],
   oldpinch: ['oldpinch'], wickmoth: ['wickmoth'],
 };

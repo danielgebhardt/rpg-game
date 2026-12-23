@@ -113,6 +113,15 @@ const BUILD: Record<string, Partial<Build>> = {
   nw_sleepA: { hair: 'short', body: 'robe', beard: 'moustache' },
   nw_sleepB: { ...woman, body: 'dress', hair: 'long' },
   nw_sleepC: { ...old, hair: 'bald', body: 'robe', beard: 'full' },
+  nw_ebba: { ...woman, ...old, body: 'dress', hair: 'bun', mantle: true, scarf: true, belt: 0xe8c860 },
+  nw_tansy: { ...child, fem: true, body: 'dress', hair: 'pigtails', scarf: true },
+  nw_sorrel: { ...woman, hair: 'tied', mantle: true, prop: 'staff', scarf: true, gloves: 0x5a3c28 },
+  nw_osk: { ...old, hair: 'short', beard: 'full', stripes: true, scarf: true },
+  nw_bolster: { hair: 'bald', beard: 'moustache', apron: 0xf4f0e8 },
+  nw_quill: { ...woman, body: 'dress', hair: 'bob', apron: 0xe8d8a8 },
+  nw_fern: { ...woman, body: 'dress', hair: 'long', apron: 0xf8f0e0, scarf: true },
+  nw_hale: { ...old, body: 'robe', hair: 'swept', beard: 'full', mantle: true, prop: 'cane', belt: 0xe8d070 },
+  nw_moon: { ...woman, ...old, body: 'robe', hair: 'long', mantle: true, belt: 0xffffff },
   nw_penumbra: { ...woman, body: 'robe', hair: 'long', eyes: 0xf8f0ff, mantle: true },
 };
 const MAGIC = { maris: 0x80d0ff, juno: 0xffc860, teo: 0xa0ffc8, smudge: 0xb080ff };

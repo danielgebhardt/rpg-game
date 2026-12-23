@@ -67,6 +67,26 @@ const LOOKS: Record<Look, Skin & { obj: Record<string, string> }> = {
     grows: { stone: null },
     walls: { towerFace: { side: 'n:nightpaper', top: 'n:nadirtop', high: 2.8 } },
   },
+  // the back of the world: heath and grey sand, and houses with every lamp turned low
+  shore: {
+    obj: { cart: 'n:none', table: 'n:chair', candleOut: 'n:deadlamp', lamp: 'n:shorelamp', stairsUp: 'n:ropeladder' },
+    ground: { grass: 'n:heath', grass2: 'n:heath2', flowers: 'n:heath2', path: 'n:coaltrail', sand: 'n:nightsand' },
+    grows: { grass: ['n:tuftHeath', 0.8], grass2: ['n:tuftHeath', 4], flowers: ['n:tuftHeath', 7] },
+    walls: { brickFace: { side: 'n:tiderock', top: 'n:tiderock', high: 3.2, rough: 0.2 }, houseFace: { side: 'n:tarwash' } },
+    house: { wall: 'n:tarwash', roof: 'n:roofSlate', roofB: 'n:roofSlate' },
+  },
+  tide: {
+    obj: { lever: 'n:tidebell' },
+    ground: { cave: 'n:tidefloor' },
+    grows: { cave: null },
+    walls: { caveFace: { side: 'n:tiderock', top: 'n:tiderock' } },
+  },
+  moon: {
+    obj: { lever: 'n:winch', shrine: 'n:gear', stairsUp: 'n:ropeladder' },
+    ground: { stone: 'n:moondust', gap: 'n:starry', light: 'n:moonbeam' },
+    grows: { stone: null },
+    walls: { towerFace: { side: 'n:moonrock', top: 'n:moonrock' } },
+  },
   palace: {
     obj: { bush: 'n:hedge', tree: 'n:topiary' },
     ground: { grass: 'n:inlay', stone: 'n:palace', path: 'n:goldtile', wood: 'n:marble' },
@@ -104,12 +124,15 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
     sea: m.sea ? {} : undefined,
     mood,
     air: airOf(m, flags),
-    ground: { ...look?.ground, gap: 'n:gap', shade: SPAN.shade, light: SPAN.light, leaf: SPAN.leaf },
+    ground: { gap: 'n:gap', shade: SPAN.shade, light: SPAN.light, leaf: SPAN.leaf, ...look?.ground },
     cells: (x, y) => {
       const c = cells[y][x];
       if (gaps.has(`${x},${y}`)) return { ...c, base: 'gap', solid: true };
       if (spans.has(`${x},${y}`) && !c.solid) return { ...c, base: m.span ?? 'shade' };
       // the river here is a sheet of glass, and its bridges are salt
+      // things standing on sand stand in sand, and a ship that floats has the sea under her
+      const beach = m.skin === 'shore' && c.base === 'grass' && c.obj && (c.obj === 'cart' || cells[y][x - 1]?.base === 'sand' || cells[y][x + 1]?.base === 'sand');
+      if (beach) return { ...c, base: c.obj === 'cart' && y > 30 && on.has('beat_lure') ? 'water' : 'sand', obj: look?.obj[c.obj!] ?? c.obj };
       const base = glass && c.base === 'water' ? 'river' : glass && /^bridge/.test(c.base) ? 'grass' : c.base;
       const obj = m.sea && c.obj === 'pillar' ? 'n:mast' : c.obj && look?.obj[c.obj] ? look.obj[c.obj] : c.obj;
       // wild flowers and rough patches come in drifts, not tile by tile
@@ -125,7 +148,7 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
   const d = new Diorama(map as unknown as MapDef, new Set(flags), false, skinFor(m, flags, mood));
   d.mood = mood;
   const extra = new Geo();
-  const face = mat(m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.skin === 'under' ? 'n:shaderock' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
+  const face = mat(m.skin === 'moon' ? 'n:moonrock' : m.skin === 'flats' ? 'n:glassrock' : m.skin === 'orchard' ? 'n:trunk' : m.skin === 'palace' ? 'n:palace' : m.skin === 'under' ? 'n:shaderock' : m.theme === 'sunken' ? 'sunkenFace' : m.kind === 'cave' ? 'caveFace' : 'towerFace');
   d.cells.forEach((r, y) =>
     r.forEach((c, x) => {
       if (m.skin === 'orchard') sprout(extra, d, x, y, c, m.kind === 'town');
@@ -136,6 +159,11 @@ export function scene(m: NoonMap, flags: string[], mood = moodOf(m, flags)): Dio
     }),
   );
   if (m.id === 'avenue' && !flags.includes('ch7_done')) palace(extra);
+  if (m.skin === 'moon') space(extra, m.rows[0].length, m.rows.length);
+  if (m.id === 'darkcoast') {
+    ship(d.group, extra, flags.includes('beat_lure'));
+    if (!flags.includes('ch8_done')) aground(d, flags.includes('beat_dark'));
+  }
   extra.build(d.group);
   return d;
 }
@@ -182,6 +210,77 @@ function palace(g: Geo) {
   for (const s of [-1, 1]) { cap(mid + s * 5.8, 6.6, Z - 2.2, 0.85); cap(mid + s * 11.4, 4.95, Z - 2, 1.15); cap(mid + s * 8.6, 4.95, Z - 1.4, 0.6); }
 }
 
+/** Stars all round the Moon's floors, out past the edges of the map. */
+function space(g: Geo, w: number, h: number) {
+  const far = 34;
+  const m = mat('n:starry');
+  for (const [x0, z0, x1, z1] of [[-far, -far, w + far, 1.4], [-far, h - 1.4, w + far, h + far], [-far, 1.4, 1.4, h - 1.4], [w - 1.4, 1.4, w + far, h - 1.4]]) g.quad(m, [x0, 0.05, z0], [x1, 0.05, z0], [x1, 0.05, z1], [x0, 0.05, z1], { uv: [x0 / 3, z0 / 3, (x1 - x0) / 3, (z1 - z0) / 3], n: [0, 1, 0], cast: false });
+}
+
+/** A solid cut to a shape and rounded at the edges. */
+function slab(shape: THREE.Shape, deep: number, bevel: number, m: THREE.Material) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 28 });
+  g.translate(0, 0, -deep / 2);
+  // the textures are painted a tile to the unit or so; these shapes are measured in units already
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.25, uv.getY(i) * 0.25);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3));
+  const o = new THREE.Mesh(g, m);
+  o.castShadow = o.receiveShadow = true;
+  return o;
+}
+
+/** Bram's ship: over on her side on the sand, or afloat. */
+function ship(to: THREE.Group, g: Geo, afloat: boolean) {
+  const hull = new THREE.Shape();
+  hull.moveTo(-5.2, 2.1); hull.quadraticCurveTo(-4.7, 0.1, -3.4, 0); hull.lineTo(3, 0); hull.quadraticCurveTo(4.7, 0.5, 5.6, 2.6); hull.quadraticCurveTo(3, 1.7, 0, 1.6); hull.quadraticCurveTo(-3, 1.6, -5.2, 2.1);
+  const all = new THREE.Group();
+  all.add(slab(hull, 2, 0.42, mat('lumber')));
+  const parts = new Geo();
+  parts.box(mat('lumberH'), 0, 1.5, 0, 7.6, 0.14, 2.3);
+  parts.box(mat('n:tarwash'), -3.6, 1.6, 0, 1.9, 0.9, 1.9);
+  parts.box(mat('flat', { color: 0xffc868, emissive: 0xc07820 }), -3.6, 1.95, 0.97, 0.5, 0.36, 0.04);
+  for (const [x, h] of [[0.6, 6.4], [-2, 4.6]]) {
+    parts.lathe(mat('lumber'), x, 1.4, 0, [[0.15, 0], [0.13, h * 0.6], [0.06, h]], 8);
+    parts.box(mat('timberH'), x, 1.4 + h * 0.72, 0.1, h * 0.46, 0.1, 0.1);
+    for (let k = -3; k <= 3; k++) { parts.push(x + k * h * 0.066 - 0.18, 1.34 + h * 0.72, 0.14, 0, 1, 0, -Math.PI / 2); parts.lathe(mat('linen'), 0, 0, 0, [[0.1, 0], [0.17, 0.18], [0.1, 0.4]], 6); parts.pop(); }
+  }
+  parts.build(all);
+  all.position.set(28.4, afloat ? -0.5 : 0.1, 38.4);
+  all.rotation.set(afloat ? 0 : 0.24, 0, afloat ? 0.02 : -0.05);
+  to.add(all);
+  if (!afloat) g.box(mat('timber'), 27, 0, 40.2, 0.14, 1.5, 0.14);
+}
+
+/** The Moon, on her side on a sandbank: as big as a cathedral, and still lit. */
+function aground(d: Diorama, wound: boolean) {
+  const [R, X, Y, Z] = [4.7, 39.6, 4.7, 9.6];
+  const s = new THREE.Shape();
+  // two circles that meet in points: the outside of her, and the bite out of it
+  const [bite, off] = [R * 0.84, R * 0.52];
+  const a = Math.acos((R * R + off * off - bite * bite) / (2 * R * off));
+  const b = Math.PI - Math.acos((bite * bite + off * off - R * R) / (2 * bite * off));
+  s.absarc(0, 0, R, a, Math.PI * 2 - a, false);
+  s.absarc(off, 0, bite, -b, b, true);
+  const face = slab(s, 0.5, 0.42, mat('n:moondust', { emissive: wound ? 0x8c96c8 : 0x606a98 }));
+  // she gives light; none of it is anybody's shadow
+  face.receiveShadow = false;
+  face.position.set(X, Y, Z);
+  face.rotation.set(-0.1, 0, 0.62);
+  d.group.add(face);
+  const g = new Geo();
+  // the door, at the foot of her
+  g.box(mat('timber'), X + 0.9, 0, Z + 2.3, 1.3, 1.9, 0.2);
+  g.box(mat('flat', { color: 0xffe0a0, emissive: 0xffc060 }), X + 0.9, 0.1, Z + 2.42, 0.96, 1.6, 0.06);
+  g.build(d.group);
+  // a halo, standing up behind her
+  const halo = pool(0, 0, 0, 19, 19, 0xa0b4ff, wound ? 0.5 : 0.34);
+  halo.rotation.x = Math.PI / 2;
+  halo.position.set(X, Y, Z - 0.9);
+  d.group.add(halo);
+  for (const [x, z] of [[X - 5, Z + 5], [X, Z + 6], [X + 4, Z + 4]]) d.emitters.push({ x, y: 4, z, color: 0xb8c8ff, power: wound ? 46 : 30, range: 16, flicker: 0.01 });
+}
+
 /** The orchard's wood is alive: leaves along the top of it, a shelf of fungus down the side, flowers where the light gets in. */
 function sprout(g: Geo, d: Diorama, x: number, y: number, c: Cell, out: boolean) {
   const wall = c.base === 'brick' || c.base === 'brickFace' || c.base === 'caveTop' || c.base === 'caveFace';
@@ -199,7 +298,7 @@ export function spans(m: NoonMap, d: Diorama): THREE.Group | undefined {
   const lit = (m.shadows ?? []).filter((s) => !d.cells[s.y][s.x].solid);
   if (!lit.length) return;
   const g = new THREE.Group();
-  const [color, a] = { shade: [0x8060ff, 0.34], light: [0xffd870, 0.8], leaf: [0xc8f060, 0.2] }[m.span ?? 'shade'] as [number, number];
+  const [color, a] = { shade: [0x8060ff, 0.34], light: m.skin === 'moon' ? [0xa8b8ff, 0.5] : [0xffd870, 0.8], leaf: [0xc8f060, 0.2] }[m.span ?? 'shade'] as [number, number];
   for (const s of lit) g.add(pool(s.x + 0.5, 0.05, s.y + 0.5, 1.9, 1.9, color, a));
   return g;
 }
@@ -214,8 +313,10 @@ const FIELDS: Record<Ground['bg'], Field> = {
   coast: { kind: 'town', edge: 'T', rough: [[',', 0.35], ['*', 0.14]], deco: [[5, 5, 'b'], [15, 5, 'b'], [6, 4, 'T'], [14, 4, 'q'], [4, 9, 'b'], [16, 8, 'q'], [10, 4, 'b']] },
   beach: { kind: 'town', theme: 'coast', edge: 'T', back: '~', deco: [[4, 7, 'q'], [16, 7, 'k'], [15, 6, 'B'], [5, 10, 'q']] },
   night: { kind: 'town', edge: 'T', rough: [[',', 0.4]], deco: [[5, 5, 'b'], [15, 5, 'l'], [6, 4, 'T'], [4, 9, 'q'], [16, 9, 'b']] },
+  shore: { kind: 'town', edge: 'q', back: '~', rough: [[':', 1]], deco: [[5, 7, 'q'], [15, 6, 'k'], [16, 8, 'q'], [4, 10, 'q'], [14, 5, 'l']] },
   sea: { kind: 'interior', edge: '~', deco: [[6, 6, 'I'], [15, 6, 'k'], [14, 6, 'B'], [5, 9, 'B']], sea: true },
   cave: { kind: 'cave', edge: '#', deco: [[5, 5, 'q'], [15, 5, 'q'], [4, 9, 'q'], [16, 10, 'q'], [8, 5, 'K']] },
+  moon: { kind: 'tower', edge: ' ', deco: [[5, 7, 'q'], [16, 7, 'q'], [4, 11, 'q']] },
   tower: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'l'], [12, 5, 'l'], [4, 10, 'I'], [16, 10, 'I']] },
 };
 const W = 21;
@@ -240,7 +341,7 @@ export function arena(g: Ground, mood: Mood): Diorama {
   for (const [x, y, c] of f.deco) rows[y][x] = c;
   const m = { id: `arena_${g.bg}`, name: '', kind: f.kind, theme: g.theme ?? f.theme, skin: g.skin, sea: f.sea, rows: rows.map((r) => r.join('')), music: '', npcs: [], warps: [], chests: [], triggers: [] } as unknown as NoonMap;
   // no lamp to carry in a fight: the ground is lit instead
-  const lit: Mood = { ...mood, lantern: 0, nightX: undefined, ...(!open && { ambient: Math.max(1.7, mood.ambient * 1.4), sunPower: Math.max(1.9, mood.sunPower), vignette: 0.45 }), ...(g.bg === 'night' && { ...DARK, ambient: 1.25, sunPower: 1.9 }) };
+  const lit: Mood = { ...mood, lantern: 0, nightX: undefined, ...(!open && { ambient: Math.max(1.7, mood.ambient * 1.4), sunPower: Math.max(1.9, mood.sunPower), vignette: 0.45 }), ...((g.bg === 'night' || g.bg === 'shore') && { ...DARK, ambient: 1.25, sunPower: 1.9 }) };
   const d = scene(m, [], lit);
   if (!open) d.emitters.push({ x: CX + 0.6, y: 4.6, z: CZ + 2.2, color: 0xffdcb0, power: 26, range: 14, flicker: 0.03 });
   return d;

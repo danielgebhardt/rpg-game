@@ -30,6 +30,8 @@ const list: Charm[] = [
   { id: 'sparechair', name: 'The Spare Chair', about: 'Somebody carved a very small one, to see how it would look.', rule: (n) => `If nothing has hurt you since your last turn, you hit ${pct(n)} harder.`, power: [0.2, 0.3, 0.45] },
   { id: 'placecard', name: 'The Place Card', about: 'It has your name on it, in a very careful hand.', rule: (n) => `You always take the first turn of a battle, and hit ${pct(n)} harder on it.`, power: [0.3, 0.6, 1] },
   { id: 'nightlight', name: 'Night Light', about: 'A candle in a jam jar. Somebody has drawn a moon on it.', rule: (n) => `End your turn in the shade and you get ${pct(n)} of your HP back.`, power: [0.04, 0.06, 0.09] },
+  { id: 'lifebuoy', name: 'Life Buoy', about: 'It says OWLIGHT on it. It has only ever been used as a chair.', rule: (n) => `The first time anyone in the party falls in a battle, they get straight up again with ${pct(n)} of their HP.`, power: [0.2, 0.4, 0.7] },
+  { id: 'haresfoot', name: 'The Hare\'s Foot', about: 'She still has all four. She won\'t say whose this was.', rule: (n) => `After every third turn you take, your next comes ${pct(n)} sooner.`, power: [0.5, 0.7, 0.9] },
 ];
 export const CHARMS: Record<string, Charm> = Object.fromEntries(list.map((c) => [c.id, c]));
 /** Sea glass to go from this rank to the next. */

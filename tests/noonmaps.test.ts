@@ -11,7 +11,7 @@ import { NOON_SONGS } from '../src/noon/songs';
 import { SCRIPTS } from '../src/noon/story/scripts';
 import { questLog } from '../src/noon/story/quests';
 import { areaExits, cellAt } from '../src/world/legend';
-import { explore, on, stand } from './noonwalk';
+import { explore, on, route, stand } from './noonwalk';
 
 const maps = Object.values(NOON_MAPS);
 const missing = (r: ReturnType<typeof explore>, want: string[]) => want.filter((w) => !r.touched.has(w));
@@ -144,6 +144,24 @@ describe('maps', () => {
       name: 'chapter 7, the house', from: { map: 'hall7', x: 13, y: 18 }, maps: ['hall7', 'dream1', 'dream2', 'dream3'], within: ['hall7', 'dream1', 'dream2', 'dream3'],
       steps: [[['dinner_open'], [at('hall7', 'hal7'), 'hall7:13,3'], ['hall7:13,2']], [['dinner_open', 'dinner_done'], [at('dream3', 'firstnight')], []], [['dinner_open', 'dinner_done', 'beat_firstnight'], [at('dream3', 'little')], []]], end: ['dinner_open', 'dinner_done', 'beat_firstnight'],
     },
+    {
+      name: 'chapter 8, the coast', from: { map: 'darkcoast', x: 21, y: 38 }, maps: ['darkcoast', 'owlight', 'ow_hall', 'ow_shop', 'ow_inn'], within: ['darkcoast', 'owlight', 'ow_hall', 'ow_shop', 'ow_inn'],
+      steps: [
+        [['ch8_start'], [at('ow_hall', 'ebba'), at('darkcoast', 'bram8'), 'darkcoast:18,5'], ['darkcoast:40,13']],
+        [['ch8_start', 'at_song'], [at('ow_hall', 'ebba')], []],
+        [['ch8_start', 'stair_open', 'b_wreck', 'lamp_quest'], [at('darkcoast', 'wrecklight'), 'darkcoast:8,36', 'darkcoast:26,12', 'darkcoast:43,31'], ['darkcoast:40,13']],
+        [['ch8_start', 'stair_open', 'beat_lure'], ['darkcoast:40,13', at('darkcoast', 'bram8'), 'darkcoast:43,31'], []],
+      ],
+      end: ['ch8_start', 'stair_open', 'beat_lure'],
+    },
+    {
+      name: 'chapter 8, the stair', from: { map: 'stair1', x: 19, y: 35 }, maps: ['stair1', 'stair2'], within: ['stair1', 'stair2'],
+      steps: [[['stair_open'], [at('stair2', 'lamplure')], []]], end: ['stair_open'],
+    },
+    {
+      name: 'chapter 8, aboard', from: { map: 'moon1', x: 20, y: 34 }, maps: ['moon1', 'moon2', 'moon3'], within: ['moon1', 'moon2', 'moon3'],
+      steps: [[['beat_lure', 'b_hare'], [at('moon1', 'moon'), at('moon2', 'moonhare'), at('moon3', 'darkmoon')], []], [['beat_lure', 'beat_dark', 'choir_up'], [at('moon1', 'moon')], []]], end: ['beat_lure', 'beat_dark'],
+    },
   ];
   it('every map belongs to a chapter here', () => {
     expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
@@ -165,11 +183,23 @@ describe('maps', () => {
       expect(missing(r, want)).toEqual([]);
     });
   });
-  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2], ['nadir3', ['nadir_open'], { map: 'nadir1', x: 19, y: 31 }, 2], ['dream3', ['dinner_done'], { map: 'dream1', x: 19, y: 31 }, 4]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
+  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2], ['nadir3', ['nadir_open'], { map: 'nadir1', x: 19, y: 31 }, 2], ['dream3', ['dinner_done'], { map: 'dream1', x: 19, y: 31 }, 4], ['stair2', ['stair_open'], { map: 'stair1', x: 19, y: 35 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
     const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
     expect(seen.length).toBeGreaterThan(0);
     expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);
   }, 30_000);
+});
+
+describe('puzzles that take several pulls', () => {
+  const pulls = (from: { map: string; x: number; y: number }, map: string, id: string) => {
+    const goal = NOON_MAPS[map].foes!.find((f) => f.id === id)!;
+    const way = route(['stair_open', 'beat_lure', 'b_hare'], { ...from, l: [] }, map, goal.x, goal.y);
+    return way.filter((p, i) => i && p.l.join() !== way[i - 1].l.join()).length;
+  };
+  it('the Drowned Stair and the Moon each want some thinking', () => {
+    expect(pulls({ map: 'stair1', x: 19, y: 35 }, 'stair2', 'lamplure')).toBeGreaterThanOrEqual(6);
+    expect(pulls({ map: 'moon1', x: 20, y: 34 }, 'moon3', 'darkmoon')).toBeGreaterThanOrEqual(6);
+  });
 });
 
 describe('the quest log', () => {
@@ -200,11 +230,15 @@ describe('the quest log', () => {
       st.flags.push(f);
       expect(questLog(st)[0], f).toMatchObject({ title: 'A Seat at the Table', done: false });
     }
-    st.flags.push('ch7_done');
+    for (const f of ['ch7_done', 'saw_coast', 'met_ebba', 'saw_song', 'beat_lure', 'met_moon', 'beat_dark']) {
+      st.flags.push(f);
+      expect(questLog(st)[0], f).toMatchObject({ title: 'The Back of the World', done: false });
+    }
+    st.flags.push('ch8_done');
     expect(questLog(st).filter((q) => !q.side && !q.done)).toEqual([]);
   });
   it('watches only flags that something sets', () => {
-    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'chair', 'ch7', 'invite'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
+    const src = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'chair', 'ch7', 'ch8', 'invite'].map((c) => readFileSync(`src/noon/story/${c}.ts`, 'utf8')).join('\n');
     const used = [...readFileSync('src/noon/story/quests.ts', 'utf8').matchAll(/(?:until|from): '([^']+)'/g)].map((m) => m[1]);
     // set by name, by paying for repairs, or one of a bounty's three flags
     expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid): '${f}'`).test(src))).toEqual([]);

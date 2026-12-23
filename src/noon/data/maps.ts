@@ -23,15 +23,16 @@ export interface FoeSpot {
 export interface NoonMap extends Omit<MapDef, 'npcs'> {
   npcs: (NpcDef & { look: string })[];
   foes?: FoeSpot[];
+  /** several may share a flag: any of them turns it */
   levers?: { x: number; y: number; flag: string }[];
   /** gate cells that are shadows lying over a gap */
   shadows?: { x: number; y: number }[];
   /** what its `shadows` are, when they aren't shadows */
   span?: 'light' | 'leaf';
   /** the backdrop of its battles, when its kind doesn't say enough */
-  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night';
+  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night' | 'moon' | 'shore';
   /** how its tiles are drawn (art/tiles.ts) */
-  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream';
+  skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream' | 'shore' | 'tide' | 'moon';
   /** ships and rafts: open water all round */
   sea?: boolean;
   /** columns where it is always night */
