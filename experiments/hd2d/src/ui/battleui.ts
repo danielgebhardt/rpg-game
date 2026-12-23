@@ -96,6 +96,24 @@ export class BattleUI {
     this.rows.push({ el, hp: hp.v, mp: mp.v, hpU: hp.u, mpU: mp.u, hpBar: hp.bar, mini, icons: '' });
   }
 
+  /** A boss's name, large, as the fight opens. */
+  title(names: string[], ms: number) {
+    const el = this.el.appendChild(h('div', 'boss-title'));
+    el.append(h('i'), h('b', '', names.length === 2 ? `${names[0]} & ${names[1]}` : names[0]), h('i'));
+    el.style.animationDuration = `${ms}ms`;
+    setTimeout(() => el.remove(), ms);
+  }
+
+  /** A band with the heroes behind a great move, and its name. */
+  cutIn(name: string, ids: string[], pair: boolean, ms: number) {
+    const el = this.el.appendChild(h('div', `cutin${pair ? ' pair' : ''}`));
+    el.style.setProperty('--ms', `${ms}ms`);
+    const band = el.appendChild(h('div', 'band'));
+    ids.forEach((id, i) => band.appendChild(h('div', `who w${i}`)).append(portrait(CLASSES[id].look, 150)));
+    el.append(h('b', '', name));
+    setTimeout(() => el.remove(), ms);
+  }
+
   /** Shows the HP, MP and statuses the player has seen so far. */
   refresh(activeHero = -1) {
     const sh = this.o.shown();

@@ -206,19 +206,44 @@ export class Geo {
   }
 
   build(parent: THREE.Object3D) {
-    for (const b of this.bufs.values()) {
-      if (!b.pos.length) continue;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
-      const mesh = new THREE.Mesh(g, b.m);
-      mesh.castShadow = b.cast;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-    }
+    for (const b of this.bufs.values())
+      for (const q of pieces(b)) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(q.nor, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(q.col, 3));
+        g.computeBoundingSphere();
+        // leaves and grass sway
+        g.boundingSphere!.radius += 0.6;
+        const mesh = new THREE.Mesh(g, b.m);
+        mesh.castShadow = b.cast;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+      }
     this.bufs.clear();
   }
+}
+/** Large ones are cut into squares of the map, so only what is near the picture is drawn. */
+const TILE = 14;
+const MANY = 3000;
+function pieces(b: Buf): Pick<Buf, 'pos' | 'nor' | 'uv' | 'col'>[] {
+  const n = b.pos.length / 9;
+  if (!n) return [];
+  if (n < MANY) return [b];
+  const at = new Map<number, Pick<Buf, 'pos' | 'nor' | 'uv' | 'col'>>();
+  const put = (to: number[], from: number[], i: number, k: number) => {
+    for (let j = i * k; j < (i + 1) * k; j++) to.push(from[j]);
+  };
+  for (let i = 0; i < n; i++) {
+    const key = Math.floor(b.pos[i * 9] / TILE) * 1000 + Math.floor(b.pos[i * 9 + 2] / TILE);
+    let q = at.get(key);
+    if (!q) at.set(key, (q = { pos: [], nor: [], uv: [], col: [] }));
+    put(q.pos, b.pos, i, 9);
+    put(q.nor, b.nor, i, 9);
+    put(q.uv, b.uv, i, 6);
+    put(q.col, b.col, i, 9);
+  }
+  return [...at.values()];
 }
 const frac = (v: number) => v - Math.floor(v);

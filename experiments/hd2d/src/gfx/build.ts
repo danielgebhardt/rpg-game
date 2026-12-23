@@ -203,11 +203,12 @@ export const WALL_STYLE: Record<string, WallStyle> = {
 const isWall = (b: string) => /^(brick|cave|tower|keep|ice|sunken|slag|forge|mirror|glass|manor|crypt|dusk|canvas)(Top|Face)$/.test(b) || b === 'houseFace';
 
 /** Raises every wall tile. Walls in front of a room are kept low, so the room stays in view. */
-export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number) => boolean, faceName: string, own?: Partial<WallStyle>) {
+export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number) => boolean, faceName: string, own?: Partial<WallStyle>, cut = false) {
   const H = cells.length;
   const W2 = cells[0].length;
   const st = { ...(WALL_STYLE[faceName] ?? WALL_STYLE.brickFace), ...own };
   const pad = 5;
+  const DEEP = -3.4;
   const wallAt = (x: number, y: number) => {
     if (x < 0 || y < 0 || x >= W2 || y >= H) return true;
     return isWall(cells[y][x].base) || cells[y][x].base === 'void';
@@ -233,7 +234,7 @@ export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number
       if (st.room) v = north <= 4 ? 0.22 : st.high;
       else {
         const full = st.high + (st.rough ? (fbm(x * 0.4, y * 0.4, 2, 8) - 0.5) * 1.6 : 0);
-        v = north >= 99 ? full : Math.min(full, [0, 0.42, 0.95, 1.55, 2.2][north]);
+        v = north >= 99 ? full * (cut ? 1.28 : 1) : Math.min(full, [0, 0.42, 0.95, 1.55, 2.2][north]);
       }
     }
     hc.set(k, v);
@@ -244,6 +245,8 @@ export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number
     for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (!wallAt(x + i, y + j)) d = Math.min(d, Math.max(Math.abs(i), Math.abs(j)));
     return d;
   };
+  // cut out: only the rock round the rooms is there, and beyond it the drop
+  const gone = (x: number, y: number) => cut && (x < -pad || y < -pad || x >= W2 + pad || y >= H + 2 || (wallAt(x, y) && !open(x, y) && reach(x, y) > (y < 0 || hash2(x, y, 4) < 0.6 ? 3 : 2)));
   const side = W(st.side);
   const top = W(st.top);
   const bs = c.g.buf(side);
@@ -267,10 +270,10 @@ export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number
   for (let y = -pad; y < H + 2; y++)
     for (let x = -pad; x < W2 + pad; x++) {
       const h = height(x, y);
-      if (h <= 0) continue;
+      if (h <= 0 || gone(x, y)) continue;
       const far = reach(x, y);
       if (st.room && far > 1) continue;
-      const dim = st.room ? 1 : far <= 1 ? 1 : far === 2 ? 0.5 : 0.16;
+      const dim = st.room ? 1 : far <= 1 ? 1 : far === 2 ? (cut ? 0.72 : 0.5) : cut ? 0.5 : 0.16;
       // top
       for (let j = 0; j < n; j++)
         for (let i = 0; i < n; i++) {
@@ -283,11 +286,11 @@ export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number
         }
       // sides, down to whatever stands next door
       for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]] as const) {
-        const lo = height(x + dx, y + dy);
+        const lo = gone(x + dx, y + dy) ? DEEP : height(x + dx, y + dy);
         if (lo >= h - 0.01) continue;
         const a: [number, number] = dy === 1 ? [x, y + 1] : dy === -1 ? [x + 1, y] : dx === 1 ? [x + 1, y + 1] : [x, y];
         const b: [number, number] = dy === 1 ? [x + 1, y + 1] : dy === -1 ? [x, y] : dx === 1 ? [x + 1, y] : [x, y + 1];
-        const rows = R > 0.1 ? Math.max(1, Math.round((h - lo) / 0.55)) : 1;
+        const rows = R > 0.1 ? Math.max(1, Math.round((h - lo) / 0.55)) : lo < 0 ? 3 : 1;
         for (let j = 0; j < rows; j++)
           for (let i = 0; i < n; i++) {
             const q = (s: number, t: number): V3 => {
@@ -297,7 +300,7 @@ export function buildWalls(c: Ctx3, cells: Cell[][], open: (x: number, y: number
             };
             const P = [q(0, 0), q(0, 1), q(1, 1), q(1, 0)];
             const U = (p: V3): [number, number] => [(dx ? p[2] : p[0]) / bs.size[0], -p[1] / bs.size[1]];
-            const S = (p: V3) => dim * (0.5 + 0.5 * clamp(p[1] / 0.8)) * (p[1] > h - 0.1 ? 1.08 : 1);
+            const S = (p: V3) => dim * (p[1] < 0 ? 0.5 * clamp(1 + p[1] / 3) : 0.5 + 0.5 * clamp(p[1] / 0.8)) * (p[1] > h - 0.1 ? 1.08 : 1);
             tri(bs, [P[0], P[1], P[2]], [U(P[0]), U(P[1]), U(P[2])], [S(P[0]), S(P[1]), S(P[2])]);
             tri(bs, [P[0], P[2], P[3]], [U(P[0]), U(P[2]), U(P[3])], [S(P[0]), S(P[2]), S(P[3])]);
           }
