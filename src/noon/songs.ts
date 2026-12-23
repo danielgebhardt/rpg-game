@@ -86,6 +86,47 @@ export const NOON_SONGS: Record<string, Song> = {
       bass: 'c3:4 g2:4 f2:4 c3:4 | c3:4 g2:4 g2:4 d3:4 | a2:4 e3:4 g2:4 d3:4 | c3:4 g2:4 e2:4 g2:4 | f2:4 c3:4 g2:4 d3:4 | f2:4 c3:4 a2:4 e3:4 | d3:4 a2:4 g2:4 d3:4 | c3:4 g2:4 c3:8',
     },
   },
+  // the Long Avenue: a parade with nobody left in it
+  noonAvenue: {
+    bpm: 72,
+    loop: true,
+    parts: {
+      lead: 'g4:4 c5:4 e5:8 | d5:6 c5:2 g4:8 | a4:4 d5:4 f5:8 | e5:12 .:4 | e5:4 f5:4 g5:8 | a5:6 g5:2 e5:8 | f5:4 d5:4 b4:4 d5:4 | c5:12 .:4',
+      harm: 'e4:16 | e4:16 | f4:16 | g4:8 b4:8 | c5:16 | c5:8 a4:8 | a4:8 g4:8 | g4:12 .:4',
+      bass: 'c3:8 g2:8 | e2:8 c3:8 | d3:8 a2:8 | c3:8 g2:8 | a2:8 e3:8 | f2:8 c3:8 | d3:8 g2:8 | c3:12 .:4',
+    },
+  },
+  // Below Stairs: a lullaby somebody is humming over the washing up
+  noonStairs: {
+    bpm: 84,
+    loop: true,
+    parts: {
+      lead: 'c5:6 d5:2 c5:4 | a4:8 f4:4 | g4:6 a4:2 g4:4 | e4:12 | f4:6 g4:2 a4:4 | c5:8 a4:4 | g4:4 e4:4 g4:4 | f4:12',
+      harm: 'a4:12 | f4:12 | e4:12 | c4:12 | c4:12 | f4:12 | e4:12 | c4:12',
+      bass: 'f2:4 c3:4 a2:4 | d3:4 a2:4 f2:4 | c3:4 g2:4 e2:4 | a2:4 e3:4 c3:4 | f2:4 c3:4 a2:4 | d3:4 a2:4 f2:4 | c3:4 g2:4 c3:4 | f2:12',
+    },
+  },
+  // the Green Maze: the same turning, twice, and then not
+  noonMaze: {
+    bpm: 112,
+    loop: true,
+    parts: {
+      lead: 'd5:2 e5:2 f5:2 e5:2 d5:4 a4:4 | d5:2 e5:2 f5:2 e5:2 d5:4 b4:4 | c5:2 d5:2 e5:2 d5:2 c5:4 g4:4 | a4:4 c#5:4 e5:4 .:4 | f5:2 e5:2 d5:2 e5:2 f5:4 a5:4 | g5:2 f5:2 e5:2 f5:2 g5:4 c5:4 | a#4:4 d5:4 g5:4 f5:4 | e5:4 c#5:4 a4:4 .:4',
+      harm: 'a4:16 | g4:16 | e4:16 | e4:16 | a4:16 | e4:16 | g4:16 | e4:12 .:4',
+      bass: 'd3:4 a2:4 f2:4 a2:4 | b2:4 g2:4 d2:4 g2:4 | c3:4 g2:4 e2:4 g2:4 | a2:4 e2:4 a2:8 | d3:4 a2:4 f2:4 a2:4 | c3:4 g2:4 e2:4 g2:4 | g2:4 a#2:4 d3:4 g2:4 | a2:4 e2:4 a2:8',
+      drum: '.:4 h:4 .:4 h:4 | .:4 h:4 k:4 h:4',
+    },
+  },
+  // the house at night: Below Stairs' lullaby, with the steps between its notes missing
+  noonDream: {
+    bpm: 58,
+    loop: true,
+    parts: {
+      lead: 'c5:6 .:2 c5:4 | g#4:8 .:4 | g4:6 .:2 g4:4 | d#4:12 | f4:6 .:2 g#4:4 | b4:8 .:4 | c5:4 .:4 f#4:4 | g4:12',
+      harm: 'd#4:12 | c4:12 | d#4:12 | b3:12 | c4:12 | d4:12 | d#4:8 c4:4 | b3:12',
+      bass: 'c2:12 | f2:12 | c2:12 | g2:12 | f2:12 | g2:12 | g#2:8 d2:4 | g2:12',
+    },
+  },
   // the Undershade: the orchard's waltz heard through a floor, falling where it used to rise
   noonUnder: {
     bpm: 76,

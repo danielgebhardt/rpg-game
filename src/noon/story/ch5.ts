@@ -1,6 +1,7 @@
 /** Chapter 5. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
+import { invite } from './invite';
 import type { Ctx, Script } from './ctx';
 
 const COLORS = ['marigold', 'saffron', 'rosehip'];
@@ -32,6 +33,7 @@ export const CH5: Record<string, Script> = {
   },
   wenna: async (c) => {
     const { st } = c;
+    if (await invite(c, 'wenna')) return;
     if (has(st, 'honey_given')) return c.say(has(st, 'ch5_done') ? 'Thirty-eight of them have gone home. HOME. I\'ve had to strip the beds myself, and I\'ve never been so happy to do laundry.' : 'They\'re up and walking about, and they\'re under my feet, and I could sing. Go on up. I won\'t stop you, now.', 'Wenna');
     if (has(st, 'beat_queen')) {
       await c.say('You got it. You\'re covered in it. Hold still, that\'s medicine.', 'Wenna');

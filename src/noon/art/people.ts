@@ -83,6 +83,23 @@ export const PEOPLE: Record<string, Look> = {
   nw_lady6: { hair: 0x46304e, clothes: 0x8a7ab0, pants: 0x4a3c74, boots: 0x1a1430, skin: 0x8272b4, accent: 0xc8b070 },
   nw_player6: { hair: 0x54305c, clothes: 0x8a3a6a, pants: 0x3a2450, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xe8c860 },
   nw_keeper7: { hair: 0x2e2650, clothes: 0x6a5a9a, pants: 0x342c5a, boots: 0x1a1430, skin: 0x7466a8, accent: 0xa8e0d8 },
+  // the palace, and the people who keep it
+  nw_halcyon: { hair: 0xf0dca0, clothes: 0xfff8e8, pants: 0xe8c860, skin: 0xe0b088, accent: 0xf0b030 },
+  nw_little: { hair: 0xf0dca0, clothes: 0xe8eef8, pants: 0xc8d4e8, skin: 0xe0b088, accent: 0x88a0d0 },
+  nw_hobb: { hair: 0x8a5a38, clothes: 0xf4f0e4, pants: 0x3a4a7a, skin: 0xd8a078, accent: 0xe0b040, hat: 'bandana', hatColor: 0xe0b040 },
+  nw_aurel7: { hair: 0xc8a050, clothes: 0xf0c848, pants: 0x9a3a30, skin: 0xe0b088, accent: 0xffffff },
+  nw_box: { hair: 0x6a7a58, clothes: 0x4a8a4a, pants: 0x5a4a38, skin: 0x9a6a48, hat: 'bandana', hatColor: 0xe0c880 },
+  nw_thimble: { hair: 0xb8b0b0, clothes: 0x34466e, pants: 0x22304e, skin: 0xb87c58, accent: 0xf8f8f0 },
+  nw_fenn: { hair: 0x3a2a24, clothes: 0xf0e8d0, pants: 0x3a4a7a, skin: 0xe8b890, accent: 0xe0b040 },
+  nw_laundry: { hair: 0xa84a30, clothes: 0x7ab0c8, pants: 0x4a6a88, skin: 0xe8b890, accent: 0xf8f8f0 },
+  nw_lampboy: { hair: 0xe0a848, clothes: 0xc85a3a, pants: 0x4a4038, skin: 0xd8a078 },
+  nw_oldmaid: { hair: 0xe8e4e0, clothes: 0x8a6a98, pants: 0x5a4868, skin: 0xd8a888, accent: 0xf0e8f8 },
+  nw_dot: { hair: 0x2c2024, clothes: 0xe89aa0, pants: 0x8a5060, skin: 0x7a4e38, accent: 0xf8f8f0 },
+  nw_keeper8: { hair: 0x5a3828, clothes: 0xb84860, pants: 0x6a3040, skin: 0xe0b088, accent: 0xf8f0d8 },
+  nw_matron: { hair: 0x3a3438, clothes: 0xf4f4f0, pants: 0x7a98a8, skin: 0x8a5a40, accent: 0x5a88a0 },
+  nw_sleepA: { hair: 0x6a4a34, clothes: 0xe8ecf4, pants: 0xe8ecf4, skin: 0xe8b890, accent: 0x90a8c8 },
+  nw_sleepB: { hair: 0xc88a48, clothes: 0xf4e4e8, pants: 0xf4e4e8, skin: 0xc08a60, accent: 0xd898a8 },
+  nw_sleepC: { hair: 0xc0c0c8, clothes: 0xe4f0e4, pants: 0xe4f0e4, skin: 0xd8a078, accent: 0x90b898 },
   nw_penumbra: { hair: 0x5a4a78, clothes: 0x3a3058, pants: 0x241c3c, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xb0a0e0 },
 };
 

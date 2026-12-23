@@ -877,8 +877,11 @@ export class Roam {
     if (!f) return;
     this.busy = true;
     const visit = this.visit;
+    const known = noon().flags.length;
     try {
       await f(this.ctx());
+      // whatever the story has just got through needn't be sat through twice
+      if (visit === this.visit && noon().flags.length !== known) save(noon(), 'auto');
     } finally {
       if (visit === this.visit) this.busy = false;
     }

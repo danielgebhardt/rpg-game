@@ -1,12 +1,13 @@
 /** Chapter 4. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { has, rest, set } from '../rules/state';
 import { by, charm, got } from './ch1';
+import { invite } from './invite';
 import type { Ctx, Script } from './ctx';
 
 /** Where the salt cart goes, and what has to have happened first. */
 const STOPS = [
   { map: 'oldharbour', name: 'The Old Harbour', x: 20, y: 8, dir: 'down' }, { map: 'flats', name: 'The Glass Flats', x: 31, y: 38, dir: 'up' },
-  { map: 'orchard', name: 'The Tall Orchard', x: 24, y: 41, dir: 'up', from: 'ch4_done' },
+  { map: 'orchard', name: 'The Tall Orchard', x: 24, y: 41, dir: 'up', from: 'ch4_done' }, { map: 'avenue', name: 'The Long Avenue', x: 23, y: 46, dir: 'up', from: 'saw_avenue' },
 ] as const;
 const dunnGo = async (c: Ctx) => {
   const stops = STOPS.filter((s) => s.map !== c.st.map && (!('from' in s) || has(c.st, s.from)));
@@ -51,6 +52,7 @@ export const CH4: Record<string, Script> = {
   },
   oda: async (c) => {
     const { st } = c;
+    if (await invite(c, 'oda')) return;
     if (has(st, 'ch4_done')) return c.say('It came in at ten past six, right when your boy said. We all sat on the steps with our feet up and watched it. My mother never saw it from ABOVE in her life.', 'Oda');
     if (has(st, 'met_sill')) return c.say('Go and look, then. It\'s north, over the ford. And come back and say it to my face, whichever it is.', 'Oda');
     await c.say('You\'ve come about the tower. You\'ve all got the look. I\'m Oda. That\'s my kiln, and this is my town, and I\'d like you to see it before you say anything.', 'Oda');
