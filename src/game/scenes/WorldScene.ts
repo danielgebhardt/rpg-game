@@ -8,7 +8,7 @@ import { ITEMS } from '../../data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
 import { areaExits, areaName, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { mapBodies } from '../../world/body';
-import { findPath } from '../../world/path';
+import { findWalk } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
 import { innFlow, shopFlow } from '../../ui/shop';
 import { DEPTH_UI, UI } from '../../ui/ui';
@@ -72,6 +72,10 @@ export class WorldScene extends Phaser.Scene {
   private npcs: NpcObj[] = [];
   private moving = false;
   private path: { x: number; y: number }[] = [];
+  /** the tiles the walk may end on, to find another way when someone steps into it */
+  private pathEnds: { x: number; y: number }[] = [];
+  /** while someone strolling about stands in the only way: when the wait began and when to look for a way again */
+  private wait: { since: number; next: number } | null = null;
   private pathGoal: { x: number; y: number } | null = null;
   /** at sea: the shore tile to step onto once the ship reaches it */
   private shoreGoal: { x: number; y: number } | null = null;
@@ -542,6 +546,13 @@ export class WorldScene extends Phaser.Scene {
     return false;
   }
 
+  /** Someone who strolls about stands here (walks go round them, and they can step aside). */
+  private strollerAt = (x: number, y: number) => {
+    if (this.aboard()) return undefined;
+    const n = this.npcAt(x, y);
+    return n?.def.wander ? n : undefined;
+  };
+
   /** Walkable for pathfinding: ignores wandering NPCs (they move), avoids still ones. */
   private passable = (x: number, y: number) => {
     // at sea the ship crosses water only (tapping the shore lands on it, see tapAt)
@@ -692,7 +703,8 @@ export class WorldScene extends Phaser.Scene {
     }
     // walk there (to a neighbouring tile if the tap was on something solid)
     let goals: { x: number; y: number }[] = [{ x: tx, y: ty }];
-    if (!this.passable(tx, ty)) {
+    const stroller = this.strollerAt(tx, ty);
+    if (stroller || !this.passable(tx, ty)) {
       goals = (['up', 'down', 'left', 'right'] as Dir[])
         .map((d) => ({ x: tx + DIRS[d][0], y: ty + DIRS[d][1] }))
         .filter((g) => this.passable(g.x, g.y));
@@ -701,7 +713,7 @@ export class WorldScene extends Phaser.Scene {
         .filter((d) => this.cells[ty + DIRS[d][1]]?.[tx + DIRS[d][0]]?.obj === 'counter')
         .map((d) => ({ x: tx + DIRS[d][0] * 2, y: ty + DIRS[d][1] * 2 }))
         .filter((g) => this.passable(g.x, g.y));
-      if (across.length) goals = across;
+      if (across.length && !stroller) goals = across;
       if (this.cells[ty]?.[tx]?.obj === 'counter') goals = [];
       // a big monster can be tapped anywhere on its body: walk up to its nearest side
       const big = this.npcAt(tx, ty);
@@ -722,21 +734,14 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     const start = { x: pl.x, y: pl.y };
-    let best: { x: number; y: number }[] | null = null;
-    // walk around doors and cave mouths on the way, unless that is where the tap was or there is no other way
-    const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    for (const ok of [around, this.passable]) {
-      for (const g of goals) {
-        const p = findPath(start, g, ok, this.map.rows[0].length, this.map.rows.length, 400);
-        if (p && (!best || p.length < best.length)) best = p;
-      }
-      if (best) break;
-    }
+    const best = this.walkTo(goals);
     if (!best) {
       sfx('bump');
       return;
     }
     this.path = best;
+    this.pathEnds = goals;
+    this.wait = null;
     const last = best[best.length - 1] ?? start;
     // the part of a big monster beside where the walk ends, otherwise the tapped tile itself
     const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
@@ -747,6 +752,43 @@ export class WorldScene extends Phaser.Scene {
       this.faceToward(touch.x, touch.y);
       void this.interact();
     }
+  }
+
+  private walkTo(goals: { x: number; y: number }[]) {
+    const { rows, kind } = this.map;
+    // doors and cave mouths on the way are walked around, unless one was tapped
+    const door = (x: number, y: number) => !!this.warpAt(x, y) && !(goals.length === 1 && goals[0].x === x && goals[0].y === y);
+    const at = { open: this.passable, person: (x: number, y: number) => !!this.strollerAt(x, y), door };
+    return findWalk({ x: this.player.x, y: this.player.y }, goals, at, rows[0].length, rows.length, kind === 'world' ? 400 : 1500);
+  }
+
+  /** Before each step of a tapped walk: goes round anyone now in the way. False while the only way is shut. */
+  private wayClear(time: number): boolean {
+    if (this.path.some((p) => this.strollerAt(p.x, p.y)) && time >= (this.wait?.next ?? 0)) {
+      const p = this.walkTo(this.pathEnds);
+      if (this.wait) this.wait.next = time + 250;
+      if (p) {
+        this.path = p;
+        const end = p[p.length - 1] ?? this.player;
+        this.marker.setPosition(end.x * T + 8, end.y * T + 8);
+      }
+    }
+    const next = this.path[0];
+    const n = next && this.strollerAt(next.x, next.y);
+    if (!n) {
+      this.wait = null;
+      return true;
+    }
+    this.setFrame(this.player, 0);
+    this.wait ??= { since: time, next: time + 250 };
+    if (!n.moving) this.stepAside(n);
+    if (time - this.wait.since > 4000) {
+      this.path = [];
+      this.pathGoal = null;
+      this.wait = null;
+      this.marker.setVisible(false);
+    }
+    return false;
   }
 
   private interactableAt(x: number, y: number) {
@@ -790,13 +832,16 @@ export class WorldScene extends Phaser.Scene {
     if (this.joy?.active && this.joy.dir) dir = this.joy.dir;
     if (dir) {
       this.path = [];
+      this.pathGoal = null;
       this.shoreGoal = null;
       this.marker.setVisible(false);
       this.tryStep(dir);
       return;
     }
     if (this.path.length) {
-      const next = this.path.shift()!;
+      if (!this.wayClear(time)) return;
+      const next = this.path.shift();
+      if (!next) return void this.marker.setVisible(false);
       const pl = this.player;
       const d: Dir = next.x > pl.x ? 'right' : next.x < pl.x ? 'left' : next.y > pl.y ? 'down' : 'up';
       if (!this.tryStep(d)) {
@@ -859,6 +904,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.busy || this.ui.busy) return;
     for (const n of this.npcs) {
       if (!n.def.wander || !n.spr.visible || n.moving || time < n.nextWander) continue;
+      // someone the party is walking up to waits for it
+      if (this.pathGoal?.x === n.x && this.pathGoal.y === n.y) continue;
       n.nextWander = time + 1400 + Math.random() * 2600;
       const d = (['up', 'down', 'left', 'right'] as Dir[])[Math.floor(Math.random() * 4)];
       const nx = n.x + DIRS[d][0];
@@ -866,25 +913,47 @@ export class WorldScene extends Phaser.Scene {
       n.dir = d;
       this.setFrame(n, 0);
       if (Math.abs(nx - n.homeX) > 2 || Math.abs(ny - n.homeY) > 2) continue;
-      if (this.blocked(nx, ny) || (nx === this.player.x && ny === this.player.y) || this.followers.some((f) => f.x === nx && f.y === ny)) continue;
-      if (this.path.some((p) => p.x === nx && p.y === ny)) continue;
-      n.moving = true;
-      n.x = nx;
-      n.y = ny;
-      this.setFrame(n, 1 + (n.stride++ % 2));
-      this.tweens.add({
-        targets: n.spr,
-        x: nx * T + 8,
-        y: ny * T + 16,
-        duration: STEP_MS * 1.4,
-        onUpdate: () => this.syncWalker(n),
-        onComplete: () => {
-          n.moving = false;
-          this.setFrame(n, 0);
-          this.syncWalker(n);
-        },
-      });
+      if (!this.roomFor(nx, ny) || this.onPath(nx, ny)) continue;
+      this.stroll(n, d);
     }
+  }
+
+  private onPath(x: number, y: number) {
+    return this.path.some((p) => p.x === x && p.y === y);
+  }
+
+  /** Can someone strolling about step here? Never into a doorway, where they would shut it. */
+  private roomFor(x: number, y: number) {
+    return !this.blocked(x, y) && !this.warpAt(x, y) && ![this.player, ...this.followers].some((w) => w.x === x && w.y === y);
+  }
+
+  /** Out of the party's way if there is room beside it, otherwise further along it. */
+  private stepAside(n: NpcObj) {
+    const free = (Object.keys(DIRS) as Dir[]).filter((d) => this.roomFor(n.x + DIRS[d][0], n.y + DIRS[d][1]));
+    const d = free.find((d) => !this.onPath(n.x + DIRS[d][0], n.y + DIRS[d][1])) ?? free[0];
+    if (d) this.stroll(n, d);
+  }
+
+  private stroll(n: NpcObj, d: Dir) {
+    const nx = n.x + DIRS[d][0];
+    const ny = n.y + DIRS[d][1];
+    n.dir = d;
+    n.moving = true;
+    n.x = nx;
+    n.y = ny;
+    this.setFrame(n, 1 + (n.stride++ % 2));
+    this.tweens.add({
+      targets: n.spr,
+      x: nx * T + 8,
+      y: ny * T + 16,
+      duration: STEP_MS * 1.4,
+      onUpdate: () => this.syncWalker(n),
+      onComplete: () => {
+        n.moving = false;
+        this.setFrame(n, 0);
+        this.syncWalker(n);
+      },
+    });
   }
 
   private tryStep(dir: Dir): boolean {

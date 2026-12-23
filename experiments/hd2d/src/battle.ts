@@ -803,7 +803,7 @@ export class BattleView {
         this.ui.flash(0xfffce0, 110);
         vs.forEach((v, i) => {
           for (let k = 0; k < 3; k++) void F.quad('bolt', { x: pts[i].x + (k - 1) * 0.3, y: 3.6, z: pts[i].z + 0.3 }, 2.6, 7.4, k ? 0xffd040 : 0xa0d0ff, 300 + k * 60);
-          F.glow({ ...pts[i], y: 0.6 }, 0xfff0a0, size(v) * 1.8, 420);
+          F.glow({ ...pts[i], y: 0.6 }, 0xc0a050, size(v) * 1.5, 420);
           F.emit(30, { ...foot(v), y: 0.2 }, 0xfff080, { v: 4, up: 1.6, g: 8, life: 480, size: 0.07, glow: 4 });
         });
         this.stage.shake(0.12, 260);
