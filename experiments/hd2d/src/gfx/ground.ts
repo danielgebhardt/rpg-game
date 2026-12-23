@@ -16,13 +16,16 @@ export const PAD = 9;
 const BASE: Record<string, string> = {
   grass: 'grass', grass2: 'grass2', flowers: 'grass2', path: 'path', sand: 'sand', sand2: 'sand', cave: 'cave', wood: 'wood', stone: 'stone', stoneDark: 'stoneDark', carpet: 'carpet', forest: 'forest',
   ash: 'ash', moor: 'moor', moor2: 'moor2', bog: 'bog', snow: 'snow', snow2: 'snow2', ice: 'ice', sunken: 'sunken', kiln: 'kiln', kiln2: 'kiln', slag: 'slag', forgeFloor: 'forgeFloor', glassFloor: 'glassFloor',
-  vale: 'vale', vale2: 'vale2', valeflowers: 'vale2', parquet: 'parquet', crypt: 'crypt', duskFloor: 'duskFloor', dock: 'lumberFloor', lamplit: 'stone', moorwood: 'moor2', glasswood: 'kiln', lava: 'lavaRock',
+  vale: 'vale', vale2: 'vale2', valeflowers: 'vale2', parquet: 'parquet', crypt: 'crypt', duskFloor: 'duskFloor', dock: 'lumberFloor', lamplit: 'sand', moorwood: 'moor2', glasswood: 'kiln', lava: 'lavaRock',
   mountain: 'mountain', ashpeak: 'lavaRock', moorpeak: 'mountain', glasspeak: 'glass',
 };
 /** floors with straight edges */
 const HARD = new Set(['wood', 'stone', 'stoneDark', 'carpet', 'sunken', 'forgeFloor', 'glassFloor', 'parquet', 'crypt', 'duskFloor', 'lumberFloor']);
 export const PEAKS = new Set(['mountain', 'ashpeak', 'moorpeak', 'glasspeak']);
-export const isWater = (c: Cell | undefined) => !!c && (c.base === 'water' || c.base === 'bridgeH' || c.base === 'bridgeV' || c.base === 'dock');
+/** Set by the diorama on bridges that cross lava. */
+type Crossing = Cell & { fire?: boolean };
+export const isLava = (c: Crossing | undefined) => !!c && (c.base === 'lava' || !!c.fire);
+export const isWater = (c: Crossing | undefined) => !!c && !c.fire && (c.base === 'water' || c.base === 'bridgeH' || c.base === 'bridgeV' || c.base === 'dock');
 
 export interface Land {
   W: number;
@@ -73,7 +76,7 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
     };
   };
   const wf = field(isWater);
-  const lf = field((c) => c.base === 'lava');
+  const lf = field(isLava);
   const pf = field((c) => PEAKS.has(c.base));
   // how far north until open ground: peaks standing in front of a road stay low
   const room = new Float32Array((W + PAD * 2) * (H + PAD * 2));
@@ -171,7 +174,7 @@ export function buildGround(land: Land, map: MapDef, occ: (x: number, y: number)
   for (let y = 0; y < ph; y++)
     for (let x = 0; x < pw; x++) {
       const c = land.at(x - PAD, y - PAD);
-      let n = built(c) ? plainTex : isWater(c) ? 'bed' : (BASE[c.base] ?? c.base);
+      let n = built(c) ? plainTex : isWater(c) ? 'bed' : isLava(c) ? 'lavaRock' : (BASE[c.base] ?? c.base);
       if (n === 'path' && roads) n = 'cobble';
       cellTex[y * pw + x] = idOf(n);
       occG[y * pw + x] = occ(x - PAD, y - PAD);
@@ -327,7 +330,7 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
     // only where this map has the right liquid nearby
     const cx = Math.floor(x0 + (i + 0.5) * step);
     const cz = Math.floor(z0 + (j + 0.5) * step);
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (kind === 'lava' ? land.at(cx + a, cz + b).base === 'lava' : isWater(land.at(cx + a, cz + b))) return true;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (kind === 'lava' ? isLava(land.at(cx + a, cz + b)) : isWater(land.at(cx + a, cz + b))) return true;
     return false;
   };
   for (let j = 0; j < nz; j++)
@@ -354,8 +357,8 @@ export function buildWater(land: Land, map: MapDef, kind: 'water' | 'lava', sky:
         float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
         float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
         void main(){ vec2 p = floor(vP.xz*16.0)/16.0; float a = n(p*1.4+vec2(uTime*0.08,uTime*0.05)); float b = n(p*3.1-vec2(uTime*0.12,0.0)+a*2.0);
-          float v = a*0.6+b*0.5; vec3 c = mix(vec3(0.10,0.01,0.0), vec3(1.6,0.22,0.02), smoothstep(0.36,0.58,v)); c = mix(c, vec3(3.6,1.7,0.35), smoothstep(0.62,0.82,v));
-          c += vec3(2.4,0.7,0.1)*smoothstep(0.12,0.0,vD); gl_FragColor = vec4(c,1.0);
+          float v = a*0.6+b*0.5; vec3 c = mix(vec3(0.10,0.01,0.0), vec3(0.85,0.10,0.01), smoothstep(0.36,0.58,v)); c = mix(c, vec3(1.25,0.36,0.04), smoothstep(0.62,0.82,v));
+          c += vec3(0.9,0.22,0.03)*smoothstep(0.12,0.0,vD); gl_FragColor = vec4(c,1.0);
 #include <fog_fragment>
         }`,
     });

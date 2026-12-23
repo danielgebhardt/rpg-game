@@ -25,6 +25,7 @@ import { Sprite3D } from './gfx/sprite';
 import { U } from './gfx/patch';
 import type { Stage } from './gfx/stage';
 import { Hud, Joystick } from './ui/hud';
+import { Minimap, type MapMark } from './ui/minimap';
 import { openFieldMenu } from './ui/fieldmenu';
 import { innFlow, shopFlow } from './ui/shop';
 import type { UI } from './ui/ui';
@@ -77,12 +78,14 @@ export class World {
   private goal: { x: number; y: number } | null = null;
   private shoreGoal: { x: number; y: number } | null = null;
   busy = false;
+  private runs = 0;
   private enc = 20;
   private keys = new Set<string>();
   private joy: { id: number; ox: number; oy: number; on: boolean; dir: Dir | null } | null = null;
   private joyUi: Joystick;
   private marker: THREE.Mesh;
   hud: Hud;
+  mini: Minimap;
   private hudOff = 0;
   private ship?: THREE.Group;
   private inside = false;
@@ -94,7 +97,8 @@ export class World {
   constructor(public stage: Stage, public ui: UI, private onBattle: (b: BattleReq) => Promise<Result>, private onGameOver: () => void, private onEnding: () => void) {
     this.joyUi = new Joystick(ui);
     this.hud = new Hud(ui, () => void this.openMenu());
-    this.hud.setShown(false);
+    this.mini = new Minimap(ui);
+    this.showHud(false);
     this.marker = pool(0, 0, 0, 1.5, 1.2, 0xffe8a0, 1.1);
     this.marker.visible = false;
     this.input();
@@ -114,7 +118,7 @@ export class World {
     this.hudOff = 0;
     this.build();
     markVisited(st, this.map);
-    this.hud.setShown(settings().partyBar !== false);
+    this.showHud(true);
     this.enc = 14 + Math.floor(Math.random() * 16);
     playMusic(this.aboard() ? 'sea' : nightMusic(st, this.map));
     this.snapCam();
@@ -135,7 +139,7 @@ export class World {
   leaveStage() {
     this.active = false;
     this.anim.clear();
-    this.hud.setShown(false);
+    this.showHud(false);
     this.dio?.dispose();
     this.clearPeople();
   }
@@ -182,6 +186,7 @@ export class World {
     this.dio = new Diorama(this.map, flags, night);
     this.flagsAt = this.gateKey();
     this.stage.scene.add(this.dio.group);
+    this.mini.enter(this.map, this.dio.cells);
     this.stage.emitters = this.dio.emitters;
     this.stage.setMood(this.dio.mood);
     this.inside = this.map.kind === 'interior';
@@ -520,7 +525,8 @@ export class World {
     return { x, z: this.inside && H < 13 ? lerp(H / 2 + 0.5, p.py + 0.5, 0.25) : p.py + 0.5 };
   }
   private viewW() {
-    return this.stage.cssW / this.stage.cssH < 0.75 ? 9.6 : 15;
+    const k = this.map.kind === 'town' ? 1.07 : this.map.kind === 'world' || this.inside ? 1 : 1.22;
+    return (this.stage.cssW / this.stage.cssH < 0.75 ? 9.6 : 15) * k;
   }
   private snapCam() {
     const g = this.camGoal();
@@ -560,7 +566,8 @@ export class World {
     for (const w of [this.player, ...this.followers, ...this.npcs]) this.place(w);
     this.showParty();
     if (this.ship && !this.aboard()) this.ship.rotation.z = Math.sin(this.anim.now / 900) * 0.05;
-    this.hud.setShown(settings().partyBar !== false && this.hudOff === 0);
+    this.showHud(this.hudOff === 0);
+    this.mini.update(this.player.px, this.player.py, this.player.dir, () => this.marks(), this.anim.now);
     this.hud.update();
     if (this.busy || this.ui.busy || this.player.moving) return;
     let dir: Dir | null = null;
@@ -600,6 +607,28 @@ export class World {
         void this.interact();
       }
     }
+  }
+
+  private showHud(on: boolean) {
+    this.hud.setShown(on);
+    this.mini.setShown(on && settings().minimap !== false);
+  }
+
+  /** What the corner map points out. */
+  private marks(): MapMark[] {
+    const st = game();
+    const out: MapMark[] = [];
+    const m = this.map;
+    for (const w of m.warps) if (!w.showIf || hasFlag(st, w.showIf)) out.push({ x: w.x, y: w.y, kind: 'exit' });
+    for (const e of this.dio.exits) {
+      const c = e.cells[e.cells.length >> 1];
+      out.push({ x: c.x, y: c.y, kind: 'exit' });
+    }
+    this.dio.cells.forEach((r, y) => r.forEach((c, x) => c.obj === 'campfire' && out.push({ x, y, kind: 'fire' })));
+    // a town keeps its hidden chests to itself
+    if (m.kind !== 'town') for (const c of m.chests) if (!hasFlag(st, 'chest:' + c.id)) out.push({ x: c.x, y: c.y, kind: 'chest' });
+    for (const n of this.npcs) if (n.spr.visible) out.push({ x: n.x, y: n.y, kind: n.mon ? 'foe' : 'person' });
+    return out;
   }
 
   private wander() {
@@ -804,10 +833,12 @@ export class World {
     const f = SCRIPTS[id];
     if (!f) return;
     this.busy = true;
+    // a script that warps can start the next one: only the latest lets the party go at its end
+    const run = ++this.runs;
     try {
       await f(this.ctx());
     } finally {
-      this.busy = false;
+      if (run === this.runs) this.busy = false;
     }
   }
 
@@ -855,7 +886,11 @@ export class World {
       music: (n) => playMusic(n),
       sfx: (n) => sfx(n as Parameters<typeof sfx>[0]),
       toast: (s) => ui.toast(s),
-      warp: (m, x, y, d, then) => this.warp(m, x, y, d ?? 'down', then),
+      // a warp ends the script (as in the original): what comes next is the `then` script or the new map's arrival
+      warp: async (m, x, y, d, then) => {
+        await this.warp(m, x, y, d ?? 'down', then);
+        return new Promise(() => {});
+      },
       face: (id, d) => {
         const w = id === 'player' ? this.player : this.npcs.find((n) => n.def.id === id);
         if (w) w.dir = d;
@@ -897,7 +932,7 @@ export class World {
     await this.anim.wait(330);
     await this.ui.fade(true, 200);
     this.active = false;
-    this.hud.setShown(false);
+    this.showHud(false);
     const p = this.player;
     const zone = this.map.zones?.find((z) => z.battleBg && p.x >= z.x0 && p.x <= z.x1 && p.y >= z.y0 && p.y <= z.y1);
     this.hide(true);

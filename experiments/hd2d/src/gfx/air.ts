@@ -149,3 +149,37 @@ export function pool(x: number, y: number, z: number, w: number, d: number, colo
   o.renderOrder = 3;
   return o;
 }
+
+/** Lamplight lying on whole tiles, soft at the rim: where it falls matters to play, so it follows the tiles exactly. */
+export function litTiles(lit: (x: number, y: number) => boolean, W: number, H: number, h: (x: number, z: number) => number): THREE.Mesh {
+  const pos: number[] = [];
+  const a: number[] = [];
+  const idx: number[] = [];
+  const n = 4;
+  const power = (x: number, z: number) => (lit(Math.floor(x - 0.01), Math.floor(z - 0.01)) && lit(Math.floor(x + 0.01), Math.floor(z - 0.01)) && lit(Math.floor(x - 0.01), Math.floor(z + 0.01)) && lit(Math.floor(x + 0.01), Math.floor(z + 0.01)) ? 1 : 0.25);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      if (!lit(x, y)) continue;
+      const o = a.length;
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+        const [px, pz] = [x + i / n, y + j / n];
+        pos.push(px, h(px, pz) + 0.05, pz);
+        a.push(power(px, pz));
+      }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const k = o + j * (n + 1) + i;
+        idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2);
+      }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aA', new THREE.Float32BufferAttribute(a, 1));
+  g.setIndex(idx);
+  const o = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime },
+    vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'varying float vA; uniform float uTime; void main(){ gl_FragColor = vec4(vec3(0.30,0.18,0.045)*vA*(0.93+0.07*sin(uTime*3.0)), 1.0); }',
+  }));
+  o.renderOrder = 3;
+  return o;
+}

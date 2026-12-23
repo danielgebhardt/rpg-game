@@ -22,7 +22,20 @@ globalThis.D = {
   poke() {
     const h = window.__hd;
     if (!h.ui.busy) return;
+    if (D.cap && h.battle.on) for (const u of h.battle.b.enemies) u.hp = Math.min(u.hp, D.cap);
     if (D.strong && h.battle.on) for (const u of h.battle.b.heroes) if (u.hp > 0) u.hp = Math.max(u.hp, u.mhp);
+    // an open list with a Leave row (campfire, notice board): what the test asked for with D.want, else Leave
+    const rows = h.battle.on || document.querySelector('.screen') ? [] : [...document.querySelectorAll('.list')].filter((l) => !l.closest('.leaving')).flatMap((l) => [...l.querySelectorAll('.row')]);
+    const label = (r) => (r.querySelector('.row-label') ?? r).textContent;
+    if (rows.length && label(rows[rows.length - 1]).startsWith('Leave')) {
+      const w = D.want.length ? rows.findIndex((r) => label(r).includes(D.want[0])) : rows.length - 1;
+      D.menus.push(rows.map(label).join(' | '));
+      if (w < 0) throw new Error('no row ' + D.want[0] + ' in ' + rows.map(label));
+      D.want.shift();
+      const at = rows.findIndex((r) => r.classList.contains('sel'));
+      for (let i = at; i !== w; i += Math.sign(w - at)) h.ui.key(w > at ? 'down' : 'up');
+      return void h.ui.key('ok');
+    }
     h.ui.key(document.querySelector('.screen') ? 'cancel' : 'ok');
   },
   /** walk to a tile (through talk and fights), until standing there, or on another map */
@@ -64,11 +77,59 @@ globalThis.D = {
     }
   },
   flags: () => window.__hd.game().flags,
+  /** rows to pick, in order, the next times a list with a Leave row opens; and what those lists offered */
+  cap: 0, want: [], menus: [],
+  has: (...f) => f.every((x) => window.__hd.game().flags.includes(x)),
+  /** start on a map with a party ("kael:12,lyra:12"), flags and more state (inv, ship, gold...) */
+  async begin(map, x, y, party, flags = [], more = {}) {
+    const h = window.__hd;
+    h.stop(); h.battle.speed = 4; window.__noEnc = true;
+    if (h.title.on) h.title.close();
+    h.ui.closeAll();
+    document.querySelectorAll('.title').forEach((e) => e.remove());
+    if (h.world.active) h.world.leaveStage();
+    const st = h.newGame();
+    const { hero = {}, ...rest } = more;
+    st.party = party.split(',').map((p) => { const [id, l] = p.split(':'); const u = h.newHero(id, +l); if (hero[id]) { u.attuned = hero[id].attuned ?? u.attuned; Object.assign(u.equip, hero[id].equip ?? {}); } return u; });
+    h.healAll(st);
+    st.flags.push(...flags);
+    Object.assign(st, rest, { map, x, y });
+    h.setGame(st);
+    void h.world.enter();
+    await D.settle();
+  },
+  /** jump to another map, letting its arrival scene play */
+  async warp(map, x, y, dir = 'up', then) {
+    await window.__hd.world.warp(map, x, y, dir, then);
+    await D.settle();
+    return window.__hd.game().map;
+  },
+  /** tap rows by name, one list after another (a list that wants a second tap gets it) */
+  async pick(...labels) {
+    const h = window.__hd;
+    const row = (l) => [...document.querySelectorAll('.list:not(.stale) .row')].reverse().find((r) => !r.closest('.leaving') && (r.querySelector('.row-label') ?? r).textContent.includes(l));
+    for (const l of labels) {
+      let r; const t0 = performance.now();
+      while (!(r = row(l))) {
+        await D.step(1);
+        await new Promise((q) => setTimeout(q, 10));
+        if (performance.now() - t0 > 9000) throw new Error('no row ' + l + ': ' + [...document.querySelectorAll('.row')].map((e) => e.textContent));
+      }
+      const list = r.closest('.list');
+      r.click();
+      await D.step(1);
+      if (list.isConnected && !list.classList.contains('stale') && !list.closest('.leaving') && r.classList.contains('sel')) r.click();
+      await D.step(1);
+    }
+    void h;
+  },
+  /** one step off or onto something (map edges) */
+  async push(dir) { window.__hd.world.tryStep(dir); await D.settle(); return window.__hd.game().map; },
 };
 `;
 
 export async function open(o: { w?: number; h?: number; dpr?: number } = {}) {
-  const server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+  const server = await preview({ build: { outDir: process.env.OUT ?? 'dist' }, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ viewport: { width: o.w ?? 412, height: o.h ?? 915 }, deviceScaleFactor: o.dpr ?? 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
@@ -97,4 +158,37 @@ export async function open(o: { w?: number; h?: number; dpr?: number } = {}) {
       await server.close();
     },
   };
+}
+
+/** A chapter check: `t(name, body, truth)` runs driver code in the page, then says whether `truth` holds. A failed step is photographed and the rest goes on. */
+export async function chapter(name: string, run: (t: (name: string, body: string, truth?: string) => Promise<void>, g: Awaited<ReturnType<typeof open>>) => Promise<void>) {
+  const out = process.argv[2] ?? '/tmp/s';
+  const only = process.argv[3];
+  const g = await open({ w: 240, h: 420 });
+  const t0 = Date.now();
+  let n = 0;
+  let bad = 0;
+  await run(async (what, body, truth = 'true') => {
+    if (only && n && !what.includes(only)) return;
+    const t = Date.now();
+    let why = '';
+    let good = false;
+    try {
+      good = !!(await g.page.evaluate(`(async () => { D.want = []; D.cap = 0; D.strong = true; ${body}; return ${truth}; })()`));
+    } catch (e) {
+      why = ` ${String(e).slice(0, 500)}`;
+    }
+    n++;
+    if (!good) {
+      bad++;
+      why += ` at ${await g.page.evaluate('JSON.stringify([__hd.world.at, D.flags().slice(-8), D.menus.slice(-2), [...document.querySelectorAll("#ui .say-text, #ui .row")].map((e) => e.textContent).slice(-6)])').catch(() => '?')}`;
+      await g.shot(`${out}/${name}-fail${bad}.png`).catch(() => {});
+    }
+    console.log(good ? 'ok:' : 'FAIL:', what, `${((Date.now() - t) / 1000).toFixed(1)}s`, why);
+  }, g).catch((e) => (bad++, console.log('FAIL:', String(e).slice(0, 600))));
+  if (g.errors.length) bad++;
+  console.log(g.errors.length ? `FAIL: page errors: ${[...new Set(g.errors)].slice(0, 5).join('\n').slice(0, 2000)}` : 'ok: no page errors');
+  console.log(`${name}: ${n} steps, ${bad} failed, ${Math.round((Date.now() - t0) / 1000)}s`);
+  await g.close();
+  process.exitCode = bad ? 1 : 0;
 }

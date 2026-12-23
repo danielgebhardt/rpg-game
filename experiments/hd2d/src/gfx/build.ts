@@ -201,7 +201,7 @@ export const WALL_STYLE: Record<string, WallStyle> = {
   slagFace: { side: 'slagFace', top: 'slagFace', rough: 0.34, high: 2.6 },
   forgeFace: { side: 'forgeFace', top: 'forgeFace', rough: 0.02, high: 2.6 },
   mirrorFace: { side: 'mirrorFace', top: 'mirrorFace', rough: 0, high: 2.6 },
-  glassFace: { side: 'mirrorFace', top: 'lumberH', rough: 0, high: 2.4 },
+  glassFace: { side: 'panes', top: 'vale2', rough: 0, high: 2.4 },
   manorFace: { side: 'manorFace', top: 'timberH', rough: 0, high: 2.8, room: true },
   cryptFace: { side: 'cryptFace', top: 'cryptFace', rough: 0.05, high: 2.5 },
   canvasFace: { side: 'canvas', top: 'lumberH', rough: 0, high: 2.0 },
@@ -338,8 +338,8 @@ export function glowcap(c: Ctx3, x: number, z: number, s: number, color: number,
     const px = x + Math.cos(a) * d;
     const pz = z + Math.sin(a) * d * 0.7;
     c.g.lathe(flat(0xa8c0b0, col.clone().multiplyScalar(0.12).getHex()), px, y, pz, [[0.05 * q, 0], [0.035 * q, 0.3 * q]], 6);
-    c.g.lathe(flat(col.clone().multiplyScalar(0.5).getHex(), col.clone().multiplyScalar(0.8).getHex()), px, y + 0.27 * q, pz, [[0.16 * q, 0], [0.17 * q, 0.03 * q], [0.1 * q, 0.13 * q], [0, 0.17 * q]], 9);
+    c.g.lathe(flat(col.clone().multiplyScalar(0.5).getHex(), col.clone().multiplyScalar(0.5).getHex()), px, y + 0.27 * q, pz, [[0.16 * q, 0], [0.17 * q, 0.03 * q], [0.1 * q, 0.13 * q], [0, 0.17 * q]], 9);
   }
-  c.glow(x, y + 0.25 * s, z, 1.7 * s, color, 0.42);
+  c.glow(x, y + 0.25 * s, z, 1.7 * s, color, 0.3);
   if (light) c.emit({ x, y: y + 0.55, z: z + 0.15, color, power: 3.2, range: 5, flicker: 0.05 });
 }
