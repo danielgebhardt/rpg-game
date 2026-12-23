@@ -340,6 +340,28 @@ export const PROPS: Record<string, Prop> = {
     for (const yy of [0.09, 0.17, 0.25]) c.g.box(flat(0x4a2e1c), (yy - 0.17) * 0.6, yy, 0.03, 0.5 - yy * 0.5, 0.025, 0.02);
     c.g.pop();
   },
+  /** a town's bounty board: roofed, hung with pale notices, a lantern on each side */
+  bountyboard: (c, a) => {
+    const y = c.h(a.x, a.z);
+    const { g } = c;
+    for (const s of [-1, 1]) g.box(W('timber'), a.x + s * 0.6, y - 0.05, a.z, 0.13, 1.62, 0.13);
+    g.box(W('lumberH'), a.x, y + 0.5, a.z, 1.16, 0.86, 0.08);
+    for (const yy of [0.46, 1.34]) g.box(W('timberH'), a.x, y + yy, a.z + 0.03, 1.3, 0.08, 0.12);
+    roof(g, W('roofRed'), W('timberH'), a.x - 0.82, a.x + 0.82, a.z - 0.3, a.z + 0.34, y + 1.5, 0.3);
+    // the notices glow a little, so they read as paper at night too
+    const paper = flat(0xf6e8c4, c.night ? 0x8a7448 : 0x2a2418);
+    for (const [dx, dy, w, h] of [[-0.36, 0.66, 0.29, 0.5], [0.01, 0.6, 0.34, 0.6], [0.38, 0.72, 0.28, 0.44]]) {
+      g.box(paper, a.x + dx, y + dy, a.z + 0.05, w, h, 0.02);
+      for (let i = 1; i * 0.1 < h - 0.12; i++) g.box(flat(0x6a5238), a.x + dx, y + dy + i * 0.1 - 0.02, a.z + 0.065, w * 0.7, 0.025, 0.01);
+      g.box(flat(0xd02c28, 0x501010), a.x + dx, y + dy + h - 0.08, a.z + 0.07, 0.07, 0.07, 0.02);
+    }
+    for (const s of [-1, 1]) {
+      g.box(flat(0xffd890, c.night ? 0xffb040 : 0x805020), a.x + s * 0.74, y + 1.12, a.z + 0.12, 0.12, 0.17, 0.12);
+      g.box(flat(0x2a2024), a.x + s * 0.74, y + 1.29, a.z + 0.12, 0.16, 0.05, 0.16);
+      c.glow(a.x + s * 0.74, y + 1.2, a.z + 0.2, c.night ? 0.9 : 0.5, 0xffb050, c.night ? 0.4 : 0.2);
+    }
+    if (c.night) c.emit({ x: a.x, y: y + 1.3, z: a.z + 0.9, color: 0xffc070, power: 7, range: 4.5, flicker: 0.1 });
+  },
   well: (c, a) => {
     const y = c.h(a.x, a.z);
     const { g } = c;

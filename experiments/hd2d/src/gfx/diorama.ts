@@ -1,6 +1,7 @@
 /** Turns a map (rows of characters) into a lit 3D scene. */
 import * as THREE from 'three';
 import type { MapDef } from '../../core/data/maps';
+import { boardsOf } from '../../core/data/bounties';
 import { areaExits, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitGroup } from '../../core/world/legend';
 import { Geo, mat } from './geo';
 import { hash2, vnoise } from './noise';
@@ -92,6 +93,8 @@ export class Diorama {
   signs = new Map<string, AreaExit>();
   arrows: { o: THREE.Object3D; dx: number; dz: number; x: number; z: number }[] = [];
 
+  boards: { x: number; y: number; board: string; o: THREE.Object3D; y0: number }[] = [];
+
   map: MapDef;
   /** what this place has of its own (townlook.ts) */
   private look?: Look;
@@ -121,6 +124,7 @@ export class Diorama {
         this.cells[a.sign.y][a.sign.x] = { ...this.cells[a.sign.y][a.sign.x], obj: 'sign' };
         this.signs.set(`${a.sign.x},${a.sign.y}`, a);
       }
+    for (const b of boardsOf(map)) this.cells[b.y][b.x] = { ...this.cells[b.y][b.x], obj: 'bountyboard' };
     for (const o of map.objects ?? []) if (o.emptyIf && o.emptyTile && flags.has(o.emptyIf)) this.cells[o.y][o.x] = { ...this.cells[o.y][o.x], obj: o.emptyTile };
     const filler = skin.sea ? { base: 'water' } : skin.filler !== undefined ? skin.filler : fillerFor(map.kind, map.theme);
     const count = new Map<string, number>();
@@ -232,6 +236,7 @@ export class Diorama {
     this.group.traverse((o) => ((o.matrixAutoUpdate = false), o.updateMatrix()));
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();
+    this.callBoards();
     if (cut && walls) dressDungeon(this, flags, walls.height);
     if (home && walls) furnish(this, walls.height);
   }
@@ -413,7 +418,23 @@ export class Diorama {
     }
   }
 
+  /** A "!" over each bounty board; whoever owns the scene shows it while the board has something for the party. */
+  private callBoards() {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.4) });
+    for (const b of boardsOf(this.map)) {
+      const o = new THREE.Group();
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.36, 8), m);
+      bar.position.y = 0.32;
+      o.add(bar, new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), m));
+      o.position.set(b.x + 0.5, this.height(b.x + 0.5, b.y + 0.5) + 2.1, b.y + 0.5);
+      o.visible = false;
+      this.group.add(o);
+      this.boards.push({ ...b, o, y0: o.position.y });
+    }
+  }
+
   tick(t: number) {
+    for (const b of this.boards) b.o.position.y = b.y0 + Math.abs(Math.sin(t * 3)) * 0.14;
     const k = (Math.sin(t * 4) * 0.5 + 0.5) * 0.16;
     for (const a of this.arrows) a.o.position.set(a.x + a.dx * k, a.o.position.y, a.z + a.dz * k);
   }

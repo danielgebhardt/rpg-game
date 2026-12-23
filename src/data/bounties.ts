@@ -3,6 +3,7 @@
  * board says; beating it and coming back to the board pays the reward. State lives in flags:
  * `bounty:<id>` (taken), `bounty_slain:<id>`, `bounty_paid:<id>`.
  */
+import type { MapDef } from './maps';
 import { hasFlag, type GameState } from '../game/state';
 import { BOUNTIES5 } from './bounties5';
 import { BOUNTIES6 } from './bounties6';
@@ -90,6 +91,21 @@ export const BOUNTIES: Bounty[] = [
   ...BOUNTIES9,
 ];
 
+/** The script of each board on a map, and the board it opens. */
+const BOARD_SCRIPTS: Record<string, string> = {
+  bountyBoard: 'cinder',
+  greyfenBoard: 'greyfen',
+  lanternBoard: 'lanternrest',
+  hearthBoard: 'hearthwick',
+  tideBoard: 'tidewell',
+  culletBoard: 'cullet',
+  candleBoard: 'candlemere',
+  lastlightBoard: 'lastlight',
+};
+
+/** Where the bounty boards stand on a map. */
+export const boardsOf = (map: MapDef) => (map.objects ?? []).filter((o) => o.script in BOARD_SCRIPTS).map((o) => ({ x: o.x, y: o.y, board: BOARD_SCRIPTS[o.script] }));
+
 export type BountyStatus = 'open' | 'hunting' | 'slain' | 'paid';
 
 export function bountyStatus(st: GameState, id: string): BountyStatus {
@@ -100,3 +116,6 @@ export function bountyStatus(st: GameState, id: string): BountyStatus {
 }
 
 export const bountiesOn = (board: string) => BOUNTIES.filter((b) => b.board === board);
+
+/** Is there something to do at this board: a notice not taken yet, or a reward to claim? */
+export const boardCalls = (st: GameState, board: string) => bountiesOn(board).some((b) => ['open', 'slain'].includes(bountyStatus(st, b.id)));

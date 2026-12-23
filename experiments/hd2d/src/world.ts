@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ITEMS } from '../core/data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../core/data/maps';
+import { boardCalls } from '../core/data/bounties';
 import { areaName, type ExitDir } from '../core/world/legend';
 import { mapBodies } from '../core/world/body';
 import { findPath } from '../core/world/path';
@@ -323,6 +324,7 @@ export class World {
 
   refreshNpcs() {
     const st = game();
+    for (const b of this.dio.boards) b.o.visible = boardCalls(st, b.board);
     for (const n of this.npcs) n.spr.visible = (!n.def.showIf || hasFlag(st, n.def.showIf)) && (!n.def.hideIf || !hasFlag(st, n.def.hideIf));
   }
 
@@ -474,6 +476,7 @@ export class World {
       }
     };
     for (const n of this.npcs) if (n.spr.visible) test(n.spr.position.x, n.spr.position.y, n.spr.position.z, n.mon ? (n.spr.sheet.fw / n.spr.sheet.ppu) * 0.8 : 0.7, n.spr.tall * 0.95, { x: n.x, y: n.y });
+    for (const b of this.dio.boards) test(b.x + 0.5, 0, b.y + 0.5, 1.3, 1.9, { x: b.x, y: b.y });
     for (const c of this.map.chests) test(c.x + 0.5, 0, c.y + 0.7, 0.8, 0.6, c);
     if (!best) {
       const p = this.stage.pick(cx, cy, 0);
@@ -688,6 +691,7 @@ export class World {
       out.push({ x: c.x, y: c.y, kind: 'exit' });
     }
     this.dio.cells.forEach((r, y) => r.forEach((c, x) => c.obj === 'campfire' && out.push({ x, y, kind: 'fire' })));
+    for (const b of this.dio.boards) out.push({ x: b.x, y: b.y, kind: 'board' });
     // a town keeps its hidden chests to itself
     if (m.kind !== 'town') for (const c of m.chests) if (!hasFlag(st, 'chest:' + c.id)) out.push({ x: c.x, y: c.y, kind: 'chest' });
     for (const n of this.npcs) if (n.spr.visible) out.push({ x: n.x, y: n.y, kind: n.mon ? 'foe' : 'person' });

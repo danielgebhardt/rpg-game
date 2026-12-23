@@ -320,6 +320,7 @@ export async function bountyBoard(c: Ctx, board: string) {
       flag(c, `bounty_paid:${b.id}`);
       c.st.gold += b.gold;
       c.sfx('chest');
+      c.refresh();
       await c.say(`The bounty on ${b.name} is paid: ${b.gold} gold!`, '');
       await give(c, b.item);
     } else {
