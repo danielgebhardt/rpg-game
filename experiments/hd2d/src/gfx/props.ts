@@ -112,7 +112,8 @@ export function tree(c: Ctx3, kind: string, x: number, z: number, size: number, 
   if (t.kind === 'bare' || t.kind === 'palm') {
     const H = size * (1.9 + r() * 0.7);
     const lean = (r() - 0.5) * 0.4;
-    limb(g, bark, [x, y - 0.1, z], [x + lean * H, y + H * 0.6, z], 0.15 * size, 0.09 * size);
+    const seg = detail < 1 ? 3 : 5;
+    limb(g, bark, [x, y - 0.1, z], [x + lean * H, y + H * 0.6, z], 0.15 * size, 0.09 * size, seg);
     if (t.kind === 'palm') {
       limb(g, bark, [x + lean * H, y + H * 0.6, z], [x + lean * H * 1.7, y + H * 1.15, z], 0.09 * size, 0.07 * size);
       for (let k = 0; k < 9; k++) {
@@ -122,13 +123,13 @@ export function tree(c: Ctx3, kind: string, x: number, z: number, size: number, 
       }
       return;
     }
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < (detail < 1 ? 5 : 7); k++) {
       const a = r() * Math.PI * 2;
       const s0 = 0.45 + r() * 0.45;
       const p: V3 = [x + lean * H * s0, y + H * 0.6 * s0 * 1.05, z];
       const q: V3 = [p[0] + Math.cos(a) * 0.75 * size, p[1] + (0.45 + r() * 0.6) * size, p[2] + Math.sin(a) * 0.4 * size];
-      limb(g, bark, p, q, 0.06 * size, 0.03 * size);
-      limb(g, bark, q, [q[0] + (r() - 0.5) * 0.7, q[1] + 0.35 * size, q[2] + (r() - 0.5) * 0.3], 0.03 * size, 0.012);
+      limb(g, bark, p, q, 0.06 * size, 0.03 * size, seg);
+      limb(g, bark, q, [q[0] + (r() - 0.5) * 0.7, q[1] + 0.35 * size, q[2] + (r() - 0.5) * 0.3], 0.03 * size, 0.012, 3);
     }
     return;
   }
