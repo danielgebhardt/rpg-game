@@ -1,8 +1,7 @@
 /** Sprite sheets for people and monsters, made the first time each is seen. */
 import { PixelCanvas } from '../core/engine/pixel';
-import { ENEMIES } from '../core/data/enemies';
 import { battleSheet, walkSheet } from './art/chars';
-import { monsterSprite } from './art/monsters';
+import { hasFoe, monsterSprite } from './art/monsters';
 import { makeSheet, type Sheet } from './gfx/sprite';
 
 const cache = new Map<string, Sheet>();
@@ -39,7 +38,7 @@ export function fighter(id: string): { sheet: Sheet; pose: Record<Pose, [number,
 
 export function monster(id: string, tint?: number, map = false): Sheet {
   return once(`m:${id}:${tint ?? ''}:${map}`, () => {
-    const s = monsterSprite(ENEMIES[id] ? id : 'slime', tint);
+    const s = monsterSprite(hasFoe(id) ? id : 'slime', tint);
     // on a map a monster covers the tiles it did in the original; in battle it stands nearer
     return makeSheet([s.canvas], map ? 16 * s.scale * 0.95 : 34, 1, s.glow ? [s.glow] : undefined);
   });
