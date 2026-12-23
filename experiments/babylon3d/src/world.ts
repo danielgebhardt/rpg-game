@@ -18,7 +18,7 @@ import { runBattle } from './battle';
 import { clamp, clock, lerp, onTick, wait } from './clock';
 import { B, camera, focus, hex, isTall, lamps, scene, setMood, shake, toGround, toScreen, V, warmUp, type Lamp } from './engine';
 import { clearFx, puff } from './fx';
-import { clone } from './models';
+import { clone, ownMaterials } from './models';
 import { YAW, type Actor } from './types';
 import { Hud } from './ui/hud';
 import { openMenu } from './ui/menu';
@@ -82,6 +82,8 @@ export class World {
   private path: At[] = [];
   private goal: At | null = null;
   private shore: At | null = null;
+  /** a tap or key too many at the end of a talk must not start it again */
+  private quiet = 0;
   private enc = 20;
   private keys = new Set<string>();
   private joy: { id: number; ox: number; oy: number; on: boolean; dir: Dir | null } | null = null;
@@ -217,6 +219,8 @@ export class World {
 
   private async makeShip() {
     const c = await clone('sh_Sail_ship');
+    // its white sails and hull burn out in the noon sun
+    for (const m of ownMaterials(c).values()) m.diffuseColor = m.diffuseColor.multiply(new B.Color3(0.66, 0.6, 0.54));
     const holder = new B.TransformNode('ship', scene);
     c.root.parent = holder;
     c.root.scaling.setAll(0.42);
@@ -310,7 +314,7 @@ export class World {
       if (!this.live || this.loading) return;
       const d = KEY[e.key];
       if (d) this.keys.add(d);
-      if (e.repeat || ui.busy || this.busy) return;
+      if (e.repeat || e.defaultPrevented || ui.busy || this.busy || performance.now() < this.quiet) return;
       if (['z', 'Z', 'Enter', ' '].includes(e.key)) {
         // the key that acts must not also skip the first line of what it opens
         e.preventDefault();
@@ -343,7 +347,7 @@ export class World {
       if (!j || e.pointerId !== j.id) return;
       this.joy = null;
       this.hud.joy(false);
-      if (j.on || e.type === 'pointercancel' || !this.live || ui.busy || this.busy) return;
+      if (j.on || e.type === 'pointercancel' || !this.live || ui.busy || this.busy || performance.now() < this.quiet) return;
       const p = toGround(e.clientX, e.clientY, 0);
       if (p) this.tapTile(...this.pickTile(e.clientX, e.clientY, p));
     };
@@ -381,6 +385,7 @@ export class World {
 
   tapTile(tx: number, ty: number) {
     const pl = this.player;
+    if (!this.live || !pl) return;
     if (tx === pl.x && ty === pl.y) return void this.interact();
     const target = this.interactable(tx, ty);
     const dist = Math.abs(tx - pl.x) + Math.abs(ty - pl.y);
@@ -401,10 +406,25 @@ export class World {
       if (this.cell(tx, ty)?.obj === 'counter') goals = [];
       const big = this.npcAt(tx, ty);
       if (big?.body) goals = big.body.flatMap((c) => sides(c.x, c.y));
-      // the woods outside the map: head for its edge
       if (!this.cell(tx, ty)) goals = [];
     }
     const landings = new Map<string, At>();
+    // a tap past the edge of the map, or on the road where it runs off, leaves by the nearest way out
+    const W = this.place.W, H = this.place.H;
+    const edge = (x: number, y: number): At | null => (y === H - 1 ? { x, y: H } : y === 0 ? { x, y: -1 } : x === 0 ? { x: -1, y } : x === W - 1 ? { x: W, y } : null);
+    const road = !this.warpAt(tx, ty) && edge(tx, ty) && this.cell(tx, ty)?.base === 'path';
+    if (this.map.exit && !target && (!this.cell(tx, ty) || road)) {
+      let near = 7;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const out = edge(x, y);
+        const d = Math.hypot(x - tx, y - ty);
+        if (!out || d >= near || !this.passable(x, y) || this.warpAt(x, y)) continue;
+        near = d;
+        goals = [{ x, y }];
+        landings.clear();
+        landings.set(`${x},${y}`, out);
+      }
+    }
     if (land && !goals.length)
       for (const [dx, dy] of Object.values(DIRS)) {
         const l = { x: tx + dx, y: ty + dy };
@@ -416,8 +436,9 @@ export class World {
       }
     let best: At[] | null = null;
     const around = (x: number, y: number) => this.passable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    const W = this.place.W, H = this.place.H;
-    for (const ok of [around, this.passable]) {
+    // round anybody standing in the way, if there is a way round
+    const clear = (x: number, y: number) => around(x, y) && ((x === tx && y === ty) || !this.npcAt(x, y));
+    for (const ok of [clear, around, this.passable]) {
       for (const g of goals) {
         const p = findPath({ x: pl.x, y: pl.y }, g, ok, W, H, 700);
         if (p && (!best || p.length < best.length)) best = p;
@@ -429,7 +450,7 @@ export class World {
     const last = best[best.length - 1] ?? pl;
     const touch = this.npcAt(tx, ty)?.body?.find((c) => Math.abs(c.x - last.x) + Math.abs(c.y - last.y) === 1) ?? { x: tx, y: ty };
     this.goal = target ? touch : null;
-    if (land) this.shore = landings.get(`${last.x},${last.y}`) ?? { x: tx, y: ty };
+    this.shore = landings.get(`${last.x},${last.y}`) ?? (land ? { x: tx, y: ty } : null);
     this.marker.position.set(last.x, 0.05, -last.y);
     this.marker.setEnabled(best.length > 0);
     if (!best.length && target) {
@@ -572,7 +593,7 @@ export class World {
     const aspect = camera.getEngine().getAspectRatio(camera);
     const fov = tall ? 0.72 : 0.5;
     const indoor = this.map.kind === 'interior';
-    const wide = (world ? 11 : indoor ? 8.6 : 8.8) * this.zoom;
+    const wide = (world ? 11 : indoor ? 8.6 : this.map.id === 'dk4n' ? 10.8 : 8.8) * this.zoom;
     const high = (world ? 13 : indoor ? 9.4 : 10) * this.zoom;
     const D = tall ? wide / (2 * Math.tan(fov / 2) * aspect) : high / (2 * Math.tan(fov / 2));
     const pitch = world ? 0.9 : indoor ? 0.86 : 0.78;
@@ -757,7 +778,7 @@ export class World {
     if (chest) {
       const st = game();
       const k = 'chest:' + chest.id;
-      if (hasFlag(st, k)) return void (await ui.say("It's empty."));
+      if (hasFlag(st, k)) return void (await this.tell("It's empty."));
       setFlag(st, k);
       void pl.a.play('interact');
       sfx('chest');
@@ -765,20 +786,26 @@ export class World {
       for (let i = 0; i < 14; i++) puff({ pos: V(x, 0.5, -y), vel: V(Math.random() * 1.6 - 0.8, 1.2 + Math.random() * 1.6, Math.random() * 1.2 - 0.6), gravity: 2.4, life: 900, size: 0.14, size1: 0.03, color: 0xffe090, tex: 'star', power: 1.6 });
       if (chest.gold) {
         st.gold += chest.gold;
-        await ui.say(`Found ${chest.gold} gold!`);
+        await this.tell(`Found ${chest.gold} gold!`);
       } else if (chest.item) {
         addItem(st, chest.item, chest.count ?? 1);
-        await ui.say(`Found ${chest.count && chest.count > 1 ? chest.count + ' x ' : ''}${ITEMS[chest.item].name}!`);
+        await this.tell(`Found ${chest.count && chest.count > 1 ? chest.count + ' x ' : ''}${ITEMS[chest.item].name}!`);
       }
       return;
     }
     const sign = this.place.signs.get(`${x},${y}`);
     if (sign) {
       const way: Record<ExitDir, string> = { up: 'north', down: 'south', left: 'west', right: 'east' };
-      return void (await ui.say(`The sign points ${way[sign.dir]}: ${this.beyond(sign)}.`));
+      return void (await this.tell(`The sign points ${way[sign.dir]}: ${this.beyond(sign)}.`));
     }
     const obj = this.map.objects?.find((o) => o.x === x && o.y === y);
     if (obj) await this.runScript(obj.script);
+  }
+
+  /** A line that is no script's (a chest, a sign); the tap that closes it must not open it again. */
+  private async tell(text: string) {
+    await ui.say(text);
+    this.quiet = performance.now() + 260;
   }
 
   private beyond(a: AreaExit) {
@@ -797,6 +824,7 @@ export class World {
     } finally {
       // a script that warped has handed over to the new map
       if (no === this.scriptNo) this.busy = false;
+      this.quiet = performance.now() + 260;
     }
     if (no === this.scriptNo && this.live) await this.refresh();
   }
@@ -909,18 +937,36 @@ export class World {
 
   // ------------------------------------------------------------------ battles, menu, leaving
 
+  /** The backdrop for a fight on the world map: whatever country the party stands in. */
+  private worldBg(): MapDef['battleBg'] {
+    const { x, y } = this.player, n: Record<string, number> = {};
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const c = this.place.cells[y + j]?.[x + i];
+      if (!c) continue;
+      for (const k of [c.base, c.obj && /tree|pine|forest|wood/.test(c.obj) ? 'wood' : '']) if (k) n[k.replace(/\d$/, '')] = (n[k.replace(/\d$/, '')] ?? 0) + 1;
+    }
+    const of = (...k: string[]) => k.reduce((a, b) => a + (n[b] ?? 0), 0);
+    if (of('ash', 'ashpeak', 'lava') > 5) return 'ash';
+    if (of('moor', 'moorwood', 'moorpeak') > 5) return 'moor';
+    if (of('snow', 'ice') > 5) return 'snow';
+    if (of('kiln') > 5) return 'kiln';
+    if (of('vale') > 5) return 'vale';
+    return of('wood', 'forest') > 7 ? 'forest' : 'field';
+  }
+
   async battle(troop: string, music?: string, tide?: number, loseOk?: boolean) {
     this.busy = true;
     sfx('encounter');
+    document.querySelectorAll('.banner').forEach((e) => e.remove());
     const pl = this.player;
-    const bg = this.map.zones?.find((z) => z.battleBg && pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1)?.battleBg ?? this.map.battleBg;
+    const bg = this.map.zones?.find((z) => z.battleBg && pl.x >= z.x0 && pl.x <= z.x1 && pl.y >= z.y0 && pl.y <= z.y1)?.battleBg ?? (this.map.kind === 'world' ? this.worldBg() : this.map.battleBg);
     this.live = false;
     this.hud.setShown(false);
     this.root.setEnabled(false);
     stage.on = false;
     this.place.show(false);
     if (this.lantern) lamps.delete(this.lantern);
-    const r = await runBattle({ troop, bg, music, tide, loseOk });
+    const r = await runBattle({ troop, bg, night: this.place.night || (hasFlag(game(), 'long_night') && (bg === 'tower' || bg === 'forest' || bg === 'snow')), music, tide, loseOk });
     if (r === 'lose' && !loseOk) return r;
     this.root.setEnabled(true);
     stage.on = true;

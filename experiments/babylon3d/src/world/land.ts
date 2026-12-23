@@ -129,7 +129,7 @@ export function buildLand(o: LandIn, parent: B.TransformNode): Land {
   const nx = w * per, ny = h * per;
   const pos = new Float32Array((nx + 1) * (ny + 1) * 3);
   const uv = new Float32Array((nx + 1) * (ny + 1) * 2);
-  const idx = new Uint32Array(nx * ny * 6);
+  let idx = new Uint32Array(nx * ny * 6);
   let p = 0, q = 0, t = 0;
   for (let j = 0; j <= ny; j++)
     for (let i = 0; i <= nx; i++) {
@@ -141,23 +141,27 @@ export function buildLand(o: LandIn, parent: B.TransformNode): Land {
       uv[q++] = i / nx;
       uv[q++] = 1 - j / ny;
       if (i < nx && j < ny) {
+        if (style.aloft && o.ground(Math.floor(x + 0.5 + 1e-4), Math.floor(y + 0.5 + 1e-4)) === 'dark') continue;
         const a = j * (nx + 1) + i;
         idx.set([a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1], t);
         t += 6;
       }
     }
+  idx = idx.subarray(0, t);
   const d = new B.VertexData();
   d.positions = pos;
   d.indices = idx;
   d.uvs = uv;
   d.normals = new Float32Array(pos.length);
   B.VertexData.ComputeNormals(pos, idx, d.normals);
-  if (d.normals[1] < 0) for (let i = 0; i < d.normals.length; i++) d.normals[i] *= -1;
+  // a corner of the land that is there (places above the clouds have holes)
+  const v0 = idx[0] * 3 + 1;
+  if (d.normals[v0] < 0) for (let i = 0; i < d.normals.length; i++) d.normals[i] *= -1;
   else for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
   // Babylon draws the side whose normals ComputeNormals gives: turn the triangles so that is the top
   const check = new Float32Array(pos.length);
   B.VertexData.ComputeNormals(pos, idx, check);
-  if (check[1] < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+  if (check[v0] < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
   const mesh = new B.Mesh('ground', scene);
   d.applyToMesh(mesh);
   mesh.parent = root;
@@ -197,9 +201,13 @@ export function buildLand(o: LandIn, parent: B.TransformNode): Land {
     shore.wrapU = shore.wrapV = B.Texture.CLAMP_ADDRESSMODE;
     const wm = liquidMat(style.liquid as Liquid, shore, [x0 - 0.5, -(y0 - 0.5), w, h]);
     // the open sea runs on past the edge of the world
-    const far = o.peaks ? 40 : 0;
-    const plane = B.MeshBuilder.CreateGround('liquid', { width: w + far, height: h + far }, scene);
-    plane.position.set(x0 - 0.5 + w / 2, lava ? -0.12 : -0.16, -(y0 - 0.5 + h / 2));
+    const far = o.peaks || o.liquid(x0 + w - 1, y0) || o.liquid(x0, y0) ? 40 : 0;
+    // elsewhere only as far as it goes, so that it doesn't show below high ground at the edge
+    let [ax, ay, bx, by] = [w, h, 0, 0];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (o.liquid(x + x0, y + y0)) [ax, ay, bx, by] = [Math.min(ax, x - 0.7), Math.min(ay, y - 0.7), Math.max(bx, x + 1.7), Math.max(by, y + 1.7)];
+    if (far) [ax, ay, bx, by] = [-far / 2, -far / 2, w + far / 2, h + far / 2];
+    const plane = B.MeshBuilder.CreateGround('liquid', { width: bx - ax, height: by - ay }, scene);
+    plane.position.set(x0 - 0.5 + (ax + bx) / 2, lava ? -0.12 : -0.16, -(y0 - 0.5 + (ay + by) / 2));
     plane.material = wm;
     plane.parent = root;
     plane.isPickable = false;

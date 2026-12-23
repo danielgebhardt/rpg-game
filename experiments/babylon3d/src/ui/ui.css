@@ -4,7 +4,7 @@
   --glass: linear-gradient(170deg, rgba(38, 52, 104, .93), rgba(14, 19, 46, .95) 62%);
   --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
   --hud: 0px;
-  font: 500 19px/1.32 'Alegreya Sans', system-ui, sans-serif; color: var(--ink); overflow: hidden; font-variant-numeric: lining-nums;
+  font: 500 19px/1.32 'Alegreya Sans', system-ui, sans-serif; color: var(--ink); overflow: hidden; overflow: clip; font-variant-numeric: lining-nums;
 }
 #ui *, #ui *::before, #ui *::after { box-sizing: border-box; }
 #ui button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; pointer-events: auto; text-align: left; outline: none; touch-action: manipulation; }

@@ -46,6 +46,8 @@ export type BattleBg = MapDef['battleBg'];
 export interface BattleOpts {
   troop: string;
   bg: BattleBg;
+  /** the outdoor backdrop under the moon */
+  night?: boolean;
   music?: string;
   tide?: number;
   loseOk?: boolean;
