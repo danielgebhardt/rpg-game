@@ -1,0 +1,642 @@
+/**
+ * Battles of The Long Noon in HD-2D. The strip along the top is the Dial: the turns to come, foes' and heroes' together,
+ * sunny or shady. Rules live in src/noon/rules/battle.ts; this asks for each hero's move and shows the events.
+ */
+import * as THREE from 'three';
+import { currentMusic, playMusic, sfx } from '../../hd2d/core/game/audio';
+import { LABEL_MS, readMs } from '../../hd2d/core/game/readtime';
+import { Anim, inOut, linear, outQuad } from '../../hd2d/src/anim';
+import { Fx } from '../../hd2d/src/fx';
+import type { Diorama } from '../../hd2d/src/gfx/diorama';
+import { clamp, lerp } from '../../hd2d/src/gfx/noise';
+import { U } from '../../hd2d/src/gfx/patch';
+import { Sprite3D, STRETCH } from '../../hd2d/src/gfx/sprite';
+import type { Mood, Stage } from '../../hd2d/src/gfx/stage';
+import type { UI } from '../../hd2d/src/ui/ui';
+import type { Skill, StatusId } from '../../../src/noon/data/skills';
+import { ITEMS } from '../../../src/noon/data/items';
+import { SKILLS } from '../../../src/noon/data/skills';
+import { allOutAct, autoAct, repeatAct } from '../../../src/noon/rules/auto';
+import { act, canAct, current, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import type { NoonState } from '../../../src/noon/rules/state';
+import { fighter, foeSheet, type Pose } from './cast';
+import { FXC, playEffect, type Figure } from './effects';
+import { arena, CX, CZ, type Ground } from './places';
+import { DialUI, type Shown } from './ui/dialui';
+
+export type Result = 'win' | 'lose' | 'escape';
+export interface DialReq {
+  state: NoonState;
+  troop: string;
+  music?: string;
+  /** the party came up on them unseen */
+  edge?: boolean;
+  ground: Ground;
+  /** the light of the place the fight breaks out in */
+  mood: Mood;
+  /** hands out what winning pays, and says so in lines (test battles pay nothing) */
+  pay?: (b: Battle) => { xp: number; gold: number; lines: string[] };
+}
+interface View extends Figure {
+  spr: Sprite3D;
+  scale: number;
+  pose: Pose;
+  poseAt: number;
+  hold: number;
+  gone: boolean;
+  phase: number;
+  sink: number;
+  keys: string[];
+  /** the light its last turn left it in */
+  foot?: THREE.Mesh;
+  lit?: 'sun' | 'shade';
+}
+type Mode = null | { kind: 'auto' | 'allout' } | { kind: 'repeat'; done: number[] };
+
+const BLOWS = ['attack', 'slash', 'bite', 'steal', 'poison'];
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+
+export class DialView {
+  anim = new Anim();
+  b!: Battle;
+  fx!: Fx;
+  heroes: View[] = [];
+  foes: View[] = [];
+  private dui!: DialUI;
+  private shown: Record<Side, Shown[]> = { hero: [], foe: [] };
+  private dio!: Diorama;
+  private mode: Mode = null;
+  private last: Record<number, Action> = {};
+  private lastSkill: Record<number, string> = {};
+  private active = -1;
+  private labelUntil = 0;
+  private cam = { x: 0, zoom: 1, pitch: 0.46, yaw: 0, gx: 0, gz: 1, nx: 0, nz: 1 };
+  private hover?: { mesh: THREE.Mesh; v: View };
+  private turn?: THREE.Mesh;
+  on = false;
+  /** test runs turn the clock up */
+  speed = 1;
+
+  constructor(readonly stage: Stage, readonly ui: UI) {}
+
+  async fight(req: DialReq): Promise<Result> {
+    const s = this.stage;
+    this.anim.clear();
+    Object.assign(this, { mode: null, last: {}, lastSkill: {}, active: -1, labelUntil: 0 });
+    const b = (this.b = startBattle(req.state, req.troop, Math.random, req.edge));
+    const before = currentMusic();
+    playMusic(req.music ?? (b.boss ? 'noonBoss' : 'noonBattle'));
+    this.dio = arena(req.ground, req.mood);
+    s.scene.add(this.dio.group);
+    s.emitters = this.dio.emitters;
+    s.setMood(this.dio.mood);
+    this.fx = new Fx(s, this.anim);
+    for (const h of req.state.party) this.calling[h.id] = h.main;
+    this.place();
+    this.dui = new DialUI(this.ui, b, () => this.shown);
+    this.sync();
+    s.sharp = 4.2;
+    s.soft = 9;
+    s.shadowSpan = 9;
+    U.uFadeR.value = 0;
+    const from = b.boss ? { x: -1.2, zoom: 0.55, pitch: 0.2, yaw: 0.35 } : { x: 0, zoom: 0.85, pitch: 0.34, yaw: -0.22 };
+    Object.assign(this.cam, from, { gx: 0, gz: 1, nx: 0, nz: 1 });
+    this.on = true;
+    this.frame(0);
+    s.settle();
+    void this.anim.run(b.boss ? 1900 : 900, (k) => Object.assign(this.cam, { zoom: lerp(from.zoom, 1, k), pitch: lerp(from.pitch, 0.46, k), yaw: lerp(from.yaw, 0, k), x: lerp(from.x, 0, k) }), inOut);
+    await this.ui.fade(false, 260);
+    await this.run(req);
+    const r = b.over!;
+    await this.end(r, req);
+    await this.ui.fade(true, 320);
+    this.on = false;
+    this.dui.destroy();
+    this.fx.dispose();
+    for (const v of [...this.heroes, ...this.foes]) v.spr.dispose();
+    this.heroes = [];
+    this.foes = [];
+    this.turn = this.hover = undefined;
+    this.dio.dispose();
+    this.anim.clear();
+    if (r !== 'lose' && before) playMusic(before);
+    return r;
+  }
+
+  // ------------------------------------------------------------------ the field
+
+  private place() {
+    const add = (spr: Sprite3D, x: number, z: number, scale: number): View => {
+      spr.scale.setScalar(scale);
+      this.stage.scene.add(spr);
+      const sh = spr.sheet;
+      return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, keys: [] };
+    };
+    const n = this.b.foes.length;
+    this.foes = this.b.foes.map((e, i) => {
+      const spr = new Sprite3D(foeSheet(e.id), { self: 0.2 });
+      let x = CX - 1.75;
+      let z = CZ - 0.3;
+      if (n === 2) (x += i ? 0.95 : -0.95), (z += i ? 1.5 : -1.5);
+      else if (n === 3) (x += i === 1 ? 1.1 : -1.0), (z += (i - 1) * 2.3);
+      else if (n > 3) (x += (i % 2 ? 1.25 : -1.25) + (i > 1 ? 0.2 : -0.2)), (z += (i > 1 ? 2 : -1.6) + (i % 2) * 0.5);
+      const boss = !!e.foe!.boss;
+      const w = spr.sheet.fw / spr.sheet.ppu;
+      const h = (spr.sheet.fh / spr.sheet.ppu) * STRETCH;
+      return add(spr, x, z, Math.min(boss ? 1.5 : 1, (boss ? (n > 1 ? 3.4 : 5) : n > 2 ? 2.2 : 2.7) / w, (boss ? 5.2 : 2.9) / h));
+    });
+    const hs = this.b.heroes;
+    const step = hs.length > 3 ? 2.35 : 2.2;
+    this.heroes = hs.map((u, i) => {
+      const spr = new Sprite3D(this.look(i).sheet, { self: 0.2, blob: 1.1 });
+      const v = add(spr, CX + 2.45 + (i % 2) * 0.7, CZ + 0.35 - ((hs.length - 1) / 2) * step + i * step, 1.2);
+      return Object.assign(v, { tall: 2.1, wide: 1.4, pose: u.hp > 0 ? 'idle' : 'ko' });
+    });
+  }
+  private calling: Record<string, Parameters<typeof fighter>[1]> = {};
+  private look(i: number) {
+    const { id } = this.b.heroes[i];
+    return fighter(id, this.calling[id]);
+  }
+
+  at(r: Ref): View {
+    return (r.side === 'hero' ? this.heroes : this.foes)[r.idx];
+  }
+  mid(v: Figure, k = 0.5) {
+    return { x: v.x + v.dx, y: v.tall * k, z: v.z + 0.12 };
+  }
+
+  // ------------------------------------------------------------------ every frame
+
+  update(dt: number) {
+    const ms = dt * 1000 * this.speed;
+    this.anim.tick(ms);
+    this.fx.tick(ms);
+    this.frame(ms);
+  }
+
+  private frame(ms: number) {
+    const t = this.anim.now;
+    const s = this.stage;
+    const c = this.cam;
+    this.dio.tick(t / 1000);
+    // the fight sits between the strip and the windows, swaying a little
+    const port = s.cssW / s.cssH < 0.75;
+    s.camera.fov = port ? 34 : 28;
+    const tan = Math.tan((s.camera.fov * Math.PI) / 360);
+    const k = 1 - Math.exp(-ms / 170);
+    c.nx = lerp(c.nx, c.gx, k);
+    c.nz = lerp(c.nz, c.gz, k);
+    s.dist = ((port ? 8.5 : 14) / 2 / (tan * s.camera.aspect)) * c.zoom * c.nz;
+    s.pitch = c.pitch;
+    s.yaw = c.yaw + Math.sin(t / 5200) * 0.022;
+    s.camera.updateProjectionMatrix();
+    const per = s.cssH / (2 * s.dist * tan);
+    s.lift = -(s.cssH / 2 - (96 + (this.dui?.panelTop() || s.cssH * 0.7)) / 2) / per;
+    s.target.set(CX + 0.35 + c.x + c.nx, 1.0, CZ);
+    U.uFocus.value.set(CX, 1, CZ);
+    this.heroes.forEach((v, i) => {
+      const [f0, n] = this.look(i).pose[v.pose];
+      const e = t - v.poseAt;
+      let f = 0;
+      if (v.hold >= 0) f = v.hold;
+      else if (v.pose === 'idle') f = Math.floor((t + i * 170) / 260) % n;
+      else if (v.pose === 'ready') f = Math.floor(t / 300) % n;
+      else if (v.pose === 'victory') f = Math.floor((t + i * 120) / 260) % n;
+      else if (v.pose === 'attack') f = e < 120 ? 0 : e < 200 ? 1 : e < 300 ? 2 : 3;
+      else if (v.pose === 'cast') f = e < 160 ? 0 : 1 + (Math.floor(e / 140) % (n - 1));
+      v.spr.setFrame(f0 + Math.min(f, n - 1));
+      v.spr.position.set(v.x + v.dx, this.dio.height(v.x, v.z) + (v.pose === 'victory' ? Math.abs(Math.sin(t / 190 + i)) * 0.22 : 0), v.z);
+    });
+    this.foes.forEach((v, i) => {
+      if (v.gone) return;
+      const u = this.b.foes[i];
+      const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase) * 0.018;
+      const charging = this.shown.foe[i].charging;
+      v.spr.scale.set(v.scale * (1 - a * 0.7), v.scale * (1 + a) * (1 - v.sink), v.scale);
+      v.spr.position.set(v.x + v.dx + (charging ? Math.sin(t / 45) * 0.02 : 0), this.dio.height(v.x, v.z) + (u.foe!.lofty ? 0.25 + Math.sin(t / 700 + v.phase) * 0.1 : 0), v.z);
+      if (charging && Math.random() < 0.5) this.fx.emit(1, this.mid(v, 0.4), 0xff6040, { spread: { x: v.wide * 0.6, y: v.tall * 0.5, z: 0.2 }, inward: 1.6, v: 0.1, life: 500, size: 0.1, glow: 2.6 });
+    });
+    for (const v of [...this.heroes, ...this.foes]) v.foot?.position.set(v.x + v.dx, 0.05, v.z + 0.04);
+    if (this.hover) {
+      const { v, mesh } = this.hover;
+      mesh.position.set(v.x + v.dx, 0.07, v.z + 0.05);
+      v.spr.flash(0xffffff, 0.1 + 0.1 * Math.sin(t / 110));
+    }
+    if (this.turn && this.active >= 0) this.turn.position.set(this.heroes[this.active].x + this.heroes[this.active].dx, 0.06, this.heroes[this.active].z);
+    for (const side of ['hero', 'foe'] as const)
+      (side === 'hero' ? this.heroes : this.foes).forEach((v, i) => {
+        if (v.gone || !v.keys.length) return this.dui.icons(`${side}${i}`, 0, 0, []);
+        const p = s.project(v.x + v.dx, v.tall * 1.01 + 0.12, v.z);
+        this.dui.icons(`${side}${i}`, clamp(p.x, 40, s.cssW - 40), Math.max(110, p.y), v.keys);
+      });
+  }
+
+  private setPose(v: View, pose: Pose, hold = -1) {
+    Object.assign(v, { pose, poseAt: this.anim.now, hold });
+  }
+  private rest(i: number) {
+    this.setPose(this.heroes[i], this.shown.hero[i].hp > 0 ? (this.active === i ? 'ready' : 'idle') : 'ko');
+  }
+  private slide(v: View, dx: number, ms: number) {
+    const a = v.dx;
+    return this.anim.run(ms, (k) => (v.dx = lerp(a, dx, k)), outQuad);
+  }
+
+  /** Catch what the player sees up with the battle. */
+  private sync() {
+    const of = (u: Unit): Shown => ({ hp: u.hp, mp: u.mp, shield: u.shield, status: { ...u.status }, charging: !!u.charging, guard: u.guard });
+    this.shown = { hero: this.b.heroes.map(of), foe: this.b.foes.map(of) };
+    for (const u of [...this.b.heroes, ...this.b.foes]) {
+      this.light(u, u.hp > 0 ? u.lit : undefined);
+      this.icons(u);
+    }
+    this.dui.refresh(this.active);
+  }
+
+  /** The light under someone's feet shows where their last turn left them, and the figure is lit to match. */
+  private light(r: Ref, lit?: 'sun' | 'shade') {
+    const v = this.at(r);
+    if (v.lit === lit) return;
+    v.lit = lit;
+    if (v.foot) this.fx.drop(v.foot);
+    v.foot = lit && this.fx.card(lit === 'sun' ? 'glow' : 'ring', Math.max(1.9, v.wide * 1.1), Math.max(1.3, v.wide * 0.7), lit === 'sun' ? 0xffc040 : 0x7048ff, true);
+    v.spr.mat.color.set(lit === 'shade' ? 0x9a90dc : 0xffffff);
+  }
+
+  private icons(r: Ref) {
+    const s = this.shown[r.side][r.idx];
+    this.at(r).keys = s.hp <= 0 ? [] : [...(s.charging ? ['charge'] : []), ...(s.guard ? ['shell'] : []), ...(['poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => s.status[k])];
+  }
+
+  // ------------------------------------------------------------------ the fight
+
+  wait(ms: number) {
+    return this.anim.wait(ms);
+  }
+
+  private async run(req: DialReq) {
+    const { b, dui } = this;
+    await this.wait(300);
+    dui.message(b.boss ? `${b.foes[0].name} stands in the way.` : req.edge ? 'You catch them unawares!' : `${b.foes[0].name.replace(/ [A-D]$/, '')}${b.foes.length > 1 ? ' and company' : ''}!`);
+    await this.wait(b.boss ? 1500 : 900);
+    dui.message('');
+    while (!b.over) {
+      const u = current(b);
+      const mine = u.side === 'hero' && canAct(u);
+      const a = mine ? await this.choose(u) : undefined;
+      if (a && a.kind !== 'wait') this.last[u.idx] = a;
+      await this.play(act(b, a));
+      this.sync();
+    }
+    this.setMode(null);
+  }
+
+  private setMode(m: Mode) {
+    this.mode = m;
+    this.dui.autoStop(!!m, () => (this.mode = null));
+  }
+
+  private setActive(i: number) {
+    const was = this.active;
+    this.active = i;
+    if (was >= 0 && was !== i) {
+      void this.slide(this.heroes[was], 0, 130);
+      this.rest(was);
+    }
+    if (this.turn) this.fx.drop(this.turn);
+    this.turn = undefined;
+    if (i >= 0) {
+      void this.slide(this.heroes[i], -0.55, 130);
+      this.setPose(this.heroes[i], 'ready');
+      this.turn = this.fx.card('mark', 1.7, 1.2, 0xffd070, true);
+    }
+    this.dui.refresh(i);
+  }
+
+  private async choose(u: Unit): Promise<Action> {
+    this.setActive(u.idx);
+    this.dui.strip();
+    const a = await this.pick(u);
+    this.setActive(-1);
+    return a;
+  }
+
+  private async pick(u: Unit): Promise<Action> {
+    const { b, dui } = this;
+    const m = this.mode;
+    if (m) {
+      await this.wait(120);
+      // a tap during that moment turned it off
+      if (this.mode === m) {
+        if (m.kind === 'auto') return autoAct(b);
+        if (m.kind === 'allout') return allOutAct(b, u);
+        if (m.kind === 'repeat' && !m.done.includes(u.idx)) {
+          m.done.push(u.idx);
+          return repeatAct(b, u, this.last[u.idx]);
+        }
+        // everyone has had their go again
+        this.setMode(null);
+      }
+    }
+    for (;;) {
+      const c = await dui.command(u, !!this.last[u.idx]);
+      if (c === 'auto' || c === 'allout') {
+        this.setMode({ kind: c });
+        return c === 'auto' ? autoAct(b) : allOutAct(b, u);
+      }
+      if (c === 'repeat') {
+        this.setMode({ kind: 'repeat', done: [u.idx] });
+        return repeatAct(b, u, this.last[u.idx]);
+      }
+      if (c === 'defend' || c === 'wait' || c === 'run') return { kind: c };
+      if (c === 'attack') {
+        const target = await this.target('foe', false);
+        if (target !== null) return { kind: 'attack', target };
+      } else if (c === 'skill') {
+        const id = await dui.skill(u, this.lastSkill[u.idx]);
+        if (!id) continue;
+        this.lastSkill[u.idx] = id;
+        const sk = SKILLS[id];
+        const one = sk.target === 'enemy' ? 'foe' : sk.target === 'ally' || sk.target === 'deadAlly' ? 'hero' : null;
+        const target = one ? await this.target(one, sk.target === 'deadAlly', { time: sk.time, shade: sk.shade }, sk) : u.idx;
+        if (target !== null) return { kind: 'skill', skill: id, target };
+      } else {
+        const item = await dui.item();
+        if (!item) continue;
+        const target = await this.target('hero', ITEMS[item].target === 'deadAlly', { time: 0.8 });
+        if (target !== null) return { kind: 'item', item, target };
+      }
+    }
+  }
+
+  /** Point at someone. The strip marks their turns, and shows what the skill would do to them. */
+  private async target(side: Side, down: boolean, plan: Plan = {}, sk?: Skill): Promise<number | null> {
+    const units = side === 'foe' ? this.b.foes : this.b.heroes;
+    const views = side === 'foe' ? this.foes : this.heroes;
+    const me = current(this.b);
+    const list = units.filter((x) => x.hp > 0 !== down).map((x) => x.idx);
+    const hit = (x: number, y: number) => {
+      let best = -1;
+      let bd = 1.7;
+      for (const i of list) {
+        const v = views[i];
+        const c = this.stage.project(v.x + v.dx, v.tall / 2, v.z);
+        const e = this.stage.project(v.x + v.dx + v.wide / 2, v.tall, v.z);
+        const d = Math.hypot((x - c.x) / Math.max(44, Math.abs(e.x - c.x)), (y - c.y) / Math.max(44, Math.abs(e.y - c.y)));
+        if (d < bd) [bd, best] = [d, i];
+      }
+      return best;
+    };
+    const r = await this.dui.target(side, list, hit, (i) => {
+      if (this.hover) {
+        this.hover.v.spr.flash(0, 0);
+        this.fx.drop(this.hover.mesh);
+        this.hover = undefined;
+      }
+      if (i < 0) return this.dui.strip();
+      const v = views[i];
+      this.hover = { v, mesh: this.fx.card('mark', Math.max(1.8, v.wide * 1.05), Math.max(1.3, v.wide * 0.6), side === 'foe' ? 0xff6050 : 0x70ffa0, true) };
+      const push = sk?.push && units[i] !== me ? { who: [{ side, idx: i }], by: pushBy(me, units[i], sk.push) } : undefined;
+      this.dui.strip({ ...plan, ...(sk && side === 'foe' ? planFor(this.b, me, sk, i) : {}), ...(push && { push }) }, [{ side, idx: i }]);
+    });
+    return r < 0 ? null : r;
+  }
+
+  // ------------------------------------------------------------------ showing what happened
+
+  pop(r: Ref, text: string, color: number, sub?: string) {
+    const m = this.mid(this.at(r), 0.62);
+    const p = this.stage.project(m.x, m.y, m.z);
+    this.dui.pop(p.x, p.y, text, hex(color), sub);
+  }
+
+  private async play(evs: Ev[]) {
+    for (const e of evs) {
+      const s = 'side' in e ? this.shown[e.side][e.idx] : (undefined as unknown as Shown);
+      const show = (o: Partial<Shown>) => {
+        Object.assign(s, o);
+        this.dui.refresh(this.active);
+      };
+      switch (e.t) {
+        case 'act':
+          await this.playAct(e);
+          break;
+        case 'dmg':
+          this.pop(e, `${e.amount}`, e.crit ? 0xffe850 : 0xffffff, e.crit ? 'Critical!' : e.weak ? 'Weak!' : e.resist ? 'Resist' : undefined);
+          show({ hp: e.hp });
+          this.hurt(e, !!e.crit || !!e.weak);
+          await this.wait(e.crit ? 420 : 300);
+          break;
+        case 'miss':
+          this.pop(e, 'Miss', 0xb8c4e0);
+          sfx('miss');
+          await this.wait(300);
+          break;
+        case 'heal':
+          this.pop(e, `${e.amount}`, 0x80ff9a);
+          show({ hp: e.hp });
+          await this.wait(280);
+          break;
+        case 'shield':
+          this.pop(e, e.amount > 0 ? `+${e.amount} shield` : 'Shielded', 0x90e0ff);
+          show({ shield: e.shield });
+          await this.wait(280);
+          break;
+        case 'mp':
+          show({ mp: e.mp });
+          if (!e.gain) break;
+          this.pop(e, `${e.gain}`, 0x80c8ff);
+          await this.wait(280);
+          break;
+        case 'ko':
+          show({ hp: 0, shield: 0, status: {}, charging: false, guard: false });
+          this.light(e);
+          this.icons(e);
+          await this.ko(e);
+          break;
+        case 'revive':
+          show({ hp: e.hp });
+          if (e.side === 'hero') this.rest(e.idx);
+          this.pop(e, 'Revived', 0x80ff9a);
+          this.fx.glow(this.mid(this.at(e)), 0xffe8a0);
+          await this.wait(450);
+          break;
+        case 'status': {
+          const st = { ...s.status };
+          if (e.status === 'cure') for (const k of ['poison', 'sleep', 'slow'] as const) delete st[k];
+          else if (e.on) st[e.status] = 1;
+          else delete st[e.status];
+          show({ status: st });
+          this.icons(e);
+          if (!e.on) break;
+          this.pop(e, ({ poison: 'Poisoned', sleep: 'Asleep', slow: 'Slowed', atkUp: 'ATK up', defUp: 'Warded', cure: 'Cured' } as Record<StatusId | 'cure', string>)[e.status], e.status === 'cure' ? 0x80ff9a : 0xd8b0ff);
+          await this.wait(260);
+          break;
+        }
+        case 'push':
+          this.pop(e, e.later ? 'Later' : 'Sooner', e.later ? 0xffb070 : 0x90e0ff);
+          await this.wait(200);
+          break;
+        case 'light':
+          this.light(e, e.lit);
+          break;
+        case 'charge':
+          show({ charging: e.on });
+          this.icons(e);
+          if (e.on) sfx('buff');
+          break;
+        case 'dial':
+          this.dui.strip({}, [], true);
+          await this.wait(110);
+          break;
+        case 'msg':
+          await this.labelRead();
+          this.dui.message(e.text);
+          await this.dui.waitRead(readMs(e.text, true) / this.speed);
+          this.dui.message('');
+          break;
+        case 'escape':
+          sfx('run');
+          for (const v of this.heroes) if (v.pose !== 'ko') void this.slide(v, 5, 520);
+          await this.wait(600);
+          break;
+      }
+    }
+    await this.labelRead();
+    this.dui.message('');
+  }
+
+  private async labelRead() {
+    const left = this.labelUntil - this.anim.now;
+    this.labelUntil = 0;
+    if (left > 0) await this.wait(left);
+  }
+
+  private async playAct(e: Extract<Ev, { t: 'act' }>) {
+    const v = this.at(e);
+    await this.labelRead();
+    this.dui.message(e.label);
+    if (e.fx === 'defend') {
+      this.shown[e.side][e.idx].guard = true;
+      this.icons(e);
+      sfx('buff');
+      await this.wait(300);
+      return this.dui.message('');
+    }
+    const boss = !!e.label && e.side === 'foe' && this.b.boss;
+    if (boss) this.labelUntil = this.anim.now + LABEL_MS;
+    const blow = BLOWS.includes(e.fx);
+    this.cam.gz = 0.93;
+    this.cam.gx = e.side === 'hero' ? -0.15 : 0.15;
+    if (e.side === 'hero') {
+      if (blow) {
+        // a run-up, stopping short of the foe
+        const to = e.targets[0];
+        const f = to?.side === 'foe' ? this.foes[to.idx] : undefined;
+        this.setPose(v, 'attack', 0);
+        await this.slide(v, f ? clamp(f.x + f.wide * 0.32 + 0.9 - v.x, -3.2, -0.6) : -0.6, 190);
+        this.setPose(v, 'attack');
+        await this.wait(120);
+      } else {
+        this.setPose(v, 'cast');
+        await this.slide(v, -0.6, 140);
+        await this.castGlow(v, FXC[e.fx] ?? 0xffffff);
+      }
+    } else {
+      for (let k = 0; k < 2; k++) {
+        v.spr.flash(0xffffff, 0.75);
+        await this.wait(60);
+        v.spr.flash(0, 0);
+        await this.wait(60);
+      }
+      if (blow) await this.anim.run(150, (k) => (v.dx = -0.25 * Math.sin(k * Math.PI) + 0.7 * k * k), linear);
+      else await this.castGlow(v, FXC[e.fx] ?? 0xffffff);
+    }
+    await playEffect(this, e.fx, e.targets, e.side);
+    void this.slide(v, 0, e.side === 'hero' ? 200 : 260).then(() => e.side === 'hero' && this.on && this.rest(e.idx));
+    this.cam.gz = 1;
+    this.cam.gx = 0;
+    if (e.label && !boss) {
+      await this.wait(e.side === 'foe' ? 320 : 120);
+      this.dui.message('');
+    }
+  }
+
+  private async castGlow(v: View, color: number) {
+    const at = { x: v.x + v.dx, y: 0.05, z: v.z };
+    this.fx.emit(26, { ...at, y: 0.3 }, color, { spread: { x: 0.6, y: 0.2, z: 0.4 }, up: 2.6, v: 0.3, life: 520, size: 0.09, glow: 2.6 });
+    this.fx.light(this.mid(v), color, 16, 420);
+    await this.fx.quad('ring', { ...at, y: 0.08 }, 2.6, 1.9, color, 340, { flat: true });
+  }
+
+  private hurt(r: Ref, big: boolean) {
+    const v = this.at(r);
+    const a = v.dx;
+    if (r.side === 'hero') {
+      this.setPose(v, 'hurt');
+      void this.anim.run(260, (k) => (v.dx = a + Math.sin(k * Math.PI) * 0.3)).then(() => this.on && this.rest(r.idx));
+    } else {
+      void this.anim.run(220, (k) => {
+        v.spr.flash(0xffffff, 0.85 * (1 - k));
+        v.dx = a - Math.sin(k * Math.PI * 3) * 0.13 * (1 - k);
+      }).then(() => v.spr.flash(0, 0));
+    }
+    if (big) this.stage.shake(0.13, 220);
+  }
+
+  private async ko(r: Ref) {
+    const v = this.at(r);
+    sfx('ko');
+    if (r.side === 'hero') {
+      this.setPose(v, 'ko');
+      return this.wait(300);
+    }
+    const boss = !!this.b.foes[r.idx].foe!.boss;
+    if (boss) {
+      // a boss breaks apart slowly
+      for (let k = 0; k < 6; k++) {
+        const p = { x: v.x + (Math.random() - 0.5) * v.wide * 0.7, y: v.tall * (0.2 + Math.random() * 0.6), z: v.z + 0.2 };
+        this.fx.glow(p, 0xffc890, 2.4, 300);
+        this.fx.emit(18, p, 0xffd8a0, { v: 3, life: 500, size: 0.12, glow: 3 });
+        v.spr.flash(0xffffff, k % 2 ? 0.1 : 0.6);
+        this.stage.shake(0.08, 160);
+        await this.wait(170);
+      }
+      this.ui.flash(0xffffff, 300);
+    }
+    this.fx.emit(boss ? 160 : 60, this.mid(v, 0.45), 0xffd070, { spread: { x: v.wide * 0.38, y: v.tall * 0.38, z: 0.15 }, up: 1.5, v: 0.8, life: 900, size: 0.13, glow: 2.4, wait: 260 });
+    this.fx.light(this.mid(v), 0xffa040, 26, 420);
+    await this.anim.run(boss ? 700 : 400, (k) => {
+      v.spr.flash(0xffa040, 0.3 + k * 0.7);
+      v.spr.alpha(1 - k);
+      v.sink = k * 0.35;
+    });
+    v.spr.visible = false;
+    v.gone = true;
+  }
+
+  // ------------------------------------------------------------------ the end
+
+  private async end(r: Result, req: DialReq) {
+    finish(this.b, req.state);
+    this.dui.endStrip();
+    if (r === 'win') {
+      playMusic('victory');
+      this.heroes.forEach((v, i) => this.b.heroes[i].hp > 0 && this.setPose(v, 'victory'));
+      this.cam.gx = 0.9;
+      this.cam.gz = 0.72;
+      const p = req.pay?.(this.b);
+      await this.ui.say(p ? `Victory! ${p.xp} XP and ${p.gold} gold.` : `Victory, in ${this.b.turn} turns!`);
+      for (const l of p?.lines ?? []) {
+        sfx('levelup');
+        this.heroes.forEach((v, i) => l.startsWith(this.b.heroes[i].name) && this.fx.emit(40, { x: v.x, y: 0.3, z: v.z }, 0xffe080, { spread: { x: 0.5, y: 0.2, z: 0.3 }, up: 3, life: 1000, size: 0.2, shape: 1 }));
+        await this.ui.say(l);
+      }
+    } else if (r === 'lose') {
+      playMusic('gameover');
+      await this.wait(500);
+      await this.ui.say('The party has fallen...');
+    }
+  }
+}
