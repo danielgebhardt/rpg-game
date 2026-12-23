@@ -23,6 +23,16 @@ export const SONGS10: Record<string, Song> = {
       drum: 'k:2 .:2 k:2 .:10 | k:2 .:2 k:2 .:10',
     },
   },
+  // Old Brindle: the village's own tune, very slow, with the sun gone out of it
+  oldbrindle: {
+    bpm: 62,
+    loop: true,
+    parts: {
+      lead: 'c5:4 ab4:2 c5:2 f5:4 e5:2 f5:2 | db5:4 bb4:2 db5:2 f5:8 | e5:4 c5:2 e5:2 g5:4 f5:2 e5:2 | f5:8 c5:4 .:4 | db5:4 f5:2 ab5:2 g5:4 f5:4 | db5:4 c5:2 bb4:2 c5:8 | e5:2 f5:2 g5:4 e5:4 c5:4 | f5:12 .:4',
+      harm: 'ab4:16 | f4:16 | g4:16 | ab4:12 .:4 | f4:16 | f4:16 | g4:8 e4:8 | ab4:12 .:4',
+      bass: 'f2:8 .:8 | bb2:8 .:8 | c3:8 .:8 | f2:8 .:8 | db3:8 .:8 | bb2:8 .:8 | c3:8 .:8 | f2:8 .:8',
+    },
+  },
   // the Dreaming: too sweet, and the last bar of every line leans the wrong way
   dreaming: {
     bpm: 84,

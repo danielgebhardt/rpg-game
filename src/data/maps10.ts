@@ -38,6 +38,38 @@ const VIGIL = [
 /** Brindle in the morning: the lamps are out, and the well is only a well. */
 const DAWN = VIGIL.map((r) => r.replace(/[lj]/g, '.').replace(';', 'O'));
 
+/**
+ * Old Brindle, under the new one: the village as it was the night the Wyrm was sung to sleep. It is Brindle the wrong
+ * way round, its lamps out, and only one of its houses has a door.
+ */
+const OLD_BRINDLE = VIGIL.map((r, y) => {
+  let row = [...r].reverse().join('').replace(/[TP]/g, '#').replace(/[j*]/g, '.').replace(/l/g, '{').replace(';', 'O');
+  if (y !== 4) row = row.replace('D', 'h');
+  else row = row.slice(0, 14) + row.slice(14).replace('D', 'h');
+  if (y === 14) row = '#' + row.slice(1);
+  if (y === 20) row = row.slice(0, 12) + 'U' + row.slice(13);
+  return y === 0 || y === 21 ? '#'.repeat(28) : row;
+});
+
+const OLD_HALL = [
+  '####################',
+  '####################',
+  '##ss.e.e.e..e.e.ss##',
+  '##................##',
+  '##.{............{.##',
+  '##................##',
+  '##....CCCCCCCC....##',
+  '##....CCCCCCCC....##',
+  '##.tt.CCCCCCCC.tt.##',
+  '##................##',
+  '########..##########',
+  '########..##########',
+  '####{........{######',
+  '####..........######',
+  '####....U..@..######',
+  '####################',
+];
+
 const WELL_STAIR = [
   '############################',
   '############################',
@@ -51,7 +83,7 @@ const WELL_STAIR = [
   '############m.......m#######',
   '###############..###########',
   '###############..###########',
-  '##...##########..###########',
+  '##.N.##########..###########',
   '##...###j...........j##j..j#',
   '##...................##....#',
   '##.........q.............N.#',
@@ -111,6 +143,31 @@ const DREAMING = [
   '#####K..................K#####',
   '##############################',
   '##############################',
+];
+
+/** Six rooms that open and shut as the Wyrm breathes: violet skin parts when it breathes out, green when it breathes in. */
+const LUNGS = [
+  '##################################',
+  '##################################',
+  '##j.......j##........##.....#...##',
+  '##..N......##.....§..##.....#...##',
+  '##.........##........##.....\\...##',
+  '##.........``........\\\\.....#...##',
+  '##.........``........\\\\.....#...##',
+  '##.........##........##.§...#...##',
+  '##j.......j##m......m##j....#...##',
+  '##########################``######',
+  '##########################``######',
+  '##j.......j##m......m##.....#...##',
+  '##.........##......§.##.§...#...##',
+  '##.........``........\\\\.....#...##',
+  '##.........``........\\\\.....#...##',
+  '##.........##........##.....#...##',
+  '##.........#####\\######.....\\...##',
+  '##..U...@..##........##.....#...##',
+  '##.........##........##j....#...##',
+  '##################################',
+  '##################################',
 ];
 
 const HEART_ROAD = [
@@ -232,6 +289,8 @@ const line = (y: number, x0: number, x1: number, script: string, unless: string)
 
 const STAIR = ['wy1', 'wy2', 'wy3', 'wy4'];
 const SLEEP = ['wy5', 'wy6', 'wy7'];
+const LUNG = ['wy11', 'wy12', 'wy4'];
+const OLD = ['wy5', 'wy13', 'wy14'];
 const HEART = ['wy8', 'wy9', 'wy10'];
 
 /** Everyone who comes to Brindle for the last evening, and is still there in the morning. */
@@ -307,6 +366,7 @@ export const MAPS10: Record<string, MapDef> = {
     warps: [
       { x: 4, y: 3, to: 'brindle_vigil', tx: 15, ty: 15, dir: 'down' },
       { x: 25, y: 15, to: 'hollow2', tx: 15, ty: 19, dir: 'up' },
+      { x: 3, y: 12, to: 'oldbrindle', tx: 12, ty: 19, dir: 'up' },
     ],
     npcs: [{ id: 'gulpjaw', x: 24, y: 5, look: 'mon:gulpjaw', talk: 'huntGulpjaw', showIf: 'bounty:gulpjaw', hideIf: 'bounty_slain:gulpjaw' }],
     chests: [
@@ -370,7 +430,7 @@ export const MAPS10: Record<string, MapDef> = {
       { x: 22, y: 12, to: 'dream_lyra', tx: 4, ty: 6, dir: 'up' },
       { x: 7, y: 17, to: 'dream_tobin', tx: 4, ty: 6, dir: 'up' },
       { x: 22, y: 17, to: 'dream_vex', tx: 4, ty: 6, dir: 'up' },
-      { x: 14, y: 2, to: 'hollow4', tx: 3, ty: 19, dir: 'up' },
+      { x: 14, y: 2, to: 'lungs', tx: 4, ty: 16, dir: 'up' },
     ],
     npcs: [{ id: 'kinddream', x: 14, y: 5, look: 'mon:kinddream', talk: 'kindDream', hideIf: 'beat_kinddream' }],
     chests: [
@@ -394,6 +454,31 @@ export const MAPS10: Record<string, MapDef> = {
   dream_lyra: dream('lyra', 'The Nursery, With the Sun In', [22, 12], 'elianne'),
   dream_tobin: dream('tobin', 'The Quiet House, Singing', [7, 17], 'girl'),
   dream_vex: dream('vex', 'A Cabin on a Good Ship', [22, 17], 'boy'),
+  lungs: {
+    id: 'lungs',
+    name: 'The Wyrm\'s Hollow: The Lungs',
+    kind: 'cave',
+    theme: 'hollow',
+    rows: LUNGS,
+    music: 'hollow',
+    battleBg: 'hollow',
+    warps: [
+      { x: 4, y: 17, to: 'hollow3', tx: 14, ty: 3, dir: 'down' },
+      { x: 4, y: 3, to: 'hollow4', tx: 3, ty: 19, dir: 'up' },
+    ],
+    npcs: [],
+    chests: [
+      { id: 'lu_a', x: 14, y: 18, item: 'elixir', count: 2 },
+      { id: 'lu_b', x: 30, y: 12, gold: 8000 },
+      { id: 'lu_c', x: 30, y: 3, item: 'hiether', count: 4 },
+      { id: 'lu_d', x: 9, y: 7, item: 'megatonic', count: 5 },
+    ],
+    triggers: [],
+    arrive: [{ script: 'lungsEnter', unless: 'lungs_seen' }],
+    objects: [{ x: 8, y: 17, script: 'campfire' }, ...LUNGS.flatMap((r, y) => [...r].flatMap((ch, x) => (ch === '§' ? [{ x, y, script: 'lungsGill' }] : [])))],
+    gates: LUNGS.flatMap((r, y) => [...r].flatMap((ch, x) => (ch === '`' ? [{ x, y, flag: 'breath_out' }] : ch === '\\' ? [{ x, y, flag: 'breath_in' }] : []))),
+    zones: everywhere(LUNG),
+  },
   hollow4: {
     id: 'hollow4',
     name: 'The Wyrm\'s Hollow: The Heart Road',
@@ -403,7 +488,7 @@ export const MAPS10: Record<string, MapDef> = {
     music: 'hollow',
     battleBg: 'hollow',
     warps: [
-      { x: 3, y: 18, to: 'hollow3', tx: 14, ty: 3, dir: 'down' },
+      { x: 3, y: 18, to: 'lungs', tx: 4, ty: 4, dir: 'down' },
       { x: 28, y: 4, to: 'hollow5', tx: 10, ty: 16, dir: 'up' },
       { x: 4, y: 11, to: 'first_hall', tx: 11, ty: 15, dir: 'up' },
     ],
@@ -438,6 +523,60 @@ export const MAPS10: Record<string, MapDef> = {
     arrive: [{ script: 'cradleEnter', unless: 'cradle_seen' }],
     objects: [{ x: 13, y: 16, script: 'campfire' }],
   },
+  // ---------------------------------------------------------------- Old Brindle (optional)
+  oldbrindle: {
+    id: 'oldbrindle',
+    name: 'Old Brindle',
+    kind: 'cave',
+    theme: 'hollow',
+    rows: OLD_BRINDLE,
+    music: 'oldbrindle',
+    battleBg: 'dream',
+    warps: [
+      { x: 12, y: 20, to: 'hollow1', tx: 3, ty: 13, dir: 'down' },
+      { x: 7, y: 4, to: 'oldhall', tx: 8, ty: 13, dir: 'up' },
+    ],
+    npcs: [
+      { id: 'obBaker', x: 14, y: 8, look: 'woman', dir: 'down', talk: 'obBaker', hideIf: 'beat_neighbour' },
+      { id: 'obMan', x: 18, y: 6, look: 'man', dir: 'left', talk: 'obMan', hideIf: 'beat_neighbour' },
+      { id: 'obGirl', x: 9, y: 9, look: 'girl', dir: 'right', talk: 'obGirl', hideIf: 'beat_neighbour' },
+      { id: 'obOld', x: 14, y: 17, look: 'oldman', dir: 'left', talk: 'obOld', hideIf: 'beat_neighbour' },
+    ],
+    chests: [
+      { id: 'ob_a', x: 24, y: 18, item: 'elixir', count: 2 },
+      { id: 'ob_b', x: 2, y: 18, gold: 8000 },
+      { id: 'ob_c', x: 25, y: 2, item: 'plume', count: 4 },
+    ],
+    triggers: [],
+    arrive: [{ script: 'oldBrindleEnter', unless: 'oldbrindle_seen' }],
+    objects: [
+      { x: 16, y: 15, script: 'campfire' },
+      { x: 11, y: 14, script: 'obWell' },
+      { x: 5, y: 13, script: 'obSign' },
+    ],
+    zones: everywhere(OLD),
+  },
+  oldhall: {
+    id: 'oldhall',
+    name: 'The House With a Door',
+    kind: 'cave',
+    theme: 'hollow',
+    rows: OLD_HALL,
+    music: 'oldbrindle',
+    battleBg: 'dream',
+    warps: [{ x: 8, y: 14, to: 'oldbrindle', tx: 7, ty: 5, dir: 'down' }],
+    npcs: [
+      { id: 'goodneighbour', x: 9, y: 5, look: 'mon:goodneighbour', talk: 'goodNeighbour', hideIf: 'beat_neighbour' },
+      { id: 'pim', x: 14, y: 3, look: 'girl', dir: 'down', talk: 'pimFound', hideIf: 'pim_found' },
+    ],
+    chests: [
+      { id: 'oh_a', x: 2, y: 9, item: 'elixir', count: 3 },
+      { id: 'oh_b', x: 17, y: 9, gold: 12000 },
+    ],
+    triggers: line(10, 8, 9, 'goodNeighbour', 'beat_neighbour'),
+    objects: [{ x: 11, y: 14, script: 'campfire' }],
+  },
+
   // ---------------------------------------------------------------- the First Hall (optional)
   first_hall: {
     id: 'first_hall',

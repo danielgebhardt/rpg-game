@@ -146,6 +146,9 @@ function common(kind: MapKind, theme?: Theme): Legend {
     '+': o('heartstone'),
     '"': { base: g, obj: 'dreamdoor', solid: false },
     "'": { base: 'starfloor', solid: false },
+    '`': o('membraneOut'),
+    '\\': o('membraneIn'),
+    '\u00a7': o('gill'),
   };
 }
 

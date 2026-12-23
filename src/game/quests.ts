@@ -288,6 +288,18 @@ const QUESTS: QuestDef[] = [
     doneText: 'Every lamp from the coast to the pass is full.',
   },
   {
+    id: 'pim',
+    title: 'Tam\'s Sister',
+    from: 'Tam, Brindle',
+    started: (st) => f(st, 'pim_quest'),
+    done: (st) => f(st, 'pim_reward'),
+    next: (st) =>
+      f(st, 'pim_found')
+        ? { step: 'Pim has gone home. Tell Tam in Brindle.', report: true }
+        : { step: 'Pim climbed down the well with a lantern and hasn\'t come back. Look for her below the Well Stair, in the south-west.' },
+    doneText: 'Pim is home, and is putting lanterns round the well so nobody else gets lost.',
+  },
+  {
     id: 'firstfour',
     title: 'The First Four',
     from: 'four old graves, the Heart Road',

@@ -10,13 +10,14 @@ import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { CH10_OPEN, OIL_COST, SUPPER_COST, townLights } from '../src/game/scripts10';
 import { canCampRest } from '../src/game/scripts4';
 import { hasFlag, newGame, newHero, type GameState } from '../src/game/state';
+import { PAIRS, bondFlag, pairKey, talksOpen } from '../src/data/bonds';
 import { BOUNTIES10 } from '../src/data/bounties10';
 import { ENEMIES, TROOPS } from '../src/data/enemies';
 import { ENEMIES10, TROOPS10 } from '../src/data/enemies10';
 import { ITEMS } from '../src/data/items';
 import { MAPS } from '../src/data/maps';
 import { DAWN_START, MAPS10, VIGIL_START } from '../src/data/maps10';
-import { PEOPLE10 } from '../src/data/people10';
+import { MORNING, PEOPLE10 } from '../src/data/people10';
 import { SKILLS } from '../src/data/skills';
 import { cellAt } from '../src/world/legend';
 import { findPath } from '../src/world/path';
@@ -49,6 +50,7 @@ describe('chapter 10 balance (four heroes)', () => {
     ['boss_umbralwyrm', DREAM, -30, 33, 11, 18],
     ['boss_wyrmunbound', DREAM, 0, 35, 11, 18],
     ['boss_firstfour', DREAM, -60, 30, 9, 15],
+    ['boss_goodneighbour', SHOP, -60, 34, 9, 16],
     ['bounty_gulpjaw', SHOP, -60, 35, 9, 15],
     ['bounty_tallyman', SHOP, -60, 35, 10, 17],
     ['bounty_unlitrider', DREAM, -60, 34, 10, 17],
@@ -75,7 +77,7 @@ describe('chapter 10 bosses each play differently', () => {
   const NAMED = ENEMIES10.filter((e) => e.boss);
 
   it('no named boss shares its art with any other monster, and every move exists', () => {
-    expect(NAMED.length).toBe(11);
+    expect(NAMED.length).toBe(12);
     for (const e of NAMED) expect(Object.values(ENEMIES).filter((x) => x.art === e.art).map((x) => x.id)).toEqual([e.id]);
     for (const e of ENEMIES10)
       for (const [m] of [e, ...(e.phases ?? [])].flatMap((p) => p.moves ?? [])) if (m !== 'attack') expect(SKILLS[m], `${e.id} ${m}`).toBeDefined();
@@ -83,7 +85,7 @@ describe('chapter 10 bosses each play differently', () => {
 
   it('every line a mechanic says fits the battle message line on a phone', () => {
     const lines: string[] = [];
-    const mech = (m?: Mech) => m && lines.push(...[m.eyes?.stare, m.eyes?.shut, m.feast?.text, m.nightfall?.text, m.swallow?.text, m.swallow?.freeText, m.barrier?.text, m.barrier?.breakText, m.barrier?.lastText, m.regrow?.text, m.regrow?.stopText].filter((t) => !!t).map((t) => t!.replace('%', 'Tobin')));
+    const mech = (m?: Mech) => m && lines.push(...[m.borrow?.text, m.eyes?.stare, m.eyes?.shut, m.feast?.text, m.nightfall?.text, m.swallow?.text, m.swallow?.freeText, m.barrier?.text, m.barrier?.breakText, m.barrier?.lastText, m.regrow?.text, m.regrow?.stopText].filter((t) => !!t).map((t) => t!.replace('%', 'Tobin')));
     for (const e of ENEMIES10) {
       mech(e.mech);
       for (const p of e.phases ?? []) mech(p.mech);
@@ -136,6 +138,18 @@ describe('chapter 10 bosses each play differently', () => {
     expect(gain(0)).toBe(0);
     expect(gain(1)).toBe(Math.round(400000 * def.share));
     expect(gain(2)).toBe(Math.round(400000 * def.share * 2));
+  });
+
+  it('the Good Neighbour takes whatever the party puts on, and wears it herself', () => {
+    const { st, b, foe } = lab('boss_goodneighbour');
+    expect(msgs(runRound(b, st, DEF))).not.toContain(foe.enemy!.mech!.borrow!.text);
+    for (const h of b.heroes) h.status.defUp = 4;
+    b.heroes[0].status.atkUp = 4;
+    const evs = runRound(b, st, DEF);
+    expect(msgs(evs).filter((t) => t === foe.enemy!.mech!.borrow!.text)).toHaveLength(1);
+    expect(b.heroes.some((h) => h.status.defUp || h.status.atkUp)).toBe(false);
+    expect(foe.status.defUp).toBeGreaterThan(0);
+    expect(foe.status.atkUp).toBeGreaterThan(0);
   });
 
   it('the Umbral Wyrm brings the night down if nobody pushes the Tide back', () => {
@@ -226,8 +240,39 @@ describe('chapter 10 maps', () => {
     expect(route('first_hall', [11, 15], [11, 6], [], 'firstFour')).toBeNull();
   });
 
+  it('the Lungs can be crossed both ways, only by breathing it in and out, and nobody can get stuck there', () => {
+    const m = MAPS.lungs;
+    type Air = 'breath_out' | 'breath_in';
+    const spots = { start: [4, 16], end: [4, 4] } as const;
+    const gills = m.objects!.filter((o) => o.script === 'lungsGill');
+    const beside = (x: number, y: number) => [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([dx, dy]) => [x + dx, y + dy] as [number, number]);
+    const reach = (at: readonly [number, number], air: Air, to: [number, number][]) => to.some((p) => (p[0] === at[0] && p[1] === at[1]) || !!route('lungs', [...at], p, [air]));
+    // a state is the gill last touched (or an end of the floor) and the breath
+    const next = (at: readonly [number, number], air: Air) => gills.filter((g) => reach(at, air, beside(g.x, g.y)));
+    const cross = (from: readonly [number, number], to: readonly [number, number]) => {
+      let edge: { at: [number, number]; air: Air }[] = [{ at: [...from], air: 'breath_out' }];
+      const seen = new Set<string>();
+      for (let steps = 0; edge.length; steps++) {
+        if (edge.some((s) => reach(s.at, s.air, [[...to]]))) return steps;
+        edge = edge.flatMap((s) => next(s.at, s.air).map((g) => ({ at: beside(g.x, g.y).find((p) => reach(s.at, s.air, [p]))!, air: (s.air === 'breath_out' ? 'breath_in' : 'breath_out') as Air }))).filter((s) => !seen.has(`${s.at}${s.air}`) && seen.add(`${s.at}${s.air}`));
+      }
+      return Infinity;
+    };
+    expect(cross(spots.start, spots.end)).toBe(4);
+    expect(cross(spots.end, spots.start)).toBe(4);
+    // wherever a gill has just been touched, both ends can still be reached
+    for (const g of gills) for (const p of beside(g.x, g.y)) if (!cellAt(m, p[0], p[1], new Set()).solid) expect(next(p, 'breath_in').length + next(p, 'breath_out').length, `${p}`).toBeGreaterThan(1);
+    for (const c of m.chests) expect((['breath_in', 'breath_out'] as const).some((air) => [...gills.map((g) => beside(g.x, g.y)[0]), spots.end].some((p) => reach(p as [number, number], air, beside(c.x, c.y)))), c.id).toBe(true);
+  });
+
+  it('the Good Neighbour can\'t be walked around, and Pim is behind her', () => {
+    expect(route('oldhall', [8, 13], [14, 4])).not.toBeNull();
+    expect(route('oldhall', [8, 13], [14, 4], [], 'goodNeighbour')).toBeNull();
+    expect(route('oldbrindle', [12, 19], [7, 5])).not.toBeNull();
+  });
+
   it('every part of the hollow has a campfire to rest at', () => {
-    for (const id of ['hollow1', 'hollow2', 'hollow3', 'hollow4', 'hollow5', 'first_hall']) expect(MAPS[id].objects?.some((o) => o.script === 'campfire') && canCampRest(id), id).toBe(true);
+    for (const id of ['hollow1', 'hollow2', 'hollow3', 'lungs', 'hollow4', 'hollow5', 'first_hall', 'oldbrindle', 'oldhall']) expect(MAPS[id].objects?.some((o) => o.script === 'campfire') && canCampRest(id), id).toBe(true);
   });
 
   it('nobody in the square stands on a wall, on a warp or on somebody else, and all of them can be reached', () => {
@@ -287,6 +332,56 @@ function endOfCh9(...flags: string[]) {
 }
 
 describe('chapter 10 story', () => {
+  it('Tam\'s sister is found, brought home, and lights one more lamp', async () => {
+    const st = endOfCh9('ch10_open', 'morvane_home', 'ch10_start', 'vigil_seen');
+    const { c, log } = ctx(st);
+    const before = townLights(st).length;
+    await SCRIPTS['vigil:tam'](c);
+    expect(hasFlag(st, 'pim_quest'), 'the lid has to be off first').toBe(false);
+    st.flags.push('oldwell_open');
+    await SCRIPTS['vigil:tam'](c);
+    expect(questLog(st).find((q) => q.id === 'pim')?.state).toBe('open');
+    await SCRIPTS.pimFound(c);
+    expect(hasFlag(st, 'pim_found'), 'not while the house is held').toBe(false);
+    await SCRIPTS.goodNeighbour(c);
+    expect(log).toContain('battle:boss_goodneighbour');
+    await SCRIPTS.pimFound(c);
+    expect(questLog(st).find((q) => q.id === 'pim')?.state).toBe('report');
+    await SCRIPTS['vigil:tam'](c);
+    expect(questLog(st).find((q) => q.id === 'pim')?.state).toBe('done');
+    expect(townLights(st).length).toBe(before + 1);
+    expect(st.inv.elixir).toBe(4);
+  });
+
+  it('touching a gill turns the breath, and only ever one way at a time', async () => {
+    const st = endOfCh9('ch10_open');
+    const { c } = ctx(st);
+    await SCRIPTS.lungsEnter(c);
+    const air = () => st.flags.filter((f) => /^breath_/.test(f));
+    expect(air()).toEqual(['breath_out']);
+    await SCRIPTS.lungsGill(c);
+    expect(air()).toEqual(['breath_in']);
+    await SCRIPTS.lungsGill(c);
+    expect(air()).toEqual(['breath_out']);
+  });
+
+  it('every pair has one last campfire talk before the Wyrm', () => {
+    const st = endOfCh9('chapter3_done', 'reforged', 'forge_seen');
+    st.flags.push(...PAIRS.flatMap(({ pair }) => [1, 2, 3].map((r) => bondFlag(pair, r))));
+    expect(talksOpen(st)).toEqual([]);
+    st.flags.push('oldwell_open', 'ribs_seen', 'beat_thousandeyed', 'all_awake', 'heart_seen', 'cradle_seen');
+    expect(talksOpen(st).map((t) => pairKey(t.pair)).sort()).toEqual(PAIRS.map(({ pair }) => pairKey(pair)).sort());
+  });
+
+  it('every town has somebody new to talk to in the morning, and not before', () => {
+    for (const m of MORNING) {
+      const n = MAPS[m.map].npcs.find((x) => x.id === `morning_${m.map}`)!;
+      expect(n.showIf).toBe('long_night_over');
+      expect(SCRIPTS[n.talk]).toBeDefined();
+      expect(cellAt(MAPS[m.map], n.x, n.y, new Set()).solid, m.map).toBe(false);
+    }
+  });
+
   it('is closed in play, and nothing of it shows until it is opened', async () => {
     expect(CH10_OPEN).toBe(false);
     const st = endOfCh9('morvane_home');

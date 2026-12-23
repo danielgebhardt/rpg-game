@@ -10,17 +10,19 @@ const e = (d: EnemyDef) => d;
 
 export const ENEMIES10: EnemyDef[] = [
   // ---------------------------------------------------------------- the Well Stair and the Ribs
-  e({ id: 'wellshade', name: 'Well Shade', art: 'wraith', tint: 0x4a6ab0, hp: 1650, atk: 90, def: 46, mag: 88, spd: 28, xp: 760, gold: 300, weak: ['holy', 'fire'], resist: ['dark', 'ice'], tide: -6, moves: [['marrowchill', 1], ['drain', 1], ['nightthread', 1]], steal: 'hiether' }),
-  e({ id: 'ribcrawler', name: 'Rib Crawler', art: 'spider', tint: 0xc8bca8, hp: 1900, atk: 146, def: 56, mag: 30, spd: 30, xp: 780, gold: 310, weak: ['fire'], resist: ['dark'], moves: [['attack', 2], ['ribcrack', 1]], drop: ['megatonic', 0.12], steal: 'megatonic' }),
-  e({ id: 'marrowworm', name: 'Marrow Worm', art: 'worm', tint: 0x9a7a9a, hp: 2300, atk: 152, def: 50, mag: 40, spd: 14, xp: 820, gold: 340, weak: ['bolt'], resist: ['ice'], moves: [['attack', 3], ['ribcrack', 1]], drop: ['megatonic', 0.15], steal: 'elixir' }),
-  e({ id: 'scaleling', name: 'Scale of Night', art: 'imp', tint: 0x3a1a5a, hp: 1500, atk: 110, def: 48, mag: 92, spd: 36, xp: 740, gold: 290, weak: ['holy'], resist: ['dark'], tide: -6, moves: [['nightthread', 2], ['darkwave', 1]], steal: 'hiether' }),
+  e({ id: 'wellshade', name: 'Well Shade', art: 'wraith', tint: 0x4a6ab0, hp: 1650, atk: 108, def: 46, mag: 106, spd: 28, xp: 760, gold: 300, weak: ['holy', 'fire'], resist: ['dark', 'ice'], tide: -6, moves: [['marrowchill', 1], ['drain', 1], ['nightthread', 1]], steal: 'hiether' }),
+  e({ id: 'ribcrawler', name: 'Rib Crawler', art: 'spider', tint: 0xc8bca8, hp: 1900, atk: 175, def: 56, mag: 36, spd: 30, xp: 780, gold: 310, weak: ['fire'], resist: ['dark'], moves: [['attack', 2], ['ribcrack', 1]], drop: ['megatonic', 0.12], steal: 'megatonic' }),
+  e({ id: 'marrowworm', name: 'Marrow Worm', art: 'worm', tint: 0x9a7a9a, hp: 2300, atk: 182, def: 50, mag: 48, spd: 14, xp: 820, gold: 340, weak: ['bolt'], resist: ['ice'], moves: [['attack', 3], ['ribcrack', 1]], drop: ['megatonic', 0.15], steal: 'elixir' }),
+  e({ id: 'scaleling', name: 'Scale of Night', art: 'imp', tint: 0x3a1a5a, hp: 1500, atk: 132, def: 48, mag: 110, spd: 36, xp: 740, gold: 290, weak: ['holy'], resist: ['dark'], tide: -6, moves: [['nightthread', 2], ['darkwave', 1]], steal: 'hiether' }),
   // ---------------------------------------------------------------- the Dreaming
-  e({ id: 'baddream', name: 'Bad Dream', art: 'pixie', tint: 0xe890c0, hp: 1550, atk: 80, def: 42, mag: 98, spd: 40, xp: 800, gold: 310, weak: ['bolt'], resist: ['holy'], moves: [['softvoice', 1], ['nightthread', 2]], steal: 'hiether' }),
-  e({ id: 'sleepwalker', name: 'Sleepwalker', art: 'knight', tint: 0xa8a0d8, hp: 2400, atk: 158, def: 64, mag: 30, spd: 18, xp: 860, gold: 360, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], drop: ['megatonic', 0.15], steal: 'megatonic' }),
-  e({ id: 'countedsheep', name: 'The Hundredth Hare', art: 'hare', tint: 0xf0e8ff, hp: 1700, atk: 150, def: 44, mag: 60, spd: 46, xp: 780, gold: 330, weak: ['fire'], moves: [['attack', 2], ['softvoice', 1]], steal: 'elixir' }),
+  e({ id: 'baddream', name: 'Bad Dream', art: 'pixie', tint: 0xe890c0, hp: 1550, atk: 96, def: 42, mag: 118, spd: 40, xp: 800, gold: 310, weak: ['bolt'], resist: ['holy'], moves: [['softvoice', 1], ['nightthread', 2]], steal: 'hiether' }),
+  e({ id: 'sleepwalker', name: 'Sleepwalker', art: 'knight', tint: 0xa8a0d8, hp: 2400, atk: 190, def: 64, mag: 36, spd: 18, xp: 860, gold: 360, weak: ['ice'], resist: ['fire'], moves: [['attack', 2], ['tackle', 1]], drop: ['megatonic', 0.15], steal: 'megatonic' }),
+  e({ id: 'countedsheep', name: 'The Hundredth Hare', art: 'hare', tint: 0xf0e8ff, hp: 1700, atk: 180, def: 44, mag: 72, spd: 46, xp: 780, gold: 330, weak: ['fire'], moves: [['attack', 2], ['softvoice', 1]], steal: 'elixir' }),
   // ---------------------------------------------------------------- the Heart Road
-  e({ id: 'heartguard', name: 'Heart Guard', art: 'golem', tint: 0x5a2a6a, hp: 2700, atk: 166, def: 70, mag: 40, spd: 14, xp: 960, gold: 400, weak: ['holy'], resist: ['dark', 'fire'], moves: [['attack', 2], ['ribcrack', 1]], drop: ['elixir', 0.08], steal: 'elixir' }),
-  e({ id: 'umbralwing', name: 'Umbral Wing', art: 'drake', tint: 0x4a2a8a, hp: 2300, atk: 140, def: 56, mag: 100, spd: 32, xp: 940, gold: 390, weak: ['ice', 'holy'], resist: ['dark'], tide: -8, moves: [['oldember', 1], ['attack', 2], ['darkwave', 1]], steal: 'hiether' }),
+  e({ id: 'heartguard', name: 'Heart Guard', art: 'golem', tint: 0x5a2a6a, hp: 2700, atk: 199, def: 70, mag: 48, spd: 14, xp: 960, gold: 400, weak: ['holy'], resist: ['dark', 'fire'], moves: [['attack', 2], ['ribcrack', 1]], drop: ['elixir', 0.08], steal: 'elixir' }),
+  e({ id: 'umbralwing', name: 'Umbral Wing', art: 'drake', tint: 0x4a2a8a, hp: 2300, atk: 168, def: 56, mag: 120, spd: 32, xp: 940, gold: 390, weak: ['ice', 'holy'], resist: ['dark'], tide: -8, moves: [['oldember', 1], ['attack', 2], ['darkwave', 1]], steal: 'hiether' }),
+  // ---------------------------------------------------------------- the Lungs
+  e({ id: 'heldbreath', name: 'Held Breath', art: 'wraith', tint: 0x7ac8c0, hp: 1900, atk: 110, def: 44, mag: 122, spd: 38, xp: 880, gold: 350, weak: ['fire'], resist: ['ice'], moves: [['marrowchill', 2], ['nightthread', 1]], steal: 'hiether' }),
 
   // ---------------------------------------------------------------- bosses
   // the Thousand-Eyed: every blow shuts an eye, and every eye left open burns someone
@@ -55,6 +57,13 @@ export const ENEMIES10: EnemyDef[] = [
   e({ id: 'firstsinger', name: 'Shade of the Singer', art: 'firstsinger', tint: 0x8ab89a, hp: 3600, atk: 120, def: 50, mag: 122, spd: 20, xp: 3400, gold: 2500, weak: ['fire'], resist: ['dark', 'ice'], moves: [['lasthymn', 2], ['nightthread', 2], ['softvoice', 1]], boss: true, steal: 'elixir' }),
   e({ id: 'firstrogue', name: 'Shade of the Rogue', art: 'firstrogue', tint: 0x9a7ac8, hp: 3800, atk: 215, def: 46, mag: 50, spd: 44, xp: 3400, gold: 2500, weak: ['holy'], resist: ['dark'], moves: [['fingerknives', 2], ['attack', 2], ['quickexit', 1]], boss: true, steal: 'elixir' }),
 
+  // ---------------------------------------------------------------- Old Brindle (optional)
+  // the Good Neighbour: whatever the party puts on, she borrows
+  e({ id: 'goodneighbour', name: 'The Good Neighbour', art: 'goodneighbour', tint: 0xb07a5a, hp: 13500, atk: 280, def: 54, mag: 150, spd: 22, xp: 5200, gold: 6000, weak: ['ice'], resist: ['fire', 'dark'], moves: [['spoonrap', 2], ['hotcrumbs', 2], ['tuckedin', 1]], boss: true,
+    mech: { borrow: { text: 'She borrows that, just for a minute.' } },
+    charge: { skill: 'kettleson', every: 5, text: 'She puts the kettle on.' },
+    phases: [{ below: 0.5, text: 'She puts on one more coat. It is yours.', power: 1.1, moves: [['spoonrap', 2], ['sparecoat', 2], ['tuckedin', 1], ['hotcrumbs', 1]] }], steal: 'elixir' }),
+
   // ---------------------------------------------------------------- bounties from the vigil board
   // the Tallyman: counts you out, and shuts his ledger on you
   e({ id: 'tallyman', name: 'The Tallyman', art: 'tallyman', tint: 0x3a4a3a, hp: 13400, atk: 300, def: 54, mag: 174, spd: 26, xp: 3600, gold: 0, weak: ['fire'], resist: ['dark'], tide: -12, moves: [['finalsum', 1], ['inkrain', 2], ['attack', 2]], boss: true,
@@ -83,6 +92,12 @@ export const TROOPS10: Record<string, string[]> = {
   wy8: ['heartguard', 'scaleling'],
   wy9: ['umbralwing', 'umbralwing'],
   wy10: ['heartguard', 'umbralwing'],
+  // the Lungs
+  wy11: ['heldbreath', 'heldbreath'],
+  wy12: ['heldbreath', 'ribcrawler', 'wellshade'],
+  // Old Brindle
+  wy13: ['sleepwalker', 'sleepwalker'],
+  wy14: ['baddream', 'sleepwalker', 'countedsheep'],
   // a dream that was believed
   wy_nightmare: ['baddream', 'sleepwalker', 'baddream'],
   boss_thousandeyed: ['thousandeyed'],
@@ -90,6 +105,7 @@ export const TROOPS10: Record<string, string[]> = {
   boss_umbralwyrm: ['umbralwyrm'],
   boss_wyrmunbound: ['wyrmunbound'],
   boss_firstfour: ['firstwitch', 'firstsinger', 'firstknight', 'firstrogue'],
+  boss_goodneighbour: ['goodneighbour'],
   bounty_tallyman: ['tallyman'],
   bounty_gulpjaw: ['gulpjaw'],
   bounty_unlitrider: ['unlitrider'],

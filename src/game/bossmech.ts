@@ -40,6 +40,8 @@ export interface Mech {
   eyes?: { start: number; more: number; max: number; burn: number; stare: string; shut: string };
   /** at the end of a round it heals this share of its HP for every hero who is asleep */
   feast?: { share: number; text: string };
+  /** at the end of a round it takes every Ward, Frost Ward and Battle Cry off the heroes and puts them on itself */
+  borrow?: { text: string };
   /** drags the Tide `pull` toward Dusk every round; at full Dusk night falls on everyone with a spell of `power`, and
    * the Tide springs back to `reset` */
   nightfall?: { pull: number; power: number; reset: number; text: string };
@@ -323,6 +325,19 @@ export function mechRoundEnd(b: Battle, evs: Ev[], tools: MechTools) {
         say(evs, d.feast.text);
         evs.push({ t: 'heal', side: t.side, idx: t.idx, amount, hp: t.hp });
       }
+    }
+    if (d.borrow) {
+      let took = false;
+      for (const h of b.heroes)
+        for (const k of ['atkUp', 'defUp', 'frostUp'] as const) {
+          if (!up(h) || h.inside || !h.status[k]) continue;
+          t.status[k] = Math.max(t.status[k] ?? 0, h.status[k]!);
+          h.status[k] = 0;
+          took = true;
+          evs.push({ t: 'status', side: 'hero', idx: h.idx, status: k, on: false });
+          evs.push({ t: 'status', side: t.side, idx: t.idx, status: k, on: true });
+        }
+      if (took) say(evs, d.borrow.text);
     }
     if (d.nightfall) {
       tools.tide(-d.nightfall.pull);

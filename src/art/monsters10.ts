@@ -182,6 +182,51 @@ export const ART10: Record<string, (t: RGB) => PixelCanvas> = {
     p.outline(0x08030f);
     return p;
   },
+  // the Good Neighbour: a round old woman in everybody's coats, a teacup in one hand and a very long arm to pass it with
+  goodneighbour(t) {
+    const p = new PixelCanvas(60, 66);
+    p.ellipse(30, 63, 24, 3, 0x0c0a10);
+    // coats, one over another, each a different colour
+    for (const [w, y, c] of [[26, 22, t], [22, 20, 0x5a7a9a], [18, 19, 0x8a5a8a], [14, 18, 0x5a8a5a]] as const)
+      p.poly([[30 - w * 0.45, y], [30 + w * 0.45, y], [30 + w, 62], [30 - w, 62]], (x) => (x < 30 ? lighten(c, 0.12) : darken(c, 0.22)));
+    for (let y = 26; y < 60; y += 6) p.ellipse(30, y, 1.4, 1.4, [0xe8d080, 0xd05050, 0xe8e8f0][(y / 6) % 3 | 0]);
+    for (const [x, y] of [[14, 48], [44, 44], [20, 36]]) {
+      p.rect(x, y, 6, 6, 0xc8a870);
+      p.rect(x, y, 6, 1, 0x5a4030);
+    }
+    // the long arm, and the cup
+    p.line(40, 27, 53, 32, 0x5a7a9a, 5);
+    p.line(53, 32, 50, 46, 0x4a6a8a, 4);
+    p.ellipse(50, 47, 2.5, 2.5, 0xe8c8b0);
+    p.rect(46, 48, 9, 5, 0xf0f0f8);
+    p.rect(47, 49, 7, 1, 0x7a4a2a);
+    p.px(55, 50, 0xf0f0f8);
+    p.px(49, 45, 0xc8c8d8);
+    // the other hand is already in your pocket
+    p.line(19, 27, 8, 36, lighten(t, 0.1), 5);
+    p.line(8, 36, 5, 50, t, 3);
+    for (let i = 0; i < 4; i++) p.line(3 + i * 2, 50, 2 + i * 2, 57, 0xe8c8b0);
+    // face: a bun, round cheeks, and eyes like two lit windows
+    p.ellipse(30, 4, 5, 4, 0xc8c8d0);
+    p.ellipse(30, 13, 11, 10, 0xc8c8d0);
+    p.ellipse(30, 15, 8.5, 8, shade3(0xe8c8b0, 0.15, 0.3));
+    for (const x of [24, 32]) {
+      p.rect(x, 12, 4, 4, 0xffe070);
+      p.rect(x + 2, 12, 1, 4, 0x6a4a1a);
+      p.rect(x, 14, 4, 1, 0x6a4a1a);
+    }
+    p.ellipse(24, 19, 1.8, 1.2, 0xf09090);
+    p.ellipse(36, 19, 1.8, 1.2, 0xe08080);
+    p.line(26, 20, 34, 20, 0x7a2a2a);
+    p.px(25, 19, 0x7a2a2a);
+    p.px(35, 19, 0x7a2a2a);
+    // a scarf from three different people
+    p.rect(21, 22, 18, 3, 0xd03848);
+    p.rect(27, 22, 6, 3, 0x4080c0);
+    p.rect(23, 25, 4, 9, 0xd0b040);
+    p.outline(INK);
+    return p;
+  },
   // Gulpjaw: mostly mouth, with a well bucket stuck on one tooth
   gulpjaw(t) {
     const p = new PixelCanvas(62, 54);

@@ -9,14 +9,15 @@
  *
  * Flags, in story order: ch10_start > vigil_seen > oldwell_open (Elder Maren) > hollow_seen > ribs_seen > ribs_a, ribs_b >
  * beat_thousandeyed > dreaming_seen > woke_kael, woke_lyra, woke_tobin, woke_vex > all_awake > beat_kinddream >
- * heart_seen > cradle_seen > beat_wyrm > long_night_over > dawn_seen > chapter10_done, game_clear (the credits).
+ * lungs_seen (breath_out and breath_in take turns) > heart_seen > cradle_seen > beat_wyrm > long_night_over > dawn_seen > chapter10_done, game_clear (the credits).
  * Optional: three bounties from the vigil board, the First Four (first_seen > beat_firstfour), the vigil supper
- * (vg_supper) and oil for the road lamps (vg_oil, one more town in the last battle).
+ * (vg_supper) and oil for the road lamps (vg_oil, one more town in the last battle), and Tam's sister in Old Brindle
+ * (pim_quest > oldbrindle_seen > beat_neighbour > pim_found > pim_reward, one more light).
  */
 import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
 import { DAWN_START, VIGIL_START } from '../data/maps10';
-import { PEOPLE10 } from '../data/people10';
+import { MORNING, PEOPLE10 } from '../data/people10';
 import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
 import type { Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
@@ -45,6 +46,7 @@ export function townLights(st: GameState): string[] {
       ['gull_reward', 'Tidewell'],
       ['cm_lamps', 'Candlemere'],
       ['vg_oil', 'The long road'],
+      ['pim_reward', 'The old well'],
     ] as const
   ).flatMap(([f, name]) => (hasFlag(st, f) ? [name] : []));
   return ['Brindle', 'Port Wyn', 'Cinder Hamlet', 'Greyfen', 'Cullet', ...helped];
@@ -400,6 +402,108 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('It thinks about that, and folds itself up like a blanket, and is gone. A cold wind comes down the stair behind it.', '');
   },
 
+  // ------------------------------------------------------------ the Lungs
+  async lungsEnter(c) {
+    flag(c, 'lungs_seen');
+    flag(c, 'breath_out');
+    c.refresh();
+    await c.say('A cold wind blows down the stair, and stops, and blows the other way. The walls go in and out.', '');
+    await c.say('These are its lungs. We\'re in its LUNGS. Nobody eat anything.', 'Vex');
+    await c.say('Violet skin and green skin, look. One of them opens when it breathes out. So the other one...', 'Lyra');
+    await c.say('...opens when it breathes in. And what makes a sleeping thing breathe in?', 'Tobin');
+    await c.say('Something tickling it.', 'Vex');
+  },
+  async lungsGill(c) {
+    if (!(await c.ask('A soft pink fold in the ground, fluttering. Tickle it?'))) return;
+    const out = has(c, 'breath_out');
+    c.st.flags = c.st.flags.filter((f) => f !== 'breath_out' && f !== 'breath_in');
+    flag(c, out ? 'breath_in' : 'breath_out');
+    c.shake();
+    c.sfx('door');
+    c.refresh();
+    await c.say(out ? 'It breathes IN. All the green skins part, and the violet ones snap shut.' : 'It breathes OUT. All the violet skins part, and the green ones snap shut.', '');
+  },
+
+  // ------------------------------------------------------------ Old Brindle, and Tam's sister
+  async vgTam(c) {
+    const say = (t: string) => c.say(t, 'Tam');
+    if (has(c, 'pim_reward')) return say('She won\'t let me hold the matches. I got you to go and FIND her and she won\'t let me hold the MATCHES.');
+    if (has(c, 'pim_found')) {
+      flag(c, 'pim_reward');
+      await say('She came up the ladder and said "What?" Like that! "What?"! I\'m never speaking to her again. Thank you thank you thank you.');
+      await say('This is everything out of my box. There\'s some good string. The other things are Father\'s, he said you were to have them.');
+      await give(c, 'elixir', 4);
+      await give(c, 'hiether', 6);
+      c.refresh();
+      await c.say('Pim is setting out a ring of lanterns round the well. When the towns light theirs, she says, she will light hers.', '');
+      return;
+    }
+    if (!has(c, 'oldwell_open')) return say(PEOPLE10.find((p) => p.id === 'tam')!.vigil);
+    if (!has(c, 'pim_quest')) {
+      await say('My sister said there was no monster, and I said there was, and she said PROVE it, and I said YOU prove it.');
+      await say('So she took Father\'s lantern and went down the ladder. That was before supper.');
+      await c.say('How old is she?', 'Kael');
+      await say('Seven and a HALF.');
+      flag(c, 'pim_quest');
+      await c.say('We\'ll find her.', 'Kael');
+      return;
+    }
+    await say('Her name\'s Pim. She\'s got plaits, and she\'ll say she isn\'t lost.');
+  },
+  async oldBrindleEnter(c) {
+    flag(c, 'oldbrindle_seen');
+    await c.say('It is Brindle. It is Brindle the wrong way round, with its lamps out, at the bottom of a hole.', '');
+    await c.say('That\'s my house. That\'s my house, but it\'s on the wrong side. And it hasn\'t got a door.', 'Kael');
+    await c.say('None of them have. No, wait. That one has.', 'Vex');
+    await c.say('They lay down to keep it company, the first night. The whole village. I do not think anyone ever told them it was all right to get up.', 'Tobin');
+  },
+  async obBaker(c) {
+    await c.say('I can\'t stop, I\'ve bread in. I put it in just now. It\'ll be done by morning.', 'A baker');
+    await c.say('The oven behind her has been cold for three hundred years.', '');
+  },
+  async obMan(c) {
+    await c.say('I\'d lend you my coat, but I\'ve lent it. She always asks so nicely.', 'A man in his shirt');
+  },
+  async obGirl(c) {
+    await c.say('There\'s a new girl. She\'s in the house with the door. She\'s got a real lamp and she won\'t play, she just keeps yawning.', 'A child');
+  },
+  async obOld(c) {
+    await c.say('Is it morning? No? I\'ll have another five minutes, then.', 'An old man');
+  },
+  async obWell(c) {
+    await c.say('The well of Old Brindle. There is a lid on it, and the lid is nailed down from the inside.', '');
+    await c.say('I vote we do NOT go down the well in the village at the bottom of the well.', 'Vex');
+  },
+  async obSign(c) {
+    await c.say('ELDNIRB. Underneath, in chalk: GONE TO BED.', '');
+  },
+  async goodNeighbour(c) {
+    if (has(c, 'beat_neighbour')) return;
+    c.face('player', 'up');
+    await c.say('Visitors! At this hour! Come in, come in, wipe your feet. I\'ve just got the last little one off.', 'The Good Neighbour');
+    await c.say('That\'s Tam\'s sister. In the end bed. Is she breathing?', 'Kael');
+    await c.say('She\'s asleep. They\'re all only asleep. Ma\'am, we have to take her home.', 'Tobin');
+    await c.say('Oh no, dear. Nobody goes home. I\'d never get my things back. You will stop for a cup of something? I\'ll put the kettle on in a minute.', 'The Good Neighbour');
+    await c.say('She\'s wearing five coats and not one of them\'s hers. And I\'ve only got one glove on. I had two when I came in.', 'Vex');
+    if (!(await boss(c, 'boss_goodneighbour', 'beat_neighbour'))) return;
+    await c.say('Oh. Oh, is that the time? I only meant to borrow them until morning.', 'The Good Neighbour');
+    await c.say('It is morning, very nearly. You can give them back now.', 'Tobin');
+    await c.say('She takes the coats off one by one, and folds them, and puts them in a pile by the door. Under the last one there is nobody at all.', '');
+    await c.say('Outside, all over Old Brindle, people are saying good night.', '');
+  },
+  async pimFound(c) {
+    if (!has(c, 'beat_neighbour')) return;
+    await c.say('...What? I wasn\'t asleep.', 'Pim');
+    await c.say('Of course not. Tam sent us.', 'Kael');
+    await c.say('Did he say there was a monster? There ISN\'T one. There was just a lady. She made me a drink and it didn\'t taste of anything.', 'Pim');
+    await c.say('Can you climb a ladder in the dark?', 'Lyra');
+    await c.say('I\'ve got a LANTERN.', 'Pim');
+    flag(c, 'pim_found');
+    c.sfx('door');
+    c.refresh();
+    await c.say('She marches off up the stairs. You can see the light going round and round, all the way to the top.', '');
+  },
+
   // ------------------------------------------------------------ the Heart Road
   async heartEnter(c) {
     flag(c, 'heart_seen');
@@ -443,7 +547,7 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
   async cradleEnter(c) {
     flag(c, 'cradle_seen');
     await c.say('The end of the road. It is a round room, and it is full of Wyrm.', '');
-    await c.say('There is room for one more campfire. Tobin builds it. Nobody talks for a bit.', '');
+    await c.say('There is room for one more campfire. Tobin builds it. For a while nobody says anything.', '');
     await c.say('Same heartbeat?', 'Vex');
     await c.say('Same heartbeat.', 'Kael');
   },
@@ -527,8 +631,9 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
   // everyone else in the square, that evening and the next day
   ...Object.fromEntries(
     PEOPLE10.flatMap((p) => [
-      [`vigil:${p.id}`, p.id === 'maren' ? (c: Ctx) => CH10.vgMaren(c) : (c: Ctx) => c.say(p.vigil, p.name)],
+      [`vigil:${p.id}`, p.id === 'maren' ? (c: Ctx) => CH10.vgMaren(c) : p.id === 'tam' ? (c: Ctx) => CH10.vgTam(c) : (c: Ctx) => c.say(p.vigil, p.name)],
       [`dawn:${p.id}`, p.id === 'maren' ? (c: Ctx) => CH10.dawnMaren(c) : (c: Ctx) => c.say(p.dawn, p.name)],
     ]),
   ),
+  ...Object.fromEntries(MORNING.map((m) => [`morning:${m.map}`, (c: Ctx) => c.say(m.text, m.name)])),
 };

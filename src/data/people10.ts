@@ -17,6 +17,19 @@ export interface Guest {
   dawn: string;
 }
 
+/** One more voice in each town once the night is over, from people who weren't there and saw it anyway. */
+export const MORNING: { map: string; x: number; y: number; look: string; dir: Dir; name: string; text: string }[] = [
+  { map: 'wyn', x: 12, y: 7, look: 'sailor', dir: 'down', name: 'Deckhand', text: 'The gulls woke me up. I\'d forgotten they DID that. I threw a boot at them, and then I had a bit of a cry.' },
+  { map: 'cinder', x: 7, y: 13, look: 'man', dir: 'down', name: 'Miner', text: 'We all climbed the ridge to look at it. Then we stayed up there till noon. Nobody\'s dug a thing all day.' },
+  { map: 'greyfen', x: 11, y: 6, look: 'woman', dir: 'down', name: 'Fen farmer', text: 'That big green thing over there is a HILL. It was there the WHOLE TIME.' },
+  { map: 'lanternrest', x: 20, y: 10, look: 'priest', dir: 'down', name: 'Lamplighter', text: 'Nobody\'s told me whether to put them out, so I\'ve left them all lit. They look ever so silly. I like it.' },
+  { map: 'hearthwick', x: 16, y: 13, look: 'boy', dir: 'down', name: 'Small boy', text: 'Nan told me about puddles. I thought she\'d made them up! I\'ve been in four!' },
+  { map: 'tidewell', x: 11, y: 8, look: 'oldwoman', dir: 'down', name: 'Cockle picker', text: 'The tide came in gold. All of it, right up the sand. I stood there with my bucket like a fool.' },
+  { map: 'cullet', x: 10, y: 14, look: 'man', dir: 'down', name: 'Glassblower', text: 'The glass is different. Hold it up now and there\'s a colour in it that none of us put there.' },
+  { map: 'candlemere', x: 14, y: 9, look: 'woman', dir: 'down', name: 'Villager', text: 'Somebody\'s got washing out. On a LINE. In the SUN. I\'ve walked round twice to look at it.' },
+  { map: 'lastlight', x: 14, y: 13, look: 'guard', dir: 'down', name: 'Soldier', text: 'We\'re meant to be taking the tents down. Nobody wants to be the first to leave, so we keep finding one more peg.' },
+];
+
 export const PEOPLE10: Guest[] = [
   { id: 'maren', name: 'Elder Maren', x: 18, y: 15, look: 'elder', dir: 'left', vigil: 'The well is where it always was. Rest first, eat something, say what you need to say. It has waited three hundred years. It can wait for supper.', dawn: 'Sit with me on the wall a while. When you are ready to call it finished, say so, and I will ring the bell.' },
   { id: 'sable', name: 'Sable', x: 9, y: 13, look: 'mon:sable', vigil: 'I burned half this village. A woman over there gave me soup. I do not know what to do about the soup.', dawn: 'They have asked me to mend the fence I broke. I have never mended anything. I am told you start at one end.' },
@@ -36,4 +49,5 @@ export const PEOPLE10: Guest[] = [
   { id: 'freed', name: 'A freed prisoner', x: 8, y: 9, look: 'man', dir: 'right', showIf: 'freed_prisoners', vigil: 'You opened a cage once and didn\'t wait to be thanked. So: thank you. There are nineteen of us here. Tell us where to stand.', dawn: 'I\'m going home. I walked out here and then I thought, I can just go HOME. It\'s that way!' },
   { id: 'wick', name: 'Wick', x: 14, y: 11, look: 'boy', dir: 'up', showIf: 'wick_reward', vigil: 'I get to light Lanternrest\'s last lamp! From HERE! There\'s a string! It\'s a really long string!', dawn: 'The string worked! It worked! Did you see it? Were you busy?' },
   { id: 'tam', name: 'Tam', x: 20, y: 16, look: 'boy', dir: 'up', vigil: 'My sister says there\'s a monster in the well. I said there\'s ALWAYS been a monster in the well. Nobody listens to me.', dawn: 'I TOLD them there was a monster in the well.' },
+  { id: 'pim', name: 'Pim', x: 19, y: 17, look: 'girl', dir: 'up', showIf: 'pim_reward', vigil: 'I\'m putting lanterns all round the edge, so you can find the way back up. I got lost because nobody had. I\'m FIXING it.', dawn: 'I wasn\'t scared. Tam was scared. I was asleep, that\'s completely different.' },
 ];

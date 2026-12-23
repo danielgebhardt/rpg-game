@@ -1083,6 +1083,23 @@ def('dreamdoor', (p) => {
   p.px(10, 10, 0xfff0a0);
   p.outline(0x4a3a6a);
 });
+// skin across a gap in the Wyrm's lungs: violet ones part when it breathes out, green ones when it breathes in
+for (const [name, c] of [['membraneOut', 0xa050c8], ['membraneIn', 0x30a898]] as const)
+  def(name, (p) => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.px(x, y, mix(c, 0x140c1e, 0.25 + 0.35 * Math.abs(Math.sin((x + Math.sin(y / 2.5) * 2) / 2.4))));
+    p.line(8, 0, 7, 15, lighten(c, 0.45));
+    p.line(8, 5, 14, 2, lighten(c, 0.25));
+    p.line(7, 9, 1, 12, lighten(c, 0.25));
+  });
+def('gill', (p) => {
+  p.ellipse(8, 9, 6.5, 6.5, shade3(0x9a5a78, 0.25, 0.35));
+  for (const y of [5, 8, 11]) {
+    p.line(4, y, 8, y + 1, 0x4a1c34);
+    p.line(8, y + 1, 12, y, 0x4a1c34);
+    p.line(4, y - 1, 12, y - 1, 0xe0a0b8);
+  }
+  p.outline(0x1a0a2c);
+});
 def('wellOpen', (p) => {
   // no roof or bucket any more: a ladder going down into a violet light
   p.ellipse(8, 9, 7.5, 6.5, shade3(0x9a9aa8, 0.2, 0.35));

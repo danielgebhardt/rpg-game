@@ -31,6 +31,12 @@ const all: Skill[] = [
   s({ id: 'coldspark', name: 'Cold Spark', target: 'enemy', kind: 'magic', power: 60, element: 'bolt', fx: 'bolt' }),
   s({ id: 'lasthymn', name: 'Last Hymn', target: 'allies', kind: 'heal', power: 260, fx: 'heal' }),
   s({ id: 'fingerknives', name: 'Finger Knives', target: 'enemy', kind: 'phys', power: 0.75, hits: 2, status: 'poison', chance: 0.4, fx: 'poison' }),
+  // the Good Neighbour
+  s({ id: 'spoonrap', name: 'Rap on the Knuckles', target: 'enemy', kind: 'phys', power: 1.5, fx: 'slash' }),
+  s({ id: 'hotcrumbs', name: 'Hot Crumbs', target: 'enemies', kind: 'magic', power: 58, element: 'fire', fx: 'fire' }),
+  s({ id: 'tuckedin', name: 'Tucked In', target: 'enemy', kind: 'magic', power: 84, element: 'dark', status: 'sleep', chance: 0.3, fx: 'sleep' }),
+  s({ id: 'kettleson', name: 'Kettle\'s On', target: 'enemies', kind: 'magic', power: 135, element: 'fire', fx: 'meteor' }),
+  s({ id: 'sparecoat', name: 'Somebody\'s Coat', target: 'enemies', kind: 'phys', power: 0.95, fx: 'slash' }),
   // the bounties
   s({ id: 'finalsum', name: 'Final Sum', target: 'enemy', kind: 'status', power: 0, status: 'doom', chance: 0.8, fx: 'dark' }),
   s({ id: 'inkrain', name: 'Red Ink', target: 'enemies', kind: 'magic', power: 72, element: 'dark', fx: 'dark' }),

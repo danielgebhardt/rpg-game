@@ -150,6 +150,25 @@ try {
     await warp('hollow1', 21, 6, 'right');
     await shot('c10-04-gulpjaw-map');
     await boss('huntGulpjaw', 'gulpjaw', 'c10-05-gulpjaw', () => swallowed('c10-06-gulpjaw-swallows'));
+    // Tam's sister: the village under the village, and the one house in it with a door
+    await run('vigil:tam');
+    await warp('oldbrindle', 12, 19, 'up');
+    await settle();
+    await shot('c10-33-old-brindle');
+    await warp('oldbrindle', 7, 6, 'up');
+    await shot('c10-34-one-door');
+    await warp('oldhall', 8, 13, 'up');
+    await shot('c10-35-old-hall');
+    await boss('goodNeighbour', 'goodneighbour', 'c10-36-good-neighbour', async () => {
+      await ev(() => { for (const h of (window as any).__rpg.battle.b.heroes) h.status.defUp = 4; });
+      await defendRound();
+      const worn = await ev(() => { const b = (window as any).__rpg.battle.b; return { foe: b.enemies[0].status.defUp as number, hero: b.heroes.some((h: any) => h.status.defUp) }; });
+      ok(worn.foe > 0 && !worn.hero, 'the Ward changes hands', JSON.stringify(worn));
+      await shot('c10-37-borrowed');
+    });
+    await run('pimFound');
+    await run('vigil:tam');
+    ok((await st()).flags.includes('pim_reward'), 'Pim is home', 'the side quest does not finish');
     await warp('hollow2', 15, 18, 'up');
     await settle();
     await shot('c10-07-ribs');
@@ -184,6 +203,19 @@ try {
     await warp('hollow3', 14, 11, 'up');
     await shot('c10-14-dream-gate');
     await boss('kindDream', 'kinddream', 'c10-15-kinddream');
+    // the Lungs: a gill turns the breath, and the skins really open and shut
+    await warp('lungs', 4, 16, 'up');
+    await settle();
+    await shot('c10-38-lungs');
+    await warp('lungs', 19, 13, 'up');
+    const skin = () => ev(() => { const c = (window as any).__rpg.world.cells; return { out: c[13][12].solid as boolean, in: c[13][21].solid as boolean }; });
+    const a = await skin();
+    await shot('c10-39-breath-out');
+    await key('z', 400);
+    await settle();
+    const b = await skin();
+    await shot('c10-40-breath-in');
+    ok(!a.out && a.in && b.out && !b.in, 'the breath turns, and the skins with it', JSON.stringify([a, b]));
     await warp('hollow4', 14, 7, 'up');
     await settle();
     await shot('c10-16-heart-road');
@@ -252,6 +284,8 @@ try {
     await settle();
     ok((await st()).map === 'brindle_dawn' && (await idle()), 'the game goes on in the morning', `stuck on ${(await st()).map}`);
     await shot('c10-32-after');
+    await warp('wyn', 12, 9, 'up');
+    await shot('c10-41-morning-elsewhere');
   }
 } finally {
   if (errors.length) fail(`page errors:\n${errors.join('\n')}`);

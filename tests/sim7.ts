@@ -162,7 +162,7 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
     }
     if (u.id === 'vex') return sk(b, st, i, 'thousandcuts', t) ?? (u.mp >= 5 ? sk(b, st, i, 'twinfang', t) : null) ?? { kind: 'attack', target: t };
     if (u.id === 'tobin') {
-      if (boss && (o.ward ? o.ward !== 'never' && !u.status.defUp && !u.status.frostUp : b.round % 5 === 1)) {
+      if (boss && !(smart && boss.m?.def.borrow) && (o.ward ? o.ward !== 'never' && !u.status.defUp && !u.status.frostUp : b.round % 5 === 1)) {
         const a = sk(b, st, i, o.ward === 'frost' ? 'frostward' : 'shield');
         if (a) return a;
       }

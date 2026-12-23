@@ -11,6 +11,7 @@ import { ISLE_GATES, ISLE_NPCS, ISLE_TRIGGERS, ISLE_WARPS, ISLE_ZONE, MAPS7 } fr
 import { MAPS8 } from './maps8';
 import { LASTLIGHT_AT, MAPS9 } from './maps9';
 import { MAPS10 } from './maps10';
+import { MORNING } from './people10';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -1150,6 +1151,9 @@ export const MAPS: Record<string, MapDef> = {
   ...MAPS9,
   ...MAPS10,
 };
+
+// the morning after chapter 10, a new voice in every town
+for (const m of MORNING) MAPS[m.map].npcs.push({ id: `morning_${m.map}`, x: m.x, y: m.y, look: m.look, dir: m.dir, talk: `morning:${m.map}`, showIf: 'long_night_over' });
 
 /** the arrival scene to play on entering a map, if any (see MapDef.arrive) */
 export function arrivalScript(map: MapDef, flags: readonly string[]): string | null {

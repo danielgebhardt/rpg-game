@@ -28,7 +28,7 @@ const lines = Object.values(ENEMIES).flatMap((e) => [
     // and chapter 9's
     m?.bind?.freeText, m?.veil?.dusk.text, m?.veil?.twilight.text, m?.veil?.dawn.text, m?.rewind?.text, m?.rewind?.back, m?.rewind?.jam, m?.struggle?.text, m?.bind?.text, m?.mark?.text, m?.echo?.text]),
   // and chapter 10's
-  ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.eyes?.stare, m?.eyes?.shut, m?.feast?.text, m?.nightfall?.text, m?.swallow?.text, m?.swallow?.freeText]),
+  ...[e.mech, ...(e.phases ?? []).map((p) => p.mech)].flatMap((m) => [m?.eyes?.stare, m?.eyes?.shut, m?.feast?.text, m?.borrow?.text, m?.nightfall?.text, m?.swallow?.text, m?.swallow?.freeText]),
 ]).filter((t): t is string => !!t);
 
 describe('boss messages', () => {
@@ -67,7 +67,7 @@ describe('boss messages', () => {
 
 /** From Morvane's Shadow on, the lines before a fight are clues to what the foe does; working out the answer is the player's. */
 const CLUES_ONLY = new Set(['boss_shadow', 'boss_chainwarden', 'boss_lampeater', 'boss_silver', 'boss_stoppedhour', 'boss_keepermorvane', 'boss_riderblack', 'boss_answerer',
-  'boss_thousandeyed', 'boss_kinddream', 'boss_umbralwyrm', 'boss_wyrmunbound', 'boss_firstfour', 'bounty_gulpjaw', 'bounty_tallyman', 'bounty_unlitrider']);
+  'boss_thousandeyed', 'boss_kinddream', 'boss_umbralwyrm', 'boss_wyrmunbound', 'boss_firstfour', 'boss_goodneighbour', 'bounty_gulpjaw', 'bounty_tallyman', 'bounty_unlitrider']);
 const ANSWER = /\b(guard up|defend|hit it|hitting|swings? at|nobody swings|get used to|holy|lightning|healer|healing|all we have|at once|goes last|bring the dawn|toward the dawn)\b/i;
 
 /** The hints belong just before the fight: every boss with a trick to it gets one there. */
@@ -102,6 +102,7 @@ describe('hints before the battle', () => {
     ['kindDream', 'boss_kinddream', /nobody yawn/i],
     ['theWyrm', 'boss_umbralwyrm', /touches the bottom/i],
     ['firstFour', 'boss_firstfour', /how still he stands[\s\S]*burning in the witch/i],
+    ['goodNeighbour', 'boss_goodneighbour', /five coats[\s\S]*only got one glove/i],
     ['huntGulpjaw', 'bounty_gulpjaw', /don't think it chews/i],
     ['huntTallyman', 'bounty_tallyman', /three little ticks/i],
     ['huntRider', 'bounty_unlitrider', /closing up while/i],
