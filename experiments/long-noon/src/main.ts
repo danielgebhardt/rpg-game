@@ -1,5 +1,5 @@
 /**
- * Dawnshard II: The Long Noon, in HD-2D. Its own page for now, so the first game is untouched. Rules, data, story and
+ * Dawnshard II: The Long Noon, in HD-2D. Its own page, opened from the first game's opening screen (src/game/scenes/PickScene.ts). Rules, data, story and
  * saves are src/noon/; the renderer, windows and sounds are the first game's HD-2D version (experiments/hd2d).
  */
 import { currentMusic, pauseAudioWhenHidden } from '../../hd2d/core/game/audio';

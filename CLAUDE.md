@@ -18,14 +18,16 @@
 - CI: `.github/workflows/pages.yml` tests, builds and deploys `dist/` to GitHub Pages on push to main.
 - Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
   `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
-  ignores that path. They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
+  ignores that path, except for the second game's. They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
 
 ## Code map
 - `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).
 - `src/world/legend.ts`: what each map character means per map kind (walls auto-pick top/face tiles).
 - `src/game/state.ts` (save state, stats, equip, XP), `battle.ts` (pure battle rules -> events),
   `scripts.ts` (story/dialogue as async functions over a Ctx), `session.ts` (current game + settings).
-- Scenes: Boot (builds textures), Title, World (exploration, tap-to-walk A*, joystick, encounters),
+- Opening screen: `PickScene` (after Boot) picks the first or the second game and shows each one's newest save. The top half starts `TitleScene` with `{ open: true }`; the bottom half goes to
+  `experiments/long-noon/`. Both title menus have "Other game" to come back. Browser checks land on the first game's title instead (`window.__noPick`, set by `phone()` in `e2e/lib.ts`; `phone(true)` doesn't). Checked by `e2e/pick.ts`.
+- Scenes: Boot (builds textures), Pick, Title, World (exploration, tap-to-walk A*, joystick, encounters),
   Battle (animates battle events), GameOver. UI: `src/ui/ui.ts` (windows, dialogue, menus), `fieldmenu.ts`, `shop.ts`.
 - Party strip while exploring: `src/ui/partyhud.ts` (redraws when `hudKey` changes; layout/colours in `hudlayout.ts`,
   tested in `tests/partyhud.test.ts`, `e2e/partybar.ts`). Hidden behind the field menu and shops (`withoutHud`), off via
@@ -197,8 +199,8 @@
 - The owner plays it without knowing the plot: keep story out of PR text, commit messages, screenshots and replies.
 - It is drawn in HD-2D (the owner's pick). Story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
   from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts) and must not edit it.
-- Its own page, `/rpg-game/experiments/long-noon/`, until the owner has finished the first game. Until then change nothing the first game uses: `dist/` without
-  `experiments/` must build the same with and without `src/noon/` changes.
+- Its own page, `/rpg-game/experiments/long-noon/`, opened from the main page's opening screen (keep the path: old links use it). It is a real game, not an experiment: the deploy fails if it
+  can't be built, and `scripts/experiments.ts` writes its files into the service worker (`withSecondGame` in `scripts/lib/webapp.ts`), which keeps them in a cache of their own (`dawnshard2-*`) for offline play.
 - `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure. Keep drawing out of them.
 - In `experiments/long-noon/src/`: `title.ts`, `roam.ts` (walking about), `dial.ts` (a battle), `places.ts` (a skin per region: ground, walls, trees; battlegrounds in `FIELDS`), `textures.ts`
   (`n:*` textures, trees, props), `moods.ts` (light by story progress), `cast.ts` (people's builds), `art/boss*.ts` (sculpted bosses, joined in `foes.ts`; other foes are the small
@@ -219,6 +221,7 @@
 - A foe's own Dial rules are fields on `Foe` (`data/foes.ts`: `guarded`, `tolls`, `interest`, `flips`, `glare`, `startles`, `basks`, `thieves`, `lofty`, `murky`, `sips`, `copies`, `backward`, `precedence`, `vain`, `fussy`, `lengthens`, `night`, `hangs`, `rouses`, `leaps`, `wanes`, `crows`, `ties`, `grudges`, `scarce`), coded in battle.ts; give each boss a different one.
   Anything that moves a turn must show in `forecast` too.
 - Boss balance is judged by `low` (the party's HP share at its worst moment, about 0.5-0.65) and `falls` in `tests/noonsim.ts`, not by HP at the end, which healing hides.
+  From chapter 3 on most bosses hit 5 to 24% harder than first written, because the owner found first-game bosses with the same sim results a little easy.
 - The cart between regions: `STOPS` in `story/ch4.ts`. Chapter 6's country has no stop of its own: its way in and out is a person in the orchard (`underDown`, `underUp`). Its tower's two floors (`nadir1`, `nadir2`)
   move each other's bridges (`tests/noonmaps.test.ts` walks both).
 - Chapter 7 sends the party back to people of chapters 4 to 6: `invite(c, who)` (`story/invite.ts`) goes first in their scripts. The big house on its first map is built in `places.ts` (`palace`), not from tiles.
@@ -230,6 +233,7 @@
   The walk in the middle visits older maps (`stop1..4`, `STOPS`): people only there for it are NPCs with `showIf: stopN` in `maps2.ts` to `maps5.ts`, and it is left by `westway` and picked up again at its west sign. Skins `west`, `dusk`, `works`, `edge`, `home`; bridges `span: 'dye'`.
   Boss rules `putsoff`, `dozes`, `stretches`, `tidies`, `unseen`, `dawnIn`. After `ch10_done`: `ui/credits.ts` has rolled, campfires offer "Wait for..." (`waitHere`: `hr_noon`, `hr_evening`, `hr_night`, light in `moods.ts`), and `story/after.ts` gives people new lines
   (for good if they have no quest, else once, so no quest is blocked). `tests/noonch10.test.ts`, `e2e/noonch10.ts`.
+- A scene started by `c.warp(..., then)` or by a beaten foe's `then` is kept in the save (`st.then`) until it is over, so closing the app in the middle plays it again on Continue (`over` in `roam.ts`, `e2e/noonresume.ts`).
 - An autosave is written after any script that set a flag (`run` in `roam.ts`), besides every map change and beaten foe.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays

@@ -23,7 +23,7 @@ globalThis.D = {
     const h = window.__rpg;
     h.stop();
     h.ui.modals.length = 0;
-    document.querySelectorAll('.pick, .battle, .catch, .screen').forEach((e) => e.remove());
+    document.querySelectorAll('.title, .battle, .catch, .screen').forEach((e) => e.remove());
     h.ui.root.classList.remove('paged');
     h.title.close();
     if (h.battle.on) {
