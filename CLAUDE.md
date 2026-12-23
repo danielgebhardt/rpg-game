@@ -32,6 +32,8 @@
 - Party strip while exploring: `src/ui/partyhud.ts` (redraws when `hudKey` changes; layout/colours in `hudlayout.ts`,
   tested in `tests/partyhud.test.ts`, `e2e/partybar.ts`). Hidden behind the field menu and shops (`withoutHud`), off via
   Settings `partyBar`; `ui.topInset` keeps toasts below it.
+- Small map in the corner (setting `minimap`, tap to enlarge): `src/ui/minimap.ts` in 2D, `experiments/hd2d/src/ui/minimap.ts` in HD-2D. What of a dungeon has been seen is shared (`src/world/seen.ts`, kept as `st.seen`).
+  Campfires show a board's "!" while `talksOpen` has a talk (`campfiresOf` in bonds.ts, `fires` in both worlds). Checked by `tests/seen.test.ts`, `e2e/minimap.ts`.
 - Quest log: field menu Quests (`src/game/quests.ts` `questLog`, pure, from flags; tested in `tests/quests.test.ts`, `e2e/quests.ts`).
   A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
 - The main story's next step: `mainStory(st)` (`src/game/mainstory.ts`, exported from quests.ts), one short line and a place per story flag. A new

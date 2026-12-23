@@ -1,6 +1,7 @@
 /** Turns a map (rows of characters) into a lit 3D scene. */
 import * as THREE from 'three';
 import type { MapDef } from '../../core/data/maps';
+import { campfiresOf } from '../../core/data/bonds';
 import { boardsOf } from '../../core/data/bounties';
 import { areaExits, cellAt, exitGroups, fillerFor, sideDoors, type AreaExit, type Cell, type ExitGroup } from '../../core/world/legend';
 import { Geo, mat } from './geo';
@@ -94,6 +95,9 @@ export class Diorama {
   arrows: { o: THREE.Object3D; dx: number; dz: number; x: number; z: number }[] = [];
 
   boards: { x: number; y: number; board: string; o: THREE.Object3D; y0: number }[] = [];
+
+  /** campfires, each with a "!" that shows while there is a talk to have */
+  fires: { x: number; y: number; o: THREE.Object3D; y0: number }[] = [];
 
   /** lit doors into side rooms */
   doors: { x: number; y: number }[] = [];
@@ -443,23 +447,25 @@ export class Diorama {
     }
   }
 
-  /** A "!" over each bounty board; whoever owns the scene shows it while the board has something for the party. */
+  /** A "!" over each bounty board and campfire; whoever owns the scene shows it while there is something for the party. */
   private callBoards() {
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.4) });
-    for (const b of boardsOf(this.map)) {
+    const call = (x: number, y: number, up: number) => {
       const o = new THREE.Group();
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.36, 8), m);
       bar.position.y = 0.32;
       o.add(bar, new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), m));
-      o.position.set(b.x + 0.5, this.height(b.x + 0.5, b.y + 0.5) + 2.1, b.y + 0.5);
+      o.position.set(x + 0.5, this.height(x + 0.5, y + 0.5) + up, y + 0.5);
       o.visible = false;
       this.group.add(o);
-      this.boards.push({ ...b, o, y0: o.position.y });
-    }
+      return { o, y0: o.position.y };
+    };
+    for (const b of boardsOf(this.map)) this.boards.push({ ...b, ...call(b.x, b.y, 2.1) });
+    for (const f of campfiresOf(this.map)) this.fires.push({ ...f, ...call(f.x, f.y, 1.35) });
   }
 
   tick(t: number) {
-    for (const b of this.boards) b.o.position.y = b.y0 + Math.abs(Math.sin(t * 3)) * 0.14;
+    for (const b of [...this.boards, ...this.fires]) b.o.position.y = b.y0 + Math.abs(Math.sin(t * 3)) * 0.14;
     const k = (Math.sin(t * 4) * 0.5 + 0.5) * 0.16;
     for (const a of this.arrows) a.o.position.set(a.x + a.dx * k, a.o.position.y, a.z + a.dz * k);
   }
