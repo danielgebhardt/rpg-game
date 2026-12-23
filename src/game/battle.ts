@@ -10,10 +10,13 @@ import type { Perk } from '../data/shards';
 import { PAIRS, skillFor } from '../data/bonds';
 import { shiftTint, SKILLS, type Element, type Fx, type Skill } from '../data/skills';
 import { mechAction, mechEcho, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechStunned, mechSwap, type MechState } from './bossmech';
+import { keepTide, openingTide } from './night';
 import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
 
 export interface Status {
   poison?: boolean;
+  /** a boss shakes poison off: rounds it still has to run (missing: until cured) */
+  poisonLeft?: number;
   sleep?: number;
   atkUp?: number;
   /** rounds of Ward left: takes WARD_CUT less from every hit */
@@ -94,6 +97,13 @@ export interface Unit {
   perks?: Perk[];
   /** Quickcast: the first skill this battle is still free */
   quickcast?: boolean;
+  /** the share of damage late armour takes off every hit (Item.cut) */
+  cut?: number;
+  /** gifts of gear that work once a battle and are used up */
+  spent?: Perk[];
+  /** a boss Slumber has made falter: it loses its next turn, so a wind-up lands later. Once a battle (`lulled`) */
+  drowsy?: boolean;
+  lulled?: boolean;
 }
 
 export type Action =
@@ -155,6 +165,12 @@ export interface Battle {
   arts?: Record<string, Skill>;
   /** lines said as the battle opens (a boss's shell, or where its weak spot starts) */
   opening?: string[];
+  /** Dawn Arts already used: the first time each battle a pair's Art leaves the partner's own turn free */
+  joined?: string[];
+  /** the orders given so far this round (orders.ts `Round`), so a skill can say why it no longer fits beside them */
+  plan?: (Action | undefined)[];
+  /** a random fight: the Tide it ends on is where the next one here begins (night.ts) */
+  roam?: string;
   /** the last battle: towns that have still to light their lamps (bossmech.ts `LIGHTS`) */
   lights?: string[];
 }
@@ -202,7 +218,8 @@ function tideMul(b: Battle, a: Unit, el?: Element) {
 
 /** Which way a skill pushes the Tide when used. */
 export function skillTide(u: Unit, sk: Skill) {
-  if (sk.push !== undefined) return sk.push;
+  // a foe answering with a hero's skill (`echo`) doesn't pull the Tide to the Dawn for it as they would
+  if (sk.push !== undefined && !(u.side === 'enemy' && sk.push > 0)) return sk.push;
   if (u.side === 'enemy' && u.enemy?.tide !== undefined) return u.enemy.tide;
   if (sk.element === 'fire' || sk.element === 'holy' || sk.kind === 'heal') return TIDE.light;
   if (sk.element === 'ice' || sk.element === 'dark') return TIDE.shadow;
@@ -238,6 +255,7 @@ export function heroUnit(h: Hero, idx: number): Unit {
     umbra: heroPerks(h).includes('umbra'),
     perks: heroPerks(h),
     quickcast: heroPerks(h).includes('quickcast'),
+    cut: ITEMS[h.equip.armor ?? '']?.cut,
   };
 }
 
@@ -278,6 +296,7 @@ export function enemyUnits(troop: string): Unit[] {
       shellDef: d.shell,
       shell: d.shell?.hits,
       stanceDef: d.stance,
+      ...(d.stance?.first && d.stance.kind !== 'both' ? { stance: d.stance.kind } : {}),
       shift: d.shift,
       ...(d.shift ? { weak: d.shift.cycle[0].weak, resist: d.shift.cycle[0].resist, shiftAt: 0 } : {}),
       status: {},
@@ -287,14 +306,21 @@ export function enemyUnits(troop: string): Unit[] {
   });
 }
 
-export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[]; noRun?: boolean } = {}): Battle {
+export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[]; noRun?: boolean; roam?: string } = {}): Battle {
   const enemies = enemyUnits(troop);
   const boss = enemies.some((e) => e.enemy?.boss);
   const kindle = st.party.filter((h) => h.hp > 0 && heroPerks(h).includes('kindle')).length * TIDE.kindle;
-  const tide = Math.max(-100, Math.min(100, (opts.tide ?? 0) + kindle));
+  const tide = Math.max(-100, Math.min(100, (opts.tide ?? (opts.roam !== undefined ? openingTide(st, opts.roam) : 0)) + kindle));
   const guardian = st.party.some((h) => h.hp > 0 && heroPerks(h).includes('guardianWind'));
-  const opening = enemies.flatMap((e) => (e.hp > 0 ? [...(e.shell && e.shellDef ? [e.shellDef.text] : []), ...(e.shift ? [e.shift.cycle[0].text] : [])] : []));
-  return { heroes: st.party.map(heroUnit), enemies, boss, canRun: !boss && !opts.noRun, stolen: [], over: null, rand, round: 0, tide, guardian, opening, arts: Object.fromEntries(PAIRS.map((p) => [p.art, skillFor(st, p.art)])), ...(opts.lights ? { lights: [...opts.lights] } : {}) };
+  // (two of a kind say it once)
+  const opening = [...new Set(enemies.flatMap((e) => (e.hp > 0 ? [...(e.shell && e.shellDef ? [e.shellDef.text] : []), ...(e.stance && e.stanceDef ? [e.stanceDef[e.stance]!] : []), ...(e.shift ? [e.shift.cycle[0].text] : [])] : [])))];
+  const heroes = st.party.map(heroUnit);
+  const bell = heroes.some((h) => alive(h) && hasPerk(h, 'wardbell'));
+  for (const h of heroes.filter(alive)) {
+    if (bell) h.status.defUp = 4;
+    if (hasPerk(h, 'warcry')) h.status.atkUp = 4;
+  }
+  return { heroes, enemies, boss, canRun: !boss && !opts.noRun, stolen: [], over: null, rand, round: 0, tide, guardian, opening, arts: Object.fromEntries(PAIRS.map((p) => [p.art, skillFor(st, p.art)])), ...(opts.lights ? { lights: [...opts.lights] } : {}), ...(opts.roam !== undefined ? { roam: opts.roam } : {}) };
 }
 
 /** A skill as it works in this battle: a Dawn Art has its pair's Bond behind it. */
@@ -317,6 +343,12 @@ const sideOf = (b: Battle, side: Unit['side']) => (side === 'hero' ? b.heroes : 
 const foesOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.enemies : b.heroes);
 const friendsOf = (b: Battle, u: Unit) => (u.side === 'hero' ? b.heroes : b.enemies);
 const hasPerk = (u: Unit, p: Perk) => !!u.perks?.includes(p);
+/** A gift that works once a battle: true the first time it is asked for. */
+function once(u: Unit, p: Perk) {
+  if (!hasPerk(u, p) || u.spent?.includes(p)) return false;
+  u.spent = [...(u.spent ?? []), p];
+  return true;
+}
 
 /** Ward (status `defUp`, from Ward and every skill like it): the share of each hit it takes off, blow or spell. */
 export const WARD_CUT = 0.25;
@@ -325,11 +357,11 @@ export const FROST_WARD_CUT = 0.4;
 const wardCut = (t: Unit) => (t.status.frostUp ? FROST_WARD_CUT : t.status.defUp ? WARD_CUT : 0);
 
 /**
- * Standing cuts to damage taken: Ward, and Stillness (Frost Shard on Tobin, 20%). Every cut multiplies with the
+ * Standing cuts to damage taken: Ward, Stillness (Frost Shard on Tobin, 20%) and what late armour takes off (`cut`). Every cut multiplies with the
  * others and with Defend, a resisted element and the Tide, so each takes its share of what is left and no pile
  * of them reaches zero.
  */
-const guardMul = (t: Unit) => (1 - wardCut(t)) * (hasPerk(t, 'stillness') ? 0.8 : 1);
+const guardMul = (t: Unit) => (1 - wardCut(t)) * (hasPerk(t, 'stillness') ? 0.8 : 1) * (1 - (t.cut ?? 0));
 
 function eff(u: Unit, stat: 'atk' | 'def') {
   // Last Light (Dusk Shard on Kael): below half HP, ATK and DEF +30%
@@ -353,8 +385,8 @@ export const MOST_DODGE = 0.5;
 export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Element) {
   const missChance = Math.min(MOST_DODGE, 0.04 + Math.max(0, (t.spd - a.spd) * 0.004));
   if (b.rand() < missChance) return { miss: true as const };
-  const critChance = a.id === 'vex' ? 0.15 : 0.06;
-  const crit = b.rand() < critChance;
+  const critChance = (a.id === 'vex' ? 0.15 : 0.06) + (hasPerk(a, 'keenEdge') ? 0.1 : 0);
+  const crit = b.rand() < critChance || (hasPerk(a, 'opener') && !a.spent?.includes('opener'));
   const def = crit ? eff(t, 'def') * 0.5 : eff(t, 'def');
   let d = (eff(a, 'atk') * power - def / 3) * (0.88 + b.rand() * 0.12);
   // Shatter (Frost Shard on Vex): critical hits deal double instead of 1.6x
@@ -372,8 +404,17 @@ export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Ele
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.7;
   d *= guardMul(t);
-  return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist };
+  const crit = hasPerk(a, 'spellEdge') && b.rand() < SPELL_CRIT;
+  if (crit) d *= 1.5;
+  return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist, ...(crit ? { crit } : {}) };
 }
+/** How often a spell strikes home for half as much again (the Queen's Hand Glass). */
+export const SPELL_CRIT = 0.15;
+
+/** Who a skill is really cast with: a Shard Art draws on the better of its holder's arms, ATK or MAG. */
+export const armFor = (u: Unit, sk: Pick<Skill, 'tide' | 'pair' | 'kind'>): Unit => (sk.tide && !sk.pair && sk.kind === 'magic' && u.side === 'hero' && u.atk > u.mag ? { ...u, mag: u.atk } : u);
+/** What a skill's damage is multiplied by on this foe: the Bond behind a Dawn Art, a poisoned foe for Twin Fang. */
+export const mulOn = (sk: Pick<Skill, 'mul' | 'vsPoison'>, t: Unit) => (sk.mul ?? 1) * (t.status.poison ? (sk.vsPoison ?? 1) : 1);
 
 /** Returns the damage that got through. */
 function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extract<Ev, { t: 'dmg' }>> = {}): number {
@@ -384,8 +425,13 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
     return 0;
   }
   amount = through;
+  if (t.side === 'hero' && once(t, 'braced')) amount = Math.max(1, Math.round(amount / 2));
+  // the Keeper's Band: one blow a battle that would have felled its wearer leaves them standing
+  const saved = t.side === 'hero' && amount >= t.hp && t.hp > 1 && once(t, 'lastStand');
+  if (saved) amount = t.hp - 1;
   t.hp = Math.max(0, t.hp - amount);
   evs.push({ t: 'dmg', side: t.side, idx: t.idx, amount, hp: t.hp, ...extra });
+  if (saved) evs.push({ t: 'msg', text: `${t.name} refuses to fall!` });
   if (t.status.sleep && b.rand() < 0.5) {
     t.status.sleep = 0;
     evs.push({ t: 'status', side: t.side, idx: t.idx, status: 'sleep', on: false });
@@ -619,8 +665,18 @@ function resolveTargets(b: Battle, u: Unit, target: Skill['target'], chosen: num
 /** The unit really in the battle (a Dawn Art strikes with a merged copy of the pair). */
 const caster = (b: Battle, u: Unit) => sideOf(b, u.side)[u.idx];
 
+/** How much harder the blow that wakes a sleeping foe lands. */
+export const SLEEPER = 1.5;
+
 /** Deal a landed blow, through whatever guard the target has up. Returns the damage really dealt, which is what drains go by. */
-function strike(b: Battle, _u: Unit, t: Unit, amount: number, el: Element | undefined, evs: Ev[], r: { crit?: boolean; weak: boolean; resist: boolean }): number {
+function strike(b: Battle, u: Unit, t: Unit, amount: number, el: Element | undefined, evs: Ev[], r: { crit?: boolean; weak: boolean; resist: boolean }): number {
+  if (r.crit) once(sideOf(b, u.side)[u.idx], 'opener');
+  if (t.side === 'enemy' && t.status.sleep) {
+    // the blow that wakes a sleeper lands on someone with no guard up
+    amount *= SLEEPER;
+    t.status.sleep = 0;
+    evs.push({ t: 'status', side: t.side, idx: t.idx, status: 'sleep', on: false });
+  }
   const g = throughGuard(b, t, amount, el, r.weak, evs);
   const dealt = hurt(b, t, Math.max(1, Math.round(g.amount)), evs, { crit: r.crit, weak: r.weak, resist: r.resist });
   g.after();
@@ -637,6 +693,18 @@ function counter(b: Battle, u: Unit, t: Unit, evs: Ev[]) {
   if (r.miss) evs.push({ t: 'miss', side: back.side, idx: back.idx });
   else hurt(b, back, r.amount, evs, { crit: r.crit });
 }
+
+/** Dawntouched Leather: now and then its wearer answers a blow aimed at them alone. */
+function retort(b: Battle, u: Unit, t: Unit, evs: Ev[]) {
+  if (u.side !== 'enemy' || !hasPerk(t, 'retort') || !canAct(t) || !alive(u) || b.rand() >= 0.35) return;
+  const r = physDamage(b, t, u, 0.7);
+  evs.push({ t: 'msg', text: `${t.name} strikes back!` });
+  if (r.miss) evs.push({ t: 'miss', side: u.side, idx: u.idx });
+  else strike(b, t, u, r.amount, undefined, evs, r);
+}
+
+/** What Steal's own cut is worth beside a plain attack. */
+const STEAL_CUT = 0.7;
 
 function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
   if (sk.id === 'secondchance') {
@@ -655,8 +723,9 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
     evs.push({ t: 'fail', text: 'But nothing happened.' });
     return;
   }
-  const mul = sk.mul ?? 1;
   for (const t of targets) {
+    // Dawnforged Plate: what is thrown at everyone hurts its wearer less
+    const mul = mulOn(sk, t) * (u.side === 'enemy' && sk.target === 'enemies' && hasPerk(t, 'bulwark') ? 0.75 : 1);
     if (sk.kind === 'phys') {
       let dealt = 0;
       for (let h = 0; h < (sk.hits ?? 1); h++) {
@@ -667,10 +736,11 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
         else dealt = strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
       }
       counter(b, u, t, evs);
+      if (sk.target === 'enemy' && dealt) retort(b, u, t, evs);
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
       if (SIPHONS.has(sk.id) && alive(u) && dealt) heal(u, Math.round(dealt / 3), evs);
     } else if (sk.kind === 'magic') {
-      const r = magicDamage(b, u, t, sk.power, sk.element);
+      const r = magicDamage(b, armFor(u, sk), t, sk.power, sk.element);
       if (t.stance === 'mirror') {
         // the mirror throws the spell back at whoever cast it
         evs.push({ t: 'msg', text: 'The spell is thrown back!' });
@@ -695,8 +765,13 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       if (ALSO_WARD.has(sk.id)) tryStatus(b, t, 'defUp', 1, evs);
     } else if (sk.id === 'steal') {
       const item = t.enemy?.steal;
+      // a light cut along with it, so the turn is never for nothing
+      const cut = physDamage(b, u, t, STEAL_CUT);
+      if (cut.miss) evs.push({ t: 'miss', side: t.side, idx: t.idx });
+      else strike(b, u, t, cut.amount, undefined, evs, cut);
+      counter(b, u, t, evs);
       if (!item || t.stolen) evs.push({ t: 'fail', text: 'Nothing to steal.' });
-      else if (b.rand() < 0.55) {
+      else if (hasPerk(u, 'lightfinger') || b.rand() < 0.55) {
         t.stolen = true;
         b.stolen.push(item);
         evs.push({ t: 'msg', text: `Stole ${ITEMS[item]?.name ?? item}!` });
@@ -720,10 +795,14 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
 /** What was stolen in this battle, handed over once; the scene adds it to the bag. */
 export const takeStolen = (b: Battle) => b.stolen.splice(0);
 
+/** How many rounds a boss stays poisoned; casting it again starts the count over. */
+export const BOSS_POISON = 3;
+
 /** `quiet`: a side effect (Smolder) that says nothing when it doesn't land */
 function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, chance: number, evs: Ev[], quiet = false) {
   if (status === 'cure') {
     t.status.poison = false;
+    t.status.poisonLeft = undefined;
     t.status.sleep = 0;
     t.status.doom = 0;
     evs.push({ t: 'status', side: t.side, idx: t.idx, status: 'cure', on: true });
@@ -739,7 +818,18 @@ function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, cha
     evs.push({ t: 'status', side: t.side, idx: t.idx, status, on: true });
     return;
   }
+  // gear that keeps a status off
+  if ((status === 'sleep' && hasPerk(t, 'wakeful')) || ((status === 'poison' || status === 'doom') && hasPerk(t, 'pure'))) {
+    if (!quiet) evs.push({ t: 'miss', side: t.side, idx: t.idx });
+    return;
+  }
   if (status === 'sleep' && t.enemy?.boss) {
+    // a boss doesn't sleep, but once a battle Slumber can make it falter in the middle of a wind-up
+    if (t.charging && !t.lulled && b.rand() < chance) {
+      t.lulled = t.drowsy = true;
+      evs.push({ t: 'msg', text: `${t.name} falters, heavy-eyed.`, long: true });
+      return;
+    }
     evs.push({ t: 'miss', side: t.side, idx: t.idx });
     return;
   }
@@ -752,10 +842,16 @@ function tryStatus(b: Battle, t: Unit, status: NonNullable<Skill['status']>, cha
     if (t.status.doom) return;
     t.status.doom = 3;
   }
-  if (status === 'poison') t.status.poison = true;
+  if (status === 'poison') {
+    t.status.poison = true;
+    if (t.enemy?.boss) t.status.poisonLeft = BOSS_POISON;
+  }
   if (status === 'sleep') t.status.sleep = 2 + Math.floor(b.rand() * 2);
   evs.push({ t: 'status', side: t.side, idx: t.idx, status, on: true, left: status === 'doom' ? t.status.doom : undefined });
 }
+
+/** A thrown flask grows with whoever throws it, so the ones the shops sell late are worth a turn. */
+export const flaskDamage = (damage: number, u: Unit) => (damage + (u.hero?.level ?? 0) ** 2 / 20) * (hasPerk(u, 'apothecary') ? 1.5 : 1);
 
 function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: number, evs: Ev[]) {
   const it = ITEMS[itemId];
@@ -778,7 +874,7 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
     evs.push({ t: 'act', side: u.side, idx: u.idx, label: it.name, fx: fx.element === 'fire' ? 'fire' : fx.element === 'holy' ? 'holy' : fx.element === 'ice' ? 'ice' : 'slash', targets: targets.map((t) => ({ side: t.side, idx: t.idx })) });
     for (const t of targets) {
       const e = elementMul(t, fx.element);
-      strike(b, u, t, Math.round(fx.damage * e.mul * (0.9 + b.rand() * 0.2)), fx.element, evs, { weak: e.weak, resist: e.resist });
+      strike(b, u, t, Math.round(flaskDamage(fx.damage, u) * e.mul * (0.9 + b.rand() * 0.2)), fx.element, evs, { weak: e.weak, resist: e.resist });
     }
     if (fx.element === 'fire' || fx.element === 'holy') shiftTide(b, TIDE.light, evs);
     return;
@@ -797,10 +893,12 @@ function useItem(b: Battle, st: GameState, u: Unit, itemId: string, chosen: numb
     evs.push({ t: 'revive', side: t.side, idx: t.idx, hp: t.hp });
     return;
   }
-  if (fx.hp) heal(t, fx.hp, evs);
+  // Folly's Stopper: whoever wears it gets half as much again out of a bottle
+  const pour = hasPerk(u, 'apothecary') ? 1.5 : 1;
+  if (fx.hp) heal(t, Math.round(fx.hp * pour), evs);
   if (fx.mp) {
     const before = t.mp;
-    t.mp = Math.min(t.mmp, t.mp + fx.mp);
+    t.mp = Math.min(t.mmp, t.mp + Math.round(fx.mp * pour));
     evs.push({ t: 'mp', side: t.side, idx: t.idx, amount: t.mp - before, mp: t.mp });
   }
   if (fx.cure) tryStatus(b, t, 'cure', 1, evs);
@@ -852,6 +950,7 @@ function enemyAction(b: Battle, u: Unit): Action {
 export function runRound(b: Battle, st: GameState, actions: (Action | undefined)[]): Ev[] {
   const evs: Ev[] = [];
   b.round++;
+  b.plan = undefined;
   for (const u of [...b.heroes, ...b.enemies]) u.defending = false;
   // defending takes effect before anyone moves
   b.heroes.forEach((u, i) => {
@@ -907,6 +1006,10 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
   for (const { u, a } of turns) {
     if (b.over) break;
     if (!canAct(u)) continue;
+    if (u.drowsy) {
+      u.drowsy = false;
+      continue;
+    }
     if (a.kind === 'run' || a.kind === 'assist') continue;
     if (u.reeling) {
       // its shell broke before it could move: that was the turn it lost
@@ -924,6 +1027,10 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     }
     if (a.kind === 'defend') {
       evs.push({ t: 'act', side: u.side, idx: u.idx, label: 'Defend', fx: 'defend', targets: [] });
+      if (hasPerk(u, 'breather')) {
+        if (u.hp < u.mhp) heal(u, Math.round(u.mhp * 0.08), evs);
+        gainMp(u, Math.max(1, Math.round(u.mmp * 0.06)), evs);
+      }
       continue;
     }
     if (a.kind === 'attack') {
@@ -942,11 +1049,12 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           else strike(b, u, t, r2.amount, undefined, evs, r2);
         }
         counter(b, u, t, evs);
+        retort(b, u, t, evs);
         if (u.umbra && alive(u) && dealt) heal(u, Math.max(1, Math.round(dealt / 4)), evs);
         if (hasPerk(u, 'smolder') && alive(t) && !t.enemy?.boss && !t.status.poison) tryStatus(b, t, 'poison', 0.3, evs, true);
       }
-      const push = u.side === 'enemy' ? (u.enemy?.tide ?? TIDE.enemyAttack) : u.attuned ? TIDE.attunedAttack : TIDE.heroAttack;
-      shiftTide(b, push, evs);
+      const push = u.side === 'enemy' ? (u.enemy?.tide ?? TIDE.enemyAttack) : (u.attuned ? TIDE.attunedAttack : TIDE.heroAttack) * (hasPerk(u, 'dawnEdge') ? 2 : 1);
+      shiftTide(b, drag(b, u, push), evs);
     } else if (a.kind === 'skill') {
       const sk = battleSkill(b, a.skill);
       if (!sk) continue;
@@ -962,7 +1070,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           evs.push({ t: 'fail', text: sk.tide === 'dawn' ? 'The Tide has turned from the Dawn.' : 'The Tide has turned from the Dusk.' });
           continue;
         }
-        const cost = skillCost(b, sk, u);
+        let cost = skillCost(b, sk, u);
         const partner = sk.pair ? artPartner(b, u, sk) : undefined;
         if (sk.pair && (!partner || !canAct(partner) || partner.mp < cost)) {
           evs.push({ t: 'act', side: u.side, idx: u.idx, label: sk.name, fx: 'defend', targets: [] });
@@ -980,10 +1088,13 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
           evs.push({ t: 'fail', text: 'But nothing happened.' });
           continue;
         }
+        // the Gloam Crown: one skill in four costs nothing
+        if (!sk.pair && cost && hasPerk(u, 'thrift') && b.rand() < 0.25) cost = 0;
         u.mp -= cost;
         if (u.quickcast && sk.mp > 0 && !sk.pair) u.quickcast = false;
         evs.push({ t: 'spend', side: u.side, idx: u.idx, mp: u.mp });
         if (partner) {
+          b.joined = [...(b.joined ?? []), sk.id];
           partner.mp -= cost;
           evs.push({ t: 'spend', side: partner.side, idx: partner.idx, mp: partner.mp });
           // the pair strikes with the better of their two arms
@@ -997,7 +1108,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       applySkill(b, u, sk, a.target, evs);
       // a Shard Art spends the Tide it needed; anything else pushes it
       if (sk.tide) shiftTide(b, -b.tide, evs);
-      else shiftTide(b, skillTide(u, sk) * (sk.kind === 'heal' && hasPerk(u, 'hearthlight') ? 2 : 1), evs);
+      else shiftTide(b, drag(b, u, skillTide(u, sk) * (sk.kind === 'heal' && hasPerk(u, 'hearthlight') ? 2 : 1)), evs);
     } else if (a.kind === 'item') {
       useItem(b, st, u, a.item, a.target, evs);
     }
@@ -1013,6 +1124,11 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         const d = Math.max(1, Math.round(u.mhp / (u.enemy?.boss ? 40 : 12)));
         evs.push({ t: 'msg', text: `${u.name} is hurt by poison.` });
         hurt(b, u, d, evs);
+        if (u.status.poisonLeft !== undefined && --u.status.poisonLeft <= 0) {
+          u.status.poison = false;
+          u.status.poisonLeft = undefined;
+          evs.push({ t: 'status', side: u.side, idx: u.idx, status: 'poison', on: false });
+        }
       }
       if (u.status.doom && alive(u)) {
         u.status.doom--;
@@ -1048,8 +1164,12 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     if (!b.over) bossUpkeep(b, evs);
   }
   syncHeroes(b);
+  if (b.over === 'win' && b.roam !== undefined) keepTide(st, b.roam, b.tide);
   return evs;
 }
+
+/** The First Bell: while its wearer stands, what foes do pulls the Tide to the Dusk only half as far. */
+const drag = (b: Battle, u: Unit, d: number) => (u.side === 'enemy' && d < 0 && b.heroes.some((h) => alive(h) && hasPerk(h, 'slowTide')) ? d / 2 : d);
 
 /** MP a hero pays for a skill: shadow skills cost half at Dusk; Pyre Mind takes 2 off fire; Quickcast makes the first one free. */
 export function skillCost(b: Battle, sk: Skill, u?: Unit) {
@@ -1058,6 +1178,8 @@ export function skillCost(b: Battle, sk: Skill, u?: Unit) {
   if (sk.element === 'dark' && tidePhase(b.tide) === 'dusk') mp = Math.ceil(mp / 2);
   if (u && sk.element === 'fire' && hasPerk(u, 'pyreMind')) mp = Math.max(0, mp - 2);
   if (u && sk.element === 'ice' && hasPerk(u, 'rimeMind')) mp = Math.max(0, mp - 2);
+  if (u && sk.status === 'revive' && hasPerk(u, 'raiser')) mp = 0;
+  if (u && !sk.pair && hasPerk(u, 'frugal')) mp = Math.ceil(mp * 0.75);
   return mp;
 }
 
@@ -1068,10 +1190,22 @@ export function artPartner(b: Battle, u: Unit, sk: Skill): Unit | undefined {
   return b.heroes.find((h) => h.id === other);
 }
 
+/** Is this the pair's first Art of the battle? Then the partner lends a hand and still has their own turn. */
+export const artFree = (b: Battle, sk: Skill) => !!sk.pair && !b.joined?.includes(sk.id);
+
+/** MP a hero has promised to a Dawn Art someone else has ordered this round. */
+export const promised = (b: Battle, u: Unit) =>
+  (b.plan ?? []).reduce((n, a, i) => {
+    const sk = a?.kind === 'skill' && i !== u.idx ? battleSkill(b, a.skill) : undefined;
+    return sk?.pair?.includes(u.id) ? n + skillCost(b, sk, b.heroes[i]) : n;
+  }, 0);
+
 /** Why a hero can't use this skill right now, in a few words; '' if they can. */
 export function skillBlock(b: Battle, u: Unit, sk: Skill): string {
   if (sk.fieldOnly) return 'Not in a battle.';
   if (sk.tide && tidePhase(b.tide) !== sk.tide) return sk.tide === 'dawn' ? 'Only while the Tide is at Dawn.' : 'Only while the Tide is at Dusk.';
+  // an Art spends the whole Tide, so a second one in the same round would come to nothing
+  if (sk.tide && b.plan?.some((a, i) => i !== u.idx && a?.kind === 'skill' && battleSkill(b, a.skill)?.tide)) return 'Another Art is using the Tide this round.';
   // both pay what it costs the one who starts it, as in runRound
   const cost = skillCost(b, sk, u);
   if (sk.pair) {
@@ -1081,6 +1215,7 @@ export function skillBlock(b: Battle, u: Unit, sk: Skill): string {
     if (p.mp < cost) return `${p.name} needs ${cost} MP.`;
   }
   if (u.mp < cost) return `Needs ${cost} MP.`;
+  if (cost && u.mp - promised(b, u) < cost) return `Needs ${cost} MP on top of the Dawn Art.`;
   if (sk.target === 'deadAlly' && b.heroes.every(alive)) return 'Nobody has fallen.';
   if (sk.id === 'smoke' && !b.canRun) return 'There is no escape from this fight.';
   return '';

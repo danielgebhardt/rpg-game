@@ -6,7 +6,7 @@
 import { rng } from '../src/engine/pixel';
 import { SKILLS, type Element } from '../src/data/skills';
 import { PAIRS, bondFlag, heroArts } from '../src/data/bonds';
-import { artPartner, battleSkill, canAct, canUseSkill, runRound, startBattle, tidePhase, type Action, type Battle, type Ev } from '../src/game/battle';
+import { artFree, artPartner, battleSkill, canAct, canUseSkill, runRound, skillCost, startBattle, tidePhase, type Action, type Battle, type Ev } from '../src/game/battle';
 import { addItem, heroSkills, newGame, newHero, raiseShards, type GameState } from '../src/game/state';
 import { kit, sk } from './sim';
 
@@ -220,7 +220,17 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
   });
   if (o.bond && (!charging || cancel) && tidePhase(b.tide) === 'dawn') {
     const art = artTurns(b, st, t);
-    if (art) [acts[art[0]], acts[art[2]]] = [art[1], art[3]];
+    if (art) {
+      const [by, a, partner, assist] = art;
+      const s = battleSkill(b, (a as { skill: string }).skill);
+      const own = acts[partner];
+      const p = b.heroes[partner];
+      const cost = own?.kind === 'skill' ? skillCost(b, SKILLS[own.skill], p) : 0;
+      acts[by] = a;
+      // the pair's first Art of the battle leaves the partner's own turn free
+      if (!artFree(b, s)) acts[partner] = assist;
+      else if (p.mp < cost + skillCost(b, s, b.heroes[by])) acts[partner] = { kind: 'attack', target: t };
+    }
   }
   return runRound(b, st, acts);
 }

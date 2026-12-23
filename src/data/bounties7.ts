@@ -7,7 +7,7 @@ export const BOUNTIES7: Bounty[] = [
     name: 'The Glass Magpie',
     troop: 'bounty_magpie',
     where: 'the rim of Starfall Crater, in the east of the Kiln Isle',
-    blurb: 'Four windows, a church bell and my good teeth. If it gets bored it flies away. The only day it stayed at home was the day of the big storm.',
+    blurb: 'Four windows, a church bell and my good teeth. On a clear day you can see your own face in its feathers. If it gets bored it flies away. The only day it stayed at home was the day of the big storm.',
     gold: 3000,
     item: 'magpiefeather',
     board: 'cullet',

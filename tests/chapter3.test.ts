@@ -62,6 +62,22 @@ describe('chapter 3 balance', () => {
     }
   });
 
+  it('the three bounties can be won at level 13, tricks and all', () => {
+    for (const t of ['bounty_gravewing', 'bounty_saltjaw', 'bounty_smolder']) expect(fight(t, 13, 800, 350, 20).wins, t).toBeGreaterThanOrEqual(16);
+  });
+
+  it('Old Smolder heals less than a party that only attacks deals, so the fight always moves on', () => {
+    const st = party(13, 800, 350);
+    const b = startBattle(st, 'bounty_smolder', rng(3), {});
+    const foe = b.enemies[0];
+    const most = foe.hp;
+    for (let r = 0; r < 5; r++) {
+      for (const h of b.heroes) h.hp = h.mhp;
+      play(b, st, Object.fromEntries(['kael', 'lyra', 'tobin', 'vex'].map((id) => [id, () => ({ kind: 'attack' as const, target: 0 })])));
+    }
+    expect(foe.hp).toBeLessThan(most * 0.85);
+  });
+
   it('Pyreclaw is hard but beatable: most fights won at level 14, about half at most by rushing at 12', () => {
     // the fight opens with the Tide pulled toward Dusk, as in the story
     expect(fight('boss_pyreclaw', 14, 1000, 540, 30, -30).wins).toBeGreaterThanOrEqual(21);

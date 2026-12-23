@@ -4,7 +4,7 @@ import { SKILLS, type Element } from '../src/data/skills';
 import { FROST_WARD_CUT, magicDamage, physDamage, runRound, startBattle, WARD_CUT, type Battle } from '../src/game/battle';
 import { CH8_GEAR, fight7, FOUR, party7, type Setup } from './sim7';
 
-const LATE: Setup = { level: 31, tier2: true, heart: true, gear: CH8_GEAR, shards: { ...FOUR, tobin: ['shard4', 980], vex: ['shard2', 980] } };
+const LATE: Setup = { level: 31, tier2: true, heart: true, gear: CH8_GEAR, shards: { ...FOUR, tobin: ['shard4', 2000], vex: ['shard2', 2000] } };
 
 /** A late party against the Gallows Crow, with every roll the same. */
 function lab(o: Setup = LATE): Battle {
@@ -80,7 +80,7 @@ describe('Ward', () => {
   it('is worth its turn against late bosses without making them a walkover', () => {
     let never = 0;
     let always = 0;
-    const o: Setup = { ...LATE, shards: { ...FOUR, tobin: ['shard5', 980] } };
+    const o: Setup = { ...LATE, shards: { ...FOUR, tobin: ['shard5', 2000] } };
     for (const [t, level] of [['boss_wray', 30], ['boss_briarheart', 31], ['boss_shadow', 32], ['boss_firstkeeper', 33]] as const) {
       never += fight7(t, 60, { ...o, level, ward: 'never' }).wins;
       const r = fight7(t, 60, { ...o, level, ward: 'always' });

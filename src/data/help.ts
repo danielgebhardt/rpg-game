@@ -48,12 +48,12 @@ export interface Lesson {
 const travelMp = SKILLS.teleport.mp;
 export const LESSONS: Lesson[] = [
   { title: 'Heroes', text: 'ATK makes blows harder, MAG makes spells and healing stronger, DEF softens what gets through. SPD lets a hero act sooner and dodge more blows from slower foes.' },
-  { title: 'The Dawn Tide', text: 'The bar at the top of a battle. Attacks, fire and healing push it toward the sun; monsters drag it toward the moon. At Dawn the party hits and heals harder. At Dusk the monsters do.', met: ['tut_tide'] },
+  { title: 'The Dawn Tide', text: 'The bar at the top of a battle. Attacks, fire and healing push it toward the sun; monsters drag it toward the moon. At Dawn the party hits and heals harder. At Dusk the monsters do. Out in the wild, a fight begins where the last one left the Tide.', met: ['tut_tide'] },
   { title: 'Shards', text: 'A shard grows with the hero who carries it: battles earn Shard Points, which open new strengths and skills. It keeps what it has learned when it changes hands, and each hero draws out a different skill and final gift.', met: ['tut_attune'] },
   { title: 'The ship', text: 'Walk onto the ship to board her. Sail into any beach or shore to land. She waits where you leave her.', met: ['tut_ship'] },
   { title: 'Bounties', text: 'Take a notice at a board, beat the beast where it says, then come back to be paid.', met: ['tut_bounty'] },
   { title: 'Campfires', text: 'Save and talk at any campfire. Out in the wilds you can also rest there for free.', met: ['tut_campfire'] },
-  { title: 'Dawn Arts', text: 'A move two heroes make together, learned by talking at campfires. It can be used at Dawn. Both spend their turn and pay the MP, and the Art uses up the Tide, like a Shard Art.', met: ['tut_dawnart'] },
+  { title: 'Dawn Arts', text: 'A move two heroes make together, learned by talking at campfires. It can be used at Dawn. Both pay the MP, and the Art uses up the Tide, like a Shard Art. The first time in a battle the partner still has their own turn; after that it takes both.', met: ['tut_dawnart'] },
   { title: 'Travel', text: `Lyra can take the party to any town it has been to, for ${travelMp} MP. Open Map & travel in the menu, in a town or on the world map.`, skill: 'teleport' },
 ];
 

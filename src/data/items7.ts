@@ -35,6 +35,7 @@ export const ITEMS7: Item[] = [
   { id: 'magpiefeather', name: 'Magpie Feather', kind: 'accessory', price: 0, bonus: { spd: 9, atk: 7 }, desc: 'SPD +9, ATK +7' },
   { id: 'follystopper', name: 'Folly\'s Stopper', kind: 'accessory', price: 0, bonus: { hp: 90, def: 7 }, desc: 'HP +90, DEF +7' },
   { id: 'bellowstusk', name: 'Bellows Tusk', kind: 'accessory', price: 0, bonus: { atk: 13, hp: 30 }, desc: 'ATK +13, HP +30' },
+  { id: 'glassheart', name: 'Glassheart', kind: 'accessory', price: 0, bonus: { atk: 10, mag: 10 }, desc: 'ATK +10, MAG +10' },
   { id: 'firstflame', name: 'The First Flame', kind: 'key', price: 0, desc: 'A flame no bigger than a thumb. It has been burning since before there were names.' },
 ];
 

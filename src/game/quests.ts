@@ -3,6 +3,7 @@
  * tested without a scene (tests/quests.test.ts); the field menu's Quests entry draws it.
  */
 import { BOARD_TOWN, BOUNTIES, bountyStatus } from '../data/bounties';
+import { PROJECTS } from './projects';
 import { hasFlag, type GameState } from './state';
 
 export { mainStory, type StoryStep } from './mainstory';
@@ -224,6 +225,15 @@ const QUESTS: QuestDef[] = [
     }),
     doneText: 'Lamps, forge and bell: Candlemere is alive again.',
   },
+  ...PROJECTS.map((p): QuestDef => ({
+    id: p.flag,
+    title: p.title,
+    from: `${p.who}, ${p.town}`,
+    started: (st) => f(st, p.asked) || f(st, p.flag),
+    done: (st) => f(st, p.flag),
+    next: () => ({ step: `Pay ${p.who} in ${p.town} ${p.cost} gold to ${p.what}.` }),
+    doneText: `${p.town} is a brighter place for it.`,
+  })),
   {
     id: 'duchess',
     title: 'Duchess',

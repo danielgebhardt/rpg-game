@@ -28,7 +28,7 @@ import { CH9_HIGH, fight7, type Setup } from './sim7';
 const SHOP = [...CH9_HIGH, 'vigilblade', 'lampstaff', 'watchmace', 'thresholdknife', 'vigilplate', 'vigilrobe', 'vigilcoat'];
 const DREAM = [...SHOP, 'ribleather', 'starwoven', 'firstlight', 'morningstaff', 'lullstone', 'lastlaugh'];
 /** Shard Points are full by now. The party arrives at level 40 (chapter 9's cap) and is about 46 at the end. */
-const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 2200], lyra: ['shard3', 2200], tobin: ['shard5', 2200], vex: ['shard2', 2200] } } satisfies Partial<Setup>;
+const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 8000], lyra: ['shard3', 8000], tobin: ['shard5', 8000], vex: ['shard2', 8000] } } satisfies Partial<Setup>;
 /** the towns that light their lamps whatever the player did before */
 const FEWEST = townLights(newGame());
 

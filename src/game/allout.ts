@@ -6,7 +6,7 @@
  */
 import { heroArts } from '../data/bonds';
 import { SKILLS, type Skill } from '../data/skills';
-import { artPartner, battleSkill, canAct, canUseSkill, magicDamage, physDamage, skillCost, skillTide, TIDE, TIDE_PHASE, type Action, type Battle, type Unit } from './battle';
+import { armFor, artFree, artPartner, battleSkill, canAct, canUseSkill, magicDamage, mulOn, physDamage, skillCost, skillTide, TIDE, TIDE_PHASE, type Action, type Battle, type Unit } from './battle';
 import { heroSkills, type GameState } from './state';
 
 /** One thing a hero could do: what it costs and an average roll's damage to each foe (by index). */
@@ -28,9 +28,9 @@ const MP_WEIGHT = 0.001;
 /** An average roll that lands and isn't a critical hit. */
 const average = (b: Battle): Battle => ({ ...b, rand: () => 0.5 });
 
-function hit(b: Battle, u: Unit, t: Unit, sk: Pick<Skill, 'kind' | 'power' | 'element' | 'hits' | 'mul'>) {
-  const mul = sk.mul ?? 1;
-  if (sk.kind === 'magic') return magicDamage(b, u, t, sk.power, sk.element).amount * mul;
+function hit(b: Battle, u: Unit, t: Unit, sk: Pick<Skill, 'kind' | 'power' | 'element' | 'hits' | 'mul' | 'vsPoison' | 'tide' | 'pair'>) {
+  const mul = mulOn(sk, t);
+  if (sk.kind === 'magic') return magicDamage(b, armFor(u, sk), t, sk.power, sk.element).amount * mul;
   const r = physDamage(b, u, t, sk.power, sk.element);
   return r.miss ? 0 : r.amount * (sk.hits ?? 1) * mul;
 }
@@ -65,6 +65,8 @@ function soloOptions(b: Battle, u: Unit, maxMp: number): Option[] {
 interface Art {
   by: Unit;
   partner?: Unit;
+  /** the partner's own turn stays free, with this much less MP */
+  lends?: number;
   tide: 'dawn' | 'dusk';
   option: Option;
 }
@@ -89,7 +91,7 @@ function artOptions(b: Battle, st: GameState, actors: Unit[]): Art[] {
         const c: Unit = partner
           ? { ...u, atk: Math.max(u.atk, partner.atk), mag: Math.max(u.mag, partner.mag), status: { ...u.status, atkUp: u.status.atkUp || partner.status.atkUp } }
           : u;
-        return aim(b, c, s, partner ? cost * 2 : cost).map((option) => ({ by: u, partner, tide: s.tide!, option }));
+        return aim(b, c, s, partner ? cost * 2 : cost).map((option) => ({ by: u, partner, ...(partner && artFree(b, s) ? { lends: cost } : {}), tide: s.tide!, option }));
       }),
   );
 }
@@ -129,7 +131,7 @@ export function allOutActs(battle: Battle, st: GameState, o: { given?: (Action |
     let left0 = hp;
     if (art) {
       start[art.by.idx] = art.option.action;
-      if (art.partner) start[art.partner.idx] = { kind: 'assist', by: art.by.idx };
+      if (art.partner && art.lends === undefined) start[art.partner.idx] = { kind: 'assist', by: art.by.idx };
       value0 = worth(b, art.option, hp);
       left0 = land(art.option, hp);
     }
@@ -144,7 +146,7 @@ export function allOutActs(battle: Battle, st: GameState, o: { given?: (Action |
         let pick: Option | undefined;
         let v = -Infinity;
         for (const o of solo.get(u)!) {
-          if (!keeps(o)) continue;
+          if (!keeps(o) || (art?.lends !== undefined && u === art.partner && o.mp > u.mp - art.lends)) continue;
           const w = worth(b, o, left);
           if (w > v) [pick, v] = [o, w];
         }

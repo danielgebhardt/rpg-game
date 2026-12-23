@@ -13,6 +13,7 @@ import { CH6 } from './scripts6';
 import { CH7 } from './scripts7';
 import { CH8 } from './scripts8';
 import { CH9 } from './scripts9';
+import { PROJECT_SCENES, withProjects } from './projects';
 import { CH10, ch10Open } from './scripts10';
 import type { Choice } from '../data/notice';
 import { chapterDone } from './chapterend';
@@ -30,7 +31,7 @@ export interface Ctx {
   shop(id: string, who: string): Promise<void>;
   inn(price: number, who: string): Promise<void>;
   /** loseOk: a story fight the party is meant to lose; losing doesn't end the game */
-  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number; loseOk?: boolean; /** the last battle: towns that light their lamps as it goes on */ lights?: string[]; /** the story goes straight on after a win: no fanfare */ onward?: boolean }): Promise<'win' | 'lose' | 'escape'>;
+  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number; loseOk?: boolean; /** the last battle: towns that light their lamps as it goes on */ lights?: string[]; /** the story goes straight on after a win: no fanfare */ onward?: boolean; /** a random fight on this map (its id) */ roam?: string }): Promise<'win' | 'lose' | 'escape'>;
   refresh(): void;
   fadeOut(ms?: number): Promise<void>;
   fadeIn(ms?: number): Promise<void>;
@@ -434,6 +435,6 @@ const CH12: Record<string, (c: Ctx) => Promise<void>> = {
 };
 
 /** Every script in the game. A name may only be used once: a second one would quietly replace the first (tests/storykeeping.test.ts). */
-export const SCRIPT_SETS = { CH12, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, LATER };
-Object.assign(SCRIPTS, withEras(Object.assign({}, ...Object.values(SCRIPT_SETS))));
+export const SCRIPT_SETS = { CH12, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, LATER, PROJECT_SCENES };
+Object.assign(SCRIPTS, withProjects(withEras(Object.assign({}, ...Object.values(SCRIPT_SETS)))));
 export { SCRIPTS };

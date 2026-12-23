@@ -36,10 +36,12 @@ export interface Skill {
   tide?: 'dawn' | 'dusk';
   /** how far this skill pushes the Tide (overrides the usual push for its element) */
   push?: number;
-  /** a Dawn Art: two heroes act together (both spend their turn and pay the MP); either can start it */
+  /** a Dawn Art: two heroes act together (both pay the MP; after the first time in a battle it takes both turns); either can start it */
   pair?: [string, string];
   /** a Dawn Art its pair's bond has strengthened (bonds.ts `artAt`): damage and healing times this */
   mul?: number;
+  /** damage times this on a poisoned foe */
+  vsPoison?: number;
   /** the same: what it does for the whole party besides (`heal` is a share of max HP) */
   party?: { status?: 'atkUp' | 'cure'; heal?: number };
   /** the same: the bond's rank and what it adds, in words for the details line */
@@ -57,33 +59,33 @@ export const SKILLS: Record<string, Skill> = {
   frost: { id: 'frost', name: 'Frost', mp: 3, target: 'enemy', kind: 'magic', power: 22, element: 'ice', fx: 'ice', desc: 'Light ice magic on one foe.' },
   spark: { id: 'spark', name: 'Spark', mp: 4, target: 'enemy', kind: 'magic', power: 26, element: 'bolt', fx: 'bolt', desc: 'Lightning on one foe, a little stronger than Fire or Frost.' },
   teleport: { id: 'teleport', name: 'Teleport', mp: 6, target: 'allies', kind: 'special', power: 0, fx: 'buff', field: true, fieldOnly: true, desc: 'Whisks the party to any town it has visited. Cast it in a town or on the world map.' },
-  sleep: { id: 'sleep', name: 'Slumber', mp: 4, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.55, fx: 'sleep', desc: '55% chance to put each foe to sleep for 2-3 rounds. A hit may wake them. Bosses never sleep.' },
+  sleep: { id: 'sleep', name: 'Slumber', mp: 4, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.55, fx: 'sleep', desc: '55% chance to put each foe to sleep; the blow that wakes one deals 50% more. Can delay a boss\'s wind-up once.' },
   blaze: { id: 'blaze', name: 'Blaze', mp: 9, target: 'enemies', kind: 'magic', power: 34, element: 'fire', fx: 'fire', desc: 'Medium fire magic on every foe.' },
   glacier: { id: 'glacier', name: 'Glacier', mp: 9, target: 'enemies', kind: 'magic', power: 34, element: 'ice', fx: 'ice', desc: 'Medium ice magic on every foe.' },
   tempest: { id: 'tempest', name: 'Tempest', mp: 11, target: 'enemies', kind: 'magic', power: 40, element: 'bolt', fx: 'bolt', desc: 'Strong lightning on every foe.' },
-  starfall: { id: 'starfall', name: 'Starfall', mp: 20, target: 'enemies', kind: 'magic', power: 70, fx: 'meteor', desc: 'Very strong magic on every foe. It has no element, so nothing resists it.' },
+  starfall: { id: 'starfall', name: 'Starfall', mp: 20, target: 'enemies', kind: 'magic', power: 70, mul: 1.35, fx: 'meteor', desc: 'The strongest magic a mage learns, on every foe. It has no element, so nothing resists it.' },
   // Cleric
   heal: { id: 'heal', name: 'Heal', mp: 3, target: 'ally', kind: 'heal', power: 35, fx: 'heal', desc: 'Restores 35 HP plus the caster\'s MAG to one ally.', field: true },
   purify: { id: 'purify', name: 'Purify', mp: 2, target: 'ally', kind: 'status', power: 0, status: 'cure', fx: 'heal', desc: 'Cures poison and doom, and wakes a sleeping ally.', field: true },
   shield: { id: 'shield', name: 'Ward', mp: 4, target: 'allies', kind: 'status', power: 0, status: 'defUp', fx: 'buff', desc: 'The whole party takes 25% less damage, from blows and magic alike, for 4 rounds.' },
   mend: { id: 'mend', name: 'Mend', mp: 8, target: 'allies', kind: 'heal', power: 40, fx: 'heal', desc: 'Restores 40 HP plus the caster\'s MAG to every ally.', field: true },
   raise: { id: 'raise', name: 'Raise', mp: 10, target: 'deadAlly', kind: 'status', power: 0, status: 'revive', fx: 'heal', desc: 'Brings a fallen ally back with 40% of their HP.', field: true },
-  smite: { id: 'smite', name: 'Smite', mp: 6, target: 'enemy', kind: 'magic', power: 40, element: 'holy', fx: 'holy', desc: 'Holy magic on one foe, much stronger than Fire.' },
-  restore: { id: 'restore', name: 'Restore', mp: 12, target: 'ally', kind: 'heal', power: 140, fx: 'heal', desc: 'Restores 140 HP plus the caster\'s MAG to one ally.', field: true },
+  smite: { id: 'smite', name: 'Smite', mp: 6, target: 'enemy', kind: 'magic', power: 40, element: 'holy', push: 18, fx: 'holy', desc: 'Holy magic on one foe, much stronger than Fire. It pulls the Tide a long way toward the Dawn.' },
+  restore: { id: 'restore', name: 'Restore', mp: 12, target: 'ally', kind: 'heal', power: 260, fx: 'heal', desc: 'Restores 260 HP plus the caster\'s MAG to one ally.', field: true },
   // Thief
-  steal: { id: 'steal', name: 'Steal', mp: 0, target: 'enemy', kind: 'special', power: 0, fx: 'steal', desc: '55% chance to take the item a foe carries. Each foe has at most one.' },
-  venom: { id: 'venom', name: 'Venom Edge', mp: 3, target: 'enemy', kind: 'phys', power: 1.1, status: 'poison', chance: 0.8, fx: 'poison', desc: 'A cut for 1.1x a normal attack, 80% chance to poison. Poison hurts every round (bosses only a little).' },
+  steal: { id: 'steal', name: 'Steal', mp: 0, target: 'enemy', kind: 'special', power: 0, fx: 'steal', desc: 'A light cut for 0.7x a normal attack, and a 55% chance to take what the foe carries.' },
+  venom: { id: 'venom', name: 'Venom Edge', mp: 3, target: 'enemy', kind: 'phys', power: 1.1, status: 'poison', chance: 0.8, fx: 'poison', desc: 'A cut for 1.1x a normal attack, 80% chance to poison. A boss shakes the poison off after 3 rounds.' },
   smoke: { id: 'smoke', name: 'Smoke Bomb', mp: 2, target: 'self', kind: 'special', power: 0, fx: 'smoke', desc: 'The party escapes from any battle except a boss.' },
-  twinfang: { id: 'twinfang', name: 'Twin Fang', mp: 6, target: 'enemy', kind: 'phys', power: 1.0, hits: 2, fx: 'slash', desc: 'Strikes one foe twice, 1x a normal attack each.' },
+  twinfang: { id: 'twinfang', name: 'Twin Fang', mp: 6, target: 'enemy', kind: 'phys', power: 1.0, hits: 2, vsPoison: 1.5, fx: 'slash', desc: 'Strikes one foe twice, 1x a normal attack each. Half as strong again on a poisoned foe.' },
   shadow: { id: 'shadow', name: 'Shadowstep', mp: 10, target: 'enemy', kind: 'phys', power: 3.0, element: 'dark', fx: 'dark', desc: 'A dark strike from the shadows at one foe for 3x a normal attack.' },
   // Shard skills (from Shard Attunement)
   emberstrike: { id: 'emberstrike', name: 'Ember Strike', mp: 4, target: 'enemy', kind: 'phys', power: 1.6, element: 'fire', fx: 'fire', desc: 'A burning blow at one foe for 1.6x a normal attack.' },
-  sunburst: { id: 'sunburst', name: 'Sunburst', mp: 0, target: 'enemies', kind: 'magic', power: 70, element: 'fire', fx: 'meteor', tide: 'dawn', desc: 'Shard Art: huge fire magic on every foe.' },
+  sunburst: { id: 'sunburst', name: 'Sunburst', mp: 0, target: 'enemies', kind: 'magic', power: 70, mul: 1.1, element: 'fire', fx: 'meteor', tide: 'dawn', desc: 'Shard Art: huge fire magic on every foe.' },
   galeslash: { id: 'galeslash', name: 'Gale Slash', mp: 5, target: 'enemies', kind: 'phys', power: 0.75, element: 'bolt', fx: 'bolt', desc: 'A cutting wind across every foe, 0.75x a normal attack on each.' },
   tailwind: { id: 'tailwind', name: 'Tailwind', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'atkUp', fx: 'buff', tide: 'dawn', desc: 'Shard Art: for 4 rounds the party has 40% more ATK and takes 25% less damage.' },
   // Shard skills: the Dusk Shard
   siphon: { id: 'siphon', name: 'Soul Siphon', mp: 6, target: 'enemy', kind: 'phys', power: 1.5, element: 'dark', fx: 'dark', desc: 'A shadow cut at one foe for 1.5x a normal attack. Heals the user a third of the damage.' },
-  eclipse: { id: 'eclipse', name: 'Eclipse', mp: 0, target: 'enemies', kind: 'magic', power: 95, element: 'dark', fx: 'dark', tide: 'dusk', desc: 'Shard Art: darkness swallows every foe for massive magic damage.' },
+  eclipse: { id: 'eclipse', name: 'Eclipse', mp: 0, target: 'enemies', kind: 'magic', power: 95, mul: 1.3, element: 'dark', fx: 'dark', tide: 'dusk', desc: 'Shard Art: darkness swallows every foe for massive magic damage.' },
   // Shard Resonance: the shard skill each hero draws out (the originals above stay with their first holders)
   flamelance: { id: 'flamelance', name: 'Flame Lance', mp: 6, target: 'enemy', kind: 'magic', power: 40, element: 'fire', fx: 'fire', desc: 'A spear of fire magic at one foe, as strong as Smite.' },
   cauterize: { id: 'cauterize', name: 'Cauterize', mp: 5, target: 'ally', kind: 'heal', power: 60, status: 'cure', fx: 'heal', desc: 'Restores 60 HP plus MAG to one ally and cures poison.', field: true },
@@ -103,7 +105,7 @@ export const SKILLS: Record<string, Skill> = {
   secondchance: { id: 'secondchance', name: 'Second Chance', mp: 10, target: 'allies', kind: 'heal', power: 120, fx: 'heal', tide: 'dawn', pair: ['tobin', 'vex'], desc: 'Dawn Art: brings back every fallen ally, then heals the whole party 120 HP plus MAG.' },
   // chapter 6 shards: the Frost Shard and the Tide Shard
   rimecut: { id: 'rimecut', name: 'Rime Cut', mp: 5, target: 'enemy', kind: 'phys', power: 1.7, element: 'ice', fx: 'ice', desc: 'A freezing blow at one foe for 1.7x a normal attack.' },
-  whiteout: { id: 'whiteout', name: 'Whiteout', mp: 0, target: 'enemies', kind: 'magic', power: 80, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art: a blizzard of ice magic on every foe.' },
+  whiteout: { id: 'whiteout', name: 'Whiteout', mp: 0, target: 'enemies', kind: 'magic', power: 80, mul: 1.3, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art: a blizzard of ice magic on every foe.' },
   moonpull: { id: 'moonpull', name: 'Moon Pull', mp: 6, target: 'enemy', kind: 'magic', power: 44, element: 'holy', fx: 'holy', desc: 'Bright water drags at one foe: holy magic a little stronger than Smite.' },
   springtide: { id: 'springtide', name: 'Springtide', mp: 0, target: 'allies', kind: 'heal', power: 170, fx: 'heal', tide: 'dawn', desc: 'Shard Art: a great wave restores 170 HP plus MAG to every ally.' },
   // resonance: the Frost and Tide Shards on the other heroes
@@ -134,10 +136,10 @@ export const SKILLS: Record<string, Skill> = {
   moonflood: { id: 'moonflood', name: 'Moon Flood', mp: 15, target: 'enemies', kind: 'magic', power: 62, element: 'holy', fx: 'holy', desc: 'Bright water sweeps the field: holy magic of power 62 on every foe.' },
   highspring: { id: 'highspring', name: 'High Spring', mp: 16, target: 'allies', kind: 'heal', power: 125, status: 'cure', fx: 'heal', desc: 'Restores 125 HP plus MAG to every ally and cures them.', field: true },
   crossrip: { id: 'crossrip', name: 'Cross Rip', mp: 10, target: 'enemy', kind: 'phys', power: 1.3, hits: 2, element: 'holy', fx: 'holy', desc: 'Two heavy holy cuts at one foe, 1.3x a normal attack each.' },
-  daybreak: { id: 'daybreak', name: 'Daybreak', mp: 0, target: 'enemies', kind: 'magic', power: 120, element: 'fire', fx: 'meteor', tide: 'dawn', desc: 'Shard Art: the sun itself. Sunburst grown from 70 to 120 power, on every foe.' },
+  daybreak: { id: 'daybreak', name: 'Daybreak', mp: 0, target: 'enemies', kind: 'magic', power: 120, mul: 1.25, element: 'fire', fx: 'meteor', tide: 'dawn', desc: 'Shard Art: the sun itself. Sunburst grown from 70 to 120 power, on every foe.' },
   jetstream: { id: 'jetstream', name: 'Jetstream', mp: 0, target: 'allies', kind: 'heal', power: 60, status: 'atkUp', fx: 'buff', tide: 'dawn', desc: 'Shard Art: Tailwind (4 rounds of ATK +40%, damage taken -25%) that also restores 60 HP plus MAG.' },
-  totality: { id: 'totality', name: 'Totality', mp: 0, target: 'enemies', kind: 'magic', power: 150, element: 'dark', fx: 'dark', tide: 'dusk', desc: 'Shard Art: the whole sky goes out. Eclipse grown from 95 to 150 power, on every foe.' },
-  whitesilence: { id: 'whitesilence', name: 'White Silence', mp: 0, target: 'enemies', kind: 'magic', power: 130, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art: Whiteout grown from 80 to 130 power, on every foe.' },
+  totality: { id: 'totality', name: 'Totality', mp: 0, target: 'enemies', kind: 'magic', power: 150, mul: 1.25, element: 'dark', fx: 'dark', tide: 'dusk', desc: 'Shard Art: the whole sky goes out. Eclipse grown from 95 to 150 power, on every foe.' },
+  whitesilence: { id: 'whitesilence', name: 'White Silence', mp: 0, target: 'enemies', kind: 'magic', power: 130, mul: 1.25, element: 'ice', fx: 'ice', tide: 'dawn', desc: 'Shard Art: Whiteout grown from 80 to 130 power, on every foe.' },
   moontide: { id: 'moontide', name: 'Moontide', mp: 0, target: 'allies', kind: 'heal', power: 280, status: 'cure', fx: 'heal', tide: 'dawn', desc: 'Shard Art: Springtide grown from 170 to 280 HP plus MAG for every ally, and it cures them.' },
   // Enemy-only. Targets are from the caster's side: 'enemies' means the whole party.
   bite: { id: 'bite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },

@@ -452,7 +452,7 @@ export const MAPS8: Record<string, MapDef> = {
     chests: [
       { id: 'mg_a', x: 8, y: 18, item: 'megatonic', count: 3 },
       { id: 'mg_b', x: 24, y: 15, gold: 2800 },
-      { id: 'mg_c', x: 3, y: 10, item: 'elixir' },
+      { id: 'mg_c', x: 3, y: 10, item: 'stoneseed' },
       { id: 'mg_d', x: 30, y: 11, item: 'rosebrooch' },
       { id: 'mg_e', x: 2, y: 25, item: 'hiether', count: 2 },
     ],
@@ -490,7 +490,7 @@ export const MAPS8: Record<string, MapDef> = {
     ],
     npcs: [{ id: 'wray', x: 13, y: 5, look: 'mon:wray', talk: 'wray', hideIf: 'beat_wray' }],
     chests: [
-      { id: 'hall_a', x: 25, y: 14, item: 'megatonic', count: 3 },
+      { id: 'hall_a', x: 25, y: 14, item: 'sunseed' },
       { id: 'hall_b', x: 2, y: 4, item: 'moonsilver_robe' },
     ],
     triggers: line(8, 2, 25, 'wray', 'beat_wray'),
@@ -581,7 +581,7 @@ export const MAPS8: Record<string, MapDef> = {
     exit: { to: 'manor_upper', tx: 14, ty: 4 },
     warps: [],
     npcs: [{ id: 'elianne', x: 7, y: 3, look: 'elianne', dir: 'down', talk: 'elianne' }],
-    chests: [{ id: 'nur_a', x: 10, y: 7, item: 'elixir' }],
+    chests: [{ id: 'nur_a', x: 10, y: 7, item: 'emberseed' }],
     triggers: [],
     arrive: [{ script: 'nurseryEnter', unless: 'nursery_seen' }],
     objects: [{ x: 5, y: 2, script: 'nurseryCradle' }],
@@ -603,7 +603,7 @@ export const MAPS8: Record<string, MapDef> = {
       { id: 'lib_a', x: 2, y: 7, item: 'vesperstaff' },
       { id: 'lib_b', x: 28, y: 6, item: 'hiether', count: 3 },
       { id: 'lib_c', x: 28, y: 13, gold: 3200 },
-      { id: 'lib_d', x: 28, y: 3, item: 'elixir' },
+      { id: 'lib_d', x: 28, y: 3, item: 'sunseed' },
     ],
     triggers: line(5, 14, 17, 'codex', 'beat_codex'),
     arrive: [{ script: 'libraryEnter', unless: 'library_seen' }],
@@ -627,7 +627,7 @@ export const MAPS8: Record<string, MapDef> = {
       { x: 10, y: 0, to: 'sanctum1', tx: 4, ty: 12, dir: 'up', showIf: 'aldric_grave' },
     ],
     npcs: [],
-    chests: [{ id: 'plot_a', x: 19, y: 13, item: 'megatonic', count: 3 }],
+    chests: [{ id: 'plot_a', x: 19, y: 13, item: 'sunseed' }],
     triggers: [],
     arrive: [{ script: 'plotEnter', unless: 'plot_seen' }],
     objects: [
@@ -657,7 +657,7 @@ export const MAPS8: Record<string, MapDef> = {
     npcs: [],
     chests: [
       { id: 'sa_a', x: 2, y: 2, item: 'keepersteel' },
-      { id: 'sa_b', x: 24, y: 13, item: 'megatonic', count: 3 },
+      { id: 'sa_b', x: 24, y: 13, item: 'stoneseed' },
       { id: 'sa_c', x: 25, y: 5, gold: 3400 },
     ],
     triggers: [],
@@ -686,7 +686,7 @@ export const MAPS8: Record<string, MapDef> = {
     chests: [
       { id: 'sb_a', x: 6, y: 3, item: 'hiether', count: 3 },
       { id: 'sb_b', x: 18, y: 3, item: 'vesperplate' },
-      { id: 'sb_c', x: 13, y: 12, item: 'elixir' },
+      { id: 'sb_c', x: 13, y: 12, item: 'emberseed' },
       { id: 'sb_d', x: 28, y: 11, item: 'nightneedle' },
     ],
     triggers: [],
@@ -785,7 +785,7 @@ export const MAPS8: Record<string, MapDef> = {
     ],
     npcs: [],
     chests: [
-      { id: 'k2_a', x: 2, y: 2, item: 'elixir' },
+      { id: 'k2_a', x: 2, y: 2, item: 'stoneseed' },
       { id: 'k2_b', x: 14, y: 13, item: 'keepersmail' },
       { id: 'k2_c', x: 23, y: 2, gold: 4000 },
     ],

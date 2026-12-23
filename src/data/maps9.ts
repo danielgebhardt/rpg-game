@@ -383,7 +383,7 @@ export const MAPS9: Record<string, MapDef> = {
     ],
     npcs: [{ id: 'gatebreaker', x: 7, y: 15, look: 'mon:gatebreaker', talk: 'huntGatebreaker', showIf: 'bounty:gatebreaker', hideIf: 'bounty_slain:gatebreaker' }],
     chests: [
-      { id: 'cw_a', x: 5, y: 2, item: 'megatonic', count: 3 },
+      { id: 'cw_a', x: 5, y: 2, item: 'sunseed' },
       { id: 'cw_b', x: 1, y: 10, gold: 4200 },
       { id: 'cw_c', x: 25, y: 12, item: 'hiether', count: 3 },
       { id: 'cw_d', x: 24, y: 24, item: 'rimeflask', count: 4 },
@@ -417,7 +417,7 @@ export const MAPS9: Record<string, MapDef> = {
       { id: 'dk1_a', x: 6, y: 2, item: 'gatemail' },
       { id: 'dk1_b', x: 26, y: 14, item: 'megatonic', count: 3 },
       { id: 'dk1_c', x: 20, y: 2, gold: 5000 },
-      { id: 'dk1_d', x: 7, y: 14, item: 'elixir' },
+      { id: 'dk1_d', x: 7, y: 14, item: 'emberseed' },
       { id: 'dk1_e', x: 17, y: 2, item: 'plume', count: 2 },
     ],
     arrive: [{ script: 'ironEnter', unless: 'iron_seen' }],
@@ -464,7 +464,7 @@ export const MAPS9: Record<string, MapDef> = {
       { id: 'dk2_b', x: 18, y: 2, item: 'hiether', count: 3 },
       { id: 'dk2_c', x: 18, y: 17, item: 'fireflask', count: 5 },
       { id: 'dk2_d', x: 28, y: 16, gold: 5200 },
-      { id: 'dk2_e', x: 29, y: 3, item: 'megatonic', count: 3 },
+      { id: 'dk2_e', x: 29, y: 3, item: 'stoneseed' },
     ],
     arrive: [{ script: 'lampsEnter', unless: 'lamps_seen' }],
     objects: [
@@ -531,11 +531,11 @@ export const MAPS9: Record<string, MapDef> = {
     ],
     npcs: [{ id: 'scout3', x: 24, y: 8, look: 'scout', dir: 'right', talk: 'scout3', hideIf: 'scout_3' }],
     chests: [
-      { id: 'd3_a', x: 25, y: 22, item: 'megatonic', count: 3 },
+      { id: 'd3_a', x: 25, y: 22, item: 'sunseed' },
       { id: 'd3_b', x: 2, y: 13, item: 'lastwordmace' },
       { id: 'd3_c', x: 25, y: 13, item: 'hiether', count: 3 },
       { id: 'd3_d', x: 2, y: 7, gold: 5600 },
-      { id: 'd3_e', x: 25, y: 2, item: 'elixir' },
+      { id: 'd3_e', x: 25, y: 2, item: 'emberseed' },
     ],
     arrive: [{ script: 'silverEnter', unless: 'silver_seen' }],
     objects: [
@@ -594,7 +594,7 @@ export const MAPS9: Record<string, MapDef> = {
     ],
     chests: [
       { id: 'd4_a', x: 9, y: 7, item: 'sleeplesscoat' },
-      { id: 'd4_b', x: 27, y: 3, item: 'megatonic', count: 4 },
+      { id: 'd4_b', x: 27, y: 3, item: 'stoneseed' },
       { id: 'd4_c', x: 17, y: 2, gold: 6000 },
       { id: 'd4_d', x: 27, y: 11, item: 'plume', count: 3 },
     ],
@@ -708,7 +708,7 @@ export const MAPS9: Record<string, MapDef> = {
     chests: [
       { id: 'r1_a', x: 3, y: 3, item: 'megatonic', count: 3 },
       { id: 'r1_b', x: 10, y: 2, gold: 5400 },
-      { id: 'r1_c', x: 20, y: 12, item: 'elixir' },
+      { id: 'r1_c', x: 20, y: 12, item: 'sunseed' },
       { id: 'r1_d', x: 8, y: 12, item: 'salve', count: 4 },
     ],
     arrive: [{ script: 'stablesEnter', unless: 'stables_seen' }],
@@ -747,7 +747,7 @@ export const MAPS9: Record<string, MapDef> = {
     npcs: [],
     chests: [
       { id: 'w1_a', x: 23, y: 2, item: 'elixir' },
-      { id: 'w1_b', x: 3, y: 14, item: 'megatonic', count: 4 },
+      { id: 'w1_b', x: 3, y: 14, item: 'emberseed' },
       { id: 'w1_c', x: 22, y: 14, gold: 6000 },
     ],
     triggers: [],
@@ -766,7 +766,7 @@ export const MAPS9: Record<string, MapDef> = {
     battleBg: 'deep',
     warps: [{ x: 12, y: 11, to: 'well1', tx: 13, ty: 13, dir: 'down' }],
     npcs: [{ id: 'answerer', x: 12, y: 4, look: 'mon:answerer', talk: 'answerer', hideIf: 'beat_answerer' }],
-    chests: [{ id: 'w2_a', x: 20, y: 5, item: 'elixir', count: 2 }],
+    chests: [{ id: 'w2_a', x: 20, y: 5, item: 'stoneseed' }],
     triggers: line(6, 3, 22, 'answerer', 'beat_answerer'),
     objects: [{ x: 5, y: 10, script: 'campfire' }],
   },

@@ -25,7 +25,7 @@ import { findPath } from '../src/world/path';
 import { CH9_GEAR, CH9_HIGH, CH9_LOW, fight7, type Setup } from './sim7';
 
 /** The owner does all the side content, and arrived at level 37, so the level cap (40) comes about halfway up. */
-const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 2200], lyra: ['shard3', 2200], tobin: ['shard5', 2200], vex: ['shard2', 2200] } } satisfies Partial<Setup>;
+const LATE = { tier2: true, heart: true, shards: { kael: ['shard1', 8000], lyra: ['shard3', 8000], tobin: ['shard5', 8000], vex: ['shard2', 8000] } } satisfies Partial<Setup>;
 
 describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)', () => {
   const at: [RegExp, number, string[]][] = [
@@ -319,7 +319,7 @@ describe('chapter 9 maps', () => {
     const src = Object.values(SCRIPTS).map(String).join('\n');
     const had = new Set([...Object.values(MAPS9).flatMap((m) => m.chests.map((c) => c.item)), ...Object.values(SHOPS).flat(), ...BOUNTIES9.map((b) => b.item)]);
     for (const i of ITEMS9) {
-      expect(ITEMS[i.id]).toBe(i);
+      expect(ITEMS[i.id]).toMatchObject({ ...i, desc: expect.stringContaining(i.desc) });
       expect(had.has(i.id) || src.includes(i.id), `${i.id} can be had`).toBe(true);
     }
   });

@@ -1219,7 +1219,7 @@ class BattleScene implements Scene {
         sfx('holy');
         await ui.say(m);
       }
-      for (const d of [...rw.drops, ...takeStolen()]) {
+      for (const d of [...rw.drops, ...takeStolen(this.b)]) {
         addItem(st, d, 1);
         await ui.say(`Found ${ITEMS[d].name}!`);
       }
@@ -1228,7 +1228,7 @@ class BattleScene implements Scene {
       playMusic('gameover');
       await this.wait(600);
       await ui.say('The party has fallen...');
-    } else takeStolen().forEach((d) => addItem(st, d, 1));
+    } else takeStolen(this.b).forEach((d) => addItem(st, d, 1));
     // fainted heroes get back up with 1 HP after a won or fled battle
     if (r !== 'lose' || this.o.loseOk) for (const h of st.party) if (h.hp <= 0) h.hp = 1;
     await this.tl.to(this.view, { fade: 1 }, 300);

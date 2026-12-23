@@ -115,9 +115,10 @@ describe('All out', () => {
   it('uses a Tide-spending art when it is the biggest hit: a Shard Art at Dusk, a Dawn Art with its partner at Dawn', () => {
     const st = late();
     st.flags.push('bond:kael-lyra:1');
-    const at = (tide: number, mp?: number, spd = 1) => {
+    const at = (tide: number, mp?: number, spd = 1, joined?: string[]) => {
       const b = startBattle(st, 'dka1', rng(1), { tide });
       b.tide = tide;
+      b.joined = joined;
       for (const e of b.enemies) {
         e.hp = e.mhp = 1e6;
         e.spd = spd;
@@ -129,9 +130,14 @@ describe('All out', () => {
     };
     const dusk = skillsOf(at(-100)).filter((s) => s.tide);
     expect(dusk.map((s) => s.id)).toEqual(['eclipse']);
+    // Kael's Sunburst, on ATK or MAG, whichever is higher, sweeps a crowd harder than the pair's blow at one foe
+    expect(skillsOf(at(100, 8)).filter((s) => s.tide).map((s) => s.id)).toEqual(['sunburst']);
+    st.party[0].attuned = undefined;
     const dawn = at(100, 8);
     expect(skillsOf(dawn).filter((s) => s.tide).map((s) => s.id)).toEqual(['dawnbreaker']);
-    expect(dawn.filter((a) => a?.kind === 'assist').length).toBe(1);
+    // the pair's first of the battle leaves the partner's own turn alone; after that it takes both
+    expect(dawn.filter((a) => a?.kind === 'assist').length).toBe(0);
+    expect(at(100, 8, 1, ['dawnbreaker']).filter((a) => a?.kind === 'assist').length).toBe(1);
     // fast foes would drag the Tide out of the Dawn first and the art would fizzle, so it is left alone
     expect(skillsOf(at(50, 8, 70)).filter((s) => s.tide)).toEqual([]);
   });

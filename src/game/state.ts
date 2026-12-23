@@ -6,7 +6,7 @@ import { CLASSES, EARLY_MAX, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats 
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import { MAPS, type Dir } from '../data/maps';
-import { HEARTS, SHARDS, TIER1_SP, nodesFor, nodesOpen, tier2For, tier2Open, type ShardNode } from '../data/shards';
+import { HEARTS, newSp, SHARDS, TIER1_SP, nodesFor, nodesOpen, tier2For, tier2Open, type Perk, type ShardNode } from '../data/shards';
 import type { Element } from '../data/skills';
 
 export interface Hero {
@@ -16,6 +16,8 @@ export interface Hero {
   hp: number;
   mp: number;
   equip: { weapon?: string; armor?: string; accessory?: string };
+  /** what seeds have added for good */
+  grown?: Partial<Stats>;
   poison?: boolean;
   /** the Dawnshard piece this hero is attuned to, and the Shard Points it has earned */
   attuned?: { id: string; sp: number };
@@ -50,6 +52,10 @@ export interface GameState {
   then?: string;
   /** the tiles of each dungeon the party has seen, for the small map (world/seen.ts) */
   seen?: Record<string, string>;
+  /** where the last random fight won left the Dawn Tide, and in which place (night.ts) */
+  tide?: { at: string; v: number };
+  /** tier 2 of the shard boards costs more since version 2; an older save has its points counted up once (`migrate`) */
+  spScale?: 2;
   /** which of the save slots this game was last saved to or loaded from */
   slot?: ManualSlot;
 }
@@ -76,6 +82,7 @@ export function newGame(): GameState {
     dir: 'down',
     steps: 0,
     playtime: 0,
+    spScale: 2,
   };
 }
 
@@ -113,6 +120,7 @@ export function heroStats(h: Hero): Stats {
   };
   for (const id of Object.values(h.equip)) if (id) add(ITEMS[id]?.bonus);
   for (const n of shardNodes(h)) add(n.stats);
+  add(h.grown);
   return s;
 }
 
@@ -145,7 +153,8 @@ export const heroSkills = (h: Hero) => {
   return [...skillsAt(CLASSES[h.id], h.level), ...nodes.flatMap((n) => (n.skill && !old.has(n.skill) ? [n.skill] : []))];
 };
 export const heroAffinities = (h: Hero): Element[] => shardNodes(h).flatMap((n) => (n.affinity ? [n.affinity] : []));
-export const heroPerks = (h: Hero) => shardNodes(h).flatMap((n) => (n.perk ? [n.perk] : []));
+/** Gifts of the shard they hold and of the gear they wear. */
+export const heroPerks = (h: Hero): Perk[] => [...shardNodes(h).flatMap((n) => (n.perk ? [n.perk] : [])), ...Object.values(h.equip).flatMap((id) => ITEMS[id ?? '']?.perk ?? [])];
 
 // ------------------------------------------------------------------ shards
 
@@ -227,6 +236,11 @@ export function migrate(st: GameState): GameState {
   // the Cinder pilgrim used to keep the Keeper's Lamp, which the Drowned Lighthouse needs: give it back
   if (hasFlag(st, 'barrow_reward') && !hasFlag(st, 'lighthouse_lit') && !(st.inv.keeperlamp > 0)) st.inv.keeperlamp = 1;
   freeStuck(st);
+  if (!st.spScale) {
+    st.spScale = 2;
+    for (const h of allHeroes(st)) if (h.tier2 && h.attuned) h.attuned.sp = newSp(h.attuned.sp);
+    if (allHeroes(st).some((h) => h.tier2)) for (const id of Object.keys(st.shardSp ?? {})) st.shardSp![id] = newSp(st.shardSp![id]);
+  }
   for (const id of ownedShards(st)) {
     if (shardHolder(st, id) || st.shardSp?.[id] !== undefined) continue;
     const want = SHARDS[id].defaultHero;

@@ -414,6 +414,12 @@ export const MAPS7: Record<string, MapDef> = {
       { id: 'cuBlower', x: 16, y: 9, look: 'man', dir: 'up', talk: 'cuBlower' },
       { id: 'cuWoman', x: 18, y: 13, look: 'woman', wander: true, talk: 'cuWoman' },
     ],
+    // built with the party's gold (projects.ts)
+    gates: [
+      ...[[15, 11], [19, 10]].map(([x, y]) => ({ x, y, flag: 'cu_garden', to: 'K' })),
+      { x: 17, y: 10, flag: 'cu_garden', to: 'l' },
+      ...[[15, 10], [16, 11], [17, 11], [18, 11], [18, 10], [19, 11]].map(([x, y]) => ({ x, y, flag: 'cu_garden', to: '*' })),
+    ],
     chests: [{ id: 'cu_crate', x: 26, y: 9, item: 'megatonic', count: 2 }],
     triggers: [],
     arrive: [{ script: 'culletArrive', unless: 'cullet_met' }],
@@ -510,7 +516,7 @@ export const MAPS7: Record<string, MapDef> = {
     battleBg: 'forge',
     warps: [{ x: 10, y: 9, to: 'slag2', tx: 4, ty: 11, dir: 'up' }],
     npcs: [{ id: 'slagfather', x: 10, y: 4, look: 'mon:slagfather', talk: 'slagfather', hideIf: 'beat_slagfather' }],
-    chests: [{ id: 'slag3_spoils', x: 17, y: 3, item: 'annealplate' }],
+    chests: [{ id: 'slag3_spoils', x: 17, y: 3, item: 'stoneseed' }],
     triggers: line(6, 2, 19, 'slagfather', 'beat_slagfather'),
     objects: [
       { x: 4, y: 8, script: 'campfire' },
@@ -564,9 +570,9 @@ export const MAPS7: Record<string, MapDef> = {
       { id: 'tinder', x: 16, y: 6, look: 'mon:tinder', talk: 'twins', hideIf: 'beat_twins' },
     ],
     chests: [
-      { id: 'forge2_a', x: 3, y: 12, item: 'elixir' },
+      { id: 'forge2_a', x: 3, y: 12, item: 'sunseed' },
       { id: 'forge2_b', x: 13, y: 12, item: 'hiether', count: 3 },
-      { id: 'forge2_c', x: 25, y: 12, item: 'spunrobe' },
+      { id: 'forge2_c', x: 25, y: 12, item: 'emberseed' },
     ],
     triggers: span(2, 7).map((y) => ({ x: 14, y, script: 'twins', unless: 'beat_twins' })),
     objects: [{ x: 22, y: 10, script: 'campfire' }],
@@ -620,7 +626,7 @@ export const MAPS7: Record<string, MapDef> = {
     battleBg: 'forge',
     warps: [{ x: 10, y: 9, to: 'forge3', tx: 12, ty: 3, dir: 'down' }],
     npcs: [{ id: 'glasswyrm', x: 10, y: 4, look: 'mon:glasswyrm', talk: 'glasswyrm', hideIf: 'beat_glasswyrm' }],
-    chests: [{ id: 'forge4_spoils', x: 17, y: 3, item: 'lensring' }],
+    chests: [{ id: 'forge4_spoils', x: 17, y: 3, item: 'sunseed' }],
     triggers: line(6, 2, 19, 'glasswyrm', 'beat_glasswyrm'),
     objects: [
       { x: 4, y: 8, script: 'campfire' },
@@ -672,7 +678,7 @@ export const MAPS7: Record<string, MapDef> = {
     ],
     npcs: [],
     chests: [
-      { id: 'mirror2_a', x: 2, y: 5, item: 'glassfang' },
+      { id: 'mirror2_a', x: 2, y: 5, item: 'emberseed' },
       { id: 'mirror2_b', x: 23, y: 9, item: 'elixir' },
       { id: 'mirror2_c', x: 12, y: 8, gold: 2800 },
     ],
@@ -775,7 +781,7 @@ export const MAPS7: Record<string, MapDef> = {
       { id: 'watch4', x: 6, y: 6, look: 'marine', dir: 'right', talk: 'coveSeen', hideIf: 'cove_clear' },
     ],
     chests: [
-      { id: 'cove7_a', x: 1, y: 5, item: 'megatonic', count: 3 },
+      { id: 'cove7_a', x: 1, y: 5, item: 'emberseed' },
       { id: 'cove7_b', x: 24, y: 7, gold: 2400 },
     ],
     // every lit tile is one a watchman can see; the light goes when they do

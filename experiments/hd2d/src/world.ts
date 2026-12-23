@@ -15,7 +15,8 @@ import { SCRIPTS, type Ctx } from '../core/game/scripts';
 import { game, remember, settings, updateSettings } from '../core/game/session';
 import { addItem, autosave, autosaveNews, hasFlag, isVisiting, setFlag } from '../core/game/state';
 import { markVisited } from '../core/game/teleport';
-import { isNight, nightMusic, nightRedirect, nightTide, nightTroop } from '../core/game/night';
+import { brushAside, outclassed } from '../core/game/outclass';
+import { isNight, nightMusic, nightRedirect, nightTroop, restTide } from '../core/game/night';
 import { Anim, inOut, linear, outQuad } from './anim';
 import { monster, person, WALK } from './cast';
 import { Diorama } from './gfx/diorama';
@@ -72,6 +73,8 @@ export interface BattleReq {
   onward?: boolean;
   /** no way out: Run and Smoke Balls don't work */
   noRun?: boolean;
+  /** a random fight on this map: it opens on the Tide the last one here ended on */
+  roam?: string;
 }
 
 export class World {
@@ -866,10 +869,16 @@ export class World {
       this.enc -= c.enc;
       if (this.enc <= 0) {
         this.enc = 14 + Math.floor(Math.random() * 18);
+        const troop = nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]);
+        if (outclassed(st, troop)) {
+          this.ui.toast(brushAside(st, troop), 2200);
+          sfx('hit');
+          return;
+        }
         this.stopWalk();
         remember();
         try {
-          const r = await this.battle(nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]), { tide: nightTide(st) });
+          const r = await this.battle(troop, { roam: m.id });
           if (r === 'lose') this.onGameOver();
           else this.keep();
         } catch (e) {
@@ -890,6 +899,7 @@ export class World {
     await this.ui.fade(true, 240);
     const st = game();
     Object.assign(st, { map: nightRedirect(st, to), x, y, dir, then });
+    restTide(st, st.map);
     // give the curtain a frame to close before the heavy work
     await new Promise((r) => setTimeout(r, 30));
     await this.enter();

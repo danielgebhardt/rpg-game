@@ -39,10 +39,15 @@ export function changes(h: Hero, slot: Slot, id: string | undefined): Change[] {
     .sort((x, y) => Math.abs(y.to - y.from) * w[y.stat] - Math.abs(x.to - x.from) * w[x.stat]);
 }
 
-/** Better (above 0) or worse (below 0) for this hero, all stats taken together. */
+/** What a rule of its own and a point of `cut` are worth beside DEF +1. */
+const RULE = 10;
+const CUT = 150;
+const extra = (id?: string) => (ITEMS[id ?? '']?.perk ? RULE : 0) + (ITEMS[id ?? '']?.cut ?? 0) * CUT;
+
+/** Better (above 0) or worse (below 0) for this hero, all stats and rules taken together. */
 export function gain(h: Hero, slot: Slot, id: string | undefined): number {
   const w = worthOf(h.id);
-  return changes(h, slot, id).reduce((n, c) => n + (c.to - c.from) * w[c.stat], 0);
+  return changes(h, slot, id).reduce((n, c) => n + (c.to - c.from) * w[c.stat], 0) + extra(id) - extra(h.equip[slot]);
 }
 
 /** "+14 MAG +2 ATK": at most `max` changes, then "..". '' when nothing changes. */

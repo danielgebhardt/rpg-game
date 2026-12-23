@@ -119,7 +119,7 @@ export class BattleView {
     this.phase = 'twilight';
     this.tideK = { dawn: 0, dusk: 0 };
     this.shown = { hero: [], enemy: [] };
-    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide, lights: req.lights, noRun: req.noRun }));
+    const b = (this.b = startBattle(st, req.troop, Math.random, { tide: req.tide, lights: req.lights, noRun: req.noRun, roam: req.roam }));
     this.towns = 0;
     const prev = currentMusic();
     playMusic(req.music ?? (b.boss ? 'boss' : 'battle'));

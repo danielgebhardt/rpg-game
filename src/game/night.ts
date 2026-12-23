@@ -3,7 +3,7 @@
  * Pure rules so they can be tested; WorldScene asks these when it warps, rolls an encounter and
  * draws a map. Everything here is inert until the `long_night` flag is set (by the ch5Begin script).
  */
-import type { MapDef } from '../data/maps';
+import { MAPS, type MapDef } from '../data/maps';
 import { hasFlag, type GameState } from './state';
 
 /** Random battles during the Long Night open leaning this far toward Dusk (the plan: "every battle starts at Dusk"). */
@@ -37,8 +37,30 @@ export function nightTroop(st: GameState, map: MapDef, troop: string, rand: () =
   return list ? list[Math.floor(rand() * list.length)] : troop;
 }
 
-/** The Tide a random battle opens at (undefined = the usual even start). */
+/** The Tide a first random battle opens at (undefined = the usual even start). */
 export const nightTide = (st: GameState): number | undefined => (isNight(st) ? NIGHT_TIDE : undefined);
+
+/** However well a fight went, the next one opens a step short of the Dawn. */
+export const CARRY_MOST = 40;
+
+/** Places that share one Tide: the floors of a dungeon do, and the world map is one place. Anywhere without monsters in between ends it. */
+const place = (map: string) => (MAPS[map]?.kind === 'world' ? map : map.replace(/\d.*$/, ''));
+
+/**
+ * The Tide a random battle opens at: where the last one won in this place left it, but never deeper in the Dusk than a
+ * first fight here (`nightTide`).
+ */
+export function openingTide(st: GameState, map: string): number {
+  const from = nightTide(st) ?? 0;
+  return st.tide?.at === place(map) ? Math.max(from, Math.min(CARRY_MOST, st.tide.v)) : from;
+}
+export function keepTide(st: GameState, map: string, v: number) {
+  st.tide = { at: place(map), v: Math.round(v) };
+}
+/** Somewhere quiet, the Tide settles. */
+export function restTide(st: GameState, map: string) {
+  if (!MAPS[map]?.zones?.length) delete st.tide;
+}
 
 /** The song for a map: the world map plays the night theme during the Long Night. */
 export const nightMusic = (st: GameState, map: MapDef): string => (isNight(st) && map.kind === 'world' ? 'longnight' : map.music);
