@@ -179,6 +179,7 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('An iron door, sealed with the Keeper\'s mark. Scratched beneath it in a miner\'s hand: DEEP WORKINGS. NOTHING BELOW BUT THE GLOAM.', '');
   },
   async deepEnter(c) {
+    flag(c, 'deep_seen');
     flag(c, 'deep_rumour');
     await c.say('The stair goes down past where the lamps stop. Somebody has cut words in the last beam: IT LOOKS BACK.', '');
     if (inParty(c, 'tobin')) await c.say('The whispering is louder here. It isn\'t saying "keeper" any more. It\'s just... breathing.', 'Tobin');

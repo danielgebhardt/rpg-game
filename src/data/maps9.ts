@@ -401,6 +401,7 @@ export const MAPS9: Record<string, MapDef> = {
       { x: 25, y: 9, flag: 'rider_quest', to: '=' },
       { x: 22, y: 22, flag: 'well_quest', to: '.' },
     ],
+    marks: [{ x: 21, y: 22, dir: 'left', to: 'well1', showIf: 'well_quest' }],
     zones: everywhere(['cw1', 'cw2', 'cw3', 'cw4', 'cw5']),
   },
 

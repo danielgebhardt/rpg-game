@@ -351,8 +351,8 @@ export const MAPS5: Record<string, MapDef> = {
     exit: { to: 'brindle_siege', tx: 20, ty: 5 },
     warps: [],
     npcs: [
-      { id: 'nightMaren', x: 4, y: 3, look: 'elder', dir: 'down', talk: 'nightMaren' },
-      { id: 'nightMom', x: 7, y: 3, look: 'woman', dir: 'down', talk: 'nightMom' },
+      { id: 'nightMaren', x: 4, y: 3, look: 'elder', dir: 'down', talk: 'nightMaren', hideIf: 'lantern_met' },
+      { id: 'nightMom', x: 7, y: 3, look: 'woman', dir: 'down', talk: 'nightMom', hideIf: 'lantern_met' },
     ],
     chests: [{ id: 'siege_elder_chest', x: 10, y: 3, item: 'plume', count: 2 }],
     triggers: [],
@@ -412,6 +412,7 @@ export const MAPS5: Record<string, MapDef> = {
       { id: 'pipNight', x: 13, y: 10, look: 'girl', wander: true, talk: 'pipNight', hideIf: 'beat_sable' },
       { id: 'tamNight', x: 17, y: 15, look: 'boy', wander: true, talk: 'tamNight', hideIf: 'beat_sable' },
       { id: 'weaverNight', x: 8, y: 7, look: 'woman', wander: true, talk: 'weaverNight', hideIf: 'beat_sable' },
+      { id: 'momNight', x: 16, y: 11, look: 'woman', dir: 'left', talk: 'nightMom', hideIf: 'beat_sable' },
       { id: 'lamplighter', x: 16, y: 8, look: 'man', dir: 'down', talk: 'lamplighter' },
       { id: 'keeperFen', x: 23, y: 9, look: 'sailor', dir: 'left', talk: 'keeperFen' },
       // chapter 6: once the pairs are back, the lamplighters' sled and barge still run north and south

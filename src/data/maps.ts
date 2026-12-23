@@ -704,7 +704,7 @@ export const MAPS: Record<string, MapDef> = {
     battleBg: 'cave',
     dark: true,
     exit: { to: 'world', tx: 11, ty: 3 },
-    warps: [{ x: 24, y: 18, to: 'cave2', tx: 12, ty: 13, dir: 'up' }],
+    warps: [{ x: 24, y: 17, to: 'cave2', tx: 12, ty: 12, dir: 'up' }],
     npcs: [],
     chests: [
       { id: 'cave1_a', x: 4, y: 3, item: 'tonic' },

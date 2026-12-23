@@ -43,5 +43,5 @@ export const nightTide = (st: GameState): number | undefined => (isNight(st) ? N
 /** The song for a map: the world map plays the night theme during the Long Night. */
 export const nightMusic = (st: GameState, map: MapDef): string => (isNight(st) && map.kind === 'world' ? 'longnight' : map.music);
 
-/** Outdoor maps get a deep blue wash at night (dark dungeons already have their own lantern gloom). */
-export const nightWash = (st: GameState, map: MapDef): boolean => isNight(st) && !map.dark && (map.kind === 'world' || map.kind === 'town');
+/** Outdoor maps get a deep blue wash at night, Thornveil Wood under its trees included (dungeons and houses have their own light). */
+export const nightWash = (st: GameState, map: MapDef): boolean => isNight(st) && (map.kind === 'world' || map.kind === 'town');

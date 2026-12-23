@@ -223,7 +223,7 @@ try {
   await tap(12, 16);
   await sleep(600);
   await settle();
-  ok(await has('met_greyfen'), 'Fenwatch Tam met us at Greyfen', 'no arrival scene');
+  ok(await has('met_greyfen'), 'Fenwatch Rusk met us at Greyfen', 'no arrival scene');
   await shot('c4-11-greyfen');
   await warp('greyfen_hall', 5, 5, 'up');
   await tap(5, 3);
