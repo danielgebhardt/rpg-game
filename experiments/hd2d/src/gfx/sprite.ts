@@ -97,7 +97,9 @@ export class Sprite3D extends THREE.Group {
       Object.assign(s.uniforms, this.fx);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 uFlash; uniform float uFlashA; uniform float uAlpha; uniform vec3 uTint;')
-        .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_fragment>\ngl_FragColor.a *= uAlpha;`);
+        .replace('#include <opaque_fragment>', `// a lamp held close to a big creature must not wash it out
+vec3 own = outgoingLight - totalEmissiveRadiance; float top = max(own.r, max(own.g, own.b)); own *= top > 0.7 ? (0.7 + (top - 0.7) * 0.18) / top : 1.0; outgoingLight = own + totalEmissiveRadiance;
+outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_fragment>\ngl_FragColor.a *= uAlpha;`);
     };
     m.customProgramCacheKey = () => 'sprite';
     this.mat = m;
