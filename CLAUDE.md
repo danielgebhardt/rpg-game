@@ -72,6 +72,8 @@
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
   Map & travel in the field menu, which returns a warp to WorldScene. Tested in `tests/teleport.test.ts`, `e2e/teleport.ts`.
+- After a win one card tells it all (`winResults` in `src/game/results.ts` gives the XP, gold and finds and says what changed; drawn by `showResults` in `src/ui/results.ts` and HD-2D's `ui/results.ts`).
+  Checked by `tests/results.test.ts`, `e2e/results.ts` (`--shots`, `--size=640x300`), HD-2D's `tools/sideshots.ts` (`won`).
 - Giving orders in a battle is shared by both looks (`src/game/orders.ts`, pure): `Round` (whose turn it is to choose, Back, Dawn Art partners), `battleBag` (what is left of an item once
   others have picked it, and why a row is grey), `repeatOrders`, `autoOrders`. The battle screens (`BattleScene`, `experiments/hd2d/src/battle.ts`) only draw and ask. Why a skill can't be used: `skillBlock` (battle.ts),
   shown in red under its description. One foe left: no target to pick; else aiming starts at the last foe aimed at. Checked by `tests/orders.test.ts`, `e2e/orders.ts` (both looks).

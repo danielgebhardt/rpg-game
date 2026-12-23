@@ -263,11 +263,7 @@ export function gainXp(h: Hero, xp: number, cap = EARLY_MAX): string[] {
     h.mp += after.mp - before.mp;
     const cls = CLASSES[h.id];
     msgs.push(`${cls.hero} reached level ${h.level}!`);
-    for (const s of heroSkills(h)) {
-      if (oldSkills.includes(s)) continue;
-      msgs.push(`${cls.hero} learned ${SKILLS[s]?.name ?? s}!`);
-      if (s === 'teleport') msgs.push('It is in the menu: Map & travel.');
-    }
+    for (const s of heroSkills(h)) if (!oldSkills.includes(s)) msgs.push(`${cls.hero} learned ${SKILLS[s]?.name ?? s}!`);
   }
   if (h.level >= cap) h.xp = Math.min(h.xp, xpToNext(h.level));
   return msgs;
