@@ -195,7 +195,7 @@ describe('chapter 9 bosses each play differently', () => {
   it('the Answerer gives back the last skill it heard', () => {
     const { st, b, foe } = lab('boss_answerer');
     const fire: Action[] = [{ kind: 'defend' }, { kind: 'skill', skill: 'fire', target: 0 }, { kind: 'defend' }, { kind: 'defend' }];
-    expect(msgs(runRound(b, st, fire))).toContain(`The well says it back: "${SKILLS.fire.name}..."`);
+    expect(msgs(runRound(b, st, fire))).toContain(`The well echoes: "${SKILLS.fire.name}..."`);
     expect(foe.m!.echo).toBe('fire');
     runRound(b, st, DEF);
     expect(foe.m!.echo).toBeUndefined();
@@ -377,7 +377,8 @@ describe('chapter 9 story', () => {
       expect(hasFlag(st, end)).toBe(true);
       expect(hasFlag(st, end === 'morvane_home' ? 'morvane_kept' : 'morvane_home')).toBe(false);
       expect(hasFlag(st, 'chapter9_done')).toBe(true);
-      expect(st.map).toBe('lastlight');
+      // and straight on into chapter 10
+      expect(st.map).toBe('brindle_vigil');
       expect(st.flags.length).toBe(new Set(st.flags).size);
     });
 

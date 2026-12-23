@@ -33,11 +33,11 @@ const WALLS: Record<MapKind, [string, string]> = {
 };
 
 /** Ground for a themed map (chapter 4's moor, chapter 6's snow, ice, coast and drowned stone, chapter 7's kiln country, slag, forge and mirrors). */
-const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale', manor: 'parquet', crypt: 'crypt', camp: 'ash', dusk: 'duskFloor' };
+const THEME_GROUND: Record<Theme, string> = { ash: 'ash', moor: 'moor', snow: 'snow', ice: 'ice', coast: 'sand', sunken: 'sunken', kiln: 'kiln', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale', manor: 'parquet', crypt: 'crypt', camp: 'ash', dusk: 'duskFloor', hollow: 'hollow', dream: 'dreamFloor' };
 /** Rough ground: the second ground tile of a theme. */
-const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale2', manor: 'parquet', crypt: 'crypt', camp: 'ash', dusk: 'duskFloor' };
+const THEME_ROUGH: Record<Theme, string> = { ash: 'ash', moor: 'moor2', snow: 'snow2', ice: 'ice', coast: 'sand2', sunken: 'sunken', kiln: 'kiln2', slag: 'slag', forge: 'forgeFloor', mirror: 'glassFloor', vale: 'vale2', manor: 'parquet', crypt: 'crypt', camp: 'ash', dusk: 'duskFloor', hollow: 'hollow', dream: 'dreamFloor' };
 /** Themes with their own walls (the Rimeglass Vault's ice, the Sunken Archive's drowned brick, the glasshouse, the manor, the crypt). */
-const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'], vale: ['glassTop', 'glassFace'], manor: ['manorTop', 'manorFace'], crypt: ['cryptTop', 'cryptFace'], camp: ['canvasTop', 'canvasFace'], dusk: ['duskTop', 'duskFace'] };
+const THEME_WALLS: Partial<Record<Theme, [string, string]>> = { ice: ['iceTop', 'iceFace'], sunken: ['sunkenTop', 'sunkenFace'], slag: ['slagTop', 'slagFace'], forge: ['forgeTop', 'forgeFace'], mirror: ['mirrorTop', 'mirrorFace'], vale: ['glassTop', 'glassFace'], manor: ['manorTop', 'manorFace'], crypt: ['cryptTop', 'cryptFace'], camp: ['canvasTop', 'canvasFace'], dusk: ['duskTop', 'duskFace'], hollow: ['hollowTop', 'hollowFace'], dream: ['dreamTop', 'dreamFace'] };
 const wallsFor = (kind: MapKind, theme?: Theme) => (theme && THEME_WALLS[theme]) || (kind === 'town' && theme === 'ash' ? THEME_WALLS.dusk! : undefined) || WALLS[kind];
 
 function common(kind: MapKind, theme?: Theme): Legend {
@@ -139,6 +139,16 @@ function common(kind: MapKind, theme?: Theme): Legend {
     Z: o('armsrack'),
     9: o('chainheap'),
     0: o('bigclock'),
+    // chapter 10: the open well, the Wyrm's ribs, scales and heart, and the doors and floor of the Dreaming
+    ';': o('wellOpen'),
+    m: o('rib'),
+    ')': { base: 'wyrmscales', solid: true },
+    '+': o('heartstone'),
+    '"': { base: g, obj: 'dreamdoor', solid: false },
+    "'": { base: 'starfloor', solid: false },
+    '`': o('membraneOut'),
+    '\\': o('membraneIn'),
+    '\u00a7': o('gill'),
   };
 }
 
@@ -322,6 +332,28 @@ export function areaExits(map: MapDef, flags: Set<string>): AreaExit[] {
   }
   return out;
 }
+
+/** A door on a dark floor into a side room, and the name of the room behind it. */
+export interface SideDoor {
+  x: number;
+  y: number;
+  /** the map behind it */
+  to: string;
+}
+
+/**
+ * Doors in the walls of dark dungeon floors (not stairs), once nothing bars the way up to them. The gloom swallows
+ * a doorway, so these are lit, marked with an arrow and named.
+ */
+export function sideDoors(map: MapDef, flags: Set<string>): SideDoor[] {
+  if (!map.dark || map.kind === 'world' || map.kind === 'town' || map.kind === 'interior') return [];
+  return map.warps
+    .filter((w) => (!w.showIf || flags.has(w.showIf)) && /^(arch|door)$/.test(cellAt(map, w.x, w.y, flags).obj ?? '') && !cellAt(map, w.x, w.y + 1, flags).solid)
+    .map((w) => ({ x: w.x, y: w.y, to: w.to }));
+}
+
+/** What a side room is called on its door: its own name without the dungeon's ("Duskhold: The Lamp Store"). */
+export const roomName = (map: MapDef) => map.name.replace(/^.*: /, '').replace(/^The /, '');
 
 /** What a signpost calls a map: its name without the floor or time of day ("Siegeworks: Outer Yard"). */
 export const areaName = (map: MapDef) => (map.kind === 'world' ? 'World map' : map.name.split(/[:,]/)[0]);

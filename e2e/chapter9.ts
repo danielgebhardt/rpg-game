@@ -290,7 +290,7 @@ try {
   await shot('c9-45-camp-after');
   const all = (await st()).flags;
   for (const f of ['beat_chainwarden', 'beat_lampeater', 'beat_silver', 'beat_stoppedhour', 'beat_rider', 'beat_answerer', 'bounty_slain:gatebreaker', 'bounty_slain:sootmother', 'bounty_slain:nightshift', 'beat_morvane', 'morvane_home', 'chapter9_done']) ok(all.includes(f), f, `missing ${f}`);
-  ok((await st()).map === 'lastlight', 'the party is back at the camp', `on ${(await st()).map}`);
+  ok((await st()).map === 'brindle_vigil', 'and chapter 10 begins', `on ${(await st()).map}`);
   await warp('ll_inn', 6, 6, 'right');
   await run('llMorvane');
   await shot('c9-46-morvane-home');

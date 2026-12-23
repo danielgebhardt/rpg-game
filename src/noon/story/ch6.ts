@@ -1,4 +1,5 @@
 /** Chapter 6. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
 import { invite } from './invite';
@@ -270,7 +271,7 @@ export const CH6: Record<string, Script> = {
     }
     const open = BOUNTIES.filter((b) => !has(st, b.beat));
     if (!open.length) return c.say('The board says: "LOST: one glove. FOUND: the shadow of one glove." Somebody has drawn an arrow between them.');
-    const r = await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), 'Leave it'], 'ENNELOS');
+    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'ENNELOS');
     const b = open[r];
     if (!b) return;
     await c.say(b.notice);

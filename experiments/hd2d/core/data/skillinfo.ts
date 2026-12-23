@@ -27,7 +27,7 @@ export function tideLean(sk: Skill): -1 | 0 | 1 {
 
 /** The facts line: who it hits, what it scales with, its element, and what it does to the Tide. */
 export function skillFacts(sk: Skill, heroId?: string): string {
-  const parts = [TARGET[sk.target]];
+  const parts = sk.bond ? [`Bond ${sk.bond.rank}: ${sk.bond.adds}`, TARGET[sk.target]] : [TARGET[sk.target]];
   if (sk.kind === 'phys') parts.push(sk.hits ? `${sk.hits} hits, uses ATK` : 'Uses ATK');
   else if (sk.kind === 'magic') parts.push('Magic, uses MAG');
   else if (sk.kind === 'heal') parts.push('Heals more with MAG');

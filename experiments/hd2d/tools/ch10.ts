@@ -1,4 +1,4 @@
-/** Chapter 10, played through with its test flag, side roads included; and first that it stays shut without it. npx tsx tools/ch10.ts <out-dir> [closed|hollow|dreams|end] */
+/** Chapter 10, played through, side roads included; and first that saves already past chapter 9 can get in. npx tsx tools/ch10.ts <out-dir> [saves|hollow|dreams|end] */
 import { FLAGS9 } from './states';
 import { play } from './late';
 
@@ -10,12 +10,22 @@ const only = (p: string) => !part || part === p;
 
 await play('ch10', async ({ g, D, ok, has, shot }) => {
   const begin = (map: string, x: number, y: number, flags: string[]) => D(`await D.begin({ map: '${map}', x: ${x}, y: ${y}, level: 45, wear: 0.03, flags: ${JSON.stringify(flags)}, gear: ${JSON.stringify(GEAR)}, st: { gold: 150000 } })`);
-  if (only('closed')) {
-    await begin('brindle', 15, 15, DONE);
-    await D('await D.run("ch10Begin")');
-    ok(await D('return !D.has("ch10_start") && __hd.game().map === "brindle"'), 'the chapter stays shut');
-    await D('await D.warp("elder_house", 5, 6); await D.use(5, 3)');
-    ok(await D('return !D.has("ch10_start") && !__hd.game().map.startsWith("brindle_v")'), 'the Elder does not open it either');
+  if (only('saves')) {
+    await begin('ll_command', 5, 6, DONE);
+    ok(await D('return !D.has("ch10_start")'), 'nothing starts by itself');
+    await D('await D.use(5, 3)');
+    ok(await D('return D.has("ch10_start") && __hd.game().map === "brindle_vigil"'), 'Sable, at Lastlight, takes a party past chapter 9 home');
+    await begin('elder_house', 5, 6, DONE);
+    // the ride home is told on a black screen: the words have to stand in front of the curtain
+    ok(await D(`void __hd.world.runScript('ch10Begin'); for (let i = 0; i < 400; i++) {
+      const t = document.querySelector('.say-layer:not(.leaving):not(.ghost) .say-text'); const v = document.querySelector('.veil');
+      if (t && v.style.opacity === '1') { await new Promise((r) => setTimeout(r, 900)); const b = t.getBoundingClientRect(); return !!document.elementFromPoint(b.x + 30, b.y + 12).closest('.say-layer') && getComputedStyle(v).opacity === '1' && +getComputedStyle(t.closest('.say-layer')).zIndex > +getComputedStyle(v).zIndex; }
+      await D.step(1); await new Promise((r) => setTimeout(r, 15)); } return false;`), 'the words show on the black screen');
+    await shot('dark');
+    await D('await D.settle()');
+    await begin('elder_house', 5, 6, DONE);
+    await D('await D.use(5, 3)');
+    ok(await D('return D.has("ch10_start") && __hd.game().map === "brindle_vigil"'), 'so does the Elder in Brindle');
   }
   if (only('hollow')) {
     await begin('lastlight', 14, 14, [...DONE, 'ch10_open']);

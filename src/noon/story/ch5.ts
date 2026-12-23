@@ -1,4 +1,5 @@
 /** Chapter 5. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { notice } from '../../data/notice';
 import { lookUp } from './ch10';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
@@ -130,7 +131,7 @@ export const CH5: Record<string, Script> = {
     }
     const open = BOUNTIES.filter((b) => !has(st, b.beat));
     if (!open.length) return c.say('The board says: "CARDS TONIGHT." Someone has crossed out "tonight" and written "after lunch". Someone else has crossed that out and written "TONIGHT".');
-    const r = await c.choose([...open.map((b) => `${b.name}${has(st, b.take) ? ' (taken)' : ''}`), 'Leave it'], 'EVENTIDE');
+    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'EVENTIDE');
     const b = open[r];
     if (!b) return;
     await c.say(b.notice);

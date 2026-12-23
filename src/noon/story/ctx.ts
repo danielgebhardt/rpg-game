@@ -1,4 +1,5 @@
 /** What a story script may do. Scripts are plain async functions over this, so they know nothing about drawing. */
+import type { Choice } from '../../data/notice';
 import type { Dir } from '../../data/maps';
 import type { NoonState } from '../rules/state';
 
@@ -6,7 +7,7 @@ export interface Ctx {
   st: NoonState;
   say: (text: string, who?: string) => Promise<void>;
   ask: (text: string, who?: string) => Promise<boolean>;
-  choose: (options: string[], title?: string) => Promise<number>;
+  choose: (options: (string | Choice)[], title?: string) => Promise<number>;
   shop: (id: string) => Promise<void>;
   /** the campfire menu: rest, callings, save; and, if that is what was picked, which of these talks to have */
   camp: (talks: { name: string; title: string }[]) => Promise<number>;

@@ -32,11 +32,16 @@
   Settings `partyBar`; `ui.topInset` keeps toasts below it.
 - Quest log: field menu Quests (`src/game/quests.ts` `questLog`, pure, from flags; tested in `tests/quests.test.ts`, `e2e/quests.ts`).
   A new side quest needs an entry in `QUESTS` there (bounties are picked up from `BOUNTIES` automatically).
+- Bounty boards are drawn big and lit with a "!" while there is a notice to take or a reward to claim (`buildBoards` in WorldScene; prop `bountyboard` in HD-2D,
+  also on its corner map). A new board's script needs a line in `BOARD_SCRIPTS` (`src/data/bounties.ts`). The list's status words are coloured tags on the right
+  (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
 - Saving: manual slot `dawnshard.save.v1` (field menu Save) and an autosave slot `dawnshard.autosave.v1` written on every
   WorldScene create (map change) and after won random battles; Continue offers the autosave when it is newer.
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
   element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
   (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.
+- Shops: Sell has a tab per kind of item (`choose`'s `tabs`, resolves as `TAB` + n) and lists stay where they were after a sale or purchase (`view`). HD-2D's `ui.ts`
+  has the same two options, used by its shop and The Long Noon's. Checked by `e2e/shop.ts`, `tools/sell.ts` in `experiments/hd2d` and `experiments/long-noon`.
 - Quick Heal (`src/game/quickheal.ts`): Purify on poisoned heroes first, then heals by HP per MP. Lyra's Teleport (L15, `fieldOnly`
   skill, never in battle): rules in `src/game/teleport.ts` (`TOWNS`, world map/town/town-interior only, not while sailing,
   visited towns from `visited:<town>` flags set on entering or older story flags; lands at the world warp's target), cast from
@@ -120,15 +125,33 @@
 - Boss mechanics of chapter 9 (`bossmech.ts`): `bind` (chains a hero, status `bound`), `veil` (damage taken goes by the Tide), `rewind` (takes wounds
   back unless enough lands at once), `mark` (names its target a round ahead, status `marked`), `echo` (an extra turn with the party's last skill),
   `struggle` (loses a turn to itself). Sims: `tests/chapter9.test.ts` with `CH9_GEAR`/`CH9_LOW`/`CH9_HIGH` (sim7.ts).
+- Chapter 10, Daybreak, the last one (open in play: `CH10_OPEN` in `scripts10.ts`;
+  `maps10.ts`, `enemies10.ts`, `items10.ts`, `skills10.ts`, `bounties10.ts`, `people10.ts` (the guests' lines, evening and morning, and `MORNING`: one new voice per town after the night), `bonds10.ts`, `songs10.ts`,
+  `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren or Sable at Lastlight, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
+  leads to `brindle_vigil`, `brindleNow` in night.ts) > `vigil_seen` > `oldwell_open` > `ribs_a/b` > `beat_thousandeyed` > four dreams `woke_<hero>` >
+  `all_awake` > `beat_kinddream` > the Lungs (gills swap `breath_out` / `breath_in`, exactly one is set; each opens its own gates) > `beat_wyrm` (two fights in a row, `onward: true` skips the first fanfare) > `long_night_over` (Brindle becomes
+  `brindle_dawn`, night ends) > `chapter10_done`, `game_clear`. It reads chapter 9's `morvane_home` / `morvane_kept`. Optional: `vg_supper`
+  (40,000 gold), `vg_oil` (60,000), Tam's sister (`pim_quest` > `beat_neighbour` > `pim_found` > `pim_reward`) in Old Brindle (Brindle's rows mirrored, `oldbrindle`),
+  the First Four, three bounties on Brindle's board.
+- Level cap: `levelCap(st)` in state.ts, 40 until `ch10_start`, then 50 (`gainXp` takes it; a hero at the cap keeps at most one level's worth of XP). Chapter 10's bosses are tuned for the
+  level each is met at, 42 to 46.
+- Credits: `src/game/credits.ts` (pure, `creditLines` from the save) rolled by `scenes/CreditsScene.ts` (`c.ending()`), then play goes on.
+- Boss mechanics of chapter 10 (bossmech.ts): `eyes` (blows shut them, open ones burn), `feast` (heals off sleepers), `borrow` (takes the heroes' Ward, Frost Ward and attack boosts for itself), `nightfall` (drags the Tide to
+  Dusk, then strikes), `swallow` (a hero is `inside`, out of reach until it takes enough damage), and `Battle.lights` (towns light their lamps for
+  the party, `townLights`: five always, more for side quests done). `EnemyDef.giant` draws a boss at double size. `MapDef.marks`: an arrow and
+  name plate over a way in that isn't a warp (the well).
 - Monsters standing on a map (`look: 'mon:<id>'`) fill the tiles their sprite covers (`src/world/body.ts` `mapBodies`): solid and tappable all over,
   except doors, triggers, arrival tiles and any tile that would cut the map in two. Checked by `tests/body.test.ts`, `e2e/bigmonsters.ts`.
 - Tapped walks go round people who stroll about (`wander`): `findWalk` in `src/world/path.ts`, looked at again before each step (`wayClear`);
   someone shutting the only way steps aside, and someone tapped waits for the party. Checked by `tests/walk.test.ts`, `e2e/walkround.ts`.
 - Campfires (`@` tile, `campfire` script) save and hold Bond talks (`src/data/bonds.ts`): flags `bond:<a>-<b>:<rank>`; rank 1
   teaches the pair's Dawn Art (skill with `pair` and `tide: 'dawn'`; the partner's turn becomes `{ kind: 'assist' }`, both pay MP).
+  Later ranks strengthen that Art (`artAt` in bonds.ts: power, plus something of its own at rank 3), worked out from the flags so old saves count. Never read a
+  Dawn Art straight from `SKILLS` where its numbers or details matter: `skillFor(st, id)` in menus, `battleSkill(b, id)` in a battle. Checked by `tests/bondarts.test.ts`, `e2e/bonds.ts`.
 - Arrival scenes (a map's opening lines) go in `MapDef.arrive` (`arrivalScript` in maps.ts), played by WorldScene create on entering
   from any side, not as tile triggers you can walk around. `tests/arrivals.test.ts` fails if a trigger beside an entrance can be
   bypassed (unless an NPC on the map has the same talk script); `e2e/arrivals.ts` walks into Gullsnest Cove.
+- `c.fadeOut` closes a black curtain under the windows (`fade` in WorldScene; `#ui.dark` in HD-2D's `ui.ts`, which The Long Noon shares), so lines said while the screen is black can be read. Checked by `e2e/curtain.ts`.
 - A script's `c.warp` restarts WorldScene and ends the script: pass a `then` script name to carry on in the new map.
 - `c.battle(troop, { loseOk: true })`: losing is part of the story (no game over; fallen heroes get 1 HP).
 - Ship: `state.ship` {x,y} on the world map and `state.sailing`; WorldScene moves it on water tiles only, landing on
@@ -140,6 +163,9 @@
   glow and arrow plus a signpost and name plate, all derived from the warps: a new map gets them for free, but needs a tree beside the
   opening for the post. Not house doors, nor the plain road (`exit`) to the world map. Thornveil Wood has a world map spot (tile `$`,
   `thornveil_seen`) and a south path back out. Checked by `tests/areaexits.test.ts`, `e2e/areaexits.ts`.
+- Doors into side rooms on dark dungeon floors (`sideDoors` in `legend.ts`: `arch` or `door` warps, once their gate is open) are lit through the gloom with an
+  arrow and the room's name (`markSideDoors` in WorldScene; HD-2D lights the doorway, `lightDoors` in `diorama.ts`). Derived from the warps, so a new door gets it
+  for free; stairs don't. Checked by `tests/sidedoors.test.ts`, `e2e/sidedoors.ts`.
 - Boss phases and wind-ups (`EnemyDef.phases`, `EnemyDef.charge` in enemies.ts; battle.ts `nextPhase`, `enemyAction`): a phase
   starts when HP falls to `below` (new moves, weak/resist, power, Tide push, charge); a charge winds up a round ahead (shown text
   and a pulsing "!"), so Defend halves the blow. Sims defend when a foe is charging (`tests/sim.ts`). Phase/charge text must fit

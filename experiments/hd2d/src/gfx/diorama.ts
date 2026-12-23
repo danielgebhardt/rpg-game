@@ -1,7 +1,8 @@
 /** Turns a map (rows of characters) into a lit 3D scene. */
 import * as THREE from 'three';
 import type { MapDef } from '../../core/data/maps';
-import { areaExits, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitGroup } from '../../core/world/legend';
+import { boardsOf } from '../../core/data/bounties';
+import { areaExits, cellAt, exitGroups, fillerFor, sideDoors, type AreaExit, type Cell, type ExitGroup } from '../../core/world/legend';
 import { Geo, mat } from './geo';
 import { hash2, vnoise } from './noise';
 import { buildGround, buildWater, built, isWater, makeLand, PAD, PEAKS, type Land } from './ground';
@@ -92,6 +93,11 @@ export class Diorama {
   signs = new Map<string, AreaExit>();
   arrows: { o: THREE.Object3D; dx: number; dz: number; x: number; z: number }[] = [];
 
+  boards: { x: number; y: number; board: string; o: THREE.Object3D; y0: number }[] = [];
+
+  /** lit doors into side rooms */
+  doors: { x: number; y: number }[] = [];
+
   map: MapDef;
   /** what this place has of its own (townlook.ts) */
   private look?: Look;
@@ -121,6 +127,7 @@ export class Diorama {
         this.cells[a.sign.y][a.sign.x] = { ...this.cells[a.sign.y][a.sign.x], obj: 'sign' };
         this.signs.set(`${a.sign.x},${a.sign.y}`, a);
       }
+    for (const b of boardsOf(map)) this.cells[b.y][b.x] = { ...this.cells[b.y][b.x], obj: 'bountyboard' };
     for (const o of map.objects ?? []) if (o.emptyIf && o.emptyTile && flags.has(o.emptyIf)) this.cells[o.y][o.x] = { ...this.cells[o.y][o.x], obj: o.emptyTile };
     const filler = skin.sea ? { base: 'water' } : skin.filler !== undefined ? skin.filler : fillerFor(map.kind, map.theme);
     const count = new Map<string, number>();
@@ -221,6 +228,7 @@ export class Diorama {
     if (map.kind === 'town' && skin.filler !== null) this.surround(c, W, H, filler?.obj ?? 'tree');
     if (map.kind === 'cave' && !map.theme) this.caveLife(c, W, H);
     this.edge(c);
+    this.lightDoors(c, flags);
     look?.dress?.({ c, g: geo, map, cells: this.cells, W, H, night: c.night, group: this.group, flags });
 
     geo.build(this.group);
@@ -232,6 +240,7 @@ export class Diorama {
     this.group.traverse((o) => ((o.matrixAutoUpdate = false), o.updateMatrix()));
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();
+    this.callBoards();
     if (cut && walls) dressDungeon(this, flags, walls.height);
     if (home && walls) furnish(this, walls.height);
   }
@@ -388,6 +397,22 @@ export class Diorama {
     }
   }
 
+  /** Doors into side rooms on a dark floor stand open on a lamplit room, so they show from across the floor. */
+  private lightDoors(c: Ctx3, flags: Set<string>) {
+    for (const d of sideDoors(this.map, flags)) {
+      const x = d.x + 0.5;
+      const z = d.y + 0.5;
+      const y = c.h(x, z);
+      // a plain door has no shape of its own in a dungeon wall
+      if (this.cells[d.y][d.x].obj === 'door') PROPS.arch(c, { x, z, tx: d.x, ty: d.y, seed: 0, map: this.map.id, same: () => false, open: () => false });
+      c.g.box(mat('flat', { color: 0x6a4018, emissive: 0xffa848 }), x, y, z - 0.12, 0.76, 1.9, 0.06);
+      c.glow(x, y + 1.1, z + 0.2, 2.6, 0xffb050, 0.4);
+      this.group.add(pool(x, y, z + 0.9, 2.6, 3, 0xffc070, 0.45));
+      this.emitters.push({ x, y: y + 1.2, z: z + 0.8, color: 0xffb860, power: 12, range: 6, flicker: 0.08 });
+      this.doors.push({ x: d.x, y: d.y });
+    }
+  }
+
   private markExits() {
     const sh = new THREE.Shape();
     // an arrow with a shaft: a bare chevron, blurred, reads as a heart
@@ -399,7 +424,8 @@ export class Diorama {
     sh.lineTo(-0.09, 0);
     sh.lineTo(-0.24, 0);
     const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
-    for (const e of this.exits) {
+    // (a side door's arrow lies on the floor in front of it)
+    for (const e of [...this.exits, ...this.doors.map((d): ExitGroup => ({ dir: 'up', cells: [{ x: d.x, y: d.y + 1 }] }))]) {
       const [dx, dy] = STEP[e.dir];
       const x = e.cells.reduce((a, k) => a + k.x, 0) / e.cells.length + 0.5;
       const z = e.cells.reduce((a, k) => a + k.y, 0) / e.cells.length + 0.5;
@@ -413,7 +439,23 @@ export class Diorama {
     }
   }
 
+  /** A "!" over each bounty board; whoever owns the scene shows it while the board has something for the party. */
+  private callBoards() {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.4) });
+    for (const b of boardsOf(this.map)) {
+      const o = new THREE.Group();
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.36, 8), m);
+      bar.position.y = 0.32;
+      o.add(bar, new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), m));
+      o.position.set(b.x + 0.5, this.height(b.x + 0.5, b.y + 0.5) + 2.1, b.y + 0.5);
+      o.visible = false;
+      this.group.add(o);
+      this.boards.push({ ...b, o, y0: o.position.y });
+    }
+  }
+
   tick(t: number) {
+    for (const b of this.boards) b.o.position.y = b.y0 + Math.abs(Math.sin(t * 3)) * 0.14;
     const k = (Math.sin(t * 4) * 0.5 + 0.5) * 0.16;
     for (const a of this.arrows) a.o.position.set(a.x + a.dx * k, a.o.position.y, a.z + a.dz * k);
   }

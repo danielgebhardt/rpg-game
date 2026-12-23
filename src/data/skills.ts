@@ -1,6 +1,7 @@
 /** Skills and spells. Pure data; the battle engine reads it. */
 import { SKILLS8 } from './skills8';
 import { SKILLS9 } from './skills9';
+import { SKILLS10 } from './skills10';
 
 export type Element = 'none' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark';
 
@@ -37,6 +38,12 @@ export interface Skill {
   push?: number;
   /** a Dawn Art: two heroes act together (both spend their turn and pay the MP); either can start it */
   pair?: [string, string];
+  /** a Dawn Art its pair's bond has strengthened (bonds.ts `artAt`): damage and healing times this */
+  mul?: number;
+  /** the same: what it does for the whole party besides (`heal` is a share of max HP) */
+  party?: { status?: 'atkUp' | 'cure'; heal?: number };
+  /** the same: the bond's rank and what it adds, in words for the details line */
+  bond?: { rank: number; adds: string };
 }
 
 export const SKILLS: Record<string, Skill> = {
@@ -196,4 +203,5 @@ export const SKILLS: Record<string, Skill> = {
   // chapter 8's monsters and bosses
   ...SKILLS8,
   ...SKILLS9,
+  ...SKILLS10,
 };

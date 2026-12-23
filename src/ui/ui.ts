@@ -11,6 +11,8 @@ import { settings } from '../game/session';
 
 export const DEPTH_UI = 1000;
 export const ROW = 12;
+/** height of the tabs over a list */
+const TAB_H = 20;
 
 export const COLORS = {
   text: 0xffffff,
@@ -64,9 +66,20 @@ export function wrap(text: string, width: number): string[] {
 export interface Row {
   label: string;
   right?: string;
+  rightColor?: number;
   disabled?: boolean;
   color?: number;
   icon?: string;
+}
+
+/** What `choose` returns for a tab: `TAB` plus its place in the row. */
+export const TAB = 1000;
+
+/** Tabs over a list. A dim one has nothing in it, but can still be looked at. */
+export interface Tabs {
+  names: string[];
+  at: number;
+  dim?: boolean[];
 }
 
 interface Modal {
@@ -264,7 +277,7 @@ export class UI {
    */
   choose(
     rows: (Row | string)[],
-    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height (taller rows are easier to tap) */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined } = {},
+    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height (taller rows are easier to tap) */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined; /** where the list is scrolled to: read when it opens and kept up to date, so a list shown again stays put */ view?: { top: number }; /** a row of tabs on top (left and right move along it): one that is picked resolves as TAB + its number */ tabs?: Tabs } = {},
   ): Promise<number> {
     const R = o.row ?? ROW;
     // text and cursor sit in the middle of a taller row
@@ -279,8 +292,22 @@ export class UI {
       const x = o.x ?? Math.floor((this.W - w) / 2);
       let y = o.y ?? Math.floor((this.H - h) / 2);
       if (o.anchor === 'bottom') y -= h;
+      const objs: Phaser.GameObjects.GameObject[] = [];
+      const tabs = o.tabs;
+      const tabY = y;
+      const tabW = tabs ? w / tabs.names.length : 0;
+      if (tabs) {
+        y += TAB_H;
+        tabs.names.forEach((name, i) => {
+          const tx = Math.round(x + i * tabW);
+          const tw = Math.round(x + (i + 1) * tabW) - tx;
+          const on = i === tabs.at;
+          objs.push(this.win(tx, tabY, tw, TAB_H, on ? 1 : 0.7));
+          objs.push(this.text(tx + Math.floor((tw - textWidth(name)) / 2), tabY + Math.floor((TAB_H - ROW) / 2) + 1, name, on ? COLORS.gold : tabs.dim?.[i] ? COLORS.dim : COLORS.text));
+        });
+      }
       const g = this.win(x, y, w, h);
-      const objs: Phaser.GameObjects.GameObject[] = [g];
+      objs.push(g);
       if (o.title) {
         objs.push(this.text(x + 8, y + 6, o.title, COLORS.name));
       }
@@ -299,15 +326,16 @@ export class UI {
       objs.push(cursor, upArrow, downArrow);
 
       let sel = Math.max(0, Math.min(items.length - 1, o.start ?? 0));
-      let scroll = 0;
+      let scroll = Math.max(0, Math.min(items.length - maxRows, o.view?.top ?? 0));
       let dragFrom = -1;
       const render = () => {
         if (sel < scroll) scroll = sel;
         if (sel >= scroll + maxRows) scroll = sel - maxRows + 1;
+        if (o.view) o.view.top = scroll;
         for (let i = 0; i < maxRows; i++) {
           const it = items[scroll + i];
           labels[i].setText(it ? it.label : '').setTint(it?.disabled ? COLORS.dim : (it?.color ?? COLORS.text));
-          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.dim : COLORS.text);
+          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.dim : (it?.rightColor ?? COLORS.text));
         }
         cursor.setY(top + (sel - scroll) * R + pad + 4);
         cursor.setVisible(items.length > 0);
@@ -328,6 +356,10 @@ export class UI {
         sfx('confirm');
         done(sel);
       };
+      const pickTab = (i: number) => {
+        sfx('cursor');
+        done(TAB + i);
+      };
       const move = (d: number) => {
         if (!items.length) return;
         sel = (sel + d + items.length) % items.length;
@@ -340,6 +372,7 @@ export class UI {
           key: (k) => {
             if (k === 'up') move(-1);
             else if (k === 'down') move(1);
+            else if (tabs && (k === 'left' || k === 'right')) pickTab((tabs.at + (k === 'left' ? -1 : 1) + tabs.names.length) % tabs.names.length);
             else if (k === 'left' && maxRows < items.length) move(-maxRows);
             else if (k === 'right' && maxRows < items.length) move(maxRows);
             else if (k === 'ok') pick();
@@ -362,6 +395,11 @@ export class UI {
             if (end) dragFrom = -1;
           },
           tap: (px, py) => {
+            if (tabs && px >= x && px < x + w && py >= tabY && py < y) {
+              const t = Math.min(tabs.names.length - 1, Math.floor((px - x) / tabW));
+              if (t !== tabs.at) pickTab(t);
+              return;
+            }
             if (px < x || px > x + w || py < y || py > y + h) {
               const r = o.outside?.(px, py);
               if (r !== undefined) {

@@ -24,8 +24,8 @@ await play('ch9b', async ({ D, ok, has, shot }) => {
   await shot('throne');
   await D('window.kept = JSON.stringify(__hd.game()); D.picks = ["Take him home"]; await D.go(13, 8)');
   await has('beat_morvane', 'morvane_home', 'chapter9_done');
-  ok(await D('return __hd.game().map === "lastlight" && !D.has("ch10_start")'), `after the end: ${JSON.stringify(await D('return __hd.world.at'))}, still in the world: ${await D('return __hd.world.active && !__hd.title.on && !__hd.ui.busy')}`);
-  await D('await D.warp("ll_inn", 6, 6); await D.use(9, 6); await D.warp("ll_command", 5, 5); await D.use(5, 3); await D.use(2, 4); await D.warp("dk6", 13, 10); await D.use(13, 2)');
+  ok(await D('return __hd.game().map === "brindle_vigil" && D.has("ch10_start")'), `after the end: ${JSON.stringify(await D('return __hd.world.at'))}, still in the world: ${await D('return __hd.world.active && !__hd.title.on && !__hd.ui.busy')}`);
+  await D('await D.warp("ll_command", 5, 5); await D.use(5, 3); await D.use(2, 4); await D.warp("dk6", 13, 10); await D.use(13, 2)');
   await has('scouts_done');
   await D('__hd.setGame(JSON.parse(window.kept)); await __hd.world.enter({ then: "-" }); D.picks = ["Let him keep"]; await D.go(13, 8)');
   await has('morvane_kept', 'chapter9_done');

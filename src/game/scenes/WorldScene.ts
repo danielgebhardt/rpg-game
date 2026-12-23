@@ -4,9 +4,10 @@
  */
 import Phaser from 'phaser';
 import { T, TILE_COLS } from '../../art/tiles';
+import { boardCalls, boardsOf } from '../../data/bounties';
 import { ITEMS } from '../../data/items';
 import { MAPS, arrivalScript, type Dir, type MapDef, type NpcDef } from '../../data/maps';
-import { areaExits, areaName, cellAt, exitGroups, fillerFor, type AreaExit, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
+import { areaExits, areaName, cellAt, exitGroups, fillerFor, roomName, sideDoors, type AreaExit, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { mapBodies } from '../../world/body';
 import { findWalk } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
@@ -88,6 +89,8 @@ export class WorldScene extends Phaser.Scene {
   hud!: PartyHud;
   /** while above 0 the party strip is hidden (a full-screen menu or shop is open) */
   private hudOff = 0;
+  /** the black curtain of `fade` */
+  private curtain?: Phaser.GameObjects.Rectangle;
   private darkness?: Phaser.GameObjects.Container;
   /** Bram's ship, on the world map once he has lent it */
   private shipSpr?: Phaser.GameObjects.Image;
@@ -114,6 +117,7 @@ export class WorldScene extends Phaser.Scene {
     this.shoreGoal = null;
     this.joy = null;
     this.hudOff = 0;
+    this.curtain = undefined;
     this.ui = new UI(this);
     this.cameras.main.setRoundPixels(true);
     this.buildMap();
@@ -191,6 +195,8 @@ export class WorldScene extends Phaser.Scene {
         objs[y][x] = TILESET.index.sign;
         this.signs.set(`${x},${y}`, a);
       }
+    // the bounty board is drawn as a sprite of its own (buildBoards)
+    for (const b of boardsOf(m)) objs[b.y][b.x] = -1;
     this.exitOpen.clear();
     for (const g of this.exits)
       for (const c of g.cells) {
@@ -217,6 +223,8 @@ export class WorldScene extends Phaser.Scene {
     this.objLayer = (tmO.createLayer(0, tsO, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-5);
     void TILE_COLS;
     this.buildFiller(W, H);
+
+    this.buildBoards();
 
     // people
     this.npcs = [];
@@ -271,11 +279,11 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const o = this.cells[y][x].obj;
-        if (o === 'crystal' || o === 'lamp' || o === 'torch' || o === 'candleLit' || o === 'biglampLit') {
+        if (o === 'crystal' || o === 'lamp' || o === 'torch' || o === 'candleLit' || o === 'biglampLit' || o === 'heartstone' || o === 'dreamdoor') {
           const gl = this.add
             .image(x * T + 8, y * T + 6, 'glow')
             .setBlendMode(Phaser.BlendModes.ADD)
-            .setTint(o === 'crystal' ? 0x60c8ff : 0xffa040)
+            .setTint(o === 'crystal' ? 0x60c8ff : o === 'heartstone' ? 0xb050ff : o === 'dreamdoor' ? 0xffd0e8 : 0xffa040)
             .setAlpha(m.dark ? 0.9 : 0.5)
             .setScale(o === 'crystal' ? 1.6 : o === 'biglampLit' ? 2.4 : 1.1)
             .setDepth(501);
@@ -286,12 +294,39 @@ export class WorldScene extends Phaser.Scene {
     }
     this.exitMarks = this.exits.map((g) => this.markExit(g));
     this.areaLabels = areas.map((a) => this.labelArea(a));
+    for (const k of m.marks ?? []) {
+      if (k.showIf && !hasFlag(st, k.showIf)) continue;
+      const a: AreaExit = { dir: k.dir, cells: [{ x: k.x, y: k.y }], to: k.to };
+      this.exitMarks.push(this.markExit(a));
+      this.areaLabels.push(this.labelArea(a));
+    }
+    this.sideDoorMarks = [];
+    this.markSideDoors();
     if (m.kind === 'world') this.addClouds(W, H);
     // the Long Night (chapter 5): a deep blue wash over outdoor maps
     if (nightWash(st, m)) this.add.rectangle(0, 0, 8000, 8000, 0x0a1040, 0.45).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI - 100);
 
     this.layoutCamera();
     playMusic(this.aboard() ? 'sea' : nightMusic(st, m));
+  }
+
+  /** Bounty boards: big, lit, and with a bobbing "!" while there is a notice to take or a reward to claim. */
+  private buildBoards() {
+    this.boards = boardsOf(this.map).map((b) => {
+      const x = b.x * T + 8;
+      const y = b.y * T + 16;
+      this.add.image(x, y, 'bountyBoard').setOrigin(0.5, 1).setDepth(y - 1);
+      const glow = this.add.image(x, y - 12, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc060).setAlpha(0.45).setScale(1.1).setDepth(DEPTH_MARK);
+      this.tweens.add({ targets: glow, alpha: 0.28, yoyo: true, repeat: -1, duration: 1000, ease: 'Sine.inOut' });
+      const call = this.add.image(x, y - 25, 'boardCall').setOrigin(0.5, 1).setDepth(DEPTH_MARK + 1);
+      this.tweens.add({ targets: call, y: call.y - 3, yoyo: true, repeat: -1, duration: 500, ease: 'Sine.inOut' });
+      return { ...b, call };
+    });
+    this.refreshBoards();
+  }
+
+  private refreshBoards() {
+    for (const b of this.boards) b.call.setVisible(boardCalls(game(), b.board));
   }
 
   /** Re-draw gate tiles (rubble, a bridge) whose flag may have just been set. */
@@ -304,6 +339,7 @@ export class WorldScene extends Phaser.Scene {
       if (c.obj) this.objLayer.putTileAt(TILESET.index[c.obj], g.x, g.y);
       else this.objLayer.removeTileAt(g.x, g.y);
     }
+    this.markSideDoors();
   }
 
   /** Scenery outside the map's edges (see fillerFor), as far as the largest view could show. */
@@ -375,6 +411,17 @@ export class WorldScene extends Phaser.Scene {
     return { glow, arrow, group: g };
   }
 
+  /** Doors into side rooms on a dark floor: lamplight, an arrow and the room's name, all seen through the gloom. */
+  private markSideDoors() {
+    for (const d of sideDoors(this.map, new Set(game().flags))) {
+      if (this.sideDoorMarks.some((m) => m.x === d.x && m.y === d.y)) continue;
+      const { arrow } = this.markExit({ cells: [{ x: d.x, y: d.y }], dir: 'up' });
+      const text = this.add.bitmapText(0, 0, FONT, roomName(MAPS[d.to])).setDepth(DEPTH_MARK + 3);
+      const label = this.plate(text, d.x * T + 8 - (text.width + 6) / 2, d.y * T - text.height - 4);
+      this.sideDoorMarks.push({ ...d, arrow, label });
+    }
+  }
+
   /** The map an area's way out leads to right now (Brindle changes during the siege). */
   private beyond(a: AreaExit) {
     return areaName(MAPS[nightRedirect(game(), a.to)]);
@@ -383,7 +430,6 @@ export class WorldScene extends Phaser.Scene {
   /** The name of the area beyond, on a small plate over its signpost (or over the way out if there is no post). */
   private labelArea(a: AreaExit) {
     const at = a.sign ?? a.cells[0];
-    const W = this.map.rows[0].length * T;
     const text = this.add.bitmapText(0, 0, FONT, this.beyond(a)).setDepth(DEPTH_MARK + 3);
     const w = text.width + 6;
     const h = text.height + 2;
@@ -391,10 +437,15 @@ export class WorldScene extends Phaser.Scene {
     // name never covers the party walking out
     const upright = a.dir === 'up' || a.dir === 'down';
     const left = upright ? (at.x < a.cells[0].x ? at.x * T - w : (at.x + 1) * T) : at.x * T + 8 - w / 2;
-    const x = Math.round(Math.max(1, Math.min(W - w - 1, left)));
-    const y = upright ? at.y * T + 2 : at.y * T - h + 1;
+    return this.plate(text, left, upright ? at.y * T + 2 : at.y * T - h + 1);
+  }
+
+  /** Puts a name on its small dark plate, kept inside the map. */
+  private plate(text: Phaser.GameObjects.BitmapText, left: number, y: number) {
+    const w = text.width + 6;
+    const x = Math.round(Math.max(1, Math.min(this.map.rows[0].length * T - w - 1, left)));
     text.setPosition(x + 3, y + 1).setTint(0xfff2c8);
-    this.add.rectangle(x, y, w, h, 0x2a1c10, 0.8).setOrigin(0).setDepth(DEPTH_MARK + 2);
+    this.add.rectangle(x, y, w, text.height + 2, 0x2a1c10, 0.8).setOrigin(0).setDepth(DEPTH_MARK + 2);
     return text;
   }
 
@@ -676,7 +727,9 @@ export class WorldScene extends Phaser.Scene {
 
   private tapAt(wx: number, wy: number) {
     const tx = Math.floor(wx / T);
-    const ty = Math.floor(wy / T);
+    let ty = Math.floor(wy / T);
+    // the top of a bounty board and its "!" stand over the tile behind it
+    if (!this.interactableAt(tx, ty) && this.boards.some((b) => b.x === tx && b.y === ty + 1)) ty++;
     const pl = this.player;
     if (tx === pl.x && ty === pl.y) {
       void this.interact();
@@ -880,7 +933,9 @@ export class WorldScene extends Phaser.Scene {
   private exitOpen = new Set<string>();
   /** signposts at the ways into neighbouring areas, by tile, and the name plates over them */
   private signs = new Map<string, AreaExit>();
+  boards: { x: number; y: number; board: string; call: Phaser.GameObjects.Image }[] = [];
   areaLabels: Phaser.GameObjects.BitmapText[] = [];
+  sideDoorMarks: { x: number; y: number; to: string; arrow: Phaser.GameObjects.Image; label: Phaser.GameObjects.BitmapText }[] = [];
   exitMarks: { glow: Phaser.GameObjects.Image; arrow: Phaser.GameObjects.Image; group: ExitGroup }[] = [];
   private animateTiles() {
     this.frameAnim++;
@@ -1103,7 +1158,7 @@ export class WorldScene extends Phaser.Scene {
         this.path = [];
         this.marker.setVisible(false);
         const troop = nightTroop(st, m, zone.troops[Math.floor(Math.random() * zone.troops.length)]);
-        const r = await this.battle(troop, undefined, nightTide(st));
+        const r = await this.battle(troop, { tide: nightTide(st) });
         if (r === 'lose') this.gameOver();
         else autosave(game());
       }
@@ -1128,11 +1183,15 @@ export class WorldScene extends Phaser.Scene {
     this.scene.restart(then ? { then } : {});
   }
 
+  /**
+   * Closes or opens a black curtain. It hangs over the map, the party strip and the menu button but under the windows
+   * (a camera fade would cover those too), because scripts tell parts of the story while it is closed. A curtain that is
+   * closed already stays closed.
+   */
   private fade(out: boolean, ms = 300): Promise<void> {
     return new Promise((resolve) => {
-      const cam = this.cameras.main;
-      if (out) cam.fadeOut(ms, 0, 0, 0);
-      else cam.fadeIn(ms, 0, 0, 0);
+      this.curtain ??= this.add.rectangle(0, 0, 8000, 8000, 0x000000).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI - 0.5).setAlpha(out ? 0 : 1);
+      this.tweens.add({ targets: this.curtain, alpha: out ? 1 : 0, duration: ms });
       this.time.delayedCall(ms + 10, () => resolve());
     });
   }
@@ -1226,7 +1285,7 @@ export class WorldScene extends Phaser.Scene {
           await this.fade(false, 500);
         }),
       battle: async (troop, o) => {
-        const r = await this.battle(troop, o?.music, o?.tide, o?.loseOk);
+        const r = await this.battle(troop, o);
         if (r === 'lose' && !o?.loseOk) this.gameOver();
         // the script goes on: keep the party still through any pause in it (runScript lets go at the end)
         else this.busy = true;
@@ -1234,6 +1293,7 @@ export class WorldScene extends Phaser.Scene {
       },
       refresh: () => {
         this.refreshGates();
+        this.refreshBoards();
         this.refreshNpcs();
         this.refreshParty();
       },
@@ -1263,7 +1323,7 @@ export class WorldScene extends Phaser.Scene {
       flash: (c = 0xffffff) => this.cameras.main.flash(400, (c >> 16) & 255, (c >> 8) & 255, c & 255),
       ending: async () => {
         await this.fade(true, 1200);
-        this.scene.start('title', { ending: true });
+        this.scene.start('credits');
       },
     };
     void npc;
@@ -1271,7 +1331,8 @@ export class WorldScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ battle + menu
 
-  battle(troop: string, music?: string, tide?: number, loseOk?: boolean): Promise<'win' | 'lose' | 'escape'> {
+  battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<'win' | 'lose' | 'escape'> {
+    const { music, tide, loseOk, lights, onward } = o;
     return new Promise((resolve) => {
       this.busy = true;
       sfx('encounter');
@@ -1288,6 +1349,8 @@ export class WorldScene extends Phaser.Scene {
           music,
           tide,
           loseOk,
+          lights,
+          onward,
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;
             if (r === 'lose' && !loseOk) {

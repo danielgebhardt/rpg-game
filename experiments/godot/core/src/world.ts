@@ -788,7 +788,7 @@ export class World {
       st: game(),
       say: (t, who) => this.say(t, who, npc),
       ask: (t, who) => this.ask(t, who, npc),
-      choose: (options, title) => this.wait(async () => Number((await request<number | null>({ t: 'choose', options, ...(title ? { title } : {}) })) ?? -1)),
+      choose: (options, title) => this.wait(async () => Number((await request<number | null>({ t: 'choose', options: options.map((o) => (typeof o === 'string' ? o : `${o.label}  ${o.right ?? ''}`)), ...(title ? { title } : {}) })) ?? -1)),
       shop: async (shop, who) => {
         await this.wait(() => request<void>({ t: 'shop', shop, ...this.who(who, npc) }));
         await this.say('Come again!', who, npc);

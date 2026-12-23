@@ -5,7 +5,8 @@
  */
 import { rng } from '../src/engine/pixel';
 import { SKILLS, type Element } from '../src/data/skills';
-import { runRound, startBattle, type Action, type Battle, type Ev } from '../src/game/battle';
+import { PAIRS, bondFlag, heroArts } from '../src/data/bonds';
+import { artPartner, battleSkill, canAct, canUseSkill, runRound, startBattle, tidePhase, type Action, type Battle, type Ev } from '../src/game/battle';
 import { addItem, heroSkills, newGame, newHero, raiseShards, type GameState } from '../src/game/state';
 import { kit, sk } from './sim';
 
@@ -28,10 +29,16 @@ export interface Setup {
   /** the hero quests of chapter 7 are done */
   heart?: boolean;
   tide?: number;
+  /** Kael and Tobin have worked out that only light keeps this foe's wounds open */
+  light?: boolean;
+  /** the last battle: towns that light their lamps */
+  lights?: string[];
   sloppy?: boolean;
   /** keep Ward (or Frost Ward) up at all times, or never cast it (default: Ward every fifth round) */
   ward?: 'always' | 'never' | 'frost';
   tonics?: number;
+  /** every pair's Bond rank: with one, the party plays its Dawn Arts whenever the Tide allows (default: never) */
+  bond?: number;
 }
 /** Frost and Tide only, as the party arrives; all five once Ansa has recast them. */
 export const TWO: Setup['shards'] = { kael: ['shard4', 260], lyra: ['shard5', 260] };
@@ -48,7 +55,36 @@ export function party7(o: Setup): GameState {
   }
   kit(st, o.gear ?? CH6_GEAR);
   for (const [i, n] of [['megatonic', o.tonics ?? 10], ['plume', 4], ['rimeflask', 5], ['antidote', 8], ['hiether', 4]] as const) st.inv[i] = 0, addItem(st, i, n);
+  for (const p of PAIRS) for (let rank = 1; rank <= (o.bond ?? 0); rank++) st.flags.push(bondFlag(p.pair, rank));
   return st;
+}
+
+/** The Dawn Art worth most right now, as the two turns it takes: Second Chance for the fallen, Aegis Oath for a hurt party, else the biggest hit. */
+function artTurns(b: Battle, st: GameState, t: number): [number, Action, number, Action] | null {
+  const down = b.heroes.some((h) => h.hp <= 0);
+  const hurt = b.heroes.filter((h) => h.hp > 0 && h.hp < h.mhp * 0.6).length > 1;
+  const foe = b.enemies[t];
+  let best: { v: number; id: string; by: number; partner: number } | null = null;
+  for (const u of b.heroes.filter(canAct)) {
+    for (const id of heroArts(st, u.id)) {
+      const s = battleSkill(b, id);
+      const p = artPartner(b, u, s);
+      if (!p || !canUseSkill(b, u, s) || u.status.marked || p.status.marked) continue;
+      let v = 0;
+      if (s.kind === 'heal') v = id === 'secondchance' ? (down ? 1e6 : hurt ? 1e4 : 0) : hurt ? 2e4 : 0;
+      else {
+        const el = s.element ?? 'none';
+        const fit = foe.weak.includes(el) ? 1.6 : foe.resist.includes(el) ? 0.4 : 1;
+        if (foe.stance === (s.kind === 'phys' ? 'blades' : 'mirror')) continue;
+        const one = s.kind === 'phys' ? (Math.max(u.atk, p.atk) * s.power - foe.def / 3) * (s.hits ?? 1) : (s.power + Math.max(u.mag, p.mag) * 1.1 - foe.def * 0.2) * b.enemies.filter((e) => e.hp > 0).length;
+        v = one * fit * (s.mul ?? 1);
+      }
+      // the quicker of the two starts it, before the foe can drag the Tide away
+      v += u.spd / 1000;
+      if (v > 1 && v > (best?.v ?? 0)) best = { v, id, by: u.idx, partner: p.idx };
+    }
+  }
+  return best && [best.by, { kind: 'skill', skill: best.id, target: t }, best.partner, { kind: 'assist', by: best.by }];
 }
 
 
@@ -63,7 +99,7 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
   const t = target.idx;
   const charging = foes.find((e) => e.charging);
   const cancel = charging?.charge?.cancel?.element;
-  const low = (f: number) => b.heroes.find((h) => h.hp > 0 && h.hp < h.mhp * f);
+  const low = (f: number) => b.heroes.find((h) => h.hp > 0 && !h.inside && h.hp < h.mhp * f);
   let healed = false;
   let raised = false;
   let cured = false;
@@ -79,7 +115,7 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
   };
   let broken = false;
   const acts = b.heroes.map((u, i): Action | undefined => {
-    if (u.hp <= 0 || u.status.bound) return undefined;
+    if (u.hp <= 0 || u.status.bound || u.inside) return undefined;
     const phys = u.id === 'kael' || u.id === 'vex';
     // support first
     const dead = b.heroes.find((h) => h.hp <= 0);
@@ -88,6 +124,15 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
       const a = (u.id === 'tobin' ? sk(b, st, i, 'purify', doomed.idx) : null) ?? (u.id !== 'kael' ? item('antidote', doomed.idx) : null);
       if (a) {
         cured = b.heroes.filter((h) => h.hp > 0 && h.status.doom).length < 2;
+        return a;
+      }
+    }
+    // wake sleepers a boss would feed on
+    const sleeper = smart && boss?.m?.def.feast ? b.heroes.find((h) => h.hp > 0 && h.status.sleep) : undefined;
+    if (sleeper && !cured && !u.status.sleep) {
+      const a = u.id === 'tobin' ? sk(b, st, i, 'purify', sleeper.idx) : u.id === 'vex' ? item('antidote', sleeper.idx) : null;
+      if (a) {
+        cured = true;
         return a;
       }
     }
@@ -138,13 +183,18 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
     if (smart && target.stance === 'blades' && phys) return { kind: 'defend' };
     if (smart && target.stance === 'mirror' && !phys) return u.id === 'tobin' ? (sk(b, st, i, 'mend') ?? { kind: 'defend' }) : { kind: 'defend' };
     const group = foes.length > 1;
+    // wounds that only stay open for light: Kael and Tobin keep it coming
+    if (smart && o.light && target.m?.def.regrow?.stop === 'holy' && (u.id === 'kael' || u.id === 'tobin')) {
+      const a = sk(b, st, i, u.id === 'kael' ? 'dawnblade' : 'smite', t) ?? item('hiether', i);
+      if (a) return a;
+    }
     if (u.id === 'kael') {
       const best = target.weak.includes('ice') ? sk(b, st, i, 'glacierbreak', t) ?? sk(b, st, i, 'rimecut', t) : null;
       return best ?? (group && !twins.length ? sk(b, st, i, 'cleave', t) : null) ?? (u.mp >= 12 && !target.resist.includes('holy') ? sk(b, st, i, 'dawnblade', t) : null) ?? sk(b, st, i, 'power', t) ?? { kind: 'attack', target: t };
     }
     if (u.id === 'vex') return sk(b, st, i, 'thousandcuts', t) ?? (u.mp >= 5 ? sk(b, st, i, 'twinfang', t) : null) ?? { kind: 'attack', target: t };
     if (u.id === 'tobin') {
-      if (boss && (o.ward ? o.ward !== 'never' && !u.status.defUp && !u.status.frostUp : b.round % 5 === 1)) {
+      if (boss && !(smart && boss.m?.def.borrow) && (o.ward ? o.ward !== 'never' && !u.status.defUp && !u.status.frostUp : b.round % 5 === 1)) {
         const a = sk(b, st, i, o.ward === 'frost' ? 'frostward' : 'shield');
         if (a) return a;
       }
@@ -168,6 +218,10 @@ export function round7(b: Battle, st: GameState, o: Setup): Ev[] {
     }
     return { kind: 'attack', target: t };
   });
+  if (o.bond && (!charging || cancel) && tidePhase(b.tide) === 'dawn') {
+    const art = artTurns(b, st, t);
+    if (art) [acts[art[0]], acts[art[2]]] = [art[1], art[3]];
+  }
   return runRound(b, st, acts);
 }
 
@@ -178,7 +232,7 @@ export function fight7(troop: string, n: number, o: Setup) {
   let hp = 0;
   for (let seed = 1; seed <= n; seed++) {
     const st = party7(o);
-    const b = startBattle(st, troop, rng(seed), { tide: o.tide ?? -60 });
+    const b = startBattle(st, troop, rng(seed), { tide: o.tide ?? -60, lights: o.lights });
     let r = 0;
     while (!b.over && r++ < 60) round7(b, st, o);
     if (b.over === 'win') wins++;

@@ -2,7 +2,7 @@
  * Turn-based battles, seen from the side: monsters on the left, the party on the right. The rules are the main game's
  * (src/game/battle.ts); this scene picks actions and plays the events back on a painted, lit stage.
  */
-import { heroArts } from '@game/data/bonds';
+import { heroArts, skillFor } from '@game/data/bonds';
 import { ITEMS } from '@game/data/items';
 import { spForXp } from '@game/data/shards';
 import { skillFacts } from '@game/data/skillinfo';
@@ -731,7 +731,7 @@ class BattleScene implements Scene {
         return { kind: 'attack', target: t };
       }
       if (pick === 1) {
-        const sk = [...heroSkills(u.hero!), ...heroArts(st, u.id)].map((id) => SKILLS[id]).filter((s) => !s.fieldOnly);
+        const sk = [...heroSkills(u.hero!), ...heroArts(st, u.id)].map((id) => skillFor(st, id)).filter((s) => !s.fieldOnly);
         if (!sk.length) {
           ui.toast(`${u.name} has no skills yet.`);
           continue;

@@ -113,7 +113,9 @@ export const CLASSES: Record<string, HeroClass> = {
 /** Experience needed to go from level n to n+1. */
 export const xpToNext = (level: number) => Math.floor(18 * Math.pow(level, 1.85) + 12);
 
-export const MAX_LEVEL = 40;
+/** The highest level there is, and where levelling waits until the last chapter starts (`levelCap` in state.ts). */
+export const MAX_LEVEL = 50;
+export const EARLY_MAX = 40;
 
 /** Base stats at a level (before equipment). */
 export function statsAt(cls: HeroClass, level: number): Stats {

@@ -207,7 +207,8 @@ const colonnade = (name: string, h: number, tint?: number) => (k: Kit) => {
   for (const x of [-1.9, 1.9]) k.put(name, x, 9.3, h, { tint });
 };
 
-const DEFS: Record<BattleBg, Def> = {
+/** A backdrop without one of its own here (chapter 10's: this look stops at chapter 9, see vite.config.ts) gets the field. */
+const DEFS: Partial<Record<BattleBg, Def>> & Record<'field', Def> = {
   field: {
     mood: { sun: 0xfff0cc, sunPower: 2.1, sunDir: [0.55, -0.9, 0.5], sky: 0xb4d4ff, ground: 0x7a8a50, ambient: 0.95, fog: 0xbfdcf4, fogNear: 22, fogFar: 95, dome: [0x3a7edc, 0xaed8fa, 0xe4f0e0], clouds: 1, exposure: 1.05, contrast: 1.15, bloom: 0.22, vignette: 1.4, saturation: 12, shadowSpan: 11, shadowDark: 0.3 },
     floor: 'grass', tones: [0x74b838, 0x9ccc48, 0x5a9a3a], hills: 1, dust: 0xc8b890,

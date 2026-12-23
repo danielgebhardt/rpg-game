@@ -1,15 +1,23 @@
 /** Shops and inns. */
 import { CLASSES } from '../../core/data/classes';
-import { ITEMS, SHOPS, type Item } from '../../core/data/items';
+import { ITEMS, SHOPS, type Item, type ItemKind } from '../../core/data/items';
 import { sfx } from '../../core/game/audio';
 import { game } from '../../core/game/session';
 import { addItem, canEquip, equip, gearDelta, healAll } from '../../core/game/state';
 import { itemIcon } from './fieldmenu';
 import { ICONS } from './icons';
 import { Screen } from './screen';
-import type { UI } from './ui';
+import { TAB, type UI } from './ui';
 
 export const delta = (d: string) => d.replace(/ (?=[A-Z])/g, ', ').replaceAll('>', ' → ');
+
+/** The tabs of the Sell page. */
+const SELL_TABS: { name: string; kind: ItemKind }[] = [
+  { name: 'Items', kind: 'use' },
+  { name: 'Weapons', kind: 'weapon' },
+  { name: 'Armor', kind: 'armor' },
+  { name: 'Extras', kind: 'accessory' },
+];
 
 /** Who can wear an item, and what it would change. */
 function equipInfo(it: Item): string {
@@ -51,6 +59,7 @@ async function buy(s: Screen, list: string[]) {
   const st = game();
   const ui = s.ui;
   let start = 0;
+  const view = { top: 0 };
   for (;;) {
     s.page('Buy');
     const host = s.box('body');
@@ -60,6 +69,7 @@ async function buy(s: Screen, list: string[]) {
         host,
         infoHost: s.info(),
         start,
+        view,
         tapSelects: true,
         keep: true,
         action: 'Buy',
@@ -98,21 +108,32 @@ async function buy(s: Screen, list: string[]) {
 async function sell(s: Screen) {
   const st = game();
   const ui = s.ui;
+  let tab = -1;
   let start = 0;
+  const view = { top: 0 };
   for (;;) {
-    const ids = Object.keys(st.inv).filter((i) => ITEMS[i] && ITEMS[i].kind !== 'key' && ITEMS[i].price > 0);
-    if (!ids.length) {
+    const all = Object.keys(st.inv).filter((i) => ITEMS[i] && ITEMS[i].kind !== 'key' && ITEMS[i].price > 0);
+    if (!all.length) {
       ui.toast('You have nothing I can buy.');
       return;
     }
+    const of = (t: number) => all.filter((i) => ITEMS[i].kind === SELL_TABS[t].kind);
+    const dim = SELL_TABS.map((_, t) => !of(t).length);
+    if (tab < 0) tab = dim.indexOf(false);
+    const ids = of(tab);
     s.page('Sell');
     const host = s.box('body');
     const price = (i: string) => Math.floor(ITEMS[i].price / 2);
     const pick = await ui.choose(
       ids.map((i) => ({ label: `${ITEMS[i].name} ×${st.inv[i]}`, right: `${price(i)} G`, icon: itemIcon(ITEMS[i]) })),
-      { host, infoHost: s.info(), start, tapSelects: true, keep: true, action: 'Sell', info: (i) => ({ head: ITEMS[ids[i]].name, text: `I'll give you ${price(ids[i])} G for that.`, facts: ITEMS[ids[i]].desc }) },
+      { host, infoHost: s.info(), start, view, tabs: { names: SELL_TABS.map((t) => t.name), at: tab, dim, none: 'You have none of these to sell.' }, tapSelects: true, keep: true, action: 'Sell', info: (i) => ({ head: ITEMS[ids[i]].name, text: `I'll give you ${price(ids[i])} G for that.`, facts: ITEMS[ids[i]].desc }) },
     );
     if (pick < 0) return;
+    if (pick >= TAB) {
+      tab = pick - TAB;
+      start = view.top = 0;
+      continue;
+    }
     start = pick;
     const id = ids[pick];
     if ((await ui.choose([`Sell for ${price(id)} G`, 'Cancel'], { title: ITEMS[id].name })) !== 0) continue;

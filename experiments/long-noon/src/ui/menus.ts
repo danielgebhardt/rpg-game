@@ -5,7 +5,7 @@ import { fmtTime } from '../../../hd2d/src/ui/fieldmenu';
 import { ICONS, type IconName } from '../../../hd2d/src/ui/icons';
 import { bar, stat } from '../../../hd2d/src/ui/screen';
 import { figure, portrait } from '../../../hd2d/src/ui/sprites';
-import { delay, h, leave, type Info, type Row, type UI } from '../../../hd2d/src/ui/ui';
+import { TAB, delay, h, leave, type ChooseOpts, type Info, type Row, type UI } from '../../../hd2d/src/ui/ui';
 import { CALLINGS, CALLING_IDS, type CallingId } from '../../../../src/noon/data/callings';
 import { CHARMS } from '../../../../src/noon/data/charms';
 import { HEROES, type Stats } from '../../../../src/noon/data/heroes';
@@ -55,7 +55,7 @@ class Pages {
     void leave(this.el, 150);
   }
   /** A page that is one list, described at its foot. */
-  list(rows: Row[], info: (i: number) => Info, o: { start?: number; action?: string | ((i: number) => string); keep?: boolean } = {}) {
+  list(rows: Row[], info: (i: number) => Info, o: Pick<ChooseOpts, 'start' | 'action' | 'keep' | 'view' | 'tabs'> = {}) {
     return this.ui.choose(rows, { host: this.box('body'), infoHost: this.box('info'), tapSelects: true, info, ...o });
   }
   /** Choose a hero from full party cards. -1 = never mind. */
@@ -421,19 +421,33 @@ export async function shop(ui: UI, id: string) {
   }
 }
 
+/** The tabs of the Sell page. */
+const SELL_TABS: { name: string; kind: Item['kind'] }[] = [{ name: 'Items', kind: 'use' }, { name: 'Weapons', kind: 'weapon' }, { name: 'Armor', kind: 'armor' }];
+
 async function trade(p: Pages, buying: boolean, stock: string[]) {
   const { st, ui } = p;
+  const view = { top: 0 };
+  let tab = -1;
   for (let at = 0; ; ) {
-    const ids = buying ? stock : Object.keys(st.inv).filter((i) => ITEMS[i].price);
-    if (!ids.length) return ui.toast('Nothing to sell.');
+    const all = buying ? stock : Object.keys(st.inv).filter((i) => ITEMS[i].price);
+    if (!all.length) return ui.toast('Nothing to sell.');
+    const of = (t: number) => all.filter((i) => ITEMS[i].kind === SELL_TABS[t].kind);
+    const dim = SELL_TABS.map((_, t) => !of(t).length);
+    if (tab < 0) tab = dim.indexOf(false);
+    const ids = buying ? stock : of(tab);
     const price = (i: string) => (buying ? ITEMS[i].price! : Math.floor(ITEMS[i].price! / 2));
     // how it would sit on each hero, against what they wear now
     const fits = (it: Item) => (SLOTS as string[]).includes(it.kind) ? st.party.map((u) => `${HEROES[u.id].name}: ${u.gear[it.kind as Slot] === it.id ? 'wearing one' : changes(heroStats(u), heroStats({ ...u, gear: { ...u.gear, [it.kind]: it.id } })) || 'no change'}`) : [];
     p.page(buying ? 'Buy' : 'Sell');
     const r = await p.list(ids.map((i) => ({ label: ITEMS[i].name, right: `${price(i)} G`, icon: itemIcon(ITEMS[i]), disabled: buying && price(i) > st.gold })), (i) => ({
       head: ITEMS[ids[i]].name, text: `${ITEMS[ids[i]].desc} You have ${st.inv[ids[i]] ?? 0}.`, facts: [...fits(ITEMS[ids[i]]), ...(buying && price(ids[i]) > st.gold ? ['Not enough gold.'] : [])].join('\n'),
-    }), { start: Math.min(at, ids.length - 1), action: buying ? 'Buy' : 'Sell', keep: true });
+    }), { start: Math.min(at, ids.length - 1), view, tabs: buying ? undefined : { names: SELL_TABS.map((t) => t.name), at: tab, dim, none: 'You have none of these to sell.' }, action: buying ? 'Buy' : 'Sell', keep: true });
     if (r < 0) return;
+    if (r >= TAB) {
+      tab = r - TAB;
+      at = view.top = 0;
+      continue;
+    }
     at = r;
     st.gold += (buying ? -1 : 1) * price(ids[r]);
     addItem(st, ids[r], buying ? 1 : -1);

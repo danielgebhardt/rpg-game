@@ -19,8 +19,15 @@ export const isNight = (st: GameState) => hasFlag(st, 'long_night') && !hasFlag(
 export function nightRedirect(st: GameState, to: string): string {
   if (to === 'brindle' && hasFlag(st, 'ch5_start') && !hasFlag(st, 'beat_sable')) return 'brindle_siege';
   // and once she has, Thornveil's west road comes out in the freed village, not back in the siege
-  if (to === 'brindle_siege' && hasFlag(st, 'beat_sable')) return 'brindle';
+  if (to === 'brindle_siege' && hasFlag(st, 'beat_sable')) return brindleNow(st);
+  if (to === 'brindle' || to === 'brindle_vigil') return brindleNow(st);
   return to;
+}
+
+/** Brindle as it stands: chapter 10 gathers everyone there for the last evening, and after it comes the morning. */
+export function brindleNow(st: GameState): string {
+  if (hasFlag(st, 'long_night_over')) return 'brindle_dawn';
+  return hasFlag(st, 'ch10_start') ? 'brindle_vigil' : 'brindle';
 }
 
 /** The troop to fight: on the world map at night the home-field troops give way to night monsters. */

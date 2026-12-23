@@ -70,14 +70,15 @@ try {
   await key('x', 400);
   await key('x', 400);
   await key('x', 600);
-  // ---- shop Sell list
+  // ---- shop Sell list (its Items tab, with one of every item for use)
+  await ev(() => { const st = (window as any).__rpg.world.ctx().st; for (const i of ['herb', 'megatonic', 'hiether', 'sunflask']) st.inv[i] = 2; });
   await ev(() => void (window as any).__rpg.world.runScript('smith'));
   for (let i = 0; i < 20 && (await ev(() => (window as any).__rpg.world.ui.top)) !== 'choose'; i++) await key('z', 300);
   await key('ArrowDown', 200);
   await key('z', 600); // Sell
-  const sell = (await labels('world')).filter((l) => l.y > 30);
+  const sell = (await labels('world')).filter((l) => l.y > 52);
   await drag(sell[0].x + 20, sell[sell.length - 1].y + 4, sell[0].y + 4);
-  const sell2 = (await labels('world')).filter((l) => l.y > 30);
+  const sell2 = (await labels('world')).filter((l) => l.y > 52);
   ok(sell2[0]?.t !== sell[0]?.t, `swiping up scrolls the Sell list (top was ${sell[0]?.t}, now ${sell2[0]?.t})`, `Sell list did not scroll: ${JSON.stringify(sell2.map((l) => l.t))}`);
   if (errors.length) fail(errors.join('; '));
 } catch (e) {

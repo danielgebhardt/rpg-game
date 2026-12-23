@@ -1,5 +1,5 @@
 /** The menu opened while exploring, with everything the main game's src/ui/fieldmenu.ts offers. */
-import { heroArts } from '@game/data/bonds';
+import { heroArts, skillFor } from '@game/data/bonds';
 import { CLASSES, xpToNext } from '@game/data/classes';
 import { ITEMS } from '@game/data/items';
 import { MAPS, type Dir } from '@game/data/maps';
@@ -219,7 +219,7 @@ async function skills(sh: Sheet, cards: Cards): Promise<FieldMenuResult['warp']>
   const caster = st.party[who];
   let start = 0;
   for (;;) {
-    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => SKILLS[id]);
+    const sk = [...heroSkills(caster), ...heroArts(st, caster.id)].map((id) => skillFor(st, id));
     if (!sk.length) {
       ui.toast(`${CLASSES[caster.id].hero} has no skills yet.`);
       return;

@@ -13,7 +13,7 @@ import { mechBrace } from '../core/game/bossmech';
 import { LABEL_MS, readMs } from '../core/game/readtime';
 import { spForXp } from '../core/data/shards';
 import { game } from '../core/game/session';
-import { addItem, gainShardSp, gainXp, hasFlag, setFlag } from '../core/game/state';
+import { addItem, gainShardSp, gainXp, hasFlag, levelCap, setFlag } from '../core/game/state';
 import { isNight } from '../core/game/night';
 import { Anim, inOut, linear, outBack, outQuad } from './anim';
 import { arena, CX, CZ, type Bg } from './arena';
@@ -1184,7 +1184,7 @@ export class BattleView {
       st.gold += rw.gold;
       await ui.say(`Victory! The party gains ${rw.xp} XP and ${rw.gold} gold.`);
       const lv: string[] = [];
-      for (const h of st.party) lv.push(...gainXp(h, rw.xp));
+      for (const h of st.party) lv.push(...gainXp(h, rw.xp, levelCap(st)));
       for (const m of lv) {
         sfx('levelup');
         this.heroes.forEach((v, i) => this.b.heroes[i].hp > 0 && m.includes(this.b.heroes[i].name) && this.fx.emit(40, { x: v.x, y: 0.3, z: v.z }, 0xffe080, { spread: { x: 0.5, y: 0.2, z: 0.3 }, up: 3, life: 1000, size: 0.2, shape: 1 }));
