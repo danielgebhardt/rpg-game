@@ -45,6 +45,8 @@ try {
   await until(SCENE('title'), 'opening screen again');
   await sleep(400);
   await tapGame(page, w / 2, h * 0.9);
+  await sleep(400);
+  await key('ArrowDown', 'Enter');
   await until(`${SCENE('trial')} && window.__rpg.trial.ui.top === 'choose'`, 'test battles');
   await sleep(400);
   await shot('2-trials');

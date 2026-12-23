@@ -7,7 +7,9 @@ import { pauseAudioWhenHidden } from '../game/audio';
 import { BootScene } from '../game/scenes/BootScene';
 import { DialScene } from './scenes/DialScene';
 import { PickScene } from './scenes/PickScene';
+import { RoamScene } from './scenes/RoamScene';
 import { TrialScene } from './scenes/TrialScene';
+import { noon, setNoon } from './session';
 import './songs';
 
 /** Whole device pixels per game pixel, as in the first game (src/main.ts). */
@@ -33,10 +35,13 @@ const game = new Phaser.Game({
   roundPixels: true,
   scale: { mode: Phaser.Scale.NONE, zoom: m.S / m.dpr },
   banner: false,
-  scene: [BootScene, PickScene, TrialScene, DialScene],
+  scene: [BootScene, PickScene, TrialScene, RoamScene, DialScene],
   callbacks: { preBoot: (g) => g.registry.set('pxPerCss', m.dpr / m.S) },
 });
 hooks.game = game;
+// test hooks: the running save, and a way to put another in its place
+hooks.noon = noon;
+hooks.setNoon = setNoon;
 let pending = 0;
 window.addEventListener('resize', () => {
   cancelAnimationFrame(pending);
