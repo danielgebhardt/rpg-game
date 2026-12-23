@@ -54,8 +54,9 @@ export function rollCredits(ui: UI): Promise<void> {
       setTimeout(() => el.remove(), 700);
       resolve();
     };
-    const step = (t: number) => {
-      y -= ((held ? FAST : SPEED) * Math.min(100, t - last)) / 1000;
+    const step = () => {
+      const t = performance.now();
+      y -= ((held ? FAST : SPEED) * Math.min(400, t - last)) / 1000;
       last = t;
       roll.style.transform = `translateY(${y}px)`;
       if (y < -roll.offsetHeight) return done();

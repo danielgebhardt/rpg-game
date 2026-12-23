@@ -112,7 +112,8 @@ export const MAPS8: Record<string, NoonMap> = {
       ...drain('beat_lure', tide, true),
       { x: 8, y: 36, flag: 'lamp_a', to: 'l' }, { x: 26, y: 12, flag: 'lamp_b', to: 'l' }, { x: 43, y: 31, flag: 'lamp_c', to: 'l' },
     ],
-    arrive: [{ script: 'coastArrive', unless: 'saw_coast' }],
+    // the last one only if the game was closed in the middle of it
+    arrive: [{ script: 'coastArrive', unless: 'saw_coast' }, { script: 'firstMorning', if: 'first_morning', unless: 'ch10_done' }],
   },
   owlight: {
     id: 'owlight', name: 'Owlight', kind: 'town', skin: 'shore', camp: true, music: 'noonOwlight', battleBg: 'field', bg: 'night',

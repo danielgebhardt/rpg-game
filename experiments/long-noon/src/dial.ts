@@ -17,7 +17,7 @@ import type { Skill, StatusId } from '../../../src/noon/data/skills';
 import { ITEMS } from '../../../src/noon/data/items';
 import { SKILLS } from '../../../src/noon/data/skills';
 import { allOutAct, autoAct, repeatAct } from '../../../src/noon/rules/auto';
-import { act, canAct, current, duetsNow, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import { act, ATTACK, canAct, current, duetsNow, faceOf, finish, planFor, pushBy, startBattle, type Action, type Battle, type Ev, type Plan, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
 import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
 import { FXC, playEffect, type Figure } from './effects';
@@ -386,7 +386,7 @@ export class DialView {
       }
       if (c === 'defend' || c === 'wait' || c === 'run') return { kind: c };
       if (c === 'attack') {
-        const target = await this.target('foe', false);
+        const target = await this.target('foe', false, planFor(b, u, ATTACK), ATTACK);
         if (target !== null) return { kind: 'attack', target };
       } else if (c === 'skill' || c === 'duet') {
         const id = await dui.skill(u, this.lastSkill[u.idx], c === 'duet' ? duetsNow(b, u) : undefined);

@@ -166,7 +166,9 @@ export class Roam {
 
   private flagKey() {
     const st = noon();
-    return [this.map.id, ...(this.map.gates ?? []).map((g) => g.flag), ...(this.map.levers ?? []).map((l) => l.flag), ...(this.map.objects ?? []).map((o) => o.emptyIf ?? '')].map((f, i) => (i ? (f && has(st, f) ? 1 : 0) : f)).join('');
+    // lamps that are lit at dusk
+    const hours = this.map.skin === 'dusk' ? ['hr_evening', 'hr_night'] : [];
+    return [this.map.id, ...hours, ...(this.map.gates ?? []).map((g) => g.flag), ...(this.map.levers ?? []).map((l) => l.flag), ...(this.map.objects ?? []).map((o) => o.emptyIf ?? '')].map((f, i) => (i ? (f && has(st, f) ? 1 : 0) : f)).join('');
   }
 
   private makeScene() {

@@ -178,6 +178,8 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
   const gaps = m.kind === 'cave' || m.kind === 'tower' ? gapsOf(cells) : new Set<string>();
   const glass = m.skin === 'flats';
   const aloft = m.skin === 'cloud' || m.skin === 'sky';
+  // the lamplighter goes round at dusk, once there is one
+  const lamps = m.skin === 'dusk' && on.has('ch10_done') && (on.has('hr_evening') || on.has('hr_night'));
   // everything that the wind has hold of points the way that it is blowing
   const blows = (flag: string, axis: 'x' | 'y') => (axis === 'x' ? 'WE' : 'NS')[on.has(flag) ? 1 : 0];
   const axes = Object.fromEntries((m.rides ?? []).map((r) => [r.flag, r.axis]));
@@ -201,7 +203,7 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
       const beach = m.skin === 'shore' && c.base === 'grass' && c.obj && (c.obj === 'cart' || cells[y][x - 1]?.base === 'sand' || cells[y][x + 1]?.base === 'sand');
       if (beach) return { ...c, base: c.obj === 'cart' && y > 30 && on.has('beat_lure') ? 'water' : 'sand', obj: look?.obj[c.obj!] ?? c.obj };
       const base = glass && c.base === 'water' ? 'river' : glass && /^bridge/.test(c.base) ? 'grass' : c.base;
-      const obj = m.sea && c.obj === 'pillar' ? 'n:mast' : c.obj && look?.obj[c.obj] ? look.obj[c.obj] : c.obj;
+      const obj = c.obj === 'lamp' && lamps ? 'n:shorelamp' : m.sea && c.obj === 'pillar' ? 'n:mast' : c.obj && look?.obj[c.obj] ? look.obj[c.obj] : c.obj;
       // wild flowers and rough patches come in drifts, not tile by tile
       const wild = m.kind === 'town' && base === 'grass' && look && (m.skin === 'orchard' || m.skin === 'flats') ? fbm(x / 5, y / 5, 2, 91) : 0;
       return { ...c, base: wild > 0.62 ? 'flowers' : wild > 0.52 ? 'grass2' : base, obj };

@@ -416,7 +416,7 @@ export function expected(b: Battle, u: Unit, t: Unit, sk: Skill, shade = inShade
 /** How much of a waxing and waning foe is showing. */
 export const faceOf = (u: Unit) => u.foe!.wanes![u.turns % u.foe!.wanes!.length];
 
-const ATTACK: Skill = { id: 'attack', name: '', mp: 0, target: 'enemy', kind: 'phys', power: 1, fx: 'attack' as Skill['fx'], desc: '' };
+export const ATTACK: Skill = { id: 'attack', name: '', mp: 0, target: 'enemy', kind: 'phys', power: 1, fx: 'attack' as Skill['fx'], desc: '' };
 
 function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], { lands, ...x }: { crit?: boolean; weak?: boolean; resist?: boolean; /** it was put off before, and can't be again */ lands?: boolean } = {}) {
   t.rested = false;

@@ -40,7 +40,7 @@ function lightOf(m: NoonMap, flags: string[]): Mood {
   const hour = m.kind === 'town' && !m.sea && ['hr_noon', 'hr_evening', 'hr_night'].find(has);
   // the days go round again, and anybody may wait for the one that they like
   if (has('ch10_done') && m.kind === 'town') {
-    const h: Partial<Mood> = hour === 'hr_noon' ? {} : hour === 'hr_evening' ? SUNSET : hour === 'hr_night' ? { ...MOONLIT, lantern: 6, fogFar: 44, bloom: 0.9 } : MORNING;
+    const h: Partial<Mood> = hour === 'hr_noon' ? {} : hour === 'hr_evening' ? SUNSET : hour === 'hr_night' ? { ...MOONLIT, sunPower: 1.7, ambient: 0.72, lantern: 9, fogFar: 44, bloom: 0.95 } : MORNING;
     return mood({ ...NOON, cloud: 0.35, ...h });
   }
   if (m.id === 'darkcoast' && has('first_morning')) return mood({ ...NOON, ...SUNRISE });

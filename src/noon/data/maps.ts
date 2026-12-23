@@ -113,6 +113,8 @@ export const MAPS1: Record<string, NoonMap> = {
     chests: [{ id: 'n_dock', x: 27, y: 26, item: 'coolwater' }, { id: 'n_beach', x: 2, y: 22, item: 'seaglass' }],
     triggers: [{ x: 22, y: 1, script: 'notYet', unless: 'met_tobin' }, { x: 23, y: 1, script: 'notYet', unless: 'met_tobin' }],
     objects: [{ x: 17, y: 13, script: 'lockedHouse' }, { x: 28, y: 13, script: 'lockedHouse' }, { x: 11, y: 16, script: 'well' }],
+    // for a game that was closed in the middle of the last scene
+    arrive: [{ script: 'homeAgain', if: 'first_morning', unless: 'ch10_done' }],
   },
   pw_home: {
     id: 'pw_home', name: 'Bram\'s house', kind: 'interior', music: 'noonTown', battleBg: 'field',
