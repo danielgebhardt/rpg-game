@@ -49,3 +49,33 @@ export function findPath(
   }
   return null;
 }
+
+/**
+ * The shortest walk to any of `goals`, going round people and doors where there is a way. Someone who strolls about
+ * (`person`) is only walked towards when they shut the sole way through: they can move, a door would take the party off
+ * the map. `open` is the ground itself, with everyone who stands still counted as solid.
+ */
+export function findWalk(
+  start: { x: number; y: number },
+  goals: { x: number; y: number }[],
+  { open, person, door }: Record<'open' | 'person' | 'door', (x: number, y: number) => boolean>,
+  w: number,
+  h: number,
+  limit?: number,
+): { x: number; y: number }[] | null {
+  const clear = (x: number, y: number) => open(x, y) && !person(x, y);
+  for (const ok of [clear, open]) {
+    let best: { x: number; y: number }[] | null = null;
+    for (const g of goals) {
+      const p = findPath(start, g, (x, y) => ok(x, y) && !door(x, y), w, h, limit);
+      if (p && (!best || p.length < best.length)) best = p;
+    }
+    if (best) return best;
+  }
+  for (const ok of [clear, open])
+    for (const g of goals) {
+      const p = findPath(start, g, ok, w, h, limit);
+      if (p) return p;
+    }
+  return null;
+}
