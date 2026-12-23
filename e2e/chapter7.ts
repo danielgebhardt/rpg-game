@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { phone, serve, sleep, tapGame } from './lib.ts';
+import { phone, serve, sleep, tapGame, tapRow } from './lib.ts';
 
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -156,8 +156,7 @@ try {
   // the shard card now has a second page, and lists each hero's tier 2 skill
   const texts = () => ev(() => ((window as any).__rpg.world.children.list as any[]).filter((o) => o.type === 'BitmapText' && o.visible).map((o) => o.text as string));
   await key('m', 600);
-  const x = await ev(() => (window as any).__rpg.world.ui.panelX as number);
-  await tapGame(page, x + 30, 34 + 4 * 30 + 14 + 6 + 4 * 16 + 8);
+  await tapRow(page, 'Shards');
   await sleep(600);
   await key('z', 500);
   if (!(await texts()).some((t) => t.endsWith('tier 2'))) {
