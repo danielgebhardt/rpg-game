@@ -583,7 +583,6 @@ async function cricket(c: Ctx, flag: string, line: string, who: string) {
 
 /** The night, and everybody who stayed up with it. */
 async function ending(c: Ctx) {
-  const { st } = c;
   c.music(null);
   await c.say('It has got quite small. It is sitting on the end of the bed, and you can see the wallpaper through it.');
   await c.say('that was the longest bit. i am sorry. did i hurt you', NIGHT);
