@@ -28,7 +28,7 @@ const rebuilt = (flag: string, x: number, y: number, w: number) => ['r', 'R', 'h
 
 export const MAPS3: Record<string, NoonMap> = {
   oldharbour: {
-    id: 'oldharbour', name: 'The Old Harbour', kind: 'town', theme: 'coast', camp: true, music: 'noonHome', battleBg: 'field', bg: 'beach',
+    id: 'oldharbour', name: 'The Old Harbour', kind: 'town', theme: 'coast', camp: true, music: 'noonHome', bg: 'beach',
     rows: [
       '#################==#################',
       '#################==#################',
@@ -77,7 +77,7 @@ export const MAPS3: Record<string, NoonMap> = {
       { id: 'halla2', x: 25, y: 10, look: 'nw_halla', talk: 'forge', showIf: 'hb_forge' },
       { id: 'dunn1', x: 20, y: 7, look: 'nw_dunn', dir: 'down', talk: 'dunnCart', showIf: 'ch3_done' },
       { id: 'keeper4', x: 29, y: 21, look: 'nw_dockwoman', wander: true, talk: 'harbourFolk' },
-      { id: 'boy4', x: 10, y: 20, look: 'nw_boy', wander: true, talk: 'harbourBoy' },
+      { id: 'boy4', x: 10, y: 20, look: 'nw_harbourboy', wander: true, talk: 'harbourBoy' },
       { id: 'pen3', x: 31, y: 7, look: 'nw_penumbra', talk: 'penHome', showIf: 'pen_done+!ch5_done' },
       { id: 'ysolt3', x: 10, y: 19, look: 'nw_ysolt', talk: 'ysoltHome', showIf: 'ch3_done' },
     ],
@@ -93,7 +93,7 @@ export const MAPS3: Record<string, NoonMap> = {
     arrive: [{ script: 'harbourArrive', unless: 'saw_harbour' }],
   },
   solenne: {
-    id: 'solenne', name: 'Solenne', kind: 'town', skin: 'gold', music: 'noonGold', battleBg: 'field', bg: 'desert',
+    id: 'solenne', name: 'Solenne', kind: 'town', skin: 'gold', music: 'noonGold', bg: 'desert',
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
@@ -146,7 +146,7 @@ export const MAPS3: Record<string, NoonMap> = {
       { id: 'hats', x: 29, y: 16, look: 'nw_hats', dir: 'down', talk: 'hatSeller' },
       { id: 'noble', x: 10, y: 22, look: 'nw_noble', wander: true, talk: 'noble' },
       { id: 'sweeper', x: 33, y: 22, look: 'nw_sweeper', wander: true, talk: 'sweeper' },
-      { id: 'oldgent', x: 30, y: 33, look: 'nw_oldman', wander: true, talk: 'sleepless' },
+      { id: 'oldgent', x: 30, y: 33, look: 'nw_oldgent', wander: true, talk: 'sleepless' },
       { id: 'noonW3', x: 19, y: 22, look: 'nw_noon', dir: 'down', talk: 'noonWalk', showIf: 'stop3', hideIf: 'stop4' },
       { id: 'halW3', x: 23, y: 22, look: 'nw_halcyon', dir: 'down', talk: 'halWalk', showIf: 'stop3', hideIf: 'stop4' },
       { id: 'aurel10', x: 25, y: 22, look: 'nw_aurel7', dir: 'left', talk: 'aurel10', showIf: 'stop3' },
@@ -164,7 +164,7 @@ export const MAPS3: Record<string, NoonMap> = {
     arrive: [{ script: 'solenneArrive', unless: 'saw_solenne' }],
   },
   sol_clock: {
-    id: 'sol_clock', name: 'Ysolt & Apprentice, Clocks', kind: 'interior', skin: 'gold', music: 'noonGold', battleBg: 'field',
+    id: 'sol_clock', name: 'Ysolt & Apprentice, Clocks', kind: 'interior', skin: 'gold', music: 'noonGold',
     rows: [
       '#############',
       '#############',
@@ -184,7 +184,7 @@ export const MAPS3: Record<string, NoonMap> = {
     arrive: [{ script: 'shopArrive', unless: 'saw_shop' }],
   },
   sol_shop: {
-    id: 'sol_shop', name: 'The Golden Hour', kind: 'interior', skin: 'gold', music: 'noonGold', battleBg: 'field',
+    id: 'sol_shop', name: 'The Golden Hour', kind: 'interior', skin: 'gold', music: 'noonGold',
     rows: [
       '#############',
       '#############',
@@ -199,7 +199,7 @@ export const MAPS3: Record<string, NoonMap> = {
     npcs: [{ id: 'keeper3', x: 5, y: 3, look: 'nw_keeper3', talk: 'store3' }], warps: [], exit: { to: 'solenne', tx: 35, ty: 16 }, chests: [], triggers: [],
   },
   sol_lio: {
-    id: 'sol_lio', name: 'A Tall House', kind: 'interior', skin: 'gold', music: 'noonGold', battleBg: 'field',
+    id: 'sol_lio', name: 'A Tall House', kind: 'interior', skin: 'gold', music: 'noonGold',
     rows: [
       '############',
       '############',
@@ -212,11 +212,11 @@ export const MAPS3: Record<string, NoonMap> = {
       '#..........#',
       '#####X######',
     ],
-    npcs: [{ id: 'lio', x: 3, y: 5, look: 'nw_lio', talk: 'lio' }, { id: 'liomum', x: 8, y: 6, look: 'nw_noble', talk: 'lioMum' }], warps: [], exit: { to: 'solenne', tx: 8, ty: 29 }, chests: [], triggers: [],
+    npcs: [{ id: 'lio', x: 3, y: 5, look: 'nw_lio', talk: 'lio' }, { id: 'liomum', x: 8, y: 6, look: 'nw_liomum', talk: 'lioMum' }], warps: [], exit: { to: 'solenne', tx: 8, ty: 29 }, chests: [], triggers: [],
     objects: [{ x: 3, y: 2, script: 'cupboard' }],
   },
   sol_guard: {
-    id: 'sol_guard', name: 'Guardhouse', kind: 'interior', skin: 'gold', music: 'noonGold', battleBg: 'field',
+    id: 'sol_guard', name: 'Guardhouse', kind: 'interior', skin: 'gold', music: 'noonGold',
     rows: [
       '############',
       '############',
@@ -231,7 +231,7 @@ export const MAPS3: Record<string, NoonMap> = {
     npcs: [{ id: 'guardb', x: 3, y: 3, look: 'nw_sunguard', talk: 'guardhouse' }], warps: [], exit: { to: 'solenne', tx: 35, ty: 29 }, chests: [{ id: 'n_grd1', x: 10, y: 3, item: 'strongtonic', count: 2 }], triggers: [],
   },
   cistern1: {
-    id: 'cistern1', name: 'The Cisterns', kind: 'cave', theme: 'sunken', music: 'noonDeep', battleBg: 'cave',
+    id: 'cistern1', name: 'The Cisterns', kind: 'cave', theme: 'sunken', music: 'noonDeep',
     rows: [
       '##################################',
       '##################################',
@@ -277,7 +277,7 @@ export const MAPS3: Record<string, NoonMap> = {
     arrive: [{ script: 'cisternArrive', unless: 'saw_cistern' }],
   },
   cistern2: {
-    id: 'cistern2', name: 'The Cisterns: Under the City', kind: 'cave', theme: 'sunken', music: 'noonDeep', battleBg: 'cave',
+    id: 'cistern2', name: 'The Cisterns: Under the City', kind: 'cave', theme: 'sunken', music: 'noonDeep',
     rows: [
       '################################',
       '################################',
@@ -321,7 +321,7 @@ export const MAPS3: Record<string, NoonMap> = {
     gates: [...bridge('sm2a', C2.gate), ...bridge('sm2b', C2.short)],
   },
   meridian1: {
-    id: 'meridian1', name: 'Meridian House', kind: 'tower', skin: 'palace', music: 'noonTower', battleBg: 'tower',
+    id: 'meridian1', name: 'Meridian House', kind: 'tower', skin: 'palace', music: 'noonTower',
     rows: [
       '#################################',
       '#################################',
@@ -361,7 +361,7 @@ export const MAPS3: Record<string, NoonMap> = {
     arrive: [{ script: 'meridianArrive', unless: 'saw_meridian' }],
   },
   meridian2: {
-    id: 'meridian2', name: 'Meridian House: The Registry', kind: 'tower', skin: 'palace', music: 'noonTower', battleBg: 'tower',
+    id: 'meridian2', name: 'Meridian House: The Registry', kind: 'tower', skin: 'palace', music: 'noonTower',
     rows: open([
       '                                   ',
       '                                   ',
@@ -408,7 +408,7 @@ export const MAPS3: Record<string, NoonMap> = {
     objects: [{ x: 5, y: 6, script: 'jars' }, { x: 9, y: 6, script: 'jars' }, { x: 25, y: 6, script: 'jars' }, { x: 15, y: 26, script: 'ledger' }],
   },
   meridian3: {
-    id: 'meridian3', name: 'Meridian House: The One Clock', kind: 'tower', skin: 'palace', music: 'noonTower', battleBg: 'tower',
+    id: 'meridian3', name: 'Meridian House: The One Clock', kind: 'tower', skin: 'palace', music: 'noonTower',
     rows: [
       '#########################',
       '#########################',

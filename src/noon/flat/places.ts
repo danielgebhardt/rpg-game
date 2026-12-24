@@ -115,6 +115,8 @@ export function washOf(m: NoonMap, flags: string[]): Wash {
   if (m.kind === 'tower') return OFF;
   // the only shade in the city of noon, under its sea wall
   if (m.id === 'oldharbour') return [0x182c70, 0.3];
+  // the afternoon goes on everywhere at once, not only along the road
+  if (has('ch10_start')) return has('stop1') ? GOLDEN : THREE;
   if (has('ch7_done')) return [0xfffbe8, 0.2];
   if (m.id === 'avenue' && has('beat_firstnight')) return RIM;
   if (has('thread_3')) return SUNSET;

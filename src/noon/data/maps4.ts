@@ -15,7 +15,7 @@ const F = {
 
 export const MAPS4: Record<string, NoonMap> = {
   flats: {
-    id: 'flats', name: 'The Glass Flats', kind: 'town', skin: 'flats', camp: true, music: 'noonGlass', battleBg: 'field', bg: 'desert',
+    id: 'flats', name: 'The Glass Flats', kind: 'town', skin: 'flats', camp: true, music: 'noonGlass', bg: 'desert',
     rows: [
       'TTTTTTTTTTTTTTTTTT##########TTTTTTTTTTTTTTTTTTTT',
       'TTTTTTTTTTTTTTTTTT##########TTTTTTTTTTTTTTTTTTTT',
@@ -79,7 +79,7 @@ export const MAPS4: Record<string, NoonMap> = {
     arrive: [{ script: 'flatsArrive', unless: 'saw_flats' }],
   },
   sill: {
-    id: 'sill', name: 'Sill', kind: 'town', skin: 'flats', camp: true, music: 'noonHome', battleBg: 'field', bg: 'desert',
+    id: 'sill', name: 'Sill', kind: 'town', skin: 'flats', camp: true, music: 'noonHome', bg: 'desert',
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'T................................T',
@@ -128,7 +128,7 @@ export const MAPS4: Record<string, NoonMap> = {
     arrive: [{ script: 'sillArrive', unless: 'saw_sill' }],
   },
   sill_shop: {
-    id: 'sill_shop', name: 'Second Firing', kind: 'interior', skin: 'flats', music: 'noonHome', battleBg: 'field',
+    id: 'sill_shop', name: 'Second Firing', kind: 'interior', skin: 'flats', music: 'noonHome',
     rows: [
       '############',
       '############',
@@ -143,7 +143,7 @@ export const MAPS4: Record<string, NoonMap> = {
     npcs: [{ id: 'keeper5', x: 5, y: 3, look: 'nw_keeper4', talk: 'store4' }], warps: [], exit: { to: 'sill', tx: 7, ty: 11 }, chests: [], triggers: [],
   },
   sill_kiln: {
-    id: 'sill_kiln', name: 'The Long Kiln', kind: 'interior', skin: 'flats', music: 'noonHome', battleBg: 'field',
+    id: 'sill_kiln', name: 'The Long Kiln', kind: 'interior', skin: 'flats', music: 'noonHome',
     rows: [
       '#############',
       '#############',
@@ -160,7 +160,7 @@ export const MAPS4: Record<string, NoonMap> = {
     objects: [{ x: 6, y: 5, script: 'tideTable' }],
   },
   glasscave: {
-    id: 'glasscave', name: 'Under the Glass', kind: 'cave', skin: 'flats', music: 'noonDeep', battleBg: 'cave',
+    id: 'glasscave', name: 'Under the Glass', kind: 'cave', skin: 'flats', music: 'noonDeep',
     rows: [
       '####################################',
       '####################################',
@@ -201,7 +201,7 @@ export const MAPS4: Record<string, NoonMap> = {
     objects: [{ x: 29, y: 5, script: 'inTheGlass' }],
   },
   ftower1: {
-    id: 'ftower1', name: 'The Tower of Lenses', kind: 'tower', skin: 'flats', music: 'noonTower', battleBg: 'tower',
+    id: 'ftower1', name: 'The Tower of Lenses', kind: 'tower', skin: 'flats', music: 'noonTower',
     rows: [
       '#################################',
       '#################################',
@@ -243,7 +243,7 @@ export const MAPS4: Record<string, NoonMap> = {
     arrive: [{ script: 'ftowerArrive', unless: 'saw_ftower' }],
   },
   ftower2: {
-    id: 'ftower2', name: 'The Tower of Lenses: The Beams', kind: 'tower', skin: 'flats', span: 'light', music: 'noonTower', battleBg: 'tower',
+    id: 'ftower2', name: 'The Tower of Lenses: The Beams', kind: 'tower', skin: 'flats', span: 'light', music: 'noonTower',
     rows: open([
       '                                     ',
       '                                     ',
@@ -292,7 +292,7 @@ export const MAPS4: Record<string, NoonMap> = {
     arrive: [{ script: 'beamsArrive', unless: 'saw_beams' }],
   },
   ftower3: {
-    id: 'ftower3', name: 'The Tower of Lenses: The Knot', kind: 'tower', skin: 'flats', music: 'noonTower', battleBg: 'tower',
+    id: 'ftower3', name: 'The Tower of Lenses: The Knot', kind: 'tower', skin: 'flats', music: 'noonTower',
     rows: [
       '###########################',
       '###########################',

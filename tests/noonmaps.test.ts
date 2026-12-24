@@ -5,6 +5,7 @@ import { PEOPLE } from '../src/noon/art/people';
 import { FOE_ART } from '../src/noon/art/foes';
 import { TROOPS } from '../src/noon/data/foes';
 import { ITEMS, SHOPS } from '../src/noon/data/items';
+import { type NoonMap } from '../src/noon/data/maps';
 import { NOON_MAPS } from '../src/noon/data/world';
 import { newGame } from '../src/noon/rules/state';
 import { NOON_SONGS } from '../src/noon/songs';
@@ -222,7 +223,7 @@ describe('maps', () => {
       expect(missing(r, want)).toEqual([]);
     });
   });
-  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2], ['nadir3', ['nadir_open'], { map: 'nadir1', x: 19, y: 31 }, 2], ['dream3', ['dinner_done'], { map: 'dream1', x: 19, y: 31 }, 4], ['stair2', ['stair_open'], { map: 'stair1', x: 19, y: 35 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
+  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2], ['nadir3', ['nadir_open'], { map: 'nadir1', x: 19, y: 31 }, 2], ['stair2', ['stair_open'], { map: 'stair1', x: 19, y: 35 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
     const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
     expect(seen.length).toBeGreaterThan(0);
     expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);
@@ -242,6 +243,17 @@ describe('puzzles that take several pulls', () => {
   it('so do the Gardens\' winds and the palace\'s gongs', () => {
     expect(pulls({ map: 'garden1', x: 18, y: 31 }, 'garden3', 'weathercock')).toBeGreaterThanOrEqual(3);
     expect(pulls({ map: 'noon1', x: 18, y: 29 }, 'noon3', 'likeness')).toBeGreaterThanOrEqual(8);
+  }, 60000);
+  it('so do the floors with one plan of their own', () => {
+    const to = (from: { map: string; x: number; y: number }, next: string, story: string[]) => {
+      const w = NOON_MAPS[from.map].warps.find((q) => q.to === next)!;
+      const way = route(story, { ...from, l: [] }, from.map, w.x, w.y);
+      return way.filter((p, i) => i && p.l.join() !== way[i - 1].l.join()).length;
+    };
+    expect(to({ map: 'dream1', x: 19, y: 31 }, 'dream2', ['dinner_done'])).toBeGreaterThanOrEqual(5);
+    expect(to({ map: 'works2', x: 18, y: 28 }, 'works3', ['met_madder'])).toBeGreaterThanOrEqual(7);
+    expect(to({ map: 'noon2', x: 21, y: 27 }, 'noon3', ['beat_cock'])).toBeGreaterThanOrEqual(5);
+    expect(to({ map: 'sunhouse2', x: 6, y: 27 }, 'sunhouse3', ['house_open', 'beat_tidy'])).toBeGreaterThanOrEqual(6);
   }, 60000);
 });
 
@@ -294,4 +306,38 @@ describe('the quest log', () => {
     // set by name, by paying for repairs, or one of a bounty's three flags
     expect(used.filter((f) => !f.startsWith('chest:') && !src.includes(`'${f}')`) && !src.includes(`rebuild(c, '${f}'`) && !new RegExp(`(take|beat|paid|flag): '${f}'`).test(src))).toEqual([]);
   });
+});
+
+describe('floor plans', () => {
+  // walkable ground they share, as is or turned over, at the best small shift
+  const plan = (m: NoonMap) => m.rows.map((r, y) => [...r].map((_, x) => !cellAt(m, x, y, new Set()).solid));
+  const alike = (a: boolean[][], b: boolean[][]) => {
+    let best = 0;
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dy = -2; dy <= 2; dy++) {
+        let any = 0;
+        let both = 0;
+        for (let y = 0; y < Math.max(a.length, b.length); y++)
+          for (let x = 0; x < Math.max(a[0].length, b[0].length); x++) {
+            const p = a[y]?.[x] ?? false;
+            const q = b[y + dy]?.[x + dx] ?? false;
+            if (p || q) any++;
+            if (p && q) both++;
+          }
+        best = Math.max(best, both / any);
+      }
+    return best;
+  };
+  it('no two towns or dungeon floors are the same place in other colors', () => {
+    const all = Object.values(NOON_MAPS).filter((m) => m.kind !== 'interior').map((m) => ({ id: m.id, town: m.kind === 'town', g: plan(m) }));
+    const same: string[] = [];
+    all.forEach((a, i) => {
+      for (const b of all.slice(i + 1)) {
+        if (a.town !== b.town) continue;
+        const how = Math.max(...[b.g, b.g.map((r) => [...r].reverse()), [...b.g].reverse()].map((g) => alike(a.g, g)));
+        if (how > 0.92) same.push(`${a.id} and ${b.id}: ${how.toFixed(2)}`);
+      }
+    });
+    expect(same).toEqual([]);
+  }, 60000);
 });
