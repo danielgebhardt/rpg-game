@@ -501,7 +501,7 @@ export const MAPS5: Record<string, MapDef> = {
     battleBg: 'forest',
     exit: { to: 'lanternrest', tx: 21, ty: 14 },
     warps: [],
-    npcs: [{ id: 'lanternSmith', x: 2, y: 3, look: 'hilde', dir: 'down', talk: 'lanternSmith' }],
+    npcs: [{ id: 'lanternSmith', x: 2, y: 3, look: 'hilde', dir: 'down', talk: 'lanternSmith', hideIf: 'game_clear' }],
     chests: [],
     triggers: [],
   },

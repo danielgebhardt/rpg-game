@@ -39,6 +39,8 @@ export interface Look {
   day?: Partial<Mood>;
   night?: Partial<Mood>;
   air?: (night: boolean) => [Weather, number][];
+  /** by day once the Long Night is over, on top of `day` */
+  dawn?: { mood?: Partial<Mood>; air?: [Weather, number][] };
   /** another kind of tree (or prop) for one of the map's: null leaves it as it is */
   tree?: (x: number, y: number, kind: string) => string | null;
   /** what grows outside the map, instead of the usual */
@@ -568,6 +570,8 @@ export const LOOKS: Record<string, Look> = {
     ground: { path: 't:peatpath' },
     day: { sun: 0xe0d0e0, sunPower: 1.9, sky: 0x9098b8, ground: 0x5a5444, ambient: 1.05, fog: 0x8a8ca4, back: 0x8488a0 },
     night: { sun: 0x8098d8, sky: 0x3a5488, fog: 0x243048, back: 0x182038 },
+    // the fog has lifted off the moor
+    dawn: { mood: { sun: 0xffd49a, sunPower: 3.1, sky: 0xa0b0dc, ground: 0x6a6048, fog: 0xd8c8b8, back: 0xb8b4b8, fogNear: 14, fogFar: 60, cloud: 0.3 }, air: [['motes', 1], ['petals', 0.4]] },
     props: {
       well: roofedWell('t:fieldstone', thatchCap),
       lamp: lampOf({ post: 0x4a4038, head: 'round', arm: 'crook' }),
@@ -587,7 +591,7 @@ export const LOOKS: Record<string, Look> = {
         for (let i = 0; i < 5; i++) tuft(c, 'tuftReed', x + hash2(x, i, 41), y + hash2(y, i + x, 42), 0.7, i + x, 0.9, 6);
         if (hash2(x, y, 7) < 0.3) c.glow(x + 0.5, 0.5 + hash2(x, y, 8) * 0.3, y + 0.4, 0.8, 0x80f0c0, 0.5);
       }));
-      d.group.add(mist(-3, -3, d.W + 3, d.H + 2, (x, z) => (z < 0 ? c.h(x, z) : 0), d.night ? 0x7088b0 : 0xc0c4d4, d.night ? 0.24 : 0.22, (x, z) => 0.5 + 0.5 * smooth(0.35, 0.7, vnoise(x * 0.18, z * 0.18, 4))));
+      if (!d.flags.has('long_night_over')) d.group.add(mist(-3, -3, d.W + 3, d.H + 2, (x, z) => (z < 0 ? c.h(x, z) : 0), d.night ? 0x7088b0 : 0xc0c4d4, d.night ? 0.24 : 0.22, (x, z) => 0.5 + 0.5 * smooth(0.35, 0.7, vnoise(x * 0.18, z * 0.18, 4))));
       life(d, [{ kind: 'crow', at: [15, 5.4, 4], r: 5, n: 6 }, { kind: 'moth', at: [12.5, 1.3, 9.6], r: 0.8, n: 4 }]);
     },
   },
@@ -623,6 +627,8 @@ export const LOOKS: Record<string, Look> = {
     ground: { path: 't:snowpath' },
     day: { sunPower: 1.55, sun: 0xffdcb8, sky: 0x9cc0f4, ground: 0x7c90b8, ambient: 0.92, fog: 0xb4c8e4, back: 0xa0b8d8 },
     night: { sun: 0x90b0f8, sunPower: 1.05, sky: 0x4668b0, ground: 0x34406a, ambient: 0.72, fog: 0x203058, back: 0x101c3c },
+    // it has stopped snowing, and it drips
+    dawn: { mood: { sun: 0xffd09a, sunPower: 1.9 }, air: [['motes', 1]] },
     props: { torch: fireBasket('t:fieldstone', 0xff9a40, true, 2), well: roofedWell('t:fieldstone', snowCap) },
     tree: (x, y) => (hash2(x, y, 5) < 0.14 ? 't:snowrock' : null),
     clear: (x, y) => y < -5 || Math.hypot(x - 20, (y + 3.4) * 1.1) < 2.4,

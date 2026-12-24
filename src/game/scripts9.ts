@@ -220,7 +220,9 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
       return;
     }
     flag(c, 'scouts_quest');
-    await c.say('I sent four scouts in through a drain, two nights ago. Fast, clever, and none of them over twenty. None of them came out.', 'Reeve Alder');
+    // (he can still ask on the last evening, or after it)
+    const when = has(c, 'long_night_over') ? 'before you ever broke that door down. It is broad day, and they still haven\'t come out' : has(c, 'ch10_start') ? 'before you ever broke that door down. The castle is empty now, and they still haven\'t come out' : 'two nights ago. Fast, clever, and none of them over twenty. None of them came out';
+    await c.say(`I sent four scouts into Duskhold through a drain, ${when}.`, 'Reeve Alder');
     await c.say('If you see them up there, send them home. One on each floor, if they stuck to the plan. They never stick to the plan.', 'Reeve Alder');
     await c.say('We\'ll find them.', 'Kael');
   },
@@ -247,7 +249,8 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
       return;
     }
     await c.say('You remember the rider in black? Violet eyes. He asked me how deep the caldera goes, two days before the star fell.', 'Headwoman Marra');
-    await c.say('He\'s up on that causeway. He\'s ridden down three of our wagons this week. He doesn\'t take the food. He just doesn\'t like it moving.', 'Headwoman Marra');
+    if (has(c, 'long_night_over')) await c.say('The sun is up, and he is still on that causeway, as if nobody had told him. The wagons want to go home to Cinder, and not one driver will take that road.', 'Headwoman Marra');
+    else await c.say('He\'s up on that causeway. He\'s ridden down three of our wagons this week. He doesn\'t take the food. He just doesn\'t like it moving.', 'Headwoman Marra');
     if (!(await c.ask('He stables his horse under the road. Somebody ought to go and knock. Would you?', 'Headwoman Marra'))) return;
     flag(c, 'rider_quest');
     c.refresh();
@@ -632,7 +635,7 @@ export const CH9: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('It is awake. It woke when I fell. But hear me, for once I am sure who is speaking. This door is only its mouth. It is not where it LIVES.', 'Morvane');
     await c.say('My mother knew. Maren Vesper knew before her. She went as far away as she could, and found where its heart was buried, and she built a village on top. To sit on it.', 'Morvane');
     await c.say('...Brindle. You mean Brindle.', 'Kael');
-    await c.say('Under the old well. That is why the Dawnshard was kept there. That is why the star had to fall there. Go home, boy. It is under your home.', 'Morvane');
+    await c.say('Under the old well. That is why the first shard fell so close to it. A key falls towards its lock. Go home, boy. It is under your home.', 'Morvane');
     c.shake();
     await c.say('And somebody has to shut this one. It will hold if there is a Keeper on it. I have had some practice.', 'Morvane');
     await c.say('No. You\'ve done your watch. We\'ve four hundred lamps, five shards, and all the chain in the world. We can shut a DOOR.', 'Lyra');

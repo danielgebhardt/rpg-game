@@ -338,6 +338,7 @@ export const MAPS6: Record<string, MapDef> = {
       ...[[14, 11], [15, 11], [16, 11], [14, 12], [15, 12], [16, 12]].map(([x, y]) => ({ x, y, flag: 'hw_spring', to: '~' })),
       ...[[13, 11], [17, 11]].map(([x, y]) => ({ x, y, flag: 'hw_spring', to: 'j' })),
     ],
+    steam: [[14, 11], [15, 11], [16, 11], [14, 12], [15, 12], [16, 12]].map(([x, y]) => ({ x, y, flag: 'hw_spring' })),
     chests: [{ id: 'hw_crate', x: 26, y: 15, item: 'tonic', count: 3 }],
     triggers: [],
     arrive: [{ script: 'hearthArrive', unless: 'hearth_met' }],

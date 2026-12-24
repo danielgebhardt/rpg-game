@@ -342,7 +342,7 @@ export const MAPS10: Record<string, MapDef> = {
     marks: [{ x: 16, y: 14, dir: 'down', to: 'hollow1', showIf: 'oldwell_open' }],
   },
   vg_home: room('vg_home', 'Kael\'s House', HOUSE, 'brindle_vigil', [...DOORS.home], 'vigil', 'field', [{ id: 'vgMother', x: 5, y: 3, look: 'mother', dir: 'down', talk: 'vgMother' }]),
-  vg_elder: room('vg_elder', 'Elder\'s House', HALL, 'brindle_vigil', [...DOORS.elder], 'vigil', 'field', [{ id: 'vgSage', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'vgSage' }], [
+  vg_elder: room('vg_elder', 'Elder\'s House', HALL, 'brindle_vigil', [...DOORS.elder], 'vigil', 'field', [{ id: 'vgSage', x: 5, y: 3, look: 'lamplighter', dir: 'down', talk: 'vgSage' }], [
     { id: 'vg_elder_chest', x: 10, y: 3, item: 'hiether', count: 4 },
   ]),
   vg_inn: room('vg_inn', 'Brindle Inn', INN, 'brindle_vigil', [...DOORS.inn], 'vigil', 'field', [

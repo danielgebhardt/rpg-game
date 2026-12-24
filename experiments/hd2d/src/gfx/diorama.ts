@@ -144,7 +144,9 @@ export class Diorama {
     const land = (this.land = makeLand(map, skin.sea ? this.cells.map((r) => r.map((k) => ({ ...k, base: 'water' }))) : this.cells, map.kind === 'town' ? filler : null, plain));
     const home = map.kind === 'interior' && !skin.cells && !skin.air && !skin.walls ? roomLook(map) : undefined;
     land.paint = skin.ground ?? look?.ground ?? home?.ground;
-    this.mood = { ...moodFor(map, night), ...(night || look?.dark ? look?.night : look?.day), ...(cut ? roomMood(map) : home?.mood), ...skin.mood };
+    // the Long Night is over: a place can have a morning of its own from then on
+    const dawn = flags.has('long_night_over') ? look?.dawn : undefined;
+    this.mood = { ...moodFor(map, night), ...(night || look?.dark ? look?.night : look?.day), ...dawn?.mood, ...(cut ? roomMood(map) : home?.mood), ...skin.mood };
     land.cut = cut || !!home;
 
     // floor carried on through an 'X' gap in the outer wall
@@ -189,6 +191,8 @@ export class Diorama {
       this.group.add(buildWater(land, map, 'lava', 0));
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.cells[y][x].base === 'lava' && (x + y * 2) % 5 === 0) this.emitters.push({ x: x + 0.5, y: 0.6, z: y + 0.5, color: 0xff5818, power: 5, range: 6, flicker: 0.2 });
     }
+
+    for (const s of map.steam ?? []) if (flags.has(s.flag)) smokes.push([s.x + 0.3, 0.05, s.y + 0.4], [s.x + 0.75, 0.05, s.y + 0.7]), glows.add(s.x + 0.5, 0.1, s.y + 0.5, 1.5, 0xff9a50, 0.2);
 
     // walls
     let walls: { height(x: number, y: number): number } | undefined;
@@ -244,7 +248,7 @@ export class Diorama {
     if (gl) this.group.add(gl);
     const sm = smoke(smokes);
     if (sm) this.group.add(sm);
-    for (const [w, n] of skin.air ?? look?.air?.(night) ?? airFor(map, night)) this.group.add(weather(w, n));
+    for (const [w, n] of skin.air ?? dawn?.air ?? look?.air?.(night) ?? airFor(map, night)) this.group.add(weather(w, n));
     this.group.traverse((o) => ((o.matrixAutoUpdate = false), o.updateMatrix()));
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { TALKS, talkLines } from '../src/data/bonds';
 import { BOUNTIES } from '../src/data/bounties';
+import { VISITORS } from '../src/data/built';
 import { MAPS, arrivalScript, type MapDef } from '../src/data/maps';
 import { ERAS } from '../src/game/eras';
 import { LOST_MAPS, leftBehind } from '../src/game/later';
 import { nightRedirect } from '../src/game/night';
-import { mainStory, questLog } from '../src/game/quests';
+import { PROJECTS } from '../src/game/projects';
+import { helped, mainStory, questLog } from '../src/game/quests';
 import { storySteps } from '../src/game/mainstory';
 import { SCRIPTS, SCRIPT_SETS, type Ctx } from '../src/game/scripts';
 import { cellAt } from '../src/world/legend';
@@ -76,7 +78,10 @@ describe('scripts', () => {
 const PEOPLE: Record<string, string[]> = {
   maren: ['elder', 'nightMaren', 'marenRest', 'vigil_maren', 'dawn_maren'],
   mother: ['mom', 'nightMom', 'momNight', 'vgMother'],
-  pip: ['pip', 'pipNight'],
+  pip: ['pip', 'pipNight', 'vigil_pip', 'dawn_pip'],
+  nan: ['nan', 'vigil_nan', 'dawn_nan'],
+  garrick: ['smith', 'vigil_garrick', 'dawn_garrick'],
+  hilde: ['lanternSmith', 'vigil_hilde', 'dawn_hilde'],
   tam: ['tam', 'tamNight', 'vigil_tam', 'dawn_tam'],
   pim: ['pim', 'vigil_pim', 'dawn_pim'],
   weaver: ['weaver', 'weaverNight'],
@@ -131,6 +136,7 @@ describe('people', () => {
       if (ch(4)) flags.push('ch5_start', 'long_night');
       for (const n of [5, 6, 7, 8, 9]) if (ch(n)) flags.push(`ch${n + 1}_start`);
       const late = flags.includes('beat_wyrm') ? ['long_night_over'] : [];
+      if (ch(10)) late.push('game_clear');
       states.push({ name: `${ORDER[i - 1]} + ${side.length}`, st: withFlags(...flags, ...late, ...side) });
     }
 
@@ -141,11 +147,14 @@ describe('people', () => {
 
   it('nobody stands in two places at once', () => {
     const wrong = new Set<string>();
-    for (const { name, st } of states)
-      for (const [who, ids] of Object.entries(PEOPLE)) {
-        const at = Object.values(MAPS).filter((m) => !shut(st, m)).flatMap((m) => m.npcs.filter((n) => ids.includes(n.id) && there(st, n)).map(() => m.id));
-        if (at.length > 1) wrong.add(`${who} at ${at.join(' and ')} (after ${name})`);
-      }
+    const who = new Map(Object.entries(PEOPLE).flatMap(([w, ids]) => ids.map((id) => [id, w] as const)));
+    const maps = Object.values(MAPS).map((m) => ({ m, known: m.npcs.filter((n) => who.has(n.id)) })).filter(({ known }) => known.length);
+    for (const { name, st } of states) {
+      const at = new Map<string, string[]>();
+      for (const { m, known } of maps)
+        if (!shut(st, m)) for (const n of known) if (there(st, n)) at.set(who.get(n.id)!, [...(at.get(who.get(n.id)!) ?? []), m.id]);
+      for (const [w, places] of at) if (places.length > 1) wrong.add(`${w} at ${places.join(' and ')} (after ${name})`);
+    }
     expect([...wrong]).toEqual([]);
   });
 
@@ -254,6 +263,71 @@ describe('campfire talks held late', () => {
       expect(v.lines.length).toBeGreaterThan(3);
       expect(t.or!.some((o) => o.lines === talkLines(st, t)), t.title).toBe(true);
     }
+  });
+});
+
+describe('what people say once things have changed', () => {
+  it('the Elder asks for the Ember Shard before the pass opens, and the next step stays on it in old saves', async () => {
+    const st = withFlags('met_elder', 'beat_mossback');
+    expect((await play('elder', st)).all).toMatch(/stone/);
+    expect(hasFlag(st, 'pass_open')).toBe(false);
+    setFlag(st, 'shard1');
+    await play('elder', st);
+    expect(hasFlag(st, 'pass_open')).toBe(true);
+    const old = withFlags('met_elder', 'beat_mossback', 'pass_open', 'met_odile');
+    expect(mainStory(old).place).toMatch(/Mosslight/);
+    await play('crystal1', old);
+    expect(old.inv.shard1).toBe(1);
+    expect(mainStory(old).place).not.toMatch(/Mosslight/);
+  });
+  it('a shard never picked up is not handed out twice', async () => {
+    const st = withFlags('beat_mossback', 'pass_open', 'shards_taken', 'reforged');
+    st.inv.shard1 = 1;
+    await play('crystal1', st);
+    expect(st.inv.shard1).toBe(1);
+    expect(mainStory(withFlags('beat_mossback', 'pass_open', 'shards_taken')).place).not.toMatch(/Mosslight/);
+  });
+  it('a pair whose shard is found is sent to the other pair', () => {
+    const st = withFlags(...ORDER.slice(0, ORDER.indexOf('chapter6_done')), 'frost_found');
+    st.away = { party: [] } as unknown as GameState['away'];
+    expect(mainStory(st).step).toMatch(/Switch/);
+  });
+  it('projects and late quests know that the night is over', async () => {
+    const DARK = /out there in the dark|see the night out|every night, and|this week|two nights ago|ground froze, and it went down too deep for shovels\.$/m;
+    for (const who of ['peatcutter', 'lamplighter', 'hwHunter', 'cuBlower', 'keeperFen', 'dawn:marra', 'dawn:reeve']) {
+      const st = withFlags(...ORDER, ...EXTRA, 'queen_rumour');
+      st.gold = 90000;
+      const { all } = await play(who, st);
+      expect(all, who).not.toMatch(DARK);
+    }
+  });
+  it('a paid project has people round it and a word of thanks', async () => {
+    for (const p of PROJECTS) expect((await play(p.by, withFlags(p.from, p.flag, 'queen_rumour'))).all, p.title).toContain(p.thanks);
+    for (const v of VISITORS) {
+      const m = MAPS[v.map];
+      expect(m.npcs.find((n) => n.id === `built_${v.id}`)?.showIf).toBe(v.flag);
+      expect(cellAt(m, v.x, v.y, new Set([v.flag])).solid, v.id).toBe(false);
+      expect((await play(`built:${v.id}`, withFlags('long_night_over'))).all).toContain(v.dawn);
+    }
+  });
+  it('a big moment is said once', async () => {
+    for (const [who, from] of [['mom', 'aldric_grave'], ['elder', 'chapter8_done']]) {
+      const st = withFlags('met_elder', 'chapter7_done', 'long_night', from);
+      const first = (await play(who, st)).said[0];
+      const again = (await play(who, st)).said[0];
+      expect(first).toMatch(/found him/);
+      expect(again).not.toMatch(/found him/);
+      expect((await play(who, st)).said[0]).toBe(again);
+    }
+  });
+  it('Lanternrest keeps its forge when Hilde goes home', () => {
+    const at = (st: GameState) => MAPS.lantern_smith.npcs.filter((n) => there(st, n)).map((n) => n.id);
+    expect(at(withFlags('long_night_over'))).toEqual(['lanternSmith']);
+    expect(at(withFlags('long_night_over', 'game_clear'))).toEqual(['stand_hildelad']);
+  });
+  it('the credits count people, not buildings', () => {
+    expect(helped(withFlags('gf_lamps', 'cm_bell', 'vg_supper', 'beat_firstfour'))).toBe(0);
+    expect(helped(withFlags('gf_lamps', 'grotto_reward', 'wick_reward'))).toBe(2);
   });
 });
 

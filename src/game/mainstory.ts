@@ -77,7 +77,7 @@ const STEPS: Step[] = [
   ['beat_shadow', 'Go down behind the grave.', 'the Hollow Sanctum, under Vesperholt'],
   ['chapter8_done', 'Hear what Sable has to say.', 'the Hollow Sanctum'],
   // chapter 9
-  ['ch9_start', 'Meet Sable at the camp below Duskhold.', 'Lastlight, north of Cinder, or by coach'],
+  ['ch9_start', 'Meet Sable at the camp below Duskhold.', 'Lastlight, west of Greyfen, or by coach'],
   ['gatehouse_key', 'Ask Sable how to break into her house.', 'the big blue tent, Lastlight'],
   ['gatehouse_open', 'Go up to the gatehouse of Duskhold.', 'the Black Causeway, north of Lastlight'],
   ['beat_chainwarden', 'Climb Duskhold: the floor of iron.', 'the first floor'],
@@ -117,9 +117,16 @@ function after(st: GameState, steps: Step[]) {
   return steps[i] as Step | undefined;
 }
 
+/** Old Mossback is beaten and the Ember Shard still lies on its stone: older saves could finish chapter 1 like that. (The thief of chapter 5 takes that one too.) */
+export const shardLeft = (st: GameState) => hasFlag(st, 'beat_mossback') && !hasFlag(st, 'shard1') && !(st.inv.shard1 > 0) && !hasFlag(st, 'shards_taken');
+
+/** The pair at hand has its shard, and the other one is still looking. */
+const OTHERS: Step = ['chapter6_done', 'Your shard is safe. Switch to the others and find theirs.', 'any campfire'];
+
 export function mainStory(st: GameState): StoryStep {
   let now = after(st, STEPS);
-  if (now?.[0] === 'chapter6_done' && st.away) now = after(st, st.party.some((h) => h.id === 'kael') ? NORTH : SOUTH) ?? now;
+  if (shardLeft(st)) now = STEPS.find(([f]) => f === 'shard1');
+  else if (now?.[0] === 'chapter6_done' && st.away) now = after(st, st.party.some((h) => h.id === 'kael') ? NORTH : SOUTH) ?? OTHERS;
   // the lamp by the door has something to say, once
   if (!now) return hasFlag(st, 'lamp_seen') ? { step: 'The story is told, and the morning is yours.', place: 'anywhere you like' } : { step: 'The story is told. Something hums by Kael\'s door.', place: 'Kael\'s house, Brindle' };
   return { step: now[1], place: now[2] };

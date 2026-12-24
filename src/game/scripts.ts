@@ -23,6 +23,7 @@ import { attuneScene } from './attunescene';
 import { flag, give, has } from './scriptkit';
 import { SCRIPTS } from './scriptbook';
 import { withEras } from './eras';
+import { shardLeft } from './mainstory';
 import { LATER } from './later';
 
 export interface Ctx {
@@ -114,6 +115,12 @@ const CH12: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('Mosslight Cave is north, along the road. Be careful in the dark down there.', 'Elder Maren');
       return;
     }
+    if (shardLeft(c.st)) {
+      // (the pass is already open in saves from before she asked for it)
+      await c.say(has(c, 'pass_open') ? 'You beat the beast, and I sent you off over the pass, and nobody thought to ask me where the shard was. It is still down there, isn\'t it?' : 'You beat the beast in the cave? Well done, both of you! And the shard? ...You left it where it was?', 'Elder Maren');
+      await c.say('Go back to the bottom of Mosslight Cave, and take it from its stone. It must not lie there for just anybody to find.', 'Elder Maren');
+      return;
+    }
     if (!has(c, 'pass_open')) {
       flag(c, 'pass_open');
       await c.say('The Ember Shard... you found it! Feel how warm it is.', 'Elder Maren');
@@ -197,6 +204,11 @@ const CH12: Record<string, (c: Ctx) => Promise<void>> = {
     if (!has(c, 'beat_mossback')) {
       await c.say('A glowing fragment rests on a stone. Something huge is sitting in the way.');
       return;
+    }
+    if (!has(c, 'shard1') && (has(c, 'shards_taken') || c.st.inv.shard1 > 0)) {
+      // never picked up in time: it went with the others in chapter 5, and Ansa has remade it since
+      flag(c, 'shard1');
+      c.refresh();
     }
     if (has(c, 'shard1')) {
       await c.say('The stone where the Ember Shard rested is cool and empty now.');

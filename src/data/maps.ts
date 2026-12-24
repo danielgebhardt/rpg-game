@@ -13,6 +13,7 @@ import { LASTLIGHT_AT, MAPS9 } from './maps9';
 import { MAPS10 } from './maps10';
 import { MORNING } from './people10';
 import { STAND_INS } from './standins';
+import { VISITORS } from './built';
 
 export type MapKind = 'world' | 'town' | 'interior' | 'cave' | 'tower' | 'keep';
 export type Dir = 'down' | 'up' | 'left' | 'right';
@@ -97,6 +98,8 @@ export interface MapDef {
   gates?: { x: number; y: number; flag: string; /** the map character shown once open (default: ground) */ to?: string }[];
   /** a way into the next area that is not on the map's edge (the well in Brindle): marked and named like one that is */
   marks?: { x: number; y: number; dir: Dir; to: string; showIf?: string }[];
+  /** water that steams once its flag is set (Hearthwick's warm spring) */
+  steam?: { x: number; y: number; flag: string }[];
   dark?: boolean;
   /** an outdoor place without random battles that is still the wilds: its campfire lets the party rest */
   wild?: boolean;
@@ -657,7 +660,7 @@ export const MAPS: Record<string, MapDef> = {
     npcs: [
       { id: 'elder', x: 5, y: 3, look: 'elder', dir: 'down', talk: 'elder', hideIf: 'long_night_over' },
       // on the last morning she is out by the well (`crowd` in maps10.ts), and the lamplighter from the evening before is in here
-      { id: 'dawnSage', x: 5, y: 3, look: 'priest', dir: 'down', talk: 'dawnSage', showIf: 'long_night_over' },
+      { id: 'dawnSage', x: 5, y: 3, look: 'lamplighter', dir: 'down', talk: 'dawnSage', showIf: 'long_night_over' },
       { id: 'lyra', x: 8, y: 4, look: 'lyra', dir: 'left', talk: 'elder', hideIf: 'met_elder' },
     ],
     chests: [{ id: 'elder_chest', x: 10, y: 3, item: 'ether' }],
@@ -1161,6 +1164,7 @@ export const MAPS: Record<string, MapDef> = {
 // the morning after chapter 10, a new voice in every town
 for (const m of MORNING) MAPS[m.map].npcs.push({ id: `morning_${m.map}`, x: m.x, y: m.y, look: m.look, dir: m.dir, talk: `morning:${m.map}`, showIf: 'long_night_over' });
 for (const s of STAND_INS) MAPS[s.map].npcs.push({ id: `stand_${s.id}`, x: s.x, y: s.y, look: s.look, dir: s.dir, talk: `stand:${s.id}`, showIf: s.showIf });
+for (const v of VISITORS) MAPS[v.map].npcs.push({ id: `built_${v.id}`, x: v.x, y: v.y, look: v.look, dir: v.dir, talk: `built:${v.id}`, showIf: v.flag });
 
 /** the arrival scene to play on entering a map, if any (see MapDef.arrive) */
 export function arrivalScript(map: MapDef, flags: readonly string[]): string | null {

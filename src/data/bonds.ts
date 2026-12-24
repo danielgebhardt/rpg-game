@@ -129,6 +129,21 @@ export const TALKS: BondTalk[] = [
       ['Vex', 'Gods, you\'re soft. ...Thanks. If I ever go down, you\'d better be there to drag me back up.'],
       ['Tobin', 'Always. And you\'ll do the same for me.'],
     ],
+    or: [
+      {
+        when: 'vex_debt_paid',
+        lines: [
+          ['Tobin', 'Vex? Before we met Captain Merrow, I had been saving my share of the gold. Two hundred and twelve crowns.'],
+          ['Vex', 'What for?'],
+          ['Tobin', 'For the Black Gull. For your debt. Then you paid it, in your own way, and I did not know what to do with the purse.'],
+          ['Vex', 'You... Tobin. Put it away before I steal it out of pure embarrassment.'],
+          ['Vex', 'You heard Merrow, but I never told you myself. They gave me a package to carry. I found out what was in it. People. Children. I tipped it into the harbour and let them go.'],
+          ['Tobin', 'Then it was never a debt. It was a medal.'],
+          ['Vex', 'Gods, you\'re soft. ...Thanks. If I ever go down, you\'d better be there to drag me back up.'],
+          ['Tobin', 'Always. And you\'ll do the same for me.'],
+        ],
+      },
+    ],
   },
   {
     pair: ['lyra', 'vex'],

@@ -43,6 +43,8 @@
   someone minds the house (`src/data/standins.ts`). What people say in the Long Night and the morning after is in `src/game/eras.ts`, in front of their own script
   (`busy` = they still have business). `src/game/later.ts`: chests left in a Brindle that is gone are handed back. Campfire talks can have late versions (`or` in bonds.ts).
   All checked by `tests/storykeeping.test.ts`, `e2e/storykeeping.ts`.
+  A line said once comes from `once` there. `Project.dawn`/`thanks` (projects.ts): how a town project is asked for after the night, and what is said once it stands; who comes to see it is `VISITORS` (`src/data/built.ts`), `MapDef.steam` makes water steam.
+  HD-2D: `Look.dawn` (townlook.ts) is a town's own light and weather once the night is over. `own` on a quest (quests.ts) keeps it out of the credits' count of people helped.
 - What every chapter's scripts share is in `src/game/scriptkit.ts`: `has`, `flag`, `give`, `boss`, `hunt` (a bounty monster), `lever`/`pull`, `DUSK`. Use those rather than a copy.
 - Unused names are type errors in both games and both looks (`noUnusedLocals`, `noUnusedParameters`); start a parameter that must stay with `_`.
 - `SCRIPTS` lives in `src/game/scriptbook.ts` and is filled by scripts.ts. Chapter files import only types from scripts.ts (a loop there once left chapter 10 out of the HD-2D build),
