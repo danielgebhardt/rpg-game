@@ -113,7 +113,7 @@ export class Roam {
     this.joyUi.hide();
     this.map = NOON_MAPS[st.map];
     this.clear();
-    this.anim.clear();
+    this.halt();
     // the corner map keeps what has been seen in "the" game's save: let that be this one's
     setGame({ seen: (st.seen ??= {}) } as unknown as GameState);
     this.makeScene();
@@ -148,7 +148,7 @@ export class Roam {
 
   leaveStage() {
     this.active = false;
-    this.anim.clear();
+    this.halt();
     this.hud.setShown(false);
     this.hud.update();
     this.mini.setShown(false);
@@ -621,6 +621,12 @@ export class Roam {
     }
   }
 
+  /** Drops whatever was moving, and the "!" over a foe with it: its own end, which takes it away, never comes now. */
+  private halt() {
+    this.anim.clear();
+    this.ui.root.querySelectorAll('.exclaim').forEach((e) => e.remove());
+  }
+
   private exclaim(b: Beast) {
     sfx('cursor');
     const e = document.createElement('div');
@@ -702,7 +708,7 @@ export class Roam {
     await this.anim.wait(330);
     await this.ui.fade(true, 200);
     this.active = false;
-    this.anim.clear();
+    this.halt();
     this.hud.setShown(false);
     this.hud.update();
     this.mini.setShown(false);
