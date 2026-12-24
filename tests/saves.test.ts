@@ -5,7 +5,7 @@ import { chapterStart } from '../experiments/hd2d/src/chapters';
 import { MAPS } from '../src/data/maps';
 import { SCRIPTS } from '../src/game/scripts';
 import { game, remember, setGame, tick, waysBack } from '../src/game/session';
-import { allSaves, autosave, autosaveNews, homeSlot, loadGame, newGame, readSave, saveGame, savesToOffer, slotBroken, wouldLose, type GameState } from '../src/game/state';
+import { allSaves, autoAlone, autosave, autosaveNews, heroStats, homeSlot, keepAutosave, loadGame, newGame, readSave, saveGame, savesToOffer, slotBroken, wouldLose, type GameState } from '../src/game/state';
 import { packSave, unpackSave } from '../src/game/transfer';
 
 let store: Map<string, string>;
@@ -60,9 +60,41 @@ describe('slots', () => {
     st.playtime = 10;
     st.flags.push('met_elder');
     expect(wouldLose('manual', st)).toBe(false);
-    expect(wouldLose('manual', newGame())).toBe(false); // nothing in it but the start, minutes younger
+    expect(wouldLose('manual', newGame())).toBe(true); // another game, however short
+    // a puzzle that takes its mark back doesn't make it another game
     saveGame(st);
-    expect(wouldLose('manual', newGame())).toBe(true);
+    st.flags = [];
+    expect(wouldLose('manual', st)).toBe(false);
+  });
+  it('a game begun while every slot is full belongs to none of them', () => {
+    for (const k of ['save', 'save2', 'save3']) put(`dawnshard.${k}.v1`, newGame());
+    const st = newGame();
+    autosave(st);
+    st.playtime = 99;
+    expect(loadGame('auto')!.slot).toBeUndefined();
+    expect(wouldLose('manual', st)).toBe(true);
+  });
+  it('knows when the autosave is the only copy of a game', () => {
+    const st = newGame();
+    expect(autoAlone()).toBe(false);
+    autosave(st);
+    expect(autoAlone()).toBe(true);
+    saveGame(st);
+    expect(autoAlone()).toBe(false);
+    // walking on is nothing to lose, an item is
+    Object.assign(st, { x: 5, playtime: 60 });
+    autosave(st);
+    expect(autoAlone()).toBe(false);
+    st.gold++;
+    autosave(st);
+    expect(autoAlone()).toBe(true);
+    // another game saved since doesn't hide it, nor the same one brought back from an earlier day
+    put('dawnshard.save2.v1', { ...newGame(), born: 5, savedAt: Date.now() + 9 });
+    put('dawnshard.save3.v1', { ...newGame(), born: st.born, savedAt: Date.now() + 9 });
+    expect([autoAlone(), savesToOffer().some((i) => i.slot === 'auto')]).toEqual([true, true]);
+    expect(keepAutosave('manual2')).toBe(true);
+    expect([autoAlone(), loadGame('manual2')!.gold, loadGame('manual2')!.savedAt]).toEqual([false, st.gold, loadGame('auto')!.savedAt]);
+    expect(savesToOffer().some((i) => i.slot === 'auto')).toBe(true); // no older than slot 1
   });
   it('autosaves only news, and says when that fails', () => {
     const st = newGame();
@@ -86,6 +118,29 @@ describe('damaged saves', () => {
     for (const bad of ['{', 'null', '{}', JSON.stringify({ ...good, party: [] }), JSON.stringify({ ...good, party: [{ id: 'nobody' }] }), JSON.stringify({ ...good, flags: null }), JSON.stringify({ ...good, inv: undefined })]) {
       store.set('dawnshard.save.v1', bad);
       expect([loadGame('manual'), slotBroken('manual'), slotBroken('manual2')], bad).toEqual([null, true, false]);
+    }
+  });
+  it('are kept aside before anything is written over them', () => {
+    store.set('dawnshard.autosave.v1', '{"half');
+    autosave(newGame());
+    expect([store.get('dawnshard.damaged-auto.v1'), slotBroken('auto')]).toEqual(['{"half', false]);
+  });
+  it('numbers that are none, and things that don\'t exist, are put right', () => {
+    const st = chapterStart(6).st as GameState;
+    const bad = { ...st, gold: null, playtime: 'x', inv: { ...st.inv, gizmo: 3, herb: null }, party: st.party.map((h) => ({ ...h, hp: null, mp: 1e9, xp: null, equip: { ...h.equip, weapon: 'gizmo' } })) };
+    const back = readSave(JSON.stringify(bad))!;
+    expect([back.gold, back.playtime, back.inv.gizmo, back.inv.herb]).toEqual([0, 0, undefined, undefined]);
+    for (const h of back.party) {
+      const top = heroStats(h);
+      expect([h.hp, h.mp, h.xp, h.equip.weapon]).toEqual([top.hp, top.mp, 0, undefined]);
+    }
+    expect(readSave(JSON.stringify({ ...st, party: st.party.map((h) => ({ ...h, hp: 0 })) }))!.party[0].hp).toBe(1);
+  });
+  it('a sound save comes back as it was', () => {
+    for (let n = 1; n <= 10; n++) {
+      const st = JSON.parse(JSON.stringify(readSave(JSON.stringify(chapterStart(n).st))));
+      expect(readSave(JSON.stringify(st)), `chapter ${n}`).toEqual(st);
+      expect(st.party, `chapter ${n}`).toEqual(JSON.parse(JSON.stringify(chapterStart(n).st.party)));
     }
   });
   it('a place that is gone becomes home', () => {

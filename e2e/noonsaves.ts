@@ -156,7 +156,10 @@ await finish(async () => {
   await see(/Continue from[\s\S]*Autosave[\s\S]*Slot/, 'Continue offers the old game too');
   await shot('continue');
   await press('Slot 1');
+  await see(/is in no\s+slot/, 'the new game is only in the autosave: it asks');
+  for (let i = 0; i < 20 && (await look()).top === 'say'; i++) await key('Enter');
+  await press('Keep it in Slot 3');
   await until('window.__rpg.world.active', 'slot 1');
-  ok((await look()).gold === 777, 'and it opens');
+  ok((await look()).gold === 777 && (await store('dawnshard2.save3.v1'))?.slot === 'manual3', 'it opens, and the new game has a slot');
   console.log(FLAT ? '2D' : 'HD-2D');
 });

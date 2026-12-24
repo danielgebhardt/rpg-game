@@ -6,6 +6,8 @@ import { MAPS } from '../../data/maps';
 import { fmtTime } from '../../ui/fieldmenu';
 import { setGame, waysBack } from '../session';
 import { slotName } from '../state';
+import { takeBack } from '../../ui/saveflow';
+import { saveWindows } from '../../ui/saves';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -33,11 +35,8 @@ export class GameOverScene extends Phaser.Scene {
       for (;;) {
         const r = await ui.choose([...rows, { label: 'Title screen' }], { x: Math.round((W - w) / 2), y: Math.round(H * 0.5), w, row: 20, cancel: false });
         if (!ways[r]) return void this.scene.start('title', { open: true });
-        const st = ways[r].load();
-        if (!st) {
-          ui.toast('That can\'t be loaded.');
-          continue;
-        }
+        const st = await takeBack(saveWindows(ui, Math.round(H * 0.5)), ways[r]);
+        if (!st) continue;
         setGame(st);
         return void this.scene.start('world', {});
       }

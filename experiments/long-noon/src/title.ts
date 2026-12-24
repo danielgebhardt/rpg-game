@@ -13,7 +13,7 @@ import { HERO_IDS } from '../../../src/noon/data/heroes';
 import { newGame, type NoonState } from '../../../src/noon/rules/state';
 import { LOOK_NAME, switchLook } from '../../../src/look';
 import { latest } from '../../../src/noon/save';
-import { afterDefeat, bringInto, NEW_GAME, pickSave, placeName } from '../../../src/noon/savemenu';
+import { afterDefeat, bringInto, mayStart, pickSave, placeName, titleNews } from '../../../src/noon/savemenu';
 import { letGo } from '../../../src/back';
 import { person, WALK } from './cast';
 import { saveWindows } from './ui/menus';
@@ -110,6 +110,7 @@ export async function titleMenu(ui: UI, version: string, lost: boolean): Promise
       const st = await afterDefeat(win);
       if (st) return st;
     }
+    await titleNews(win);
     for (;;) {
       const mine = latest();
       const menu = el.appendChild(h('div', 'title-menu'));
@@ -137,7 +138,7 @@ export async function titleMenu(ui: UI, version: string, lost: boolean): Promise
         if (st) return st;
       }
       if (r === 'Bring in a game') await bringInto(win);
-      if (r === 'New Game' && (!mine || (await ui.ask(NEW_GAME)))) return newGame();
+      if (r === 'New Game' && (await mayStart(win))) return newGame();
     }
   } finally {
     void leave(el, 400);

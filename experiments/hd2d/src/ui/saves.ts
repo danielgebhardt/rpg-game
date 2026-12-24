@@ -1,17 +1,21 @@
 /** The field menu's Save page: the three slots, carrying a game to another device, and the way back to the title. */
-import { MAPS } from '../../core/data/maps';
 import { sfx } from '../../core/game/audio';
 import { game } from '../../core/game/session';
-import { autosave, homeSlot, isVisiting, MANUAL_SLOTS, saveGame, saveInfo, slotBroken, slotName, wouldLose, type ManualSlot, type SaveInfo } from '../../core/game/state';
-import { bringIn, sendOut } from '../../core/ui/transfer';
+import { autosave, homeSlot, isVisiting, MANUAL_SLOTS, saveGame, slotBroken, slotName, wouldLose } from '../../core/game/state';
+import { bringInto, slotRow } from '../../core/ui/saveflow';
+import type { SaveRow, SaveWindows } from '../../core/ui/savewindows';
+import { sendOut } from '../../core/ui/transfer';
 import { fmtTime } from './fieldmenu';
 import type { Row, UI } from './ui';
 
-export const saveRow = (i: SaveInfo): Row => ({ label: slotName(i.slot), sub: `${MAPS[i.map]?.name ?? ''}, Lv ${i.level}`, right: fmtTime(i.playtime) });
-function slotRow(s: ManualSlot): Row {
-  const i = saveInfo(s);
-  return i ? saveRow(i) : { label: slotName(s), sub: slotBroken(s) ? 'This save can\'t be read' : 'Empty' };
-}
+export const saveRow = ({ label, sub, save }: SaveRow): Row => (save ? { label, sub: `${save.place}, Lv ${save.level}`, right: fmtTime(save.time) } : { label, sub: sub?.replace(/^./, (c) => c.toUpperCase()) });
+/** The windows of the save lists (saveflow.ts), as this look draws them. */
+export const saveWindows = (ui: UI): SaveWindows => ({
+  ask: (t) => ui.ask(t),
+  say: (t) => ui.say(t),
+  toast: (t) => ui.toast(t),
+  pick: (rows, title, start, must) => ui.choose(rows.map(saveRow), { title, start, cancel: !must }),
+});
 
 /** True: back to the title. */
 export async function savesMenu(ui: UI): Promise<boolean> {
@@ -20,7 +24,7 @@ export async function savesMenu(ui: UI): Promise<boolean> {
   for (;;) {
     const off = isVisiting();
     const rows: Row[] = [
-      ...MANUAL_SLOTS.map((s) => ({ ...slotRow(s), disabled: off })),
+      ...MANUAL_SLOTS.map((s) => ({ ...saveRow(slotRow(s)), disabled: off })),
       { label: 'Copy this game', sub: 'To another phone or computer', disabled: off },
       { label: 'Bring in a game', sub: 'From another phone or computer', disabled: off },
       { label: 'Title screen' },
@@ -38,28 +42,9 @@ export async function savesMenu(ui: UI): Promise<boolean> {
       }
       ui.toast('Could not save!');
     } else if (r === 3) await sendOut(st);
-    else if (r === 4) await bringInto(ui);
+    else if (r === 4) await bringInto(saveWindows(ui));
     else if (await ui.ask(off ? 'End this visit and go to the title screen?' : 'Go to the title screen? The game autosaves first.')) {
       if (off || autosave(st) || (await ui.ask('The autosave failed. Go anyway, and lose what is not saved?'))) return true;
     }
   }
-}
-
-/** Takes in a game from another device. True when it is in a slot now. */
-export async function bringInto(ui: UI): Promise<boolean> {
-  const st = await bringIn();
-  if (!st) return false;
-  let slot = MANUAL_SLOTS.find((s) => !saveInfo(s) && !slotBroken(s));
-  if (!slot) {
-    const n = await ui.choose(MANUAL_SLOTS.map(slotRow), { title: 'Replace which?' });
-    if (n < 0 || !(await ui.ask(`Replace the game in ${slotName(MANUAL_SLOTS[n])}? It can't be brought back.`))) return false;
-    slot = MANUAL_SLOTS[n];
-  }
-  if (!saveGame(st, slot)) {
-    await ui.say('It could not be saved on this device.');
-    return false;
-  }
-  sfx('chest');
-  await ui.say(`The game is in ${slotName(slot)} now. Continue on the title screen opens it.`);
-  return true;
 }

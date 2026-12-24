@@ -9,7 +9,7 @@ import { COLORS, drawWindow, UI } from '../../ui/ui';
 import { HERO_IDS } from '../data/heroes';
 import { newGame, type NoonState } from '../rules/state';
 import { latest } from '../save';
-import { afterDefeat, bringInto, NEW_GAME, pickSave, placeName } from '../savemenu';
+import { afterDefeat, bringInto, mayStart, pickSave, placeName, titleNews } from '../savemenu';
 import { setNoon } from '../session';
 import { backdrop } from './backdrop';
 import { saveWindows } from './menus';
@@ -71,6 +71,7 @@ export class NoonTitle extends Phaser.Scene {
       const st = await afterDefeat(win);
       if (st) return play(st);
     }
+    await titleNews(win);
     for (;;) {
       const mine = latest();
       const opts = [...(mine ? ['Continue'] : []), 'New Game', ...(mine ? [] : ['Bring in a game']), 'Look', 'Other game'];
@@ -85,7 +86,7 @@ export class NoonTitle extends Phaser.Scene {
       else if (r === 'Look') {
         if (await ui.ask('Switch to HD-2D? It has the same saved games. It looks richer, but uses more battery.')) return switchLook(2, 'hd2d', false);
       } else if (r === 'Other game') return this.leave(() => this.scene.start('pick'));
-      else if (!mine || (await ui.ask(NEW_GAME))) return play(newGame());
+      else if (await mayStart(win)) return play(newGame());
     }
   }
 

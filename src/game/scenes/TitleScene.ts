@@ -4,11 +4,12 @@ import { GAME_NAME } from '../../name';
 import { COLORS, UI } from '../../ui/ui';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { applySettings, setGame } from '../session';
-import { hasSave, latestSave, loadGame, newGame, savesToOffer, slotName, type SaveInfo, type Slot } from '../state';
+import { hasSave, latestSave, newGame, type SaveInfo } from '../state';
 import { LOOK_NAME, switchLook } from '../../look';
 import { MAPS } from '../../data/maps';
 import { fmtTime } from '../../ui/fieldmenu';
-import { bringInto, saveRow } from '../../ui/saves';
+import { bringInto, mayStart, pickSave, titleNews } from '../../ui/saveflow';
+import { saveWindows } from '../../ui/saves';
 
 
 /** title menu row height: big targets for thumbs */
@@ -118,6 +119,8 @@ export class TitleScene extends Phaser.Scene {
   private async menu() {
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
+    const win = saveWindows(this.ui, Math.round(H * 0.5));
+    await titleNews(win);
     for (;;) {
       if (this.reshape(true)) return;
       const save = hasSave();
@@ -134,7 +137,7 @@ export class TitleScene extends Phaser.Scene {
         return;
       }
       if (r === 0) {
-        if (save && !(await this.ui.ask('Start a new game? Your saved games stay. The autosave will be replaced.'))) continue;
+        if (!(await mayStart(win))) continue;
         setGame(newGame());
         await this.prologue();
         this.scene.start('world', { intro: true });
@@ -147,12 +150,10 @@ export class TitleScene extends Phaser.Scene {
       }
       if (r === 1) {
         if (!save) {
-          await bringInto(this.ui);
+          await bringInto(win);
           continue;
         }
-        const slot = await this.pickSlot();
-        if (!slot) continue;
-        const st = loadGame(slot);
+        const st = await pickSave(win);
         if (!st) continue;
         setGame(st);
         sfx('confirm');
@@ -187,15 +188,6 @@ export class TitleScene extends Phaser.Scene {
     const d = (objs[0] as unknown as Phaser.GameObjects.Components.Depth).depth;
     for (const o of objs.slice(1)) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(d + 1);
     return objs;
-  }
-
-  /** Continue: the one save there is, or a pick from all that are worth offering, the newest first. */
-  private async pickSlot(): Promise<Slot | null> {
-    const all = savesToOffer();
-    if (all.length < 2) return all[0]?.slot ?? null;
-    const w = this.ui.panelW;
-    const r = await this.ui.choose(all.map((i) => saveRow(slotName(i.slot), i, w)), { x: this.ui.panelX, w, y: Math.round(this.scale.gameSize.height * 0.5), title: 'Continue from', row: 24 });
-    return all[r]?.slot ?? null;
   }
 
   private async prologue() {
