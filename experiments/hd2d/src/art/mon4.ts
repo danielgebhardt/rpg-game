@@ -103,7 +103,7 @@ function spider(t: RGB): Drawn {
   const eye = sat > 0.12 && h > 160 && h < 290 ? 0x70f0ff : h > 60 && h <= 160 ? 0xe8ff50 : 0xff5030;
   for (const [x, y, q] of [[92, 76, 5], [110, 76, 4.8], [82, 72, 3], [120, 72, 2.8], [86, 82, 2.2], [116, 82, 2.2], [97, 67, 2.2], [106, 67, 2.2]]) {
     p.ellipse(x, y, q + 1.1, q + 1, INK);
-    for (const o of [p, glow]) o.ellipse(x, y, q, q, (nx, ny) => (ny > 0.35 ? mix(eye, 0xffffff, 0.35) : ny < -0.4 ? darken(eye, 0.45) : eye));
+    for (const o of [p, glow]) o.ellipse(x, y, q, q, (_nx, ny) => (ny > 0.35 ? mix(eye, 0xffffff, 0.35) : ny < -0.4 ? darken(eye, 0.45) : eye));
     p.rect(Math.round(x - q * 0.5), Math.round(y - q * 0.6), q > 4 ? 2 : 1, q > 4 ? 2 : 1, 0xffffff);
   }
   // venom
@@ -213,7 +213,7 @@ function worm(t: RGB): Drawn {
   const e2 = metal ? 0xffd060 : 0xffe060;
   for (const [x, y, q] of [[92, 20, 3.4], [106, 11, 3], [122, 8, 2.6], [83, 32, 2.6]]) {
     p.ellipse(x, y, q + 1.2, q + 1, INK);
-    for (const o of [p, glow]) o.ellipse(x, y, q, q * 0.85, (nx, ny) => (ny < -0.3 ? darken(e2, 0.4) : e2));
+    for (const o of [p, glow]) o.ellipse(x, y, q, q * 0.85, (_nx, ny) => (ny < -0.3 ? darken(e2, 0.4) : e2));
     p.px(x - 1, y - 1, 0xffffff);
   }
   // dust and chips thrown up

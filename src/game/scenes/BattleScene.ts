@@ -3,7 +3,6 @@
  * bottom. Rules live in ../battle.ts; this scene picks actions and animates the events.
  */
 import Phaser from 'phaser';
-import { CLASSES } from '../../data/classes';
 import { ITEMS } from '../../data/items';
 import { ELEMENT_TINT, shiftTint, SKILLS, type Element, type Fx } from '../../data/skills';
 import { MAPS, type MapDef } from '../../data/maps';
@@ -568,7 +567,6 @@ export class BattleScene extends Phaser.Scene {
       this.input.keyboard?.off('keydown', stopAuto);
     });
     this.refreshPanel();
-    void W;
   }
   private enemyList!: Phaser.GameObjects.BitmapText;
 
@@ -1634,6 +1632,5 @@ export class BattleScene extends Phaser.Scene {
     const done = this.data0.onDone;
     this.scene.stop();
     done(r);
-    void CLASSES;
   }
 }

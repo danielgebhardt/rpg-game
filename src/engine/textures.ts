@@ -62,7 +62,7 @@ export function buildFont(scene: Phaser.Scene, key: string, scale = 1) {
       });
     }
   });
-  const tex = addTexture(scene, key, pc);
+  addTexture(scene, key, pc);
   const tw = pc.w;
   const th = pc.h;
   const data: Phaser.Types.GameObjects.BitmapText.BitmapFontData = {
@@ -96,7 +96,6 @@ export function buildFont(scene: Phaser.Scene, key: string, scale = 1) {
     };
   });
   // frame null = the whole texture
-  void tex;
   scene.cache.bitmapFont.add(key, { data, texture: key, frame: null });
 }
 

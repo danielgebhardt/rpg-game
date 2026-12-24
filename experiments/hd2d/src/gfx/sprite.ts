@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { PixelCanvas } from '../../core/engine/pixel';
 import { dataTex, normals } from './tex';
-import { patch, U } from './patch';
+import { patch } from './patch';
 
 /** cards are drawn a little taller than life, to make up for looking down on them */
 export const STRETCH = 1.2;
@@ -128,7 +128,6 @@ outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_f
     this.blob.position.y = 0.02;
     this.add(this.mesh, this.blob);
     this.setSheet(sheet, o.blob);
-    void U;
   }
 
   setSheet(s: Sheet, blobW?: number) {

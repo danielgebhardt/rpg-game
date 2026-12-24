@@ -3,9 +3,8 @@
  * scene can do: talk, ask, give items, start battles, open shops, set story flags.
  */
 import { CLASSES } from '../data/classes';
-import { ITEMS } from '../data/items';
 import type { Dir } from '../data/maps';
-import { addItem, hasFlag, healAll, newHero, setFlag, type GameState } from './state';
+import { healAll, newHero, type GameState } from './state';
 import { CH3 } from './scripts3';
 import { CH4 } from './scripts4';
 import { CH5 } from './scripts5';
@@ -14,13 +13,14 @@ import { CH7 } from './scripts7';
 import { CH8 } from './scripts8';
 import { CH9 } from './scripts9';
 import { PROJECT_SCENES, withProjects } from './projects';
-import { CH10, ch10Open } from './scripts10';
+import { CH10 } from './scripts10';
 import { REMATCH } from './rematch';
 import type { Memory } from './battle';
 import type { Choice } from '../data/notice';
 import { chapterDone } from './chapterend';
 import { chapelRest } from './rest';
 import { attuneScene } from './attunescene';
+import { flag, give, has } from './scriptkit';
 import { SCRIPTS } from './scriptbook';
 import { withEras } from './eras';
 import { LATER } from './later';
@@ -51,15 +51,6 @@ export interface Ctx {
   flash(color?: number): void;
   /** the credits; when they are over the game carries on from where the party is saved */
   ending(): Promise<void>;
-}
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
 }
 
 /** A new hero joins at `level`, or close to the leader's level if the party is further along. */
@@ -118,7 +109,7 @@ const CH12: Record<string, (c: Ctx) => Promise<void>> = {
   async elder(c) {
     if (!has(c, 'met_elder')) return SCRIPTS.elderIntro(c);
     // chapter 10: the way in for saves already past chapter 9, and the morning after
-    if (has(c, 'chapter9_done') && !has(c, 'ch10_start') && ch10Open(c.st)) return CH10.ch10Begin(c);
+    if (has(c, 'chapter9_done') && !has(c, 'ch10_start')) return CH10.ch10Begin(c);
     if (!has(c, 'beat_mossback')) {
       await c.say('Mosslight Cave is north, along the road. Be careful in the dark down there.', 'Elder Maren');
       return;

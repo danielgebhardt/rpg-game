@@ -493,7 +493,7 @@ export const caveCaps = (map: MapDef) => themeOf(map).caps;
 
 // ------------------------------------------------------------------ putting it up
 
-export function dressDungeon(d: Diorama, flags: Set<string>, height: (x: number, y: number) => number) {
+export function dressDungeon(d: Diorama, height: (x: number, y: number) => number) {
   const { map, cells } = d;
   const t = themeOf(map);
   const k = new Kit(d);

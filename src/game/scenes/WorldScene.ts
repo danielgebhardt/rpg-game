@@ -248,7 +248,6 @@ export class WorldScene extends Phaser.Scene {
     const tmO = this.make.tilemap({ data: objs, tileWidth: T, tileHeight: T });
     const tsO = tmO.addTilesetImage('tiles', 'tiles', T, T, 0, 0, 0)!;
     this.objLayer = (tmO.createLayer(0, tsO, 0, 0) as Phaser.Tilemaps.TilemapLayer).setDepth(-5);
-    void TILE_COLS;
     this.buildFiller(W, H);
 
     this.fires = [];
@@ -1219,7 +1218,7 @@ export class WorldScene extends Phaser.Scene {
       this.marker.setVisible(false);
       // Try again puts the party back on the tile it came from
       const from = this.trail[0];
-      await this.runScript(trig.script, undefined, from && !st.sailing ? { at: { x: from.x, y: from.y } } : { then: trig.script });
+      await this.runScript(trig.script, from && !st.sailing ? { at: { x: from.x, y: from.y } } : { then: trig.script });
       return;
     }
     // random encounters
@@ -1293,7 +1292,7 @@ export class WorldScene extends Phaser.Scene {
     if (npc) {
       const opposite: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
       if (!npc.spr.texture.key.startsWith('mon_')) this.face(npc, opposite[pl.dir]);
-      await this.runScript(npc.def.talk, npc);
+      await this.runScript(npc.def.talk);
       return;
     }
     const chest = this.chestAt(tx, ty);
@@ -1341,14 +1340,14 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  async runScript(id: string, npc?: NpcObj, again: Parameters<typeof remember>[0] = {}) {
+  async runScript(id: string, again: Parameters<typeof remember>[0] = {}) {
     const f = SCRIPTS[id];
     if (!f) return;
     this.busy = true;
     if (!this.scripts++) remember(again);
     const visit = this.visit;
     try {
-      await f(this.ctx(npc));
+      await f(this.ctx());
     } catch (e) {
       if (visit === this.visit) this.trouble(e);
       else console.error(e);
@@ -1361,7 +1360,7 @@ export class WorldScene extends Phaser.Scene {
     this.keep();
   }
 
-  ctx(npc?: NpcObj): Ctx {
+  ctx(): Ctx {
     const ui = this.ui;
     return {
       st: game(),
@@ -1418,7 +1417,6 @@ export class WorldScene extends Phaser.Scene {
         this.scene.start('credits');
       },
     };
-    void npc;
   }
 
   // ------------------------------------------------------------------ battle + menu

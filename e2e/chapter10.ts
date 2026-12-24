@@ -182,7 +182,7 @@ try {
       await shot('c10-11-eyes-open');
     });
   }
-  await ev(() => { const f = (window as any).__rpg.world.ctx().st.flags as string[]; for (const x of ['ch10_open', 'ch10_start', 'vigil_seen', 'oldwell_open', 'vg_oil', 'bounty:unlitrider']) if (!f.includes(x)) f.push(x); });
+  await ev(() => { const f = (window as any).__rpg.world.ctx().st.flags as string[]; for (const x of ['ch10_start', 'vigil_seen', 'oldwell_open', 'vg_oil', 'bounty:unlitrider']) if (!f.includes(x)) f.push(x); });
 
   if (part('dreams')) {
     await warp('hollow3', 14, 15, 'up');

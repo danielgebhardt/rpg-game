@@ -714,7 +714,7 @@ export const PLACES: Record<string, Place> = {
       for (const [x, z] of [[6.9, 4.2], [14.1, 4.2]]) k.brazier(x, z, 0xffa048);
       for (const [x, z] of [[4.6, 5.2], [16.4, 5.4], [3.6, 9]]) k.prop('pot', x, z);
       for (const [x, z] of [[5.2, 4.0], [15.8, 4.0]]) k.prop('grave', x, z);
-      k.strew(26, 4, [3, 18, 0, 2.4], (x, _z, i, r) => k.limb(k.m('bark'), [x, 9, 2 + r], [x + (r - 0.5) * 1.6, 7 - r * 2.2, 2.6 + r], 0.09, 0.02, 4));
+      k.strew(26, 4, [3, 18, 0, 2.4], (x, _z, _i, r) => k.limb(k.m('bark'), [x, 9, 2 + r], [x + (r - 0.5) * 1.6, 7 - r * 2.2, 2.6 + r], 0.09, 0.02, 4));
       k.strew(20, 9, [2, 19, 4.6, 17], (x, z, i, r) => k.g.rock(k.m('mountain'), x, 0, z, 0.14 + r * 0.26, 0.12 + r * 0.2, 0.16, i, 1));
       weeds(k, 'tuftDry', 20, 5, 0.34);
       k.mist(0xa88860, 0.2, [1.2, 3.8], 1.6);

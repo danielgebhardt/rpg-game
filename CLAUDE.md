@@ -43,6 +43,8 @@
   someone minds the house (`src/data/standins.ts`). What people say in the Long Night and the morning after is in `src/game/eras.ts`, in front of their own script
   (`busy` = they still have business). `src/game/later.ts`: chests left in a Brindle that is gone are handed back. Campfire talks can have late versions (`or` in bonds.ts).
   All checked by `tests/storykeeping.test.ts`, `e2e/storykeeping.ts`.
+- What every chapter's scripts share is in `src/game/scriptkit.ts`: `has`, `flag`, `give`, `boss`, `hunt` (a bounty monster), `lever`/`pull`, `DUSK`. Use those rather than a copy.
+- Unused names are type errors in both games and both looks (`noUnusedLocals`, `noUnusedParameters`); start a parameter that must stay with `_`.
 - `SCRIPTS` lives in `src/game/scriptbook.ts` and is filled by scripts.ts. Chapter files import only types from scripts.ts (a loop there once left chapter 10 out of the HD-2D build),
   and a script name is used once in the whole game. `chapterDone(c, n)` (`chapterend.ts`) shows the end card of a chapter.
 - Bounty boards are drawn big and lit with a "!" while there is a notice to take or a reward to claim (`buildBoards` in WorldScene; prop `bountyboard` in HD-2D,
@@ -100,9 +102,8 @@
   (gates) + `beat_rockworm` > `beat_grimmald` > `dusk_found` (shard3) > Greyfen `met_greyfen` > `met_reeve` > Morvane's gate
   (a `loseOk` story battle) `dusk_taken` > `chapter4_done` + `duskroad_open`, waking in greyfen_inn (`innWake`).
   Side content: Gullsnest Cove (`cove_quest` > `beat_merrow` > `vex_debt_paid`), Deep Hollow superboss (`beat_gloamheart`),
-  Widow Maud's locket (`maud_told`), Greyfen bounty board. Chapter 5, The Long Night (a first-pass scaffold: `scripts5.ts`,
-  `maps5.ts`, `enemies5.ts`, `items5.ts`, `bounties5.ts`, `src/game/night.ts`; open in play since `CH5_OPEN` in scripts5.ts
-  is true; tests also use flag `ch5_open`): `innWake` calls `ch5Begin` (`ch5_start` +
+  Widow Maud's locket (`maud_told`), Greyfen bounty board. Chapter 5, The Long Night (`scripts5.ts`,
+  `maps5.ts`, `enemies5.ts`, `items5.ts`, `bounties5.ts`, `src/game/night.ts`): `innWake` calls `ch5Begin` (`ch5_start` +
   `long_night`) > Brindle redirects to `brindle_siege` until `beat_sable` > `siege_a`, `siege_b` > `night_maren` > `sableStrike` (plays on stepping out of the Elder's house)
   takes every shard (`shards_taken`, `stolen:<id>`, SP kept in `shardSp`) > Thornveil Wood (a town-kind map with zones, so it
   has encounters) > Lanternrest `lantern_met` > Siegeworks `siege_winch` > `brazier_a`, `brazier_b` > Glass Gallery `gallery_a`, `gallery_b` > `beat_sentinel` > `beat_sable` >
@@ -113,8 +114,8 @@
   While `long_night` is set, world troops f*/w* become night troops, random battles open at Dusk (`NIGHT_TIDE`) and outdoor
   maps get a blue wash. Boss balance is checked by simulated fights in `tests/battle.test.ts`,
   `tests/chapter2.test.ts`, `tests/chapter3.test.ts`, `tests/chapter4.test.ts`, `tests/chapter5.test.ts` to `tests/chapter9.test.ts` (helpers in `tests/sim.ts`).
-- Chapter 6, Scattered (open in play: `scripts6.ts` with `CH6_OPEN = true`, `maps6.ts`, `enemies6.ts`, `items6.ts`,
-  `bounties6.ts`, `src/game/split.ts`; tests also use flag `ch6_open`): chapter 5's Ysolde ending calls `ch6Begin`, which splits
+- Chapter 6, Scattered (`scripts6.ts`, `maps6.ts`, `enemies6.ts`, `items6.ts`,
+  `bounties6.ts`, `src/game/split.ts`): chapter 5's Ysolde ending calls `ch6Begin`, which splits
   the party (`st.away` holds the other pair and its spot; `allHeroes`, `shardsAtHand` in state.ts). Kael + Tobin: Frostmarch >
   Hearthwick `met_thane` > Rimeglass Vault `rime_a/b/c` > `beat_rimehorn` > `frost_found` (shard4). Lyra + Vex: Tidewell `met_pell`
   (archivekey) > Saltmere sea gate `archive_open` > Sunken Archive `arch_a/b/c` > `beat_murkmother` > `tide_found` (shard5).
@@ -126,7 +127,7 @@
   below the strongest hero. Frost/Tide resonance perks: rimeMind, stillness, shatter, undercurrent, wellspring (battle.ts).
   Bosses are pair fights of about 15 rounds with wind-ups and phases (`tests/chapter6.test.ts` sims at L22/24/25).
   Map themes `snow`, `ice`, `coast`, `sunken` (themed ground, trees and walls in legend.ts); battle bgs `snow`, `deep`.
-- Chapter 7, The Dawnforge (open in play: `scripts7.ts` with `CH7_OPEN`, `maps7.ts`, `enemies7.ts`, `items7.ts`, `bounties7.ts`,
+- Chapter 7, The Dawnforge (`scripts7.ts`, `maps7.ts`, `enemies7.ts`, `items7.ts`, `bounties7.ts`,
   `src/art/monsters7.ts`): the reunion (or Ysolde, for saves past it) runs `ch7Begin` (`ch7_start`, `isle_shown`: the Kiln Isle's
   tiles are world `gates`, sea until then) > Cullet `cullet_met` > `met_ansa` > Slagdeep `slag_a/b/c` > `beat_slagfather` > First Hearth
   (key item firstflame) > Ansa `reforged` (the three stolen shards return with their SP) > Mount Kiln `bellows_a/b` > `beat_twins` >
@@ -140,7 +141,7 @@
   `charge.cancel` (an element breaks the wind-up), status `doom`. Give each boss a different mix (`tests/chapter7.test.ts` checks it).
   `tests/sim7.ts` plays them with a player who reads the text; `sloppy` does not.
 - `MapDef.wild`: an outdoor 'town' kind map that still allows campfire Rest. `Zone.battleBg`: backdrop per zone. Themes `kiln`, `slag`, `forge`, `mirror`.
-- Chapter 8, Vesperholt (open in play: `CH8_OPEN` in `scripts8.ts`; `maps8.ts`, `enemies8.ts`,
+- Chapter 8, Vesperholt (`scripts8.ts`, `maps8.ts`, `enemies8.ts`,
   `items8.ts`, `bounties8.ts`, `bonds8.ts`, `skills8.ts`, `songs8.ts`, `src/art/monsters8.ts`): after `chapter7_done` Ansa asks if the party is ready to
   leave the island (`ch8Ready`), then `ch8Begin` moves it (Sable's truce, a coach to the Vesper Vale).
   `ch8_start` > `vale_seen` > `candle_met` > `met_ansel` (ironkey) > `manor_open` > levers `garden_a/b` > `beat_wray` > `beat_duet` >
@@ -152,7 +153,7 @@
 - Boss mechanics of chapter 8 (`src/game/bossmech.ts`, `EnemyDef.mech`), on top of chapter 7's: `ward` (servants guard it), `adapt`
   (resists what it was last hit by), `regrow` (an element stops it), `barrier` (break it before it goes off). Its lines are `long`
   messages; the element `adapt` has learned shows as a `learn` event (a glow in `ELEMENT_TINT`, the only clue: no icon and no element named in the text).
-- Chapter 9, Duskhold (open in play: `scripts9.ts`, `maps9.ts`, `enemies9.ts`, `items9.ts`, `bounties9.ts`, `bonds9.ts`, `skills9.ts`, `songs9.ts`,
+- Chapter 9, Duskhold (`scripts9.ts`, `maps9.ts`, `enemies9.ts`, `items9.ts`, `bounties9.ts`, `bonds9.ts`, `skills9.ts`, `songs9.ts`,
   `src/art/monsters9.ts`): needs `chapter8_done`; the black coach or the castle on the world map (40,27) leads to Lastlight, the camp. `ch9_start` >
   `gatehouse_key` (Sable) > causeway `gatehouse_open` > iron floor `iron_a/b` > `beat_chainwarden` > lamps `lamp_a..d` > `beat_lampeater` > mirrors
   `silver_a/b/c` (one of each three is true, `MIRRORS`) > `beat_silver` > `watch_open` > the looping corridor (dk4n: go on when nothing is odd, turn
@@ -162,7 +163,7 @@
 - Boss mechanics of chapter 9 (`bossmech.ts`): `bind` (chains a hero, status `bound`), `veil` (damage taken goes by the Tide), `rewind` (takes wounds
   back unless enough lands at once), `mark` (names its target a round ahead, status `marked`), `echo` (an extra turn with the party's last skill),
   `struggle` (loses a turn to itself). Sims: `tests/chapter9.test.ts` with `CH9_GEAR`/`CH9_LOW`/`CH9_HIGH` (sim7.ts).
-- Chapter 10, Daybreak, the last one (open in play: `CH10_OPEN` in `scripts10.ts`;
+- Chapter 10, Daybreak, the last one (`scripts10.ts`,
   `maps10.ts`, `enemies10.ts`, `items10.ts`, `skills10.ts`, `bounties10.ts`, `people10.ts` (the guests' lines, evening and morning, and `MORNING`: one new voice per town after the night), `bonds10.ts`, `songs10.ts`,
   `src/art/monsters10.ts`): chapter 9's ending (or Elder Maren or Sable at Lastlight, after `chapter9_done`) calls `ch10Begin`: `ch10_start` (every way into Brindle then
   leads to `brindle_vigil`, `brindleNow` in night.ts) > `vigil_seen` > `oldwell_open` > `ribs_a/b` > `beat_thousandeyed` > four dreams `woke_<hero>` >

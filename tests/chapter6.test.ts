@@ -12,7 +12,7 @@ import { SHARDS } from '../src/data/shards';
 import { SKILLS } from '../src/data/skills';
 import { talksOpen } from '../src/data/bonds';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
-import { CH6_OPEN, NORTH_PAIR } from '../src/game/scripts6';
+import { NORTH_PAIR } from '../src/game/scripts6';
 import { awayNames, catchUp, isSplit, reunite, splitParty, switchPairs } from '../src/game/split';
 import { teleportBlock } from '../src/game/teleport';
 import { nodesFor } from '../src/data/shards';
@@ -73,7 +73,7 @@ function fight(troop: string, ids: string[], L: number, n: number, gear = CH6) {
 const NORTH = NORTH_PAIR;
 const SOUTH = ['lyra', 'vex'];
 
-describe('chapter 6 balance (first pass, two heroes at a time, every battle from Dusk)', () => {
+describe('chapter 6 balance (two heroes at a time, every battle from Dusk)', () => {
   it('Frostmarch monsters are fair for Kael and Tobin at level 23 in Lanternrest gear, the end of chapter 5', () => {
     for (const t of ['fm1', 'fm2', 'fm3', 'fm4', 'fm5']) {
       const r = fight(t, NORTH, 23, 10, LANTERN);
@@ -463,10 +463,8 @@ function endOfCh5() {
 }
 
 describe('chapter 6 story', () => {
-  it('is switched on: a save that finished chapter 5 before chapter 6 existed splits up at Ysolde', async () => {
-    expect(CH6_OPEN).toBe(true);
+  it('a save that finished chapter 5 before chapter 6 existed splits up at Ysolde', async () => {
     const st = endOfCh5();
-    expect(hasFlag(st, 'ch6_open')).toBe(false);
     const { c } = ctx(st);
     await SCRIPTS.ysolde(c);
     expect(hasFlag(st, 'ch6_start')).toBe(true);
@@ -476,7 +474,6 @@ describe('chapter 6 story', () => {
 
   it('runs from the split, through both halves, to the reunion', async () => {
     const st = endOfCh5();
-    st.flags.push('ch6_open');
     const { c, log } = ctx(st);
     const run = (id: string) => SCRIPTS[id](c);
 
@@ -521,7 +518,6 @@ describe('chapter 6 story', () => {
 
   it('either half can finish first', async () => {
     const st = endOfCh5();
-    st.flags.push('ch6_open');
     const { c } = ctx(st);
     await SCRIPTS.ch6Begin(c);
     await SCRIPTS.campfire(ctx(st, [0]).c);

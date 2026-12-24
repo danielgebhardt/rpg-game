@@ -1,5 +1,5 @@
 /**
- * Chapter 10: Daybreak, the last chapter. A first version, closed in play.
+ * Chapter 10: Daybreak, the last chapter.
  *
  * Chapter 9's ending calls `ch10Begin` once `chapter9_done` is set; Elder Maren and Sable (`ch10Ready`) call it too, for saves that were already
  * past that ending when the chapter opened. It moves the party itself, so it does not matter where chapter 9 ends. It
@@ -14,25 +14,14 @@
  * (vg_supper) and oil for the road lamps (vg_oil, one more town in the last battle), and Tam's sister in Old Brindle
  * (pim_quest > oldbrindle_seen > beat_neighbour > pim_found > pim_reward, one more light).
  */
-import { BOUNTIES, bountyStatus } from '../data/bounties';
-import { ITEMS } from '../data/items';
 import { DAWN_START, VIGIL_START } from '../data/maps10';
 import { MORNING, PEOPLE10, type Guest } from '../data/people10';
-import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
+import { hasFlag, healAll, type GameState } from './state';
 import { chapterDone } from './chapterend';
 import { SCRIPTS } from './scriptbook';
+import { DUSK, boss, flag, give, has, hunt, pull } from './scriptkit';
 import type { Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-
-/** False keeps the chapter closed in play; the flag `ch10_open` then opens it for tests. */
-export const CH10_OPEN: boolean = true;
-export const ch10Open = (st: GameState) => CH10_OPEN || hasFlag(st, 'ch10_open');
-
-/** The Long Night still holds: story fights open deep in the Dusk. */
-const DUSK = -60;
 
 /** What the vigil costs, for a party with more gold than shops can use. */
 export const SUPPER_COST = 40000;
@@ -54,42 +43,7 @@ export function townLights(st: GameState): string[] {
   return ['Brindle', 'Port Wyn', 'Cinder Hamlet', 'Greyfen', 'Cullet', ...helped];
 }
 
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
-
-/** A boss standing in the way. Returns true on a win. */
-async function boss(c: Ctx, troop: string, f: string) {
-  const r = await c.battle(troop, { music: 'boss', tide: DUSK });
-  if (r !== 'win') return false;
-  flag(c, f);
-  c.refresh();
-  return true;
-}
-
-async function hunt(c: Ctx, id: string, growl: string, hint: [string, string]) {
-  const b = BOUNTIES.find((x) => x.id === id)!;
-  if (bountyStatus(c.st, id) !== 'hunting') return;
-  c.shake();
-  await c.say(growl, b.name);
-  await c.say(hint[0], hint[1]);
-  if (!(await boss(c, b.troop, `bounty_slain:${id}`))) return;
-  await c.say(`${b.name} is beaten! Report back to the board in Brindle to claim the reward.`, '');
-}
-
-async function lever(c: Ctx, f: string, what: string) {
-  if (has(c, f)) {
-    await c.say('The bone is down. It won\'t move back.', '');
-    return;
-  }
-  flag(c, f);
-  c.shake();
-  c.sfx('door');
-  c.refresh();
-  await c.say(`It isn't a lever. It is a very small rib, and it folds down when you lean on it. ${what}`, '');
-}
+const lever = (c: Ctx, f: string, what: string) => pull(c, f, `It isn't a lever. It is a very small rib, and it folds down when you lean on it. ${what}`, 'The bone is down. It won\'t move back.');
 
 interface Dream {
   hero: string;
@@ -223,12 +177,12 @@ export const CH10: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the way home (called by chapter 9's ending)
   /** Sable's tent at Lastlight: the way in for saves that were already past chapter 9 when this opened. */
   async ch10Ready(c) {
-    if (has(c, 'ch10_start') || !ch10Open(c.st)) return;
+    if (has(c, 'ch10_start')) return;
     if (!(await c.ask('My coach is outside, and it knows the way to Brindle. Are you ready to go home?', 'Sable'))) return;
     await CH10.ch10Begin(c);
   },
   async ch10Begin(c) {
-    if (has(c, 'ch10_start') || !ch10Open(c.st)) return;
+    if (has(c, 'ch10_start')) return;
     flag(c, 'ch10_start');
     c.music(null);
     c.st.sailing = false;

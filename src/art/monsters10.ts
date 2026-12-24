@@ -314,7 +314,7 @@ export const ART10: Record<string, (t: RGB) => PixelCanvas> = {
     p.line(13, 38, 4, 46, mix(t, 0x8080b0, 0.4), 4);
     p.line(4, 46, 2, 58, mix(t, 0x8080b0, 0.2), 2);
     // cloak and rider
-    p.poly([[28, 16], [38, 16], [40, 38], [24, 50], [12, 46], [22, 32]], (x, y) => mix(t, INK, Math.max(0, (y - 20) / 50)));
+    p.poly([[28, 16], [38, 16], [40, 38], [24, 50], [12, 46], [22, 32]], (_x, y) => mix(t, INK, Math.max(0, (y - 20) / 50)));
     p.ellipse(35, 25, 7, 9, shade3(lighten(t, 0.25), 0.3, 0.4));
     p.rect(31, 33, 10, 3, 0x8a8aa0);
     p.line(37, 34, 42, 47, lighten(t, 0.15), 4);

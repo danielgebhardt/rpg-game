@@ -14,31 +14,14 @@
  * cat_quest > cat_found > cat_reward (the cook); the village restoration, paid in gold to Mason Orla:
  * mason_quest > cm_lamps > cm_forge > cm_bell (`RESTORE`); three Candlemere bounties.
  */
-import { BOUNTIES, bountyStatus } from '../data/bounties';
-import { ITEMS } from '../data/items';
 import { VALE_START } from '../data/maps8';
 import { LASTLIGHT_AT } from '../data/maps9';
-import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
+import { addItem, healAll, type GameState } from './state';
 import { chapterDone } from './chapterend';
 import { SCRIPTS } from './scriptbook';
+import { boss, flag, give, has, hunt, lever } from './scriptkit';
 import type { Ctx } from './scripts';
 import { SHIP_HOME, bountyBoard } from './scripts3';
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-
-/** False closes the chapter in play; the flag `ch8_open` then opens it for tests. */
-export const CH8_OPEN: boolean = true;
-export const ch8Open = (st: GameState) => CH8_OPEN || hasFlag(st, 'ch8_open');
-
-/** The Long Night still holds: story fights open deep in the Dusk. */
-const DUSK = -60;
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
 
 const take = (c: Ctx, item: string) => {
   if ((c.st.inv[item] ?? 0) > 0) addItem(c.st, item, -1);
@@ -50,36 +33,6 @@ export const RESTORE = [
   { flag: 'cm_forge', cost: 35000, name: 'the forge' },
   { flag: 'cm_bell', cost: 50000, name: 'the village bell' },
 ] as const;
-
-/** A boss standing in the way: talk, fight, and what is left behind. Returns true on a win. */
-async function boss(c: Ctx, troop: string, f: string, opts: { noRun?: boolean } = {}) {
-  const r = await c.battle(troop, { music: 'boss', tide: DUSK, ...opts });
-  if (r !== 'win') return false;
-  flag(c, f);
-  c.refresh();
-  return true;
-}
-
-async function hunt(c: Ctx, id: string, growl: string) {
-  const b = BOUNTIES.find((x) => x.id === id)!;
-  if (bountyStatus(c.st, id) !== 'hunting') return;
-  c.shake();
-  await c.say(growl, b.name);
-  if (!(await boss(c, b.troop, `bounty_slain:${id}`))) return;
-  await c.say(`${b.name} is beaten! Report back to the board in Candlemere to claim the reward.`, '');
-}
-
-async function lever(c: Ctx, f: string, what: string) {
-  if (has(c, f)) {
-    await c.say('The lever is down. It won\'t move back.', '');
-    return;
-  }
-  flag(c, f);
-  c.shake();
-  c.sfx('door');
-  c.refresh();
-  await c.say(`The lever groans down. Somewhere nearby, ${what}.`, '');
-}
 
 /** Turn a key in a gate that opens for good. */
 async function unlock(c: Ctx, f: string, key: string, shut: string, open: string) {
@@ -163,12 +116,12 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the truce (called by chapter 7's ending)
   /** Ansa, once the shards are raised: the party leaves the island only when the player says so. */
   async ch8Ready(c) {
-    if (has(c, 'ch8_start') || !ch8Open(c.st)) return;
+    if (has(c, 'ch8_start')) return;
     if (!(await c.ask('Something is coming for you. I can hear it in the glass. Have you done all you came to the island for? Are you ready to leave?', 'Ansa'))) return;
     await CH8.ch8Begin(c);
   },
   async ch8Begin(c) {
-    if (has(c, 'ch8_start') || !ch8Open(c.st)) return;
+    if (has(c, 'ch8_start')) return;
     flag(c, 'ch8_start');
     c.music(null);
     c.shake();

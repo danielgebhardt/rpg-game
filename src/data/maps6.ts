@@ -1,12 +1,12 @@
 /**
- * Chapter 6, Scattered: maps. A scaffold, to be tuned once chapters 4 and 5 have been played.
+ * Chapter 6, Scattered: maps.
  * The party splits at Lanternrest. Kael and Tobin go north to the Frostmarch (Hearthwick village, the
  * three-floor Rimeglass Vault, and the optional frozen chapel). Lyra and Vex go south to Tidewell (the
  * Saltmere shallows, the three-floor Sunken Archive, and the optional Black Gull wreck).
  *
  * Each half is a region of its own, reached by the lamplighters' sled road and barge: neither has a way
  * onto the world map, so the two pairs can't wander into each other's story. Nothing here is reachable
- * until the `ch6Begin` script runs (closed while CH6_OPEN is false).
+ * until the `ch6Begin` script runs.
  */
 import type { MapDef } from './maps';
 
