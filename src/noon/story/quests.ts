@@ -1,10 +1,19 @@
 /** The quest log, worked out from flags. SPOILERS, like the rest of this folder. */
 import { has, type NoonState } from '../rules/state';
 
-export interface QuestLine { title: string; text: string; done: boolean; side: boolean }
+export interface QuestLine {
+  title: string;
+  text: string;
+  done: boolean;
+  side: boolean;
+  /** from a notice board */
+  wanted: boolean;
+  /** the work is done: somebody is waiting to say thank you */
+  reward: boolean;
+}
 
 /** Steps in order: the first whose `until` flag isn't set is what to do now. */
-interface Quest { title: string; from: string; side?: boolean; steps: { until: string; text: string }[] }
+interface Quest { title: string; from: string; side?: boolean; /** its last step is work like the others, not a thank-you */ plain?: boolean; steps: { until: string; text: string }[] }
 
 const QUESTS: Quest[] = [
   {
@@ -151,7 +160,7 @@ const QUESTS: Quest[] = [
   { title: 'Two Steps More', from: 'tam_quest', side: true, steps: [{ until: 'beat_undertow', text: 'Look for Tamsin\'s son in the cave under the glass, over the ford and east.' }, { until: 'tam_found', text: 'Look into the glass at the far end of the cave.' }, { until: 'tam_done', text: 'Take the lantern to Tamsin, in the south-east of Sill.' }] },
   { title: 'Wanted: The Dust Devil', from: 'b_devil', side: true, steps: [{ until: 'beat_devil', text: 'It spins on the spot in the south-west of the Flats.' }, { until: 'paid_devil', text: 'Collect the bounty at the board in Sill.' }] },
   { title: 'Wanted: Old Thornglass', from: 'b_thorn', side: true, steps: [{ until: 'beat_thorn', text: 'It lies north of the ford, in the far west of the Flats.' }, { until: 'paid_thorn', text: 'Collect the bounty at the board in Sill.' }] },
-  { title: 'A Roof Over It', from: 'teo_joined', side: true, steps: [{ until: 'hb_kitchen', text: 'Pay for repairs to the kitchen, at the board in the Old Harbour.' }, { until: 'hb_forge', text: 'Halla, in the Old Harbour, needs a roof for her forge.' }, { until: 'hb_clock', text: 'Pay for a clock in the Old Harbour\'s tower, at the board.' }] },
+  { title: 'A Roof Over It', from: 'teo_joined', side: true, plain: true, steps: [{ until: 'hb_kitchen', text: 'Pay for repairs to the kitchen, at the board in the Old Harbour.' }, { until: 'hb_forge', text: 'Halla, in the Old Harbour, needs a roof for her forge.' }, { until: 'hb_clock', text: 'Pay for a clock in the Old Harbour\'s tower, at the board.' }] },
   { title: 'The Small Shadow', from: 'lio_quest', side: true, steps: [{ until: 'lio_found', text: 'Lio\'s shadow went down the drain, into the first cistern. It likes dark corners.' }, { until: 'lio_done', text: 'Take the small shadow home to Lio, in the south-west of the city.' }] },
   { title: 'Wanted: The Drain', from: 'b_drain', side: true, steps: [{ until: 'beat_drain', text: 'It sits in the far tank of the second cistern.' }, { until: 'paid_drain', text: 'Collect the bounty at the board in the Old Harbour.' }] },
   { title: 'Wanted: The Collector', from: 'b_taxman', side: true, steps: [{ until: 'beat_taxman', text: 'It stands in the yard at the south-east of the city.' }, { until: 'paid_taxman', text: 'Collect the bounty at the board in the Old Harbour.' }] },
@@ -170,6 +179,15 @@ export function questLog(st: NoonState): QuestLine[] {
     // a later step already done means the ones before it are moot
     const last = q.steps.map((s) => has(st, s.until)).lastIndexOf(true);
     const next = q.steps[last + 1];
-    return { title: q.title, text: next?.text ?? 'Done.', done: !next, side: !!q.side };
+    return { title: q.title, text: next?.text ?? 'Done.', done: !next, side: !!q.side, wanted: q.title.startsWith('Wanted:'), reward: !!q.side && !q.plain && !!next && q.steps.length > 1 && next === q.steps[q.steps.length - 1] };
   }).sort((a, b) => Number(a.done) - Number(b.done) || Number(a.side) - Number(b.side));
 }
+
+/** What to do next in the main story, for the top of the menu. */
+export const nextStep = (st: NoonState): QuestLine | undefined => questLog(st).find((q) => !q.side && !q.done);
+/** The tabs of the quest log. */
+export const QUEST_TABS: { name: string; has: (q: QuestLine) => boolean }[] = [
+  { name: 'Quests', has: (q) => !q.done && !q.wanted },
+  { name: 'Wanted', has: (q) => !q.done && q.wanted },
+  { name: 'Done', has: (q) => q.done },
+];

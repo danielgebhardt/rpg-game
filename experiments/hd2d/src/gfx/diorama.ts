@@ -449,20 +449,22 @@ export class Diorama {
 
   /** A "!" over each bounty board and campfire; whoever owns the scene shows it while there is something for the party. */
   private callBoards() {
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.4) });
-    const call = (x: number, y: number, up: number) => {
-      const o = new THREE.Group();
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.36, 8), m);
-      bar.position.y = 0.32;
-      o.add(bar, new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), m));
-      o.position.set(x + 0.5, this.height(x + 0.5, y + 0.5) + up, y + 0.5);
-      o.visible = false;
-      this.group.add(o);
-      return { o, y0: o.position.y };
-    };
-    for (const b of boardsOf(this.map)) this.boards.push({ ...b, ...call(b.x, b.y, 2.1) });
-    for (const f of campfiresOf(this.map)) this.fires.push({ ...f, ...call(f.x, f.y, 1.35) });
+    for (const b of boardsOf(this.map)) this.boards.push({ ...b, ...this.call(b.x, b.y, 2.1) });
+    for (const f of campfiresOf(this.map)) this.fires.push({ ...f, ...this.call(f.x, f.y, 1.35) });
   }
+  /** A "!" over a tile, out of sight for now. */
+  call(x: number, y: number, up: number) {
+    this.callMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.4) });
+    const o = new THREE.Group();
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.36, 8), this.callMat);
+    bar.position.y = 0.32;
+    o.add(bar, new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), this.callMat));
+    o.position.set(x + 0.5, this.height(x + 0.5, y + 0.5) + up, y + 0.5);
+    o.visible = false;
+    this.group.add(o);
+    return { o, y0: o.position.y };
+  }
+  private callMat?: THREE.Material;
 
   tick(t: number) {
     for (const b of [...this.boards, ...this.fires]) b.o.position.y = b.y0 + Math.abs(Math.sin(t * 3)) * 0.14;

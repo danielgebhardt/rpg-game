@@ -365,7 +365,7 @@ export const CH3: Record<string, Script> = {
   ysoltHome: (c) => c.say('Fourteen of these are slow, and one is a barometer. He\'s done very well. Don\'t tell him.', 'Ysolt'),
 };
 
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_drain', beat: 'beat_drain', paid: 'paid_drain', name: 'The Drain', notice: 'THE DRAIN. In the far tank of the second cistern. We thought it was a drain. It bites, and whatever it takes out of you, it keeps, and looks the better for it.', gold: 450, glass: 3 },
   { take: 'b_taxman', beat: 'beat_taxman', paid: 'paid_taxman', name: 'The Collector', notice: 'THE COLLECTOR. In the yard at the south-east of the city. An engine for taking what is owed. It takes your time as well as your money, and there is interest: the longer it stands there, the more you owe.', gold: 500, glass: 3, charm: 'receipt' },
 ];

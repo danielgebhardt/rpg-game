@@ -13,9 +13,12 @@ import { U } from '../../hd2d/src/gfx/patch';
 import { Sprite3D, STRETCH } from '../../hd2d/src/gfx/sprite';
 import type { Mood, Stage } from '../../hd2d/src/gfx/stage';
 import type { UI } from '../../hd2d/src/ui/ui';
+import { showResults } from '../../hd2d/src/ui/results';
+import { WOUND_TINT } from '../../../src/game/battle';
 import type { StatusId } from '../../../src/noon/data/skills';
 import { ITEMS } from '../../../src/noon/data/items';
-import { SKILLS } from '../../../src/noon/data/skills';
+import { aimedSkill, aims, foeOf, hurtLook, iconsOf, shownOf, type Shown } from '../../../src/noon/orders';
+import { goodNews, type Pay } from '../../../src/noon/playing';
 import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind, type Standing } from '../../../src/noon/rules/auto';
 import { act, canAct, current, duetsNow, faceOf, finish, startBattle, type Action, type Battle, type Ev, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
 import { lesson } from '../../../src/noon/lessons';
@@ -25,7 +28,7 @@ import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
 import { FXC, playEffect, type Figure } from './effects';
 import { arena, CX, CZ, type Ground } from './places';
-import { DialUI, type Shown } from './ui/dialui';
+import { DialUI } from './ui/dialui';
 
 export type Result = 'win' | 'lose' | 'escape';
 export interface DialReq {
@@ -37,8 +40,8 @@ export interface DialReq {
   ground: Ground;
   /** the light of the place the fight breaks out in */
   mood: Mood;
-  /** hands out what winning pays, and says so in lines (test battles pay nothing) */
-  pay?: (b: Battle) => { xp: number; gold: number; lines: string[] };
+  /** hands out what winning pays, and says what changed */
+  pay?: (b: Battle) => Pay;
 }
 interface View extends Figure {
   spr: Sprite3D;
@@ -58,6 +61,10 @@ interface View extends Figure {
   grow?: number;
   /** how much of a moon is showing */
   face?: number;
+  /** how hurt it looks, how far it hangs its head, and how much faster it breathes */
+  hurt: 0 | 1 | 2;
+  droop: number;
+  pant: number;
 }
 type Mode = null | { kind: AutoKind; /** how the party stood when it was switched on */ from: Standing } | { kind: 'repeat'; done: number[] };
 
@@ -78,6 +85,8 @@ export class DialView {
   private mode: Mode = null;
   private last: Record<number, Action> = {};
   private lastSkill: Record<number, string> = {};
+  /** the last foe aimed at, to start there again */
+  private lastFoe = -1;
   /** lines said about how turns work, in this battle */
   private taught = 0;
   private active = -1;
@@ -94,7 +103,7 @@ export class DialView {
   async fight(req: DialReq): Promise<Result> {
     const s = this.stage;
     this.anim.clear();
-    Object.assign(this, { mode: null, last: {}, lastSkill: {}, taught: 0, active: -1, labelUntil: 0, morning: false });
+    Object.assign(this, { mode: null, last: {}, lastSkill: {}, lastFoe: -1, taught: 0, active: -1, labelUntil: 0, morning: false });
     const b = (this.b = startBattle(req.state, req.troop, Math.random, req.edge));
     const before = currentMusic();
     playMusic(noonBattleSong(req.troop, b.boss, req.music));
@@ -151,7 +160,7 @@ export class DialView {
       spr.scale.setScalar(scale);
       this.stage.scene.add(spr);
       const sh = spr.sheet;
-      return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, keys: [] };
+      return { spr, x, z, scale, tall: ((sh.fh - 2) / sh.ppu) * STRETCH * scale, wide: (sh.fw / sh.ppu) * scale, dx: 0, pose: 'idle', poseAt: 0, hold: -1, gone: false, phase: Math.random() * 9, sink: 0, keys: [], hurt: 0, droop: 0, pant: 0 };
     };
     const n = this.b.foes.length;
     this.foes = this.b.foes.map((e, i) => {
@@ -239,9 +248,17 @@ export class DialView {
       if (v.gone) return;
       const u = this.b.foes[i];
       v.grow = lerp(v.grow ?? v.size ?? 1, v.size ?? 1, 1 - Math.exp(-ms / 260));
-      const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase) * 0.018;
+      // a badly hurt foe droops, breathes hard and loses its color (its only sign of health)
+      const w = hurtLook(this.shown.foe[i], u);
+      if (w !== v.hurt) {
+        v.hurt = w;
+        this.tint(v);
+      }
+      v.droop += (w * 0.05 - v.droop) * 0.08;
+      v.pant += w * 0.09;
+      const a = Math.sin(t / (620 + (i % 3) * 80) + v.phase + v.pant) * 0.018 * (1 + w * 0.7);
       const charging = this.shown.foe[i].charging;
-      v.spr.scale.set(v.scale * (1 - a * 0.7), v.scale * v.grow * (1 + a) * (1 - v.sink), v.scale);
+      v.spr.scale.set(v.scale * (1 - a * 0.7), v.scale * v.grow * (1 + a) * (1 - v.sink) * (1 - v.droop), v.scale);
       v.spr.position.set(v.x + v.dx + (charging ? Math.sin(t / 45) * 0.02 : 0), this.dio.height(v.x, v.z) + (u.foe!.lofty ? 0.25 + Math.sin(t / 700 + v.phase) * 0.1 : 0), v.z);
       if (charging && Math.random() < 0.5) this.fx.emit(1, this.mid(v, 0.4), 0xff6040, { spread: { x: v.wide * 0.6, y: v.tall * 0.5, z: 0.2 }, inward: 1.6, v: 0.1, life: 500, size: 0.1, glow: 2.6 });
     });
@@ -273,8 +290,7 @@ export class DialView {
 
   /** Catch what the player sees up with the battle. */
   private sync() {
-    const of = (u: Unit): Shown => ({ hp: u.hp, mp: u.mp, shield: u.shield, status: { ...u.status }, charging: !!u.charging, guard: u.guard, owed: u.owed ?? 0, asleep: !!u.foe?.dozes && !u.awake });
-    this.shown = { hero: this.b.heroes.map(of), foe: this.b.foes.map(of) };
+    this.shown = { hero: this.b.heroes.map(shownOf), foe: this.b.foes.map(shownOf) };
     for (const u of [...this.b.heroes, ...this.b.foes]) {
       this.light(u, u.hp > 0 ? u.lit : undefined);
       this.icons(u);
@@ -298,15 +314,15 @@ export class DialView {
     v.foot = lit && this.fx.card(lit === 'sun' ? 'glow' : 'ring', Math.max(1.9, v.wide * 1.1), Math.max(1.3, v.wide * 0.7), lit === 'sun' ? 0xffc040 : 0x7048ff, true);
     this.tint(v);
   }
-  /** The color of a figure: where it stands, and for a moon how much of it is turned this way. */
+  /** The color of a figure: where it stands, how hurt a foe is, and for a moon how much of it is turned this way. */
   private tint(v: View) {
     const m = v.spr.mat.color.set(v.lit === 'shade' ? 0x9a90dc : 0xffffff);
     if (v.face !== undefined) m.multiply(new THREE.Color(0x3a3c78).lerp(new THREE.Color(0xffffff), v.face));
+    if (v.hurt) m.multiply(new THREE.Color(WOUND_TINT[v.hurt]));
   }
 
   private icons(r: Ref) {
-    const s = this.shown[r.side][r.idx];
-    this.at(r).keys = s.hp <= 0 ? [] : [...(s.charging ? ['charge'] : []), ...(s.guard ? ['shell'] : []), ...(s.asleep ? ['sleep'] : []), ...(['bound', 'marked', 'poison', 'sleep', 'slow', 'atkUp', 'defUp'] as const).filter((k) => s.status[k])];
+    this.at(r).keys = iconsOf(this.shown[r.side][r.idx]);
   }
 
   // ------------------------------------------------------------------ the fight
@@ -328,6 +344,7 @@ export class DialView {
       const mine = u.side === 'hero' && canAct(u);
       const a = mine ? await this.choose(u, req) : undefined;
       if (a && a.kind !== 'wait') this.last[u.idx] = a;
+      if (a) this.lastFoe = foeOf(a) ?? this.lastFoe;
       await this.play(act(b, a));
       this.sync();
     }
@@ -419,9 +436,8 @@ export class DialView {
         const id = await dui.skill(u, this.lastSkill[u.idx], c === 'duet' ? duetsNow(b, u) : undefined);
         if (!id) continue;
         this.lastSkill[u.idx] = id;
-        const sk = SKILLS[id];
-        const one = sk.target === 'enemy' ? 'foe' : sk.target === 'ally' || sk.target === 'deadAlly' ? 'hero' : null;
-        const target = one ? await this.target(one, sk.target === 'deadAlly', (t) => ({ kind: 'skill', skill: id, target: t })) : u.idx;
+        const one = aimedSkill(id);
+        const target = one ? await this.target(one.side, one.down, (t) => ({ kind: 'skill', skill: id, target: t })) : u.idx;
         if (target !== null) return { kind: 'skill', skill: id, target };
       } else {
         const item = await dui.item();
@@ -434,9 +450,10 @@ export class DialView {
 
   /** Point at someone. The strip marks their turns, and shows what the skill would do to them. */
   private async target(side: Side, down: boolean, move: (target: number) => Action): Promise<number | null> {
-    const units = side === 'foe' ? this.b.foes : this.b.heroes;
     const views = side === 'foe' ? this.foes : this.heroes;
-    const list = units.filter((x) => x.hp > 0 !== down).map((x) => x.idx);
+    const { list, start } = aims(this.b, side, down, this.lastFoe);
+    // nobody to choose between
+    if (list.length < 2) return list[0] ?? null;
     const hit = (x: number, y: number) => {
       let best = -1;
       let bd = 1.7;
@@ -449,7 +466,7 @@ export class DialView {
       }
       return best;
     };
-    const r = await this.dui.target(side, list, hit, (i) => {
+    const r = await this.dui.target(side, list, start, hit, (i) => {
       if (this.hover) {
         this.hover.v.spr.flash(0, 0);
         this.fx.drop(this.hover.mesh);
@@ -727,12 +744,10 @@ export class DialView {
       this.cam.gx = 0.9;
       this.cam.gz = 0.72;
       const p = req.pay?.(this.b);
-      await this.ui.say(p ? `Victory! ${p.xp} XP and ${p.gold} gold.` : `Victory, in ${this.b.turn} turns!`);
-      for (const l of p?.lines ?? []) {
-        sfx('levelup');
-        this.heroes.forEach((v, i) => l.startsWith(this.b.heroes[i].name) && this.fx.emit(40, { x: v.x, y: 0.3, z: v.z }, 0xffe080, { spread: { x: 0.5, y: 0.2, z: 0.3 }, up: 3, life: 1000, size: 0.2, shape: 1 }));
-        await this.ui.say(l);
-      }
+      if (!p) return this.ui.say('Victory!');
+      if (goodNews(p)) sfx('levelup');
+      this.heroes.forEach((v, i) => p.heroes[i].up && this.fx.emit(40, { x: v.x, y: 0.3, z: v.z }, 0xffe080, { spread: { x: 0.5, y: 0.2, z: 0.3 }, up: 3, life: 1000, size: 0.2, shape: 1 }));
+      await showResults(this.ui, p, (id) => id);
     } else if (r === 'lose') {
       playMusic('gameover');
       await this.wait(500);

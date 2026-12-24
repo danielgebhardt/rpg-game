@@ -2,7 +2,7 @@
 import type { Dir } from '../../data/maps';
 import { CALLINGS, type CallingId } from '../data/callings';
 import { RANK_COST } from '../data/charms';
-import { HEROES, HERO_IDS, type HeroId, type Stats } from '../data/heroes';
+import { HEROES, type HeroId, type Stats } from '../data/heroes';
 import { ITEMS, SLOTS, type Slot } from '../data/items';
 
 export interface Hero {
@@ -180,24 +180,4 @@ export function newGame(): NoonState {
     callings: ['lancer', 'thief', 'warrior'],
     map: 'pw_home', x: 7, y: 5, dir: 'down', playtime: 0,
   };
-}
-
-/** Quick Heal: the cheapest heals first, from whoever has the MP, until nobody is below 90%. */
-export function quickHeal(st: NoonState, amount: (caster: Hero) => number, cost: number) {
-  let casts = 0;
-  for (let i = 0; i < 40; i++) {
-    const hurt = st.party.filter((h) => h.hp > 0 && h.hp < heroStats(h).hp * 0.9).sort((a, b) => a.hp / heroStats(a).hp - b.hp / heroStats(b).hp)[0];
-    const healer = st.party.filter((h) => h.hp > 0 && h.mp >= cost && heroSkills(h).includes('heal')).sort((a, b) => amount(b) - amount(a))[0];
-    if (!hurt || !healer) break;
-    healer.mp -= cost;
-    hurt.hp = Math.min(heroStats(hurt).hp, hurt.hp + amount(healer));
-    casts++;
-  }
-  return casts;
-}
-
-/** The party for the test battles: level 10, a few skills into every calling. */
-export function trialState(): NoonState {
-  const cp = { warrior: 400, mage: 600, cleric: 600, thief: 400, lancer: 400, bellringer: 400 };
-  return { ...newGame(), party: HERO_IDS.map((id) => newHero(id, 10, { ...cp })), inv: { strongtonic: 4, coolwater: 3, bitterleaf: 3, smelling: 2 }, gold: 0 };
 }

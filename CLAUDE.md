@@ -267,7 +267,7 @@
   A change to `experiments/long-noon/src/{roam,dial,ui/menus}.ts` usually belongs in its namesake here too. Checks: `tests/noonflat.test.ts` (a tile for every cell, a letter for every word), `--2d` on any `e2e/noon*.ts` (hooks in `e2e/noonflat.ts`),
   `e2e/noonlook.ts` (switching), `e2e/flatshot.ts` (pictures of maps, fights and menus, no build needed).
 - HD-2D: story, data and rules are in `src/noon/`; everything that draws is in `experiments/long-noon/`, which imports the renderer
-  from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts) and must not edit it.
+  from `experiments/hd2d/src` (gfx, cast, art, fx, ui/ui.ts; never its world.ts, battle.ts, title.ts). A change there reaches the first game too, so make it optional and run the first game's checks.
 - Its own page, `/rpg-game/experiments/long-noon/`, opened from the main page's opening screen (keep the path: old links use it). It is a real game, not an experiment: the deploy fails if it
   can't be built, and `scripts/experiments.ts` writes its files into the service worker (`withGamePages` in `scripts/lib/webapp.ts`), which keeps them in a cache of their own (`dawnshard2-*`) for offline play.
 - `data/` (skills, callings, heroes, foes, items) and `rules/` (battle, auto, state) are pure. Keep drawing out of them.
@@ -315,16 +315,21 @@
 - A scene started by `c.warp(..., then)` or by a beaten foe's `then` is kept in the save (`st.then`) until it is over, so closing the app in the middle plays it again on Continue (`playScene`, `e2e/noonresume.ts`).
 - A boss that is set back gives half as much ground each time until it has had a turn (`Unit.shoved`), so none can be kept from moving. XP shrinks by 20% for each level a hero is above a foe beyond the first (`xpFor`), never under 10%.
   Auto (`rules/auto.ts`) follows the first game's: heals under 40%, skills up to `AUTO_MP`, no duets, stops when things go wrong (`autoShouldStop`); setting `keepAuto`, `autoKept` in session.ts. An id used twice in skills, items or charms throws (`byId`).
-- How turns work is taught in the first fights (`lessons.ts`: a line each, flags `taught:<id>`, at most two a battle, never in test battles), and told again under Help. What the menu lets you use, and why not: `useitem.ts`. Foes hold still for the first second on a map (`headStart` in both `roam.ts`).
+- How turns work is taught in the first fights (`lessons.ts`: a line each, flags `taught:<id>`, at most two a battle), and told again under Help. What the menu lets you use, and why not: `useitem.ts`. Foes hold still for the first second on a map (`headStart` in both `roam.ts`).
   The 2D battle is drawn again when the screen changes shape (`redraw` with a `Carry` in `flat/dial.ts`), as the first game's. Checked by `tests/noonrules.test.ts`, `e2e/noonfirst.ts`.
 - A person's `showIf`/`hideIf` here also reads `a+b` (both), `!a` (not) and `a|b` (either) (`holds` in `rules/state.ts`); everything else on a map names one plain flag. Nobody may stand in two places with the same flags, and a bed or shop always has somebody.
 - `story/after.ts`: `SINCE` is what everyone says after chapter 7 (`noon`), on the evening of the walk (`dusk`, or their town's `DUSK`) and after the ending (`end`), in front of their own script. Give a quest person `busy` (still has business, so their own script runs) and a
   shop, bed or cart `open: true` (new line once, then business). A new person needs an entry. Rewards that could be missed are handed out later: `pimCoffee` (ch1.ts), `aurelOwes` and `dropped` (ch7.ts), `chairThanks` (chair.ts). Third campfire talks can have `late` lines (`talkLines`).
   The ending is two scenes (`ending`, then `theNight` in `sunhouse3`). All checked by `tests/noonstory.test.ts`.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
+- Its menus go by hero like the first game's, on the same pages (2D `Pages` in `src/ui/pages.ts`, HD-2D `Screen`; each takes a `Company`, which says whose heroes and gold those are). What they know is pure and shared by both looks:
+  `src/noon/menudata.ts` (better gear, charms and who would lose one, callings, Heal all, bag tabs, shop texts), `story/quests.ts` (`nextStep`, `QUEST_TABS`). Drawn in `flat/menus.ts` and `experiments/long-noon/src/ui/menus.ts`.
+  Map & travel: `STOPS` and `travelBlock` in `story/travel.ts` (a new town needs a stop; `DEEP` lists dungeon rooms that count as outdoors). Notice boards: `BOARDS` in `story/boards.ts` (a new board needs a line), for the "!" over them, on the corner map and on the map page.
+- Orders in its battles (`src/noon/orders.ts`, pure, both looks): why a command or skill can't be given, where aiming starts, the icons over a head (four at most), `TURN_KEYS` (Q, E, R as in the first game, F = Duet). `pay` in `playing.ts` hands out a win and feeds the first game's results card.
+  All of this is checked by `tests/noonmenus.test.ts`, `e2e/noonmenus.ts` (`--2d`, `--shots`, `--size=360x640`).
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays
   a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts`
-  (opening screen, menus, test battles; all e2e after `npm run build` and `npx tsx scripts/experiments.ts`). `noonplay.ts` runs the page's clock twelve times as fast without drawing.
+  (opening screen, a new game's menu, two battles; all e2e after `npm run build` and `npx tsx scripts/experiments.ts`). `noonplay.ts` runs the page's clock twelve times as fast without drawing.
 
 ## Workflow
 - Changes reach `main` through pull requests; keep `main` releasable (it deploys).

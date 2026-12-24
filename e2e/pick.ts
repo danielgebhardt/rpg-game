@@ -80,7 +80,7 @@ try {
   await half(1);
   await page.waitForURL(NOON);
   await until('window.__rpg?.title.on');
-  await until(`document.querySelectorAll('#ui .title-menu .row').length === 5`);
+  await until(`document.querySelectorAll('#ui .title-menu .row').length === 4`);
   ok(await page.evaluate(() => /Lv 12/.test(document.querySelector('#ui .savecard')!.textContent!)), 'the bottom half opens the second game, which finds its save');
   await shot('4-second');
   await row('Other game');
@@ -96,7 +96,7 @@ try {
   await half(1);
   await page.waitForURL(NOON);
   ok(true, 'the back button leads back too, and the screen still works');
-  await until(`document.querySelectorAll('#ui .title-menu .row').length === 5`);
+  await until(`document.querySelectorAll('#ui .title-menu .row').length === 4`);
   await row('Continue');
   await until('window.__rpg.world.active');
   ok((await page.evaluate(() => (window as any).__rpg.noon().party[0].level)) === 12, 'the second game goes on from its save');

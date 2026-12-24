@@ -45,13 +45,15 @@ export const press = (label: string) => page.evaluate((label) => {
   all.at(-1)?.click();
   return all.length > 0;
 }, label);
+/** Every word on the screen. */
+export const words = () => page.evaluate(() => (window as any).__flat?.words() ?? [...document.querySelectorAll('#ui > *')].filter((e) => !e.matches('.leaving, .stale')).map((e) => e.textContent).join(' | ')) as Promise<string>;
 export const until = (f: string, what: string, timeout = 20_000) => page.waitForFunction(f, undefined, { timeout }).catch(() => fail(`timed out: ${what}`));
 
-/** What has the player's attention: text to read ('say'), a list ('choose') or nothing (''). */
+/** What has the player's attention: text or a card to read ('say'), a list ('choose') or nothing (''). */
 export const TOP = FLAT ? 'window.__flat.top()' : `(() => {
   if (!window.__rpg?.ui.busy) return '';
-  const up = [...document.querySelectorAll('#ui .say-layer, #ui .list')].filter((e) => !e.closest('.leaving, .ghost, .stale'));
-  return up.at(-1)?.matches('.say-layer') ? 'say' : 'choose';
+  const up = [...document.querySelectorAll('#ui .say-layer, #ui .results, #ui .list')].filter((e) => !e.closest('.leaving, .ghost, .stale'));
+  return up.at(-1)?.matches('.say-layer, .results') ? 'say' : 'choose';
 })()`;
 export const top = (what: 'say' | 'choose', why: string, timeout?: number) => until(`${TOP} === '${what}'`, why, timeout);
 export const look = () => page.evaluate(([top]) => {
@@ -85,6 +87,8 @@ export async function settle(ms = 120_000): Promise<Now> {
       if (++losses > 4) fail('lost too many fights');
       console.log(`lost a fight on ${s.map}, trying again`);
       await enter('Try again');
+      // as worn out as before, the same fight would only be lost again
+      await mend();
       continue;
     }
     if (!s.dial && !s.top && s.still && s.zoom !== 1) fail('the map stayed zoomed in');
@@ -115,9 +119,9 @@ export async function settle(ms = 120_000): Promise<Now> {
 /** What a player does between fights: drinks a tonic when hurt. */
 export const mend = () => page.evaluate(() => {
   const st = (window as any).__rpg.noon();
-  for (const h of st.party) while (h.hp < 45 + h.level * 4 && st.inv.tonic > 0) {
-    h.hp += 40;
-    if (!--st.inv.tonic) delete st.inv.tonic;
+  for (const [id, hp] of [['tonic', 40], ['strongtonic', 100]] as const) for (const h of st.party) while (h.hp < 45 + h.level * 4 && st.inv[id] > 0) {
+    h.hp += hp;
+    if (!--st.inv[id]) delete st.inv[id];
   }
 });
 /** Goes up to every foe roaming this map, as most players would, resting nowhere. */
@@ -176,11 +180,13 @@ export async function go(map: string, x: number, y: number) {
     if (i < 0) {
       const last = way.at(-1)!;
       if (last.x === s.x && last.y === s.y) {
-        const lost = losses;
+        const [lost, fought, heard] = [losses, fights, read];
         await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
         await sleep(70);
         const now = await settle();
-        if (losses === lost) return now;
+        // a foe that walks about may have got there first: then nothing came of the tap, and it is made again
+        const caught = fights > fought && read === heard;
+        if (losses === lost && !caught) return now;
         continue;
       }
       // a tap on someone strolling across that spot would talk to them, and they would never move on
@@ -290,8 +296,14 @@ await page.addInitScript(FLAT ? flatHooks(FAST) : `{
 
 /** Rests at the campfire. */
 export async function rest(map: string, x: number, y: number) {
-  await walkBeside(map, x, y);
-  await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
+  for (let n = 0; n < 5; n++) {
+    await walkBeside(map, x, y);
+    await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
+    await until(`window.__rpg.battle.on || ${TOP} === 'choose'`, 'campfire menu');
+    if (!(await look()).dial) break;
+    // something got there first
+    await settle();
+  }
   await top('choose', 'campfire menu');
   await shot('camp');
   await key('Enter');

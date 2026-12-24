@@ -20,10 +20,14 @@ export interface HeroResult {
   stats: string[];
   /** new skills, and what opened on the hero's shard */
   news: string[];
+  /** what comes next, in small print (the second game's callings) */
+  next?: string;
 }
 export interface Results {
   xp: number;
   gold: number;
+  /** calling points (the second game) */
+  cp?: number;
   heroes: HeroResult[];
   /** 'Hi-Ether', 'Mega Tonic x2' */
   found: string[];

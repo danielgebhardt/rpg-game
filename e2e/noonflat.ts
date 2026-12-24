@@ -44,8 +44,11 @@ const IN_PAGE = (fast: number) => {
   Object.defineProperty(w, '__rpg', { get: () => hooks, set: () => {} });
 
   w.__flat = {
-    top: () => ui()?.top ?? (ui()?.busy ? 'choose' : ''),
+    top: () => (ui()?.top === 'card' ? 'say' : ui()?.top) ?? (ui()?.busy ? 'choose' : ''),
     labels: () => lists.at(-1)?.labels ?? [],
+    /** every word on the screen */
+    words: () => ui()?.scene.children.list.filter((o: any) => o.type === 'BitmapText' && o.visible && o.text).map((o: any) => o.text.replaceAll('\n', ' ')).join(' | ') ?? '',
+    at: () => lists.at(-1)?.at ?? -1,
     press: (label: string) => {
       const b = raw.battle;
       const id = ({ Auto: 'auto', 'All out': 'allout', Repeat: 'repeat', Duet: 'duet' } as Record<string, string>)[label];
@@ -61,7 +64,14 @@ const IN_PAGE = (fast: number) => {
       // a list that was up before `choose` could be listened to is read off the screen; the cursor is still at its top
       const l = lists.at(-1) ?? { labels: texts as string[], at: 0 };
       const i = l?.labels.findIndex((s) => s.includes(label)) ?? -1;
-      if (!m || i < 0) return false;
+      if (!m) return false;
+      if (i < 0) {
+        // tabs, the heroes over a page and the menu's first page are no list: tapped where they are drawn
+        const word = u.scene.children.list.filter((o: any) => o.type === 'BitmapText' && o.visible && o.text.includes(label)).at(-1)?.getBounds();
+        if (!word) return false;
+        m.tap(word.centerX, word.centerY);
+        return true;
+      }
       if (!lists.length) for (let n = 0; n < i; n++) m.key('down');
       for (let n = 0; n < 60 && lists.length && l.at !== i; n++) m.key('down');
       m.key('ok');

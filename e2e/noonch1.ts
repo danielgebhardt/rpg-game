@@ -42,19 +42,20 @@ await finish(async () => {
   await sleep(300);
   await shot('04-shop');
   const gold = (await look()).gold;
+  // the first thing on the shelf, one of it
+  await key('Enter');
+  await sleep(200);
   await key('Enter');
   await sleep(200);
   if ((await look()).gold >= gold) fail('nothing was bought');
   await leave();
 
   // the menu, page by page
-  for (const [n, name] of ['Items', 'Gear', 'Heroes', 'Quests', 'Settings'].entries()) {
+  for (const [n, name] of ['Items', 'Maris', 'Quests', 'Settings', 'Help'].entries()) {
     await key('x');
     await top('choose', 'the menu');
     if (!n) await shot('05-menu');
     await press(name);
-    await sleep(60);
-    if (name === 'Gear' || name === 'Heroes') await key('Enter');
     await sleep(60);
     await shot(`06-${name.toLowerCase()}`);
     await leave();

@@ -22,7 +22,7 @@ check(v.on === 'Weapons' && v.rows.length === bag.filter((i) => ITEMS[i].kind ==
 if (out) await g.shot(`${out}/noon-sell.png`);
 for (let n = 0; n < 3; n++) {
   const next = v.rows[9];
-  await D(`document.querySelector('.screen .act').click(); await wait()`);
+  await D(`document.querySelector('.screen .act').click(); await wait(); [...document.querySelectorAll('.row')].findLast((r) => r.textContent.startsWith('Sell for')).click(); await wait()`);
   const now = await look();
   check(now.rows.length === v.rows.length - 1 && now.rows[8] === next && Math.abs(now.top - v.top) < 2, `sale ${n + 1}: the list stays at ${Math.round(v.top)} (now ${Math.round(now.top)}), the next one moves up`);
   v = now;

@@ -11,6 +11,17 @@ import { h, leave, type ChooseOpts, type Row, type UI } from './ui';
 /** What a page's list ends with when the page turned to another hero: `HERO` plus their place in the party. */
 export const HERO = 4000;
 
+/** Whose pages these are: the gold and the heroes in the headings. The second game brings its own. */
+export interface Company {
+  gold: () => number;
+  /** `dot`: something good waits on this hero's page */
+  heroes: () => { name: string; look: string; dot: boolean }[];
+}
+const FIRST: Company = {
+  gold: () => game().gold,
+  heroes: () => game().party.map((m) => ({ name: CLASSES[m.id].hero, look: CLASSES[m.id].look, dot: betterSlots(game(), m).length > 0 })),
+};
+
 export class Screen {
   private el = h('div', 'screen');
   private inner = this.el.appendChild(h('div', 'screen-in'));
@@ -22,7 +33,7 @@ export class Screen {
   private answer?: (v: number) => void;
   private turn?: (by: 1 | -1) => void;
 
-  constructor(readonly ui: UI, private closable = false) {
+  constructor(readonly ui: UI, private closable = false, private company: Company = FIRST) {
     ui.root.append(this.el);
     ui.root.classList.add('paged');
     // a swipe sideways turns to the next hero, where there is one
@@ -54,23 +65,23 @@ export class Screen {
 
   /** The heroes side by side; a tap (or a swipe, or Q and E) turns the page to one of them. A dot marks better gear in the bag. */
   heroes(at: number) {
-    const st = game();
+    const party = this.company.heroes();
     const bar = this.inner.appendChild(h('div', 'heropick'));
     const go = (i: number) => {
       if (i === at) return;
       sfx('cursor');
       this.answer?.(HERO + i);
     };
-    st.party.forEach((m, i) => {
+    party.forEach((m, i) => {
       const b = bar.appendChild(h('button', i === at ? 'on' : ''));
       b.type = 'button';
       b.tabIndex = -1;
-      b.appendChild(h('div', 'face')).append(portrait(CLASSES[m.id].look, 42));
-      b.append(CLASSES[m.id].hero);
-      if (betterSlots(st, m).length) b.append(h('i'));
+      b.appendChild(h('div', 'face')).append(portrait(m.look, 42));
+      b.append(m.name);
+      if (m.dot) b.append(h('i'));
       b.addEventListener('click', () => go(i));
     });
-    this.turn = (by) => st.party.length > 1 && go((at + by + st.party.length) % st.party.length);
+    this.turn = (by) => party.length > 1 && go((at + by + party.length) % party.length);
   }
 
   /** Starts a new page. Back does what the cancel key does. */
@@ -101,7 +112,7 @@ export class Screen {
   }
 
   refreshGold() {
-    this.gold.textContent = `${game().gold}`;
+    this.gold.textContent = `${this.company.gold()}`;
   }
 
   /** A window on the page. */

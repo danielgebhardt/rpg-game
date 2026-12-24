@@ -254,7 +254,7 @@ async function ilsePaint(c: Ctx) {
   return got(c, 'seaglass', 3);
 }
 
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_magpie', beat: 'beat_magpie', paid: 'paid_magpie', name: 'The Magpie', notice: 'THE MAGPIE. South-west corner of the orchard. Takes anything that you aren\'t using. Took my hat, took my chair, and when I stood there wondering what to do next, it took that too.', gold: 1000, glass: 3, charm: 'magpiering' },
   { take: 'b_fly', beat: 'beat_fly', paid: 'paid_fly', name: 'The Lantern Fly', notice: 'THE LANTERN FLY. North-east corner of the orchard. It keeps the birds awake. In the sun it\'s up out of anybody\'s reach. It only ever comes down where it\'s cool.', gold: 1100, glass: 4 },
 ];

@@ -310,7 +310,7 @@ async function finale(c: Ctx) {
   return c.warp('cloudroad', 23, 9, 'down', 'ch9After');
 }
 
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_kite', beat: 'beat_kite', paid: 'paid_kite', name: 'The Kite', notice: 'THE KITE. On the clouds to the south-east. Somebody let go of it, and it has never got over that. It ties people together, two at a time, so that whatever happens to one of them happens to them both. The two Miss Fipps came home untied. They say that they did nothing special: they have always walked in step.', gold: 2700, glass: 4, charm: 'kitestring' },
   { take: 'b_thunder', beat: 'beat_thunder', paid: 'paid_thunder', name: 'The Thunderhead', notice: 'THE THUNDERHEAD. On the clouds to the south-west. It keeps a list. Whoever has done it the most harm is at the top, and it won\'t so much as look at anybody else until it has had its say.', gold: 2800, glass: 5 },
 ];

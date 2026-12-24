@@ -385,7 +385,7 @@ async function pim(c: Ctx) {
   await c.say(has(st, 'storm') ? 'Not in my GALLEY!' : 'Porridge. I made it at dawn. I made it at the other dawn as well, there were two.', 'Pim');
 }
 
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_bosun', beat: 'beat_bosun', paid: 'paid_bosun', name: 'The Bosun', notice: 'THE BOSUN. An anchor, on the north beach of the Strand, day side. Gives orders. Swords bounce off it. When it swings itself up over your head, it is not showing off.', gold: 250, glass: 2 },
   { take: 'b_eel', beat: 'beat_mooneel', paid: 'paid_eel', name: 'The Moon-Eel', notice: 'THE MOON-EEL. In the first cave of the Cold Side, west. It bites before you have finished deciding, and then it bites again. Do not lend it anything metal.', gold: 280, glass: 2 },
 ];

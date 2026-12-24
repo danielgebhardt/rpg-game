@@ -23,6 +23,7 @@ import { autoKept, game, keepAuto, tick } from '../session';
 import { addItem, hasFlag, heroSkills, setFlag } from '../state';
 import { anyLevel, winResults } from '../results';
 import { fill as barFill, hpColor } from '../../ui/hudlayout';
+import { outlined } from '../../ui/outlined';
 import { showResults } from '../../ui/results';
 
 /** Row heights of the battle menus, taller than elsewhere so a thumb on a phone hits the right one. */
@@ -1394,20 +1395,12 @@ export class BattleScene extends Phaser.Scene {
     // numbers are twice as big as words, over the top of whoever it is
     const big = /^\d+$/.test(text);
     const top = Math.max(big ? 52 : 44, Math.round(v.spr.y - v.spr.displayHeight + 4));
-    const t = this.outlined(c.x, top, text, color, big ? 2 : 1);
+    const t = outlined(this, c.x, top, text, color, big ? 2 : 1);
     this.tweens.add({ targets: t, y: top - 12, duration: 160, ease: 'Quad.out', yoyo: true, onComplete: () => this.tweens.add({ targets: t, alpha: 0, delay: 380, duration: 200, onComplete: () => t.destroy() }) });
     if (sub) {
-      const s = this.outlined(c.x, top - 18, sub, sub === 'Weak!' || sub === 'Critical!' ? 0xffd040 : 0xa0a8c0, 1);
+      const s = outlined(this, c.x, top - 18, sub, sub === 'Weak!' || sub === 'Critical!' ? 0xffd040 : 0xa0a8c0, 1);
       this.tweens.add({ targets: s, y: top - 28, alpha: 0, delay: 300, duration: 500, onComplete: () => s.destroy() });
     }
-  }
-
-  /** A word or number with a dark edge, readable over anything; `y` is its bottom. */
-  private outlined(x: number, y: number, text: string, color: number, scale: number) {
-    const at = (dx: number, dy: number, tint: number) => this.add.bitmapText(dx * scale, dy * scale, FONT, text).setOrigin(0.5, 1).setScale(scale).setTint(tint);
-    const edge = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => at(dx, dy, 0x100818));
-    const half = (textWidth(text) * scale) / 2 + 3;
-    return this.add.container(Math.round(Phaser.Math.Clamp(x, half, this.scale.gameSize.width - half)), y, [...edge, at(0, 0, color)]).setDepth(950);
   }
 
   /** A foe that has lost half or three quarters of its HP droops, breathes faster and loses its colour. */
