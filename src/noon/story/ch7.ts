@@ -390,7 +390,7 @@ export const CH7: Record<string, Script> = {
     await c.say('She isn\'t holding it. Nobody\'s holding it. I\'d FEEL it.', 'Smudge');
     c.shake();
     c.flash(0xfff0c0);
-    c.music('noonBoss');
+    c.music('noonGreat');
     await c.say('It comes back up.');
     await c.say('Not like a morning. It comes up like somebody getting out of a chair. All of the shadows in the garden are snatched in, all at once, as if the ground had flinched.');
     await c.say('Four hundred and thirty days. She was only ever the one who held the string. And in all that time nobody thought to ask what it\'s like to be the kite.', 'Teo');

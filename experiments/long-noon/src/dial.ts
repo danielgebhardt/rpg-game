@@ -24,6 +24,7 @@ import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind,
 import { act, canAct, current, duetsNow, faceOf, finish, startBattle, type Action, type Battle, type Ev, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
 import { lesson } from '../../../src/noon/lessons';
 import { autoKept, keepAuto } from '../../../src/noon/session';
+import { noonBattleSong } from '../../../src/noon/songs';
 import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
 import { FXC, playEffect, type Figure } from './effects';
@@ -106,7 +107,7 @@ export class DialView {
     Object.assign(this, { mode: null, last: {}, lastSkill: {}, lastFoe: -1, taught: 0, active: -1, labelUntil: 0, morning: false });
     const b = (this.b = startBattle(req.state, req.troop, Math.random, req.edge));
     const before = currentMusic();
-    playMusic(req.music ?? (b.boss ? 'noonBoss' : 'noonBattle'));
+    playMusic(noonBattleSong(req.troop, b.boss, req.music));
     this.dio = arena(req.ground, req.mood);
     s.scene.add(this.dio.group);
     s.emitters = this.dio.emitters;

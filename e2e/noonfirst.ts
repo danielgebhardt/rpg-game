@@ -58,10 +58,11 @@ await finish(async () => {
     ok(up.includes('Run') && up.includes('Attack') && bottom <= H, 'all six commands are on the screen');
   }
   ok((await win()).still, 'the first fight is over');
-  await begin('gull1');
-  await settle();
-  await begin('gull1');
-  await settle();
+  // how many it takes depends on the light each hero happens to act in
+  for (let i = 0; i < 8 && (i < 2 || (await taught()).length < 3); i++) {
+    await begin('gull1', 'for (const f of b.foes) f.hp = f.mhp = f.hp * 4;');
+    await settle();
+  }
   const known = await taught();
   ok(known.length >= 3 && known.length <= 5, `more was explained as it came up (${known.length} lines)`);
 
