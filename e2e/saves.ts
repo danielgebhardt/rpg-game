@@ -164,11 +164,15 @@ const parts: Record<string, (b: Browser, hd: boolean, say: (c: unknown, m: strin
     await t.calm();
     await add();
     await t.on(hd ? `void hd.world.runScript('e2eWin')` : `void r.world.runScript('e2eWin')`);
-    let card: GameState | null = null;
-    for (let i = 0; i < 400 && !card; i++) {
-      if (/Victory/.test(await t.text())) card = await t.store(AUTO);
-      else (await t.p.keyboard.press('z'), await sleep(120));
+    // press on until the last foe has fallen, then hands off, or the press would close the results before they are seen
+    const foes = hd ? 'hd.battle?.b?.enemies' : `(r.game.scene.isActive('battle') ? r.battle?.b?.enemies : null)`;
+    for (let i = 0; i < 600; i++) {
+      const left = (await t.on(`(${foes} ?? [{ hp: 1 }]).map((e) => (e.hp > 1 && (e.hp = 1), e.hp))`)) as number[];
+      if (left.every((h) => h <= 0)) break;
+      await t.p.keyboard.press('z');
+      await sleep(120);
     }
+    const card: GameState | null = (await t.see(/Victory/)) ? await t.store(AUTO) : null;
     say(card?.then === 'e2eWin' && card.fought?.length === 1 && card.gold > 22, 'a win is saved while its results are up');
     for (let i = 0; i < 100 && !/After\./.test(await t.text()); i++) (await t.p.keyboard.press('z'), await sleep(150));
     await t.calm();
