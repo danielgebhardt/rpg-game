@@ -13,7 +13,7 @@ import { U } from '../../hd2d/src/gfx/patch';
 import { Sprite3D, STRETCH } from '../../hd2d/src/gfx/sprite';
 import type { Mood, Stage } from '../../hd2d/src/gfx/stage';
 import type { UI } from '../../hd2d/src/ui/ui';
-import type { Skill, StatusId } from '../../../src/noon/data/skills';
+import type { StatusId } from '../../../src/noon/data/skills';
 import { ITEMS } from '../../../src/noon/data/items';
 import { SKILLS } from '../../../src/noon/data/skills';
 import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind, type Standing } from '../../../src/noon/rules/auto';

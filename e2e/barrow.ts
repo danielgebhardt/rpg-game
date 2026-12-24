@@ -41,15 +41,6 @@ const settle = async (max = 200) => {
   }
   return false;
 };
-/** press z through dialogue until a menu is open */
-const toMenu = async (max = 30) => {
-  for (let i = 0; i < max; i++) {
-    if ((await ev(() => (window as any).__rpg.world.ui.top)) === 'choose') return true;
-    await key('z', 300);
-  }
-  return false;
-};
-const at = async (x: number, y: number) => { const s = await st(); return s.x === x && s.y === y; };
 const has = async (f: string) => (await st()).flags.includes(f);
 
 try {

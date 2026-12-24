@@ -4,7 +4,7 @@ import type { MapDef } from '../core/data/maps';
 import { Anim } from './anim';
 import { person, WALK } from './cast';
 import { Fx } from './fx';
-import { Diorama } from './gfx/diorama';
+import { Diorama, discard } from './gfx/diorama';
 import { Sprite3D } from './gfx/sprite';
 import { U } from './gfx/patch';
 import type { Stage } from './gfx/stage';
@@ -108,7 +108,7 @@ export class TitleView {
     this.dio?.dispose();
     this.folk.forEach((p) => p.dispose());
     this.folk = [];
-    this.gem?.removeFromParent();
+    if (this.gem) discard(this.gem);
     this.anim.clear();
   }
 }

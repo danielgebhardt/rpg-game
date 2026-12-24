@@ -10,7 +10,7 @@ import type { Diorama } from './diorama';
 import { lay, openings, type Lay } from './floors';
 import type { V3 } from './geo';
 import { built, isLava, isWater } from './ground';
-import { fbm, hash2, rng } from './noise';
+import { hash2, rng } from './noise';
 import { U } from './patch';
 import { crystal, flat, tuft } from './props';
 import type { Mood } from './stage';

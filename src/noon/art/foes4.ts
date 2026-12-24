@@ -104,7 +104,7 @@ export const FOE_ART4: Record<string, () => PixelCanvas> = {
       if ((i + row) % 3 === 0) { p.ellipse(tx, ty, 2.4, 2.4, 0xfff0a0); p.ellipse(tx, ty, 1, 1, 0xffffff); }
     }
     p.ellipse(44, 60, 34, 11, shade3(0x5a7a80, 0.25, 0.35));
-    p.poly([[70, 50], [84, 51], [96, 60], [94, 64], [80, 68], [68, 66]], (x, y) => (y < 56 ? 0xd8c8a8 : 0xb8a484));
+    p.poly([[70, 50], [84, 51], [96, 60], [94, 64], [80, 68], [68, 66]], (_, y) => (y < 56 ? 0xd8c8a8 : 0xb8a484));
     p.ellipse(95, 61, 2.6, 2.4, INK); eye(p, 82, 57, 3); p.line(78, 52, 86, 54, 0x5a4a38, 2);
     p.ellipse(72, 50, 4, 4.4, 0xc0ac8c); p.line(84, 65, 92, 65, 0x5a4030);
     for (const x of [22, 36, 54, 68]) { p.rect(x, 67, 7, 5, 0xa08c70); for (const d of [0, 3, 6]) p.rect(x + d, 71, 1, 2, 0xf4f0e0); }
