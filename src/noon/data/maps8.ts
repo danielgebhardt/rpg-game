@@ -157,7 +157,7 @@ export const MAPS8: Record<string, NoonMap> = {
       { id: 'fern', x: 10, y: 14, look: 'nw_fern', dir: 'down', talk: 'fern' },
       { id: 'hale', x: 30, y: 17, look: 'nw_hale', dir: 'up', talk: 'hale' },
       { id: 'tansy', x: 20, y: 19, look: 'nw_tansy', wander: true, talk: 'tansy' },
-      { id: 'pim8', x: 23, y: 23, look: 'nw_baker', dir: 'left', talk: 'pim8' }, { id: 'aurel8', x: 15, y: 23, look: 'nw_aurel7', dir: 'right', talk: 'aurel8' },
+      { id: 'pim8', x: 23, y: 23, look: 'nw_baker', dir: 'left', talk: 'pim8', hideIf: 'ch9_start' }, { id: 'aurel8', x: 15, y: 23, look: 'nw_aurel7', dir: 'right', talk: 'aurel8', hideIf: 'ch9_start' },
     ],
     warps: [
       { x: 37, y: 15, to: 'darkcoast', tx: 1, ty: 23, dir: 'right' }, { x: 37, y: 16, to: 'darkcoast', tx: 1, ty: 24, dir: 'right' },
@@ -358,7 +358,8 @@ export const MAPS8: Record<string, NoonMap> = {
       '                                         ',
     ],
     npcs: [
-      { id: 'moon', x: 22, y: 31, look: 'nw_moon', dir: 'down', talk: 'moon' },
+      { id: 'moon', x: 22, y: 31, look: 'nw_moon', dir: 'down', talk: 'moon', hideIf: 'saw_edge+!beat_night' },
+      { id: 'moondark', x: 22, y: 31, look: 'nw_moondark', dir: 'down', talk: 'moonMinded', showIf: 'saw_edge+!beat_night' },
       { id: 'ebbam', x: 22, y: 33, look: 'nw_ebba', dir: 'left', talk: 'choir8', showIf: 'choir_up', hideIf: 'ch8_done' },
       { id: 'tansym', x: 18, y: 29, look: 'nw_tansy', dir: 'down', talk: 'choir8', showIf: 'choir_up', hideIf: 'ch8_done' },
       { id: 'sorrelm', x: 20, y: 29, look: 'nw_sorrel', dir: 'down', talk: 'choir8', showIf: 'choir_up', hideIf: 'ch8_done' },

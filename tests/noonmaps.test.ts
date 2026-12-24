@@ -86,13 +86,15 @@ describe('maps', () => {
       maps: ['oldharbour', 'solenne', 'sol_clock', 'sol_shop', 'sol_lio', 'sol_guard', 'cistern1', 'cistern2'],
       within: ['oldharbour', 'solenne', 'sol_clock', 'sol_shop', 'sol_lio', 'sol_guard', 'cistern1', 'cistern2'],
       steps: [
-        [['ch3_start'], [at('oldharbour', 'teo'), at('oldharbour', 'halla'), at('oldharbour', 'bram3'), 'oldharbour:21,14', at('solenne', 'juno'), at('solenne', 'doorguard'), at('sol_lio', 'lio')], ['meridian1:16,26']],
-        [['ch3_start', 'lio_quest', 'b_drain', 'b_taxman'], [at('cistern1', 'lioshade'), at('cistern2', 'drain'), at('solenne', 'taxman')], []],
+        // whoever speaks in what comes next has to have joined first
+        [['ch3_start'], [at('oldharbour', 'teo'), at('oldharbour', 'halla'), at('oldharbour', 'bram3'), 'oldharbour:21,14'], ['cistern1:17,30', at('cistern1', 'n_cis1'), at('solenne', 'juno')]],
+        [['ch3_start', 'teo_joined'], [at('solenne', 'juno'), at('solenne', 'doorguard'), at('sol_lio', 'lio')], ['meridian1:16,26']],
+        [['ch3_start', 'teo_joined', 'lio_quest', 'b_drain', 'b_taxman'], [at('cistern1', 'lioshade'), at('cistern2', 'drain'), at('solenne', 'taxman')], []],
         [['ch3_start', 'north_open', 'beat_aurel'], ['oldharbour:18,2', 'solenne:21,8'], []],
         // repairs must not wall anybody in
         [['ch3_start', 'north_open', 'beat_aurel', 'hb_kitchen', 'hb_forge', 'hb_clock', 'ch3_done', 'pen_done'], [at('oldharbour', 'pim4'), at('oldharbour', 'halla2'), at('oldharbour', 'ysolt3'), at('oldharbour', 'pen3')], []],
       ],
-      end: ['ch3_start', 'north_open', 'beat_aurel', 'beat_engine', 'lio_quest'],
+      end: ['ch3_start', 'teo_joined', 'north_open', 'beat_aurel', 'beat_engine', 'lio_quest'],
     },
     {
       name: 'chapter 3, indoors', from: { map: 'meridian1', x: 16, y: 27 }, maps: ['meridian1', 'meridian2', 'meridian3'], within: ['meridian1', 'meridian2', 'meridian3'],
