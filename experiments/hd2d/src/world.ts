@@ -32,7 +32,7 @@ import { Hud, Joystick } from './ui/hud';
 import { Minimap, type MapMark } from './ui/minimap';
 import { openFieldMenu } from './ui/fieldmenu';
 import { innFlow, shopFlow } from './ui/shop';
-import type { UI } from './ui/ui';
+import { storyMenu, type UI } from './ui/ui';
 import { warmAround } from './warm';
 
 const STEP_MS = 185;
@@ -996,7 +996,7 @@ export class World {
       st: game(),
       say: (t, who) => ui.say(t, who || undefined),
       ask: (t, who) => ui.ask(t, who),
-      choose: (o, title) => ui.choose(o, { title }),
+      choose: (rows, title, o) => storyMenu(ui, rows, title, o),
       shop: (id, who) => this.withoutHud(() => shopFlow(ui, id, who)),
       inn: (price, who) =>
         innFlow(ui, price, who, async () => {

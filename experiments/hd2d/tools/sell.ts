@@ -39,6 +39,15 @@ for (let n = 0; n < 3; n++) {
   v = now;
 }
 if (out) await g.shot(`${out}/hd2d-sold.png`);
+// what nobody would wear, in one go
+await D(`for (let i = 0; i < 9 && __hd.ui.busy; i++) { __hd.ui.key('cancel'); await D.step(3); await new Promise((r) => setTimeout(r, 20)); }
+  __hd.game().inv = { herb: 3, shortsword: 2, knife: 1 }; __hd.game().gold = 0;
+  await D.warp('cm_smith', 2, 5); await D.until('.screen .menu-grid', 2, 3); await D.pick('Sell old gear'); await D.step(3)`);
+const purse = () => D('return { gold: __hd.game().gold, inv: Object.keys(__hd.game().inv).join() }') as Promise<{ gold: number; inv: string }>;
+check((await purse()).gold === 0, 'old gear is shown before it is sold');
+await D(`document.querySelector('.screen .act').click(); await D.step(3)`);
+const p = await purse();
+check(p.gold > 0 && p.inv === 'herb', `one more tap sells it all (${p.gold} G, left ${p.inv})`);
 if (g.errors.length) check(false, `page errors ${g.errors.slice(0, 3)}`);
 await g.close();
 if (bad) process.exitCode = 1;

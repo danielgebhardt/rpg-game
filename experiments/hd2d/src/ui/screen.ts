@@ -152,7 +152,7 @@ export function heroCard(m: Hero, note = '', tag = ''): HTMLElement {
   const face = c.appendChild(h('div', 'face'));
   face.append(portrait(cls.look, 56));
   const who = c.appendChild(h('div', 'who'));
-  who.append(h('b', '', cls.hero), h('span', '', note || `Lv ${m.level} ${cls.className}`));
+  who.append(h('b', '', cls.hero), h('span', note ? '' : 'lv', note || `Lv ${m.level} ${cls.className}`));
   if (m.poison) who.append(h('br'), h('span', 'psn', 'Poisoned'));
   if (tag) who.append(h('br'), h('span', 'chip', tag));
   const bars = c.appendChild(h('div', 'bars'));

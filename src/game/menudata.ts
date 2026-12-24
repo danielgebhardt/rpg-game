@@ -98,12 +98,23 @@ export const freeShards = (st: GameState) => (st.party.some((h) => !h.attuned) ?
 
 // ------------------------------------------------------------------ healing
 
+/** "Lyra has fallen. Use a Phoenix Plume or Raise.", or '' if everyone stands. */
+function fallenText(st: GameState): string {
+  const names = st.party.filter((h) => h.hp <= 0).map((h) => CLASSES[h.id].hero);
+  if (!names.length) return '';
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} have` : `${names[0]} has`;
+  return `${who} fallen. Use a ${ITEMS.plume.name} or ${SKILLS.raise.name}.`;
+}
+
 /** What Heal all would do right now, without doing it. `why` says why it can't. */
 export function healPreview(st: GameState): { mp: number; why: string } {
   if (!quickHealUnlocked(st)) return { mp: 0, why: 'Tobin is not here.' };
   const r = quickHeal({ ...st, party: st.party.map((h) => ({ ...h })) });
   if (r.casts.length) return { mp: r.mp, why: '' };
-  return { mp: 0, why: r.full && !r.poisoned ? 'Everyone is well.' : 'Not enough MP.' };
+  const well = r.full && !r.poisoned;
+  // nobody left who could heal is not the same as no MP
+  const healer = st.party.some((h) => h.hp > 0 && heroSkills(h).some((id) => SKILLS[id].field && SKILLS[id].kind === 'heal'));
+  return { mp: 0, why: (well || !healer ? fallenText(st) : '') || (well ? 'Everyone is well.' : 'Not enough MP.') };
 }
 /** Heal all has a place in the menu from the day Tobin joins, also while he is away with the other pair. */
 export const healKnown = (st: GameState) => allHeroes(st).some((h) => h.id === 'tobin');
@@ -174,7 +185,7 @@ export interface Stop {
   here: boolean;
   /** what the party has going on there, in words */
   note: string;
-  tag: '' | 'Reward' | 'Quest' | 'Notice';
+  tag: '' | 'Reward' | 'Notice';
 }
 
 /** The board that hangs in a town, once it does (Brindle has none until the last chapter). */
@@ -196,8 +207,9 @@ export function mapStops(st: GameState, map: MapDef): Stop[] {
     const news = count('open');
     const paid = claims || quests.some((e) => questTag(e) && e.state === 'report');
     const plural = (n: number, s: string) => `${n} ${s}${n > 1 ? 's' : ''}`;
-    const note = [...quests.map((e) => e.title), claims ? plural(claims, 'bounty reward') : '', news ? plural(news, 'new notice') : ''].filter(Boolean).join(', ');
-    return [{ town, x: w.x, y: w.y, here: town.id === at, note: note || (board && !boardCalls(st, board) ? 'Bounty board' : ''), tag: paid ? 'Reward' : quests.length ? 'Quest' : news ? 'Notice' : '' }];
+    // only where they were asked for: what they ask may be somewhere else, so such a town gets no tag of its own
+    const note = [quests.length ? `Asked for here: ${quests.map((e) => e.title).join(', ')}` : '', claims ? plural(claims, 'bounty reward') : '', news ? plural(news, 'new notice') : ''].filter(Boolean).join('. ');
+    return [{ town, x: w.x, y: w.y, here: town.id === at, note: note || (board && !boardCalls(st, board) ? 'Bounty board' : ''), tag: paid ? 'Reward' : news ? 'Notice' : '' }];
   });
 }
 

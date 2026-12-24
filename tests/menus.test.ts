@@ -5,11 +5,11 @@ import { ITEMS } from '../src/data/items';
 import { MAPS } from '../src/data/maps';
 import { SHOPS } from '../src/data/items';
 import { SKILLS } from '../src/data/skills';
-import { amounts, betterFor, betterForText, changes, gain, longChanges, sellPrice, shortChanges } from '../src/game/gear';
+import { amounts, betterFor, betterForText, changes, gain, longChanges, oldGear, sellPrice, shortChanges, tone, worthAll } from '../src/game/gear';
 import { CONTROLS, menuKey } from '../src/game/keys';
 import { settingRows, updateSettings } from '../src/game/session';
-import { heroStats, newGame, newHero, type GameState } from '../src/game/state';
-import { castInField, itemBlock, itemNoNeed, skillWasted, useItem } from '../src/game/useitem';
+import { canEquip, heroStats, newGame, newHero, statsWith, type GameState } from '../src/game/state';
+import { castInField, itemBlock, itemNoNeed, seedText, skillWasted, useItem } from '../src/game/useitem';
 
 /** a phone's window, inside its frame */
 const PANEL = 209;
@@ -42,6 +42,63 @@ describe('comparing gear', () => {
     expect(betterForText(st, 'moonstaff')).toBe('Better for Lyra.');
     expect(gain(hero('lyra'), 'weapon', undefined)).toBeLessThan(0);
     expect(betterForText(st, 'herb')).toBe('');
+  });
+});
+
+describe('what a hero lives by', () => {
+  it('no weapon or armor that costs it is ever called better, at any level, over any other', () => {
+    const life = { kael: 'atk', vex: 'atk', lyra: 'mag', tobin: 'mag' } as const;
+    const gear = Object.values(ITEMS).filter((i) => i.kind === 'weapon' || i.kind === 'armor');
+    for (const h of st.party)
+      for (const slot of ['weapon', 'armor'] as const) {
+        const mine = gear.filter((i) => i.kind === slot && canEquip(h.id, i.id));
+        for (const worn of mine)
+          for (const i of mine) {
+            h.equip = { [slot]: worn.id };
+            if (gain(h, slot, i.id) > 0.01) expect(statsWith(h, slot, i.id)[life[h.id as 'kael']], `${h.id}: ${worn.id} > ${i.id}`).toBeGreaterThanOrEqual(heroStats(h)[life[h.id as 'kael']]);
+          }
+      }
+  });
+  it('a minus is never good news', () => {
+    expect(tone([{ stat: 'mag', from: 57, to: 34 }, { stat: 'def', from: 1, to: 90 }], 5)).toBe(-1);
+    expect(tone([{ stat: 'atk', from: 5, to: 9 }])).toBe(1);
+    expect([tone([], 10), tone([], 0), tone([], -10)]).toEqual([1, 0, -1]);
+  });
+});
+
+describe('selling old gear in one go', () => {
+  const all = () => (st.inv = Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 2])));
+  it('never offers what would help someone, has a rule, or is no gear', () => {
+    all();
+    for (const h of st.party) h.equip = { weapon: { kael: 'steelsword', lyra: 'moonstaff', tobin: 'holymace', vex: 'fang' }[h.id], armor: Object.keys(ITEMS).find((i) => ITEMS[i].kind === 'armor' && canEquip(h.id, i)), accessory: 'heartstone' };
+    const old = oldGear(st);
+    expect(old).toContain('shortsword');
+    for (const id of old) {
+      expect(betterFor(st, id), id).toEqual([]);
+      expect(ITEMS[id].perk, id).toBeUndefined();
+      expect(['weapon', 'armor', 'accessory']).toContain(ITEMS[id].kind);
+    }
+    expect(worthAll(st, ['shortsword'])).toBe(2 * sellPrice('shortsword'));
+  });
+  it('keeps what an empty hand, someone away or someone not met yet could use', () => {
+    st.inv = { shortsword: 1, club: 1 };
+    hero('kael').equip = {};
+    hero('tobin').equip = { weapon: 'holymace' };
+    expect(oldGear(st)).toEqual(['club']);
+    st.party = st.party.filter((h) => h.id !== 'tobin');
+    expect(oldGear(st)).toEqual([]);
+  });
+});
+
+describe('seeds', () => {
+  it('say what they would do before they are gone', () => {
+    const h = hero('kael');
+    const text = seedText(ITEMS.sunseed, h);
+    st.inv = { sunseed: 1 };
+    const [from, to] = text.match(/\d+/g)!.map(Number);
+    expect(heroStats(h).hp).toBe(from);
+    useItem(st, ITEMS.sunseed, h);
+    expect(heroStats(h).hp).toBe(to);
   });
 });
 

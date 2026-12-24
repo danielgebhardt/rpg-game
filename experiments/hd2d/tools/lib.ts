@@ -110,7 +110,10 @@ globalThis.D = {
   /** tap rows by name, one list after another (a list that wants a second tap gets it) */
   async pick(...labels) {
     const h = window.__hd;
-    const row = (l) => [...document.querySelectorAll('.list:not(.stale) .row')].reverse().find((r) => !r.closest('.leaving') && (r.querySelector('.row-label') ?? r).textContent.includes(l));
+    const name = (r) => (r.querySelector('.row-label') ?? r).textContent;
+    const rows = () => [...document.querySelectorAll('.list:not(.stale) .row')].reverse().filter((r) => !r.closest('.leaving'));
+    // the row with just that name, else the last one with it in ("Sell", not "Sell old gear")
+    const row = (l) => rows().find((r) => name(r) === l) ?? rows().find((r) => name(r).includes(l));
     for (const l of labels) {
       let r; const t0 = performance.now();
       while (!(r = row(l))) {

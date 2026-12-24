@@ -132,7 +132,10 @@ Object.assign(D, {
   /** wait for a row by name */
   async row(l, ms = 9000) {
     const t0 = performance.now(); let r;
-    while (!(r = D.rows().reverse().find((q) => (q.querySelector('.row-label') ?? q).textContent.includes(l)))) {
+    // the row with just that name, else the last one with it in ("Sell", not "Sell old gear")
+    const name = (q) => (q.querySelector('.row-label') ?? q).textContent;
+    const find = () => { const all = D.rows().reverse(); return all.find((q) => name(q) === l) ?? all.find((q) => name(q).includes(l)); };
+    while (!(r = find())) {
       if (performance.now() - t0 > ms) throw new Error('no row ' + l + ': ' + D.rows().map((e) => e.textContent));
       await D.step(1); await new Promise((q) => setTimeout(q, 10));
     }

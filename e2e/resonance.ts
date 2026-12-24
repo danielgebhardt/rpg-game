@@ -66,7 +66,7 @@ try {
   await shot('res-01-ember-kael');
   await expectTexts(['Ember Strike', 'Kindle', "Kael's own"], 'the Ember card shows Kael\'s own skill and capstone');
   await key('z', 500); // Attune to...
-  await expectTexts(['Attune to...', 'Flame Lance', 'Cauterize', 'Cinder Fang'], 'Attune to... lists each hero\'s skill');
+  await expectTexts(['Attune to... (tap again)', 'Flame Lance', 'Cauterize', 'Cinder Fang'], 'Attune to... lists each hero\'s skill');
   await key('ArrowDown');
   await key('ArrowDown');
   await shot('res-02-attune-preview');

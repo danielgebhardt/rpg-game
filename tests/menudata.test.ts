@@ -1,7 +1,7 @@
 /** What the menus by hero know: better gear, whose piece it is, healing, the bag's tabs, the map's towns, Help, and the arrow keys between boxes. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BOSS_ICONS, HERO_ICONS, LESSONS, lessons } from '../src/data/help';
+import { FOE_ICONS, HERO_ICONS, iconMet, LESSONS, lessons, sawIcons } from '../src/data/help';
 import { ITEMS } from '../src/data/items';
 import { MAPS } from '../src/data/maps';
 import { textWidth } from '../src/engine/textures';
@@ -82,6 +82,15 @@ describe('the first page', () => {
     hero('lyra').mp = 0;
     expect(healPreview(st).why).toBe('Not enough MP.');
   });
+  it('says who has fallen, not that everyone is well', () => {
+    hero('lyra').hp = 0;
+    expect(healPreview(st).why).toBe('Lyra has fallen. Use a Phoenix Plume or Raise.');
+    hero('vex').hp = 0;
+    expect(healPreview(st).why).toMatch(/^Lyra and Vex have fallen/);
+    // the healer is down and someone is hurt: MP has nothing to do with it
+    [hero('lyra').hp, hero('vex').hp, hero('tobin').hp, hero('kael').hp] = [50, 50, 0, 1];
+    expect(healPreview(st).why).toMatch(/^Tobin has fallen/);
+  });
   it('counts free shards only while someone has room', () => {
     st.inv = { shard1: 1, shard2: 1 };
     st.party.forEach((h) => (h.attuned = undefined));
@@ -115,9 +124,10 @@ describe('the map', () => {
     const all = mapStops(st, MAPS.brindle);
     expect(all.map((s) => s.town.id)).toEqual(TOWNS.map((t) => t.id));
     expect(all.filter((s) => s.here).map((s) => s.town.id)).toEqual(['brindle']);
-    expect(all.find((s) => s.town.id === 'wyn')!.tag).not.toBe('Quest');
+    expect(all.find((s) => s.town.id === 'wyn')!.tag).toBe('');
     setFlag(st, 'grotto_quest');
-    expect(mapStops(st, MAPS.brindle).find((s) => s.town.id === 'wyn')!.tag).toBe('Quest');
+    // where it was asked for is not where it leads: said in words, no tag
+    expect(mapStops(st, MAPS.brindle).find((s) => s.town.id === 'wyn')).toMatchObject({ tag: '', note: expect.stringMatching(/^Asked for here: /) });
     setFlag(st, 'corin_home');
     expect(mapStops(st, MAPS.brindle).find((s) => s.town.id === 'wyn')!.tag).toBe('Reward');
     expect(rewards(st)).toBe(1);
@@ -136,20 +146,30 @@ describe('the map', () => {
 describe('Help', () => {
   const sources = ['src/game', 'src/game/scenes', 'src/data'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.ts') && f !== 'help.ts').map((f) => readFileSync(`${d}/${f}`, 'utf8'))).join('\n');
   it('opens on flags that the game really sets', () => {
-    const flags = [...HERO_ICONS, ...BOSS_ICONS, ...LESSONS].flatMap((e) => e.met ?? []);
+    const flags = [...HERO_ICONS, ...FOE_ICONS, ...LESSONS].flatMap((e) => e.met ?? []);
     const heart = (f: string) => f.startsWith('heart_') && /heart_\$\{/.test(sources);
     expect([...new Set(flags)].filter((f) => !sources.includes(f) && !heart(f))).toEqual([]);
   });
   it('has a picture for every icon in the original look', () => {
     const boot = readFileSync('src/game/scenes/BootScene.ts', 'utf8');
-    for (const i of [...HERO_ICONS, ...BOSS_ICONS]) expect(boot, i.icon).toContain(`'st_${i.icon}'`);
+    for (const i of [...HERO_ICONS, ...FOE_ICONS]) expect(boot, i.icon).toContain(`'st_${i.icon}'`);
+  });
+  it('explains an icon from the first time a battle shows it', () => {
+    const st = newGame();
+    const shell = FOE_ICONS.find((i) => i.icon === 'shell')!;
+    expect(iconMet(st, shell)).toBe(false);
+    sawIcons(st, ['shell', 'poison']);
+    expect(iconMet(st, shell)).toBe(true);
+    expect(iconMet(st, FOE_ICONS.find((i) => i.icon === 'mirror')!)).toBe(false);
+    // what is always there needs no note in the save
+    expect(st.flags).toEqual(['icon:shell']);
   });
   it('starts small and never gives a boss\'s mechanics away early', () => {
-    expect(BOSS_ICONS.every((i) => i.met?.length)).toBe(true);
+    expect(FOE_ICONS.every((i) => i.met?.length)).toBe(true);
     expect(lessons(newGame()).length).toBeLessThan(LESSONS.length);
   });
   it('fits its names in a phone\'s window', () => {
-    for (const i of [...HERO_ICONS, ...BOSS_ICONS]) expect(textWidth(i.name)).toBeLessThan(INSIDE - 14);
+    for (const i of [...HERO_ICONS, ...FOE_ICONS]) expect(textWidth(i.name)).toBeLessThan(INSIDE - 14);
     for (const l of LESSONS) expect(textWidth(l.title)).toBeLessThan(INSIDE);
   });
 });
