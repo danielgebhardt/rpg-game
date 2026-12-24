@@ -35,6 +35,8 @@
 
 /* menus */
 #ui .stats.wide { grid-template-columns: repeat(4, 1fr); }
+/* a long list scrolls; it never squeezes the numbers above it */
+#ui .stats { flex: none; }
 #ui .stats .up b { color: #a5e08a; }
 #ui .stats .down b { color: #f08a6b; }
 #ui .notes { display: grid; gap: 7px; font-size: 16px; line-height: 1.28; }

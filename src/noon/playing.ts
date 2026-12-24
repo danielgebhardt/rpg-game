@@ -4,7 +4,7 @@ import { HEROES } from './data/heroes';
 import { ITEMS } from './data/items';
 import type { NoonMap } from './data/maps';
 import { SKILLS } from './data/skills';
-import { rewards, type Battle } from './rules/battle';
+import { rewards, xpFor, type Battle } from './rules/battle';
 import { addItem, gainCp, gainXp, has, set } from './rules/state';
 import { noon, remember } from './session';
 import type { Ctx } from './story/ctx';
@@ -54,12 +54,14 @@ export async function playScene(id: string, c: Ctx, o: { here: () => boolean; ke
 /** Hands out what a won battle pays. */
 export function pay(b: Battle) {
   const st = noon();
-  const { xp, gold, cp } = rewards(b);
+  const { gold, cp } = rewards(b);
+  // everyone learns by their own level; what is told is the most anyone got
+  const xp = Math.max(...st.party.map((h) => xpFor(b, h.level)));
   st.gold += gold;
   const lines: string[] = [];
   for (const h of st.party) {
     const name = HEROES[h.id].name;
-    if (gainXp(h, xp)) lines.push(`${name} is now level ${h.level}!`);
+    if (gainXp(h, xpFor(b, h.level))) lines.push(`${name} is now level ${h.level}!`);
     for (const s of gainCp(h, cp)) lines.push(`${name} learned ${SKILLS[s].name}!`);
   }
   return { xp, gold, cp, lines };

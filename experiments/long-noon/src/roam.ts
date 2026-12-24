@@ -126,6 +126,7 @@ export class Roam {
       this.stage.scene.add(q.group);
       this.chests.set(c.id, q);
     }
+    this.headStart();
     this.me = this.walker(person(st.party[0].id), st.x, st.y, st.dir);
     this.refresh();
     this.snapCam();
@@ -139,6 +140,11 @@ export class Roam {
     }
     const script = st.then ?? (first ? 'intro' : this.map.arrive?.find((a) => (!a.unless || !has(st, a.unless)) && (!a.if || has(st, a.if)))?.script);
     if (script) void this.run(script);
+  }
+
+  /** Just arrived: foes near the way in give the party a moment before they move. */
+  private headStart() {
+    for (const b of this.beasts) b.stunned = Math.max(b.stunned, this.anim.now + 1000);
   }
 
   leaveStage() {
@@ -866,6 +872,7 @@ export class Roam {
     for (const w of this.band) Object.assign(w, { x: me.x, y: me.y, px: me.x, py: me.y });
     Object.assign(noon(), { x: me.x, y: me.y, dir: me.dir });
     this.busy = false;
+    this.headStart();
     this.keepGame();
     const b = this.beastAt(me.x, me.y);
     if (b && !b.spot.still) void this.meet(b, false);

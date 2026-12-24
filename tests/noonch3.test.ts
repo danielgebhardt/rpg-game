@@ -78,7 +78,7 @@ describe('new rules of chapter 3', () => {
     const b = startBattle(party(13)(), 'drain', seeded(5));
     const u = b.foes[0];
     u.hp = 900;
-    u.moves = ['f_gulp', 'f_suck'];
+    u.moves = ['f_draingulp', 'f_suck'];
     u.at = -1;
     act(b);
     expect(u.hp).toBeGreaterThan(900);

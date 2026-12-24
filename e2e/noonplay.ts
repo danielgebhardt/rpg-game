@@ -346,6 +346,11 @@ export async function enter(row: 'Continue' | 'New Game' | 'Try again') {
   await sleep(100);
   await top('choose', 'the title menu');
   await press(row);
+  if (row === 'Continue') {
+    // more than one save: the newest is on top
+    await sleep(250);
+    if ((await look()).title && (await look()).top === 'choose') await key('Enter');
+  }
   await until('window.__rpg.world.active', row);
 }
 /** Opens the page with this save in the autosave slot, and continues it. */

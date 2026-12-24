@@ -41,7 +41,7 @@ describe('new rules of chapter 5', () => {
     const b = startBattle(party(20)(), 'magpie', seeded(1));
     for (const [i, h] of b.heroes.entries()) h.at = i;
     b.foes[0].at = 50;
-    const seen = forecast(b, 4, { wait: true });
+    const seen = forecast(b, 4, { kind: 'wait' });
     expect(seen[0]).toMatchObject({ side: 'foe', idx: 0 });
     act(b, { kind: 'wait' });
     expect(current(b)).toBe(b.foes[0]);

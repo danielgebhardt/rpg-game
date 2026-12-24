@@ -11,6 +11,7 @@ import { HERO_IDS } from '../data/heroes';
 import { newGame, rest, trialState, type NoonState } from '../rules/state';
 import { latest } from '../save';
 import { afterDefeat, bringInto, NEW_GAME, pickSave, placeName } from '../savemenu';
+import { HELP } from '../lessons';
 import { setNoon } from '../session';
 import { backdrop } from './backdrop';
 import { callingsMenu, saveWindows } from './menus';
@@ -20,13 +21,6 @@ const FIGHTS = [
   { troop: 'pack', label: 'Dune pack', note: 'Three quick beasts.' },
   { troop: 'haze', label: 'Heat haze', note: 'Foes that use magic.' },
   { troop: 'gnomon', label: 'Boss: The Gnomon', note: 'It reads the sun, and it reads where you stand.' },
-];
-const HOW = [
-  'The strip at the top shows who acts next, heroes and foes together. Blue is yours, red is theirs.',
-  'Some turns are in the sun: you hit a quarter harder there, but you are easier to hurt until you act again.',
-  'Turns in the shade cost half the MP, and one blow in five misses you until you act again.',
-  'Wait lets the next one in line go first, so you can step into the shade, or out of it.',
-  'Some skills move turns. Pick one and the strip shows what it would change before you agree to it.',
 ];
 const ROW = 22;
 
@@ -63,6 +57,10 @@ export class NoonTitle extends Phaser.Scene {
     this.cameras.main.fadeIn(250, 0, 0, 0);
     this.input.once('pointerdown', unlockAudio);
     this.input.keyboard?.once('keydown', unlockAudio);
+    // turned or resized: drawn again, but not under a keyboard that only takes some height
+    const shape = () => this.scale.gameSize.width !== W && this.scene.restart({});
+    this.scale.on('resize', shape);
+    this.events.once('shutdown', () => this.scale.off('resize', shape));
     void this.menu(data ?? {});
   }
 
@@ -134,7 +132,7 @@ export class NoonTitle extends Phaser.Scene {
       if (r < 0 || r === 5) return false;
       at = r;
       if (r === 3) await callingsMenu(ui, this.st, CALLING_IDS);
-      else if (r === 4) for (const s of HOW) await ui.say(s);
+      else if (r === 4) for (const s of HELP) await ui.say(s);
       else {
         for (const h of this.st.party) rest(h);
         this.st.inv = trialState().inv;

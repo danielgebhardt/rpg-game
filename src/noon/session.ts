@@ -1,7 +1,10 @@
 /** The Long Noon game being played, in either look. */
 import type { Dir } from '../data/maps';
+import { settings } from '../game/session';
 import { NOON_MAPS } from './data/world';
 import { allSaves, latestOwn, loadGame, readSave, type Saved } from './save';
+import type { AutoKind } from './rules/auto';
+import type { Battle } from './rules/battle';
 import { newGame, type NoonState } from './rules/state';
 import { SCRIPTS } from './story/scripts';
 
@@ -35,3 +38,9 @@ export function waysBack(): WayBack[] {
   const own = last?.slot === 'auto' ? latestOwn() : undefined;
   return [...(raw ? [{ load: () => readSave(raw) }] : []), ...[last, own].flatMap((s) => (s ? [{ save: s, load: () => loadGame(s.slot) }] : []))];
 }
+
+/** Auto or All out as it was running when the last fight ended, for the setting that keeps it on. */
+let kept: false | AutoKind = false;
+export const keepAuto = (mode: false | AutoKind) => void (kept = mode);
+/** What a fight starts with: nothing unless the setting is on, and never against a boss. */
+export const autoKept = (b: Battle) => (settings().keepAuto && !b.boss ? kept : false);

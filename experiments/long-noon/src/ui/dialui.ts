@@ -5,7 +5,7 @@ import { portrait } from '../../../hd2d/src/ui/sprites';
 import { h, leave, type UI } from '../../../hd2d/src/ui/ui';
 import { ITEMS } from '../../../../src/noon/data/items';
 import { SKILLS, skillFacts, type StatusId } from '../../../../src/noon/data/skills';
-import { canRun, canUse, canWait, forecast, inShade, duetsLeft, duetsNow, planFor, skillCost, type Battle, type Plan, type Ref, type Side, type Unit } from '../../../../src/noon/rules/battle';
+import { canRun, canUse, canWait, forecast, inShade, duetsLeft, duetsNow, skillCost, tryItem, tryOut, type Action, type Battle, type Ref, type Side, type Unit } from '../../../../src/noon/rules/battle';
 import { foeFace } from '../cast';
 
 export interface Shown { hp: number; mp: number; shield: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean; /** hurt that it has put off */ owed: number; asleep: boolean }
@@ -89,10 +89,10 @@ export class DialUI {
 
   // ------------------------------------------------------------------ the strip
 
-  /** The turns to come. `plan` shows them as they'd be after a move being considered; `mark` points out someone's. */
-  strip(plan: Plan = {}, mark: Ref[] = [], slide = false) {
+  /** The turns to come. `move` shows them as they'd be after it; `mark` points out someone's. */
+  strip(move?: Action, mark: Ref[] = [], slide = false) {
     const n = Math.max(8, Math.min(12, Math.floor((this.ui.root.clientWidth - 16) / 52)));
-    const line = forecast(this.b, n, plan);
+    const line = forecast(this.b, n, move);
     this.bar.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
     this.bar.replaceChildren(
       ...line.map((s, i) => {
@@ -201,7 +201,7 @@ export class DialUI {
       for (;;) {
         const r = await this.ui.choose(CMDS.map((c) => ({ label: c[0].toUpperCase() + c.slice(1), icon: CMD_ICON[c], disabled: !can[c] })), {
           host: this.cmd,
-          onMove: (i) => this.strip(CMDS[i] === 'defend' ? { time: 0.7 } : CMDS[i] === 'wait' && can.wait ? { wait: true } : {}),
+          onMove: (i) => this.strip(CMDS[i] === 'defend' ? { kind: 'defend' } : CMDS[i] === 'wait' && can.wait ? { kind: 'wait' } : undefined),
         });
         if (extra) return extra;
         if (r >= 0) return CMDS[r];
@@ -221,7 +221,7 @@ export class DialUI {
       (i) => {
         this.info(sk[i].desc, `${skillFacts(sk[i])}${mate(sk[i]) ? `\n${this.b.ranks[sk[i].id] > 1 ? `When ${mate(sk[i])!.name}'s turn is one of the next two` : `When ${mate(sk[i])!.name}'s turn is next`}. It uses both turns. ${['Done already in this battle', 'Once more in this battle', 'Twice in this battle'][duetsLeft(this.b, sk[i].id)]}.` : ''}`);
         // the strip shows what the skill would do to it
-        this.strip(planFor(this.b, u, sk[i]));
+        this.strip(tryOut(this.b, sk[i]));
       },
       Math.max(0, ids.indexOf(last ?? '')),
     );
@@ -236,7 +236,7 @@ export class DialUI {
     const ids = this.bag();
     const r = await this.picker('Items', '', ids.map((id) => ({ label: ITEMS[id].name, right: `×${this.b.inv[id]}`, icon: ICONS.item })), (i) => {
       this.info(ITEMS[ids[i]].desc);
-      this.strip({ time: 0.8 });
+      this.strip(tryItem(this.b, ids[i]));
     }, 0);
     this.strip();
     return r < 0 ? null : ids[r];

@@ -5,7 +5,7 @@ import { CALLINGS, CALLING_IDS } from '../src/noon/data/callings';
 import { FOES, TROOPS } from '../src/noon/data/foes';
 import { SKILLS, skillFacts } from '../src/noon/data/skills';
 import { NOON_SONGS } from '../src/noon/songs';
-import { act, canAct, current, forecast, planFor, shadeAt, skillCost, startBattle, type Battle, type Unit } from '../src/noon/rules/battle';
+import { act, canAct, current, forecast, shadeAt, skillCost, startBattle, type Battle, type Unit } from '../src/noon/rules/battle';
 import { allOutAct, repeatAct } from '../src/noon/rules/auto';
 import { CHARMS, MAX_RANK } from '../src/noon/data/charms';
 import { carry, gainCp, heroSkills, newHero, setCalling, strengthen, trialState } from '../src/noon/rules/state';
@@ -46,7 +46,7 @@ describe('the Dial', () => {
         const target = SKILLS[id].target === 'ally' ? (u.idx + 1) % 4 : SKILLS[id].target === 'self' ? u.idx : 0;
         // out of the shade nothing misses, so the push always lands
         b.foes[0].lit = 'sun';
-        const seen = forecast(b, 8, planFor(b, u, SKILLS[id], target)).slice(1);
+        const seen = forecast(b, 8, { kind: 'skill', skill: id, target }).slice(1);
         act(b, { kind: 'skill', skill: id, target });
         expect(forecast(b, 7), id).toEqual(seen);
       }
@@ -56,7 +56,7 @@ describe('the Dial', () => {
     const b = start();
     const u = toHero(b);
     const line = forecast(b, 4);
-    const seen = forecast(b, 4, { wait: true });
+    const seen = forecast(b, 4, { kind: 'wait' });
     act(b, { kind: 'wait' });
     expect(forecast(b, 4)).toEqual(seen);
     expect([current(b).side, current(b).idx]).toEqual([line[1].side, line[1].idx]);
