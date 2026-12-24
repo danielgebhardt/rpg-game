@@ -17,6 +17,8 @@ import { savesMenu, toTitle, type SaveWindows } from '../savemenu';
 import { noon } from '../session';
 import { WAIT_HERE } from '../story/ctx';
 import { questLog } from '../story/quests';
+import { castSkill, healBy, itemBlock, itemHelps, skillBlock, skillHelps, useItem } from '../useitem';
+import { HELP } from '../lessons';
 import { person } from './tex';
 
 const ROW = 18;
@@ -150,7 +152,6 @@ export const saveWindows = (ui: UI, y?: number): SaveWindows => ({
   },
 });
 
-const healBy = (sk: Skill, h: Hero) => Math.round(heroStats(h).mag * sk.power);
 
 export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> {
   const st = noon();
@@ -164,7 +165,7 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
     for (;;) {
       party.redraw();
       info.setText(`${st.gold} G  ${fmtTime(st.playtime)}`);
-      const opts = ['Items', ...(st.party.some((h) => heroSkills(h).includes('heal')) ? ['Quick Heal'] : []), 'Skills', 'Gear', ...(Object.keys(st.charms).length ? ['Charms'] : []), 'Heroes', 'Quests', 'Save', 'Settings', 'Title', 'Close'];
+      const opts = ['Items', ...(st.party.some((h) => heroSkills(h).includes('heal')) ? ['Quick Heal'] : []), 'Skills', 'Gear', ...(Object.keys(st.charms).length ? ['Charms'] : []), 'Heroes', 'Quests', 'Save', 'Settings', 'Help', 'Title', 'Close'];
       const y = party.bottom + 3;
       const r = await ui.choose(opts, { x: ui.panelX, y, w: 88, row: ROW, maxRows: Math.min(opts.length, Math.floor((ui.H - y - 14) / ROW)), start: at });
       if (r < 0 || opts[r] === 'Close') return;
@@ -186,6 +187,9 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
           if (await savesMenu(saveWindows(ui, y))) return 'title';
           break;
         case 'Settings': await options(ui, y); break;
+        case 'Help':
+          for (const l of HELP) await ui.say(l);
+          break;
         case 'Title':
           if (await toTitle(saveWindows(ui))) return 'title';
       }
@@ -214,23 +218,13 @@ async function items(ui: UI, st: NoonState, party: Party) {
     const order = ['use', 'weapon', 'armor', 'key'];
     const ids = Object.keys(st.inv).sort((a, b) => order.indexOf(ITEMS[a].kind) - order.indexOf(ITEMS[b].kind));
     if (!ids.length) return ui.toast('Your bag is empty.');
-    const r = await list(ui, party.bottom + 3, ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: ITEMS[i].kind !== 'use' })), (i) => [ITEMS[ids[i]].desc, ...(statLine(ITEMS[ids[i]]) ? [[statLine(ITEMS[ids[i]]), COLORS.dim] as [string, number]] : [])], { start: Math.min(at, ids.length - 1) });
+    const r = await list(ui, party.bottom + 3, ids.map((i) => ({ label: ITEMS[i].name, right: `x${st.inv[i]}`, disabled: !!itemBlock(st, ITEMS[i]) })), (i) => [ITEMS[ids[i]].desc, ...[statLine(ITEMS[ids[i]]), itemBlock(st, ITEMS[ids[i]])].filter(Boolean).map((t): [string, number] => [t, COLORS.dim])], { start: Math.min(at, ids.length - 1) });
     if (r < 0) return;
     at = r;
     const it = ITEMS[ids[r]];
-    const who = await party.pick((h) => (it.revive ? h.hp <= 0 : h.hp > 0));
+    const who = await party.pick((h) => itemHelps(it, h));
     if (who < 0) continue;
-    const h = st.party[who];
-    const s = heroStats(h);
-    if ((it.hp && h.hp >= s.hp) || (it.mp && h.mp >= s.mp) || it.cure) {
-      sfx('bump');
-      ui.toast('It would be wasted.');
-      continue;
-    }
-    if (it.revive) h.hp = Math.round(s.hp * it.revive);
-    if (it.hp) h.hp = Math.min(s.hp, h.hp + it.hp);
-    if (it.mp) h.mp = Math.min(s.mp, h.mp + it.mp);
-    addItem(st, it.id, -1);
+    useItem(st, it, st.party[who]);
     sfx('heal');
     party.redraw();
   }
@@ -243,22 +237,14 @@ async function skills(ui: UI, st: NoonState, party: Party) {
   let at = 0;
   for (;;) {
     const sk = [...heroSkills(h), ...heroDuets(st, h)].map((id) => SKILLS[id]);
-    const can = (s: Skill) => !!s.field && s.status !== 'cure' && h.mp >= s.mp;
-    const r = await list(ui, party.bottom + 3, sk.map((s) => ({ label: s.name, right: `${s.mp}`, disabled: !can(s) })), (i) => [sk[i].desc, [skillFacts(sk[i]) + (can(sk[i]) ? '. Tap again to use.' : ''), COLORS.dim]], { title: `${HEROES[h.id].name}  MP ${h.mp}`, start: at });
+    const why = (s: Skill) => skillBlock(st, h, s);
+    const r = await list(ui, party.bottom + 3, sk.map((s) => ({ label: s.name, right: `${s.mp}`, disabled: !!why(s) })), (i) => [sk[i].desc, [skillFacts(sk[i]) + `. ${why(sk[i]) || 'Tap again to use.'}`, COLORS.dim]], { title: `${HEROES[h.id].name}  MP ${h.mp}`, start: at });
     if (r < 0) return;
     at = r;
     const s = sk[r];
-    let to = st.party.filter((x) => x.hp > 0);
-    if (s.target !== 'allies') {
-      const t = await party.pick((x) => (s.target === 'deadAlly' ? x.hp <= 0 : x.hp > 0));
-      if (t < 0) continue;
-      to = [st.party[t]];
-    }
-    h.mp -= s.mp;
-    for (const x of to) {
-      const m = heroStats(x).hp;
-      x.hp = s.status === 'revive' ? Math.round(m * s.power) : Math.min(m, x.hp + healBy(s, h));
-    }
+    const t = s.target === 'allies' ? undefined : await party.pick((x) => skillHelps(s, x));
+    if (t !== undefined && t < 0) continue;
+    castSkill(st, h, s, t === undefined ? undefined : st.party[t]);
     sfx('heal');
     party.redraw();
   }
@@ -370,14 +356,14 @@ async function toHd(ui: UI) {
 async function options(ui: UI, y: number) {
   for (let at = 0; ; ) {
     const c = settings();
-    const r = await ui.choose([{ label: 'Music', right: c.music ? 'On' : 'Off' }, { label: 'Sound', right: c.sound ? 'On' : 'Off' }, { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] }, { label: 'Party bar', right: c.partyBar ? 'On' : 'Off' }, { label: 'Look', right: LOOK_NAME['2d'] }], { x: ui.panelX, y, w: 170, row: ROW, start: at });
+    const r = await ui.choose([{ label: 'Music', right: c.music ? 'On' : 'Off' }, { label: 'Sound', right: c.sound ? 'On' : 'Off' }, { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] }, { label: 'Party bar', right: c.partyBar ? 'On' : 'Off' }, { label: 'Keep Auto on', right: c.keepAuto ? 'On' : 'Off' }, { label: 'Look', right: LOOK_NAME['2d'] }], { x: ui.panelX, y, w: 170, row: ROW, start: at });
     if (r < 0) return;
     at = r;
-    if (r === 4) {
+    if (r === 5) {
       await toHd(ui);
       continue;
     }
-    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }][r]);
+    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { keepAuto: !c.keepAuto }][r]);
   }
 }
 

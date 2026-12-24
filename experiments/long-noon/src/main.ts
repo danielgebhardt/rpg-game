@@ -20,6 +20,7 @@ import { DialView } from './dial';
 import { Roam } from './roam';
 import { TitleView, titleMenu } from './title';
 import { callingsMenu } from './ui/menus';
+import { HELP } from '../../../src/noon/lessons';
 import './ui/noon.css';
 
 declare const __APP_VERSION__: string;
@@ -79,7 +80,7 @@ async function trial() {
     at = await ui.choose([...FIGHTS, { label: 'Callings', sub: 'Change what each hero can do' }, { label: 'How turns work', sub: 'The strip at the top of a battle' }, 'Back'], { title: 'Test battles', start: at });
     if (at < 0 || at === 5) return;
     if (at === 3) await callingsMenu(ui, st, CALLING_IDS);
-    else if (at === 4) await howTo();
+    else if (at === 4) for (const s of HELP) await ui.say(s);
     else {
       for (const u of st.party) rest(u);
       st.inv = trialState().inv;
@@ -91,15 +92,6 @@ async function trial() {
       void ui.fade(false, 300);
     }
   }
-}
-async function howTo() {
-  for (const s of [
-    'The strip at the top shows who acts next, heroes and foes together. Blue is yours, red is theirs.',
-    'Some turns are in the sun: you hit a quarter harder there, but you are easier to hurt until you act again.',
-    'Turns in the shade cost half the MP, and one blow in five misses you until you act again.',
-    'Wait lets the next one in line go first, so you can step into the shade, or out of it.',
-    'Some skills move turns. Pick one and the strip shows what it would change before you agree to it.',
-  ]) await ui.say(s);
 }
 
 /** The site's offline copy is made from its main page; whoever opens this page first gets it here. */

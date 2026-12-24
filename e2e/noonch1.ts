@@ -62,9 +62,9 @@ await finish(async () => {
   await key('x');
   await top('choose', 'the menu');
   await press('Save');
-  await sleep(60);
+  await sleep(100);
   await press('Slot 1');
-  await sleep(60);
+  await sleep(100);
   if (!(await page.evaluate(() => localStorage.getItem('dawnshard2.save.v1')))) fail('Save did nothing');
   await leave();
   tell('leaving town', await look());
@@ -168,11 +168,7 @@ await finish(async () => {
   await page.reload();
   await until('window.__rpg?.title.on', 'opening screen again');
   await shot('18-continue');
-  await top('choose', 'the title menu');
-  await press('Continue');
-  await sleep(200);
-  await press('Autosave');
-  await until('window.__rpg.world.active', 'Continue');
+  await enter('Continue');
   s = await settle();
   flag(s, 'ch1_done');
   if (await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('dawnshard.save') || k.startsWith('dawnshard.auto')))) fail('wrote a first-game save');

@@ -3,6 +3,8 @@
  * one. They come from side quests and bosses, never from shops, and sea glass makes one stronger at a campfire.
  * What they do is coded by id in rules/battle.ts; `power` is the number at each rank.
  */
+import { byId } from './byid';
+
 export interface Charm {
   id: string;
   name: string;
@@ -35,7 +37,7 @@ const list: Charm[] = [
   { id: 'kitestring', name: 'Ball of String', about: 'All of it. Somebody has wound it up again, very neatly.', rule: (n) => `Act straight after another hero and you hit ${pct(n)} harder.`, power: [0.12, 0.2, 0.3] },
   { id: 'otherglove', name: 'The Other Glove', about: 'The left one. It has been looking for you.', rule: (n) => `Use an item on somebody else, and ${n >= 1 ? 'all' : pct(n)} of its HP and MP come to you as well.`, power: [0.5, 0.75, 1] },
 ];
-export const CHARMS: Record<string, Charm> = Object.fromEntries(list.map((c) => [c.id, c]));
+export const CHARMS: Record<string, Charm> = byId(list);
 /** Sea glass to go from this rank to the next. */
 export const RANK_COST = [3, 6];
 export const MAX_RANK = 3;

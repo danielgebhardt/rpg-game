@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOES } from '../src/noon/data/foes';
 import { SKILLS } from '../src/noon/data/skills';
-import { act, ATTACK, canUse, current, forecast, inShade, night, planFor, startBattle, type Battle } from '../src/noon/rules/battle';
+import { act, canUse, current, forecast, inShade, night, startBattle, type Battle } from '../src/noon/rules/battle';
 import { newGame, newHero, type Hero } from '../src/noon/rules/state';
 import { many, seeded } from './noonsim';
 
@@ -86,7 +86,7 @@ describe('new rules of chapter 10', () => {
     owl.at = 1e6;
     for (let i = 1; i < FOES.nightowl.dozes!.at; i++) act(b, { kind: 'attack', target: 0 });
     const plain = forecast(b, 3);
-    const plan = forecast(b, 3, planFor(b, current(b), ATTACK, 0));
+    const plan = forecast(b, 3, { kind: 'attack', target: 0 });
     expect(plain[1].side).toBe('hero');
     expect(plan[1].side).toBe('foe');
   });

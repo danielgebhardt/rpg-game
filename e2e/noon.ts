@@ -10,6 +10,13 @@ const MENU = `window.__rpg.battle.on && !window.__rpg.battle.b.over && ${TOP} ==
 const battle = <T,>(f: string) => page.evaluate((f) => (0, eval)(`((b) => ${f})(window.__rpg.battle)`), f) as Promise<T>;
 const words = () => page.evaluate(() => (window as any).__flat?.labels().join(' ') ?? document.querySelector('#ui')!.textContent!);
 
+/** Fights on with a button until the battle is over; it hands the turn back when things go wrong. */
+async function toTheEnd(button: string) {
+  const over = `!window.__rpg.battle.on || !!window.__rpg.battle.b.over`;
+  for (const end = Date.now() + 60_000; Date.now() < end && !(await page.evaluate(over)); await sleep(40)) if (await page.evaluate(MENU)) await press(button);
+  await until(over, `${button} to end the fight`, 1000);
+}
+
 await finish(async () => {
   // a first-game save, to prove nothing here touches it
   await page.goto(HOME);
@@ -51,8 +58,7 @@ await finish(async () => {
   await until(`${MENU} && window.__rpg.battle.b.turn > ${t0}`, 'a turn after a skill');
   await press('Wait');
   await until(MENU, 'a turn after waiting');
-  await press('Auto');
-  await until(`!window.__rpg.battle.on || window.__rpg.battle.b.over`, 'Auto to finish the pack', 60_000);
+  await toTheEnd('Auto');
   for (let i = 0; i < 40 && (await battle<boolean>('b.on')); i++) await key('Enter'), await sleep(60);
   if (await battle<boolean>('b.on')) fail('the fight never closed');
   console.log('ok: skill, Wait, Auto');
@@ -65,7 +71,7 @@ await finish(async () => {
   await press('All out');
   await until(`window.__rpg.battle.shown.foe[0].charging`, 'the boss to wind up', 60_000);
   await shot('9-windup');
-  await until(`!window.__rpg.battle.on || window.__rpg.battle.b.over`, 'the boss fight to end', 60_000);
+  await toTheEnd('All out');
   for (let i = 0; i < 40 && (await battle<boolean>('b.on')); i++) await key('Enter'), await sleep(60);
   console.log('ok: a boss from start to finish');
 
