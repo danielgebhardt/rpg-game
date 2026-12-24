@@ -14,7 +14,8 @@ import { foeFace } from '../cast';
 export type Answer = Command | TurnKey;
 
 const SLOW = '<svg viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#a07028" stroke="#0c0a14" stroke-width="2.5"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6h9M7.5 18h9M8.5 6c0 4 7 8 7 12M15.5 6c0 4-7 8-7 12"/></g></svg>';
-const BADGE: Record<string, string> = { ...STATUS_ICONS, slow: SLOW };
+/** the status icons of this game's battles */
+export const BADGE: Record<string, string> = { ...STATUS_ICONS, slow: SLOW };
 const WAIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3.5 2"/></svg>';
 const DUET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 14M19 5L9 19M4 9l4-3M20 9l-4-3"/></svg>';
 const TOOL: Record<TurnKey, [string, string]> = { auto: ['Auto', ICONS.auto], allout: ['All out', ICONS.allout], repeat: ['Repeat', ICONS.repeat], duet: ['Duet', DUET] };

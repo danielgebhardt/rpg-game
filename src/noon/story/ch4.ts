@@ -8,7 +8,7 @@ import { board, type Bounty } from './kit';
 
 /** Where the salt cart goes, and what has to have happened first. */
 const STOPS = [
-  { map: 'oldharbour', name: 'The Old Harbour', x: 20, y: 8, dir: 'down' }, { map: 'flats', name: 'The Glass Flats', x: 31, y: 38, dir: 'up' },
+  { map: 'oldharbour', name: 'The Old Harbor', x: 20, y: 8, dir: 'down' }, { map: 'flats', name: 'The Glass Flats', x: 31, y: 38, dir: 'up' },
   { map: 'orchard', name: 'The Tall Orchard', x: 24, y: 41, dir: 'up', from: 'ch4_done' }, { map: 'avenue', name: 'The Long Avenue', x: 23, y: 46, dir: 'up', from: 'saw_avenue' },
 ] as const;
 const dunnGo = async (c: Ctx) => {

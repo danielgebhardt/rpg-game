@@ -9,7 +9,7 @@ import { canAct, canRun, canUse, canWait, duetsLeft, partner, skillCost, type Ac
 export const TURN_KEYS = { ...ROUND_KEYS, duet: 'f' } as const;
 export type TurnKey = keyof typeof TURN_KEYS;
 export const turnKey = (key: string) => (Object.keys(TURN_KEYS) as TurnKey[]).find((k) => TURN_KEYS[k] === key.toLowerCase());
-export const controls: typeof CONTROLS = CONTROLS.map((c) => ({ ...c, lines: c.lines.map(([a, b]): [string, string] => (a === 'Q, E, R' ? ['Q, E, R, F', 'in battle: Auto, All out, Repeat, Duet'] : [a, b])) }));
+export const controls: typeof CONTROLS = CONTROLS.map((c) => ({ ...c, lines: c.lines.map(([a, b]): [string, string] => (a === 'Q, E, R' ? ['Q, E, R, F', 'Auto, All out, Repeat, Duet'] : [a, b])) }));
 
 export type Command = 'attack' | 'skill' | 'item' | 'defend' | 'wait' | 'run';
 export const COMMANDS: Command[] = ['attack', 'skill', 'item', 'defend', 'wait', 'run'];

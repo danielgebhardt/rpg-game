@@ -178,8 +178,8 @@ export class DialScene extends Phaser.Scene {
     const n = this.b.foes.length;
     const foes = this.b.foes.map((f, i) => {
       const key = foe(this, f.id);
-      const w = this.textures.get(key).getSourceImage().width;
-      const sc = f.foe!.boss ? Math.max(1, Math.floor(((W * 0.62) / w) * 2) / 2) : Math.min(1.5, (W * 0.36) / w);
+      const { width: w, height: tall } = this.textures.get(key).getSourceImage();
+      const sc = f.foe!.boss ? Math.max(1, Math.floor(Math.min((W * 0.62) / w, (field * 0.78 + 30) / tall) * 2) / 2) : Math.min(1.5, (W * 0.36) / w);
       const x = n === 1 ? W * 0.33 : W * (i % 2 ? 0.42 : 0.22);
       const y = n === 1 ? top + field * 0.78 : top + field * (0.45 + (0.48 * i) / Math.max(1, n - 1));
       const v = add(key, x, y, sc);
@@ -390,13 +390,14 @@ export class DialScene extends Phaser.Scene {
       }
     });
     const label = (x: number, s: string, c: number) => this.strip.add(this.add.bitmapText(Math.round(x), SLOT_H + 4, FONT, s).setOrigin(0.5, 0).setTint(c));
-    label(SLOT_W / 2, 'Now', 0xffffff);
+    if (line[0].shade) label(SLOT_W / 2 + 10, 'Now, shade', 0xb8a8ff);
+    else label(SLOT_W / 2, 'Now', 0xffffff);
     // name each stretch of shade once
     for (let i = 1; i < line.length; i++) {
-      if (!line[i].shade || (i > 1 && line[i - 1].shade)) continue;
+      if (!line[i].shade || line[i - 1].shade) continue;
       let j = i;
       while (line[j + 1]?.shade) j++;
-      if (j > i || i > 1) label(((i + j + 1) * SLOT_W) / 2, 'Shade', 0xb8a8ff);
+      label(((i + j + 1) * SLOT_W) / 2, 'Shade', 0xb8a8ff);
       i = j;
     }
   }
@@ -614,11 +615,11 @@ export class DialScene extends Phaser.Scene {
     const mate = (s: Skill) => (s.pair ? b.heroes.find((x) => x !== u && s.pair!.includes(x.id)) : undefined);
     const duet = (s: Skill) => {
       const m = mate(s);
-      return m ? ` ${b.ranks[s.id] > 1 ? `When ${m.name}'s turn is one of the next two` : `When ${m.name}'s turn is next`}. It uses both turns. ${['Done already in this battle', 'Once more in this battle', 'Twice in this battle'][duetsLeft(b, s.id)]}.` : '';
+      return m ? `\n${b.ranks[s.id] > 1 ? `When ${m.name}'s turn is one of the next two` : `When ${m.name}'s turn is next`}. It uses both turns. ${['Done already in this battle', 'Once more in this battle', 'Twice in this battle'][duetsLeft(b, s.id)]}.` : '';
     };
     const why = sk.map((s) => battleBlock(b, u, s));
     const r = await this.ui.choose(
-      sk.map((s, i) => ({ label: s.name, right: b.away.includes(s.id) ? 'In a drawer' : `${skillCost(b, s, u)}`, disabled: !!why[i] })),
+      sk.map((s, i) => ({ label: s.name, right: b.away.includes(s.id) ? 'In a drawer' : `${mate(s) ? `${mate(s)!.name}  ` : ''}${skillCost(b, s, u)}`, disabled: !!why[i] })),
       {
         ...this.listBox(sk.length, 14), title: `MP ${u.mp}/${u.mmp}${inShade(b) ? '  half cost' : ''}`, tapSelects: true, start: Math.max(0, ids.indexOf(this.lastSkill[u.idx])),
         onMove: (k) => {

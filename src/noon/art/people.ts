@@ -18,7 +18,7 @@ export const PEOPLE: Record<string, Look> = {
   nw_farmer: { hair: 0x7a5a30, clothes: 0x8a9a4a, pants: 0x5a4a30 },
   nw_guard: { hair: 0x4a3020, clothes: 0x5a6a8a, pants: 0x3a3a4a, hat: 'helm', hatColor: 0xa0a8b8 },
   nw_orrin: { hair: 0xf0f0f0, clothes: 0x4a4a58, pants: 0x2a2a30, accent: 0xffd860, skin: 0xa87850 },
-  // Solenne and its old harbour
+  // Solenne and its old harbor
   nw_teo: { hair: 0xe8e0d0, clothes: 0x3a8a7a, pants: 0x3a3a4a, accent: 0xf0d050, skin: 0xe8b890 },
   nw_juno: { hair: 0x2a1c1c, clothes: 0xf0b838, pants: 0x8a3a2a, skin: 0x8a5a3c, accent: 0xffffff, hat: 'helm', hatColor: 0xf6dc80 },
   nw_sunguard: { hair: 0x5a3a2a, clothes: 0xf0c048, pants: 0x9a4a34, skin: 0xd8a078, accent: 0xffffff, hat: 'helm', hatColor: 0xf6dc80 },

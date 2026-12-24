@@ -762,7 +762,8 @@ export function act(b: Battle, a?: Action): Ev[] {
   }
   if (u.side === 'hero') {
     b.prev = u.idx;
-    if (a?.kind === 'skill') b.fresh = true;
+    // a duet is nobody's in particular: it can't be put away, and neither can what came before it
+    if (a?.kind === 'skill') b.fresh = !SKILLS[a.skill].pair;
   }
   if (b.foes.filter(alive).length < standing) time *= 1 - charm(u, 'whistle');
   return endTurn(b, u, time, evs);

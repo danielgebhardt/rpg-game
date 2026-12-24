@@ -75,7 +75,7 @@ export const CH7: Record<string, Script> = {
       await c.say('She said "They will be hungry, after all those stairs".', 'Lubbock');
       await c.say('She\'s wide awake. She\'s hanging on so hard. I can feel it in my hands.', 'Smudge');
     }
-    if (!(await c.ask('To the palace, then?', 'Lubbock'))) return c.say('I\'ll just shut my... I\'ll be here.', 'Lubbock');
+    if (!(await c.ask(has(c.st, 'ch7_done') ? 'Back to the palace? I know the way. I could do it in my... No. Eyes open.' : 'To the palace, then?', 'Lubbock'))) return c.say('I\'ll just shut my... I\'ll be here.', 'Lubbock');
     set(c.st, 'ch7_start');
     return c.warp('avenue', 23, 46, 'up');
   },
@@ -220,9 +220,10 @@ export const CH7: Record<string, Script> = {
       await charm(c, 'nightlight');
       return got(c, 'seaglass', 3);
     }
-    await c.say('Ssh. First sleep they\'ve had in four hundred days. I daren\'t so much as fold a sheet.', 'Matron');
+    const over = has(st, 'ch10_done');
+    await c.say(over ? 'In at ten and up at seven, like anybody. I count them in, and I count them out. And I\'m always three short.' : 'Ssh. First sleep they\'ve had in four hundred days. I daren\'t so much as fold a sheet.', 'Matron');
     await c.say('There are three empty beds.', 'Smudge');
-    await c.say('Sleepwalkers. They\'ve been on their feet for so long that the feet don\'t know how to stop. They got up again at about seven and went out of the door, with their eyes shut.', 'Matron');
+    await c.say('Sleepwalkers. They\'ve been on their feet for so long that the feet don\'t know how to stop. ' + (over ? 'Morning or night, it\'s all one to them. Out of the door they go, with their eyes shut.' : 'They got up again at about seven and went out of the door, with their eyes shut.'), 'Matron');
     if (!(await c.ask('They\'ll come to harm out there. Would you turn them round, if you see them? GENTLY?', 'Matron'))) return;
     set(st, 'walk_quest');
     c.refresh();
@@ -440,7 +441,7 @@ export const CH7: Record<string, Script> = {
     await c.say('For a while nobody can say anything at all. Then Captain Aurel, of all people, clears his throat.');
     await c.say('It can\'t be noon everywhere. That\'s only geography. If it\'s all on THIS side, then somewhere round the back of the world there\'s a coast that hasn\'t had a morning for four hundred and thirty days.', 'Captain Aurel');
     await c.say('...They\'ll have something to say to it, too.', 'Maris');
-    await c.say('End of chapter 7. Bram has a ship, in the Old Harbour, and has never been asked to sail round the back of the world. Griff\'s cart will take you there from the orchard.');
+    await c.say('End of chapter 7. Bram has a ship, in the Old Harbor, and has never been asked to sail round the back of the world. Griff\'s cart will take you there from the orchard.');
   },
 };
 

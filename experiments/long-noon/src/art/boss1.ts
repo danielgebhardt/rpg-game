@@ -13,7 +13,7 @@ export const barnacle = (k: Kit, x: number, y: number, z: number, r: number) => 
   k.B(DARK, x, y, z + r * 1.75, r * 0.42, r * 0.36, 1);
 };
 
-/** Old Pinch: a crab as old as the harbour, with an anchor grown into its shell. */
+/** Old Pinch: a crab as old as the harbor, with an anchor grown into its shell. */
 export function oldpinch(): Drawn {
   const k = new Kit(262, 196, [4, 6]);
   const shell = mat(0xb04a34, 'stone', { bump: 0.8, gloss: 0.35 });

@@ -4,7 +4,8 @@ import { amounts } from '../../../hd2d/core/game/gear';
 import { controls } from '../../../../src/noon/orders';
 import { settingRows, settings, updateSettings } from '../../../hd2d/core/game/session';
 import { fmtTime } from '../../../hd2d/src/ui/fieldmenu';
-import { ICONS, STATUS_ICONS, type IconName } from '../../../hd2d/src/ui/icons';
+import { ICONS, type IconName } from '../../../hd2d/src/ui/icons';
+import { BADGE } from './dialui';
 import { bar, HERO, Screen, stat, type Company } from '../../../hd2d/src/ui/screen';
 import { figure, portrait } from '../../../hd2d/src/ui/sprites';
 import { ACT, MORE, TAB, delay, h, type Row, type Tabs, type UI } from '../../../hd2d/src/ui/ui';
@@ -217,7 +218,7 @@ const gearTab: HeroTab = async (s, st, u, tabs, start) => {
   const rows: Row[] = SLOTS.map((k) => ({ label: ITEMS[u.gear[k] ?? '']?.name ?? 'Nothing', sub: SLOT_NAME[k], icon: ICONS[k], right: better.includes(k) ? 'Better in bag ›' : '›', rightColor: better.includes(k) ? GOOD : undefined }));
   if (Object.keys(st.charms).length) {
     const free = !u.charm && freeCharms(st).length;
-    rows.push({ label: u.charm ? CHARMS[u.charm].name : 'No charm', sub: u.charm ? charmRule(st, u.charm) : 'Charm', icon: ICONS.accessory, right: free ? 'One is free ›' : '›', rightColor: free ? GOOD : undefined });
+    rows.push({ label: u.charm ? CHARMS[u.charm].name : 'No charm', sub: u.charm ? charmRule(st, u.charm) : 'Charm', icon: ICONS.accessory, right: free ? `${free} free ›` : '›', rightColor: free ? GOOD : undefined });
   }
   rows.push({ label: 'Best gear', cls: 'act-row', disabled: !better.length });
   const r = await s.choose(rows, { host: s.box('body fit'), start: start[0], tabs, head: statGrid(u) });
@@ -372,7 +373,7 @@ async function charms(s: Screen, st: NoonState) {
     const r = await s.choose(ids.map((id) => charmRow(st, id, holder(st, id) ? heroName(holder(st, id)!) : 'Free', holder(st, id) ? undefined : GOOD)), { host: s.box('body'), infoHost: s.info(), tapSelects: true, start: at, action: 'Give to…', info: (i) => charmInfo(st, ids[i]) });
     if (r < 0) return;
     at = r;
-    const who = await pickHero(s, st, CHARMS[ids[r]].name, charmRule(st, ids[r]), undefined, (u) => (u.charm === ids[r] ? 'Carries it. Tap to put it away' : u.charm ? `Has ${the(CHARMS[u.charm].name)}` : 'Has no charm'));
+    const who = await pickHero(s, st, CHARMS[ids[r]].name, charmRule(st, ids[r]), undefined, (u) => (u.charm === ids[r] ? 'Carries it. Tap to put it away' : charmTaken(st, u, ids[r]) ? charmTaken(st, u, ids[r]) : u.charm ? `Has ${the(CHARMS[u.charm].name)}` : 'Has no charm'));
     if (who < 0) continue;
     const u = st.party[who];
     s.ui.toast(giveCharm(st, u, u.charm === ids[r] ? '' : ids[r]), 2200);
@@ -445,7 +446,7 @@ async function helpPage(s: Screen, st: NoonState, tab = 0) {
     else if (tab === 1)
       for (const i of HELP_ICONS.filter((x) => !x.met || has(st, x.met))) {
         const row = p.appendChild(h('div', 'helpline'));
-        row.appendChild(h('div')).innerHTML = STATUS_ICONS[i.icon];
+        row.appendChild(h('div')).innerHTML = BADGE[i.icon];
         row.appendChild(h('span', '', i.text)).prepend(h('b', '', i.name));
       }
     else

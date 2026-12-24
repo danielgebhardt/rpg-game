@@ -34,7 +34,10 @@
 #ui .exclaim { position: absolute; left: 0; top: 0; margin: -44px 0 0 -10px; width: 20px; text-align: center; font: 900 40px/1 'Alegreya Sans'; color: #ffe08a; -webkit-text-stroke: 6px #2a1010; paint-order: stroke fill; }
 
 /* menus */
-#ui .stats.wide { grid-template-columns: repeat(4, 1fr); }
+/* all seven numbers of a hero in one row */
+#ui .stats.wide { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+#ui .stats.wide div { padding: 4px 0 3px; font-size: 11px; }
+#ui .stats.wide div b { display: block; margin: 0; font-size: 17px; }
 #ui .stats.five { grid-template-columns: repeat(5, 1fr); }
 #ui .grid-host { flex: none; margin: 0 0 8px; }
 /* a calling in a list: its name, whose it is, what comes next, and how far along it is */

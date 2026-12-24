@@ -117,7 +117,8 @@ export const CH9: Record<string, Script> = {
   },
   zeph: async (c) => {
     const { st } = c;
-    await c.say(has(st, 'ch9_done') ? 'It went a shade darker, for an hour, and they all lay down where they stood. I went round with blankets. I\'ve waited thirty years to go round with blankets.' : 'Welcome to the Soft Landing. Every bed\'s a cloud. Every floor\'s a cloud as well, so do try to be sure which one you are on.', 'Zephyrine');
+    // after the ending the news comes first (after.ts)
+    if (!has(st, 'ch10_done')) await c.say(has(st, 'ch9_done') ? 'It went a shade darker, for an hour, and they all lay down where they stood. I went round with blankets. I\'ve waited thirty years to go round with blankets.' : 'Welcome to the Soft Landing. Every bed\'s a cloud. Every floor\'s a cloud as well, so do try to be sure which one you are on.', 'Zephyrine');
     if (!(await c.ask('A bed? No charge. You can\'t hang on to money up here: it goes straight through.', 'Zephyrine'))) return;
     await night(c, 'You sleep without touching the sides.');
   },
@@ -185,7 +186,7 @@ export const CH9: Record<string, Script> = {
     await c.say('Up. ...Is anybody up?', 'The Weathercock');
     await c.say('Everybody\'s up. You did it. You can stop now.', 'Maris');
     await c.say('Oh, good. I did wonder. I couldn\'t see.', 'The Weathercock');
-    await c.say('Teo oils it, from the can that Sorrel gave you for the lamps. Then all four of you lean on the tail, and it swings round to the north. A long way below there is a sound like a carpet being unrolled.');
+    await c.say(`Teo oils it, from ${has(c.st, 'lamp_quest') ? 'the can that Sorrel gave you for the lamps' : 'the little can that he carries for clocks'}. Then all four of you lean on the tail, and it swings round to the north. A long way below there is a sound like a carpet being unrolled.`);
     await c.say('It puts its head under its iron wing. It was made with a wing that does that. It had never had a chance to find out.');
     if (!(await c.ask('There is just enough breeze left to float down to the clouds on. Go now?'))) return;
     await c.fadeOut(600);

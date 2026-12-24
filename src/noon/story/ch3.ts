@@ -19,7 +19,7 @@ const joins = async (c: Ctx, id: HeroId, gear: Hero['gear']) => {
   await c.say(`${d.name} joins the party!`);
   await c.say(`${d.talent.name}: ${d.talent.desc}`);
 };
-/** What it costs to put the harbour back up. */
+/** What it costs to put the harbor back up. */
 export const REBUILD = { hb_kitchen: 500, hb_forge: 1200, hb_clock: 2000 } as const;
 async function rebuild(c: Ctx, flag: keyof typeof REBUILD, who: string, ask: string) {
   if (!(await c.ask(`${ask} ${REBUILD[flag]} gold?`, who))) return false;
@@ -230,7 +230,7 @@ export const CH3: Record<string, Script> = {
     await c.say('It takes hold of Smudge\'s sleeve. It weighs nothing at all.');
   },
 
-  // ------------------------------------------------------------------ the Old Harbour, put back up
+  // ------------------------------------------------------------------ the Old Harbor, put back up
   harbourWell: (c) => c.say('Cold, and deep, and so dark you can see a star in it.'),
   harbourFolk: (c) => by(c, 'Eel Seller', [
     ['hb_clock', 'It struck five and I went home. I WENT HOME. I\'d forgotten that was what it was for.'],
@@ -273,7 +273,7 @@ export const CH3: Record<string, Script> = {
       }
     };
     await board(c, BOUNTIES, {
-      title: 'THE OLD HARBOUR',
+      title: 'THE OLD HARBOR',
       purse: 'The purse is under the board, in a sock.',
       empty: 'The board says: "GONE FISHING. BACK AT SIX." Somebody has underlined "six" three times.',
       more: [
@@ -289,7 +289,7 @@ export const CH3: Record<string, Script> = {
     if ((await c.battle('drain')) !== 'win') return;
     set(c.st, 'beat_drain');
     c.refresh();
-    await c.say('It goes down itself, with a long rude noise. The board in the Old Harbour will pay for this.');
+    await c.say('It goes down itself, with a long rude noise. The board in the Old Harbor will pay for this.');
   },
   taxman: async (c) => {
     await c.say('A brass engine stands in the yard, clicking. A roll of paper comes out of it, with your names at the top.');
@@ -297,7 +297,7 @@ export const CH3: Record<string, Script> = {
     if ((await c.battle('taxman')) !== 'win') return;
     set(c.st, 'beat_taxman');
     c.refresh();
-    await c.say('It prints one last line: "ERROR IN YOUR FAVOR." The board in the Old Harbour will pay for this.');
+    await c.say('It prints one last line: "ERROR IN YOUR FAVOR." The board in the Old Harbor will pay for this.');
   },
 
   // ------------------------------------------------------------------ Meridian House

@@ -62,7 +62,7 @@ export const CH8: Record<string, Script> = {
     const { st } = c;
     const wet = has(st, 'beat_lure');
     await c.say(has(st, 'ch8_done') ? 'She lifts, and she drops. Lifts, and drops. I\'d forgotten that a deck did that. I could cry.' : wet ? 'She\'s floating! I was making toast and the toast MOVED.' : 'She\'s dry, but she isn\'t stuck. I can kedge her off with a rope and some language, if you need to go back.', 'Bram');
-    if (!(await c.ask('Back to the Old Harbour?', 'Bram'))) return;
+    if (!(await c.ask('Back to the Old Harbor?', 'Bram'))) return;
     return c.warp('oldharbour', 17, 32, 'up');
   },
   coastSignA: (c) => c.say('"OWLIGHT, west. BEACH, east. MORNING, ______." The last part has been rubbed out and written in again a great many times.'),
@@ -166,11 +166,12 @@ export const CH8: Record<string, Script> = {
       await charm(c, 'lifebuoy');
       return got(c, 'seaglass', 3);
     }
-    await c.say('We put the clocks by the lamps, here. Up for day. Down for night. Someone has to decide, so I do.', 'Sorrel');
-    await c.say('You decide when it\'s day?', 'Teo');
-    await c.say('I asked everybody first.', 'Sorrel');
+    const over = has(st, 'ch10_done');
+    await c.say(over ? 'I used to put the clocks by the lamps, here. Up for day. Down for night. I was the one who decided. And now it only HAPPENS.' : 'We put the clocks by the lamps, here. Up for day. Down for night. Someone has to decide, so I do.', 'Sorrel');
+    await c.say(over ? 'Do you mind?' : 'You decide when it\'s day?', 'Teo');
+    await c.say(over ? 'I sleep in!' : 'I asked everybody first.', 'Sorrel');
     await c.say('Teo writes that down.');
-    if (!(await c.ask('There are three on the shore that I can\'t get out to. They\'re for boats. There aren\'t any boats. But it isn\'t right, a shore with no lamps. Would you take the oil?', 'Sorrel'))) return;
+    if (!(await c.ask('There are three on the shore that I can\'t get out to. They\'re for boats. ' + (over ? 'And there ARE boats, now, and half the time it\'s dark. Would you take the oil?' : 'There aren\'t any boats. But it isn\'t right, a shore with no lamps. Would you take the oil?'), 'Sorrel'))) return;
     set(st, 'lamp_quest');
     await c.say('She gives you a can, very carefully, with both hands.');
   },
@@ -212,8 +213,9 @@ export const CH8: Record<string, Script> = {
   ], 'It\'s so dark that I can\'t see my own buttons. It\'s extraordinarily restful.'),
   bolster: async (c) => {
     const { st } = c;
-    await c.say(has(st, 'ch8_done') ? 'There\'s moonlight on my good quilts. I went round and opened every curtain in the place.' : has(st, 'beat_lure') ? 'We\'ve got our two men back. They have had four baths each, and they\'re up in the end room, telling everybody that it was the warmest morning they ever saw. We let them. They\'ll be all right.' : 'Welcome to the Dark Horse. It was called that before, I may say. I get tired of the joke.', 'Bolster');
-    if (!(await c.ask('A bed? It\'s always bedtime here. No charge: nobody\'s ever sure which night it is.', 'Bolster'))) return;
+    // after the ending the news comes first (after.ts)
+    if (!has(st, 'ch10_done')) await c.say(has(st, 'ch8_done') ? 'There\'s moonlight on my good quilts. I went round and opened every curtain in the place.' : has(st, 'beat_lure') ? 'We\'ve got our two men back. They have had four baths each, and they\'re up in the end room, telling everybody that it was the warmest morning they ever saw. We let them. They\'ll be all right.' : 'Welcome to the Dark Horse. It was called that before, I may say. I get tired of the joke.', 'Bolster');
+    if (!(await c.ask('A bed? ' + (has(st, 'ch10_done') ? 'Bedtime\'s when it gets dark. No charge: I\'m still getting used to it myself.' : 'It\'s always bedtime here. No charge: nobody\'s ever sure which night it is.'), 'Bolster'))) return;
     await night(c, 'You sleep like stones at the bottom of a well.');
   },
   owlBed: (c) => c.say('The sheets are turned down. There is a card on the pillow: "YOU WILL BE WOKEN FOR THE MORNING. WHENEVER IT IS."'),

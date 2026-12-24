@@ -298,7 +298,7 @@ export const MAPS6: Record<string, NoonMap> = {
       '                                       ',
     ],
     npcs: [],
-    foes: [{ id: 'x1', x: 8, y: 21, troop: 'coat2', roam: 2 }, { id: 'x2', x: 30, y: 21, troop: 'candle3', roam: 2 }, { id: 'x3', x: 20, y: 19, troop: 'coatcandle', roam: 1 }],
+    foes: [{ id: 'x1', x: 8, y: 21, troop: 'coat2', roam: 2 }, { id: 'x2', x: 30, y: 21, troop: 'candle3', roam: 2 }, { id: 'x3', x: 21, y: 20, troop: 'coatcandle', roam: 1 }],
     warps: [
       { x: 19, y: 32, to: 'under', tx: 24, ty: 7, dir: 'down' }, { x: 4, y: 18, to: 'nadir2', tx: 4, ty: 15, dir: 'down' }, { x: 34, y: 18, to: 'nadir2', tx: 34, ty: 15, dir: 'down' }, { x: 19, y: 16, to: 'nadir2', tx: 19, ty: 17, dir: 'down' },
     ],
@@ -348,7 +348,7 @@ export const MAPS6: Record<string, NoonMap> = {
       '                                       ',
     ],
     npcs: [],
-    foes: [{ id: 'y1', x: 7, y: 16, troop: 'candleblot', roam: 2 }, { id: 'y2', x: 30, y: 17, troop: 'coat2', roam: 2 }, { id: 'y3', x: 20, y: 7, troop: 'coatcandle', roam: 1 }, { id: 'y4', x: 20, y: 28, troop: 'candle3', roam: 1 }],
+    foes: [{ id: 'y1', x: 7, y: 16, troop: 'candleblot', roam: 2 }, { id: 'y2', x: 30, y: 17, troop: 'coat2', roam: 2 }, { id: 'y3', x: 20, y: 7, troop: 'coatcandle', roam: 1 }, { id: 'y4', x: 21, y: 27, troop: 'candle3', roam: 1 }],
     warps: [{ x: 4, y: 14, to: 'nadir1', tx: 4, ty: 19, dir: 'down' }, { x: 34, y: 14, to: 'nadir1', tx: 34, ty: 19, dir: 'down' }, { x: 19, y: 16, to: 'nadir1', tx: 19, ty: 17, dir: 'down' }, { x: 19, y: 31, to: 'nadir3', tx: 14, ty: 23, dir: 'up' }],
     chests: [{ id: 'n_nad3', x: 22, y: 9, item: 'seaglass', count: 3 }, { id: 'n_nad4', x: 10, y: 14, item: 'coolwater', count: 3 }, { id: 'n_nad5', x: 16, y: 28, gold: 900 }], triggers: [],
     levers: [{ x: 33, y: 18, flag: 'sm6p' }, { x: 5, y: 18, flag: 'sm6q' }, { x: 16, y: 5, flag: 'sm6r' }],

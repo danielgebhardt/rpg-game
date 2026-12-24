@@ -28,8 +28,8 @@ export async function lookUp(c: Ctx, who: Looker): Promise<boolean> {
   if (has(st, 'ch10_done')) return lookLate(c, who);
   if (who === 'jory') await c.say('Is there going to be a STAR? I\'ve never seen a star. Tamsin says they\'re like salt. I\'ll look up NOW. I\'ll look up till my neck goes!', 'Jory');
   if (who === 'bedboy') {
-    await c.say('I look up all the time. I\'m in bed. It\'s all ceiling. Can they carry me out?', 'Ezra');
-    await c.say('I\'ll carry you out myself.', 'Juno');
+    await c.say('I look up all the time. I\'m in bed. It\'s all LEAVES. Can they push me out from under the tree?', 'Ezra');
+    await c.say('I\'ll push you myself.', 'Juno');
   }
   if (who === 'oldgent') {
     await c.say('I gave up on them. Four hundred and forty days I\'ve lain there with a pillow on my face, and I never once thought about the stars. Do you know, I\'d be honored. What\'s her name?', 'Old Man');
@@ -363,7 +363,7 @@ export const CH10: Record<string, Script> = {
   },
   stopEventide: async (c) => {
     c.music('noonWalk');
-    await c.say('They have carried the beds out onto the grass. All of them. Wenna is going up and down between them, with her sleeves rolled up, telling people that they are not to get excited.');
+    await c.say('They have turned all of the beds round, to face the west. Wenna is going up and down between them, with her sleeves rolled up, telling people that they are not to get excited.');
     await c.say('The shadows of the apple trees go right across the village, and up the walls, and in at the windows.');
     await c.say('You took your time.', 'Ilse');
     await c.say('She is in her chair, by her easel, with a rug over her knees. She has got every color that she owns out on the grass.');
@@ -422,14 +422,16 @@ export const CH10: Record<string, Script> = {
     await c.say('It has been decided. By a vote. That we will keep hold of each other\'s hands.', 'Odalys');
     await c.say('In case it moves.', 'Benna');
     await c.say('Is it going to hurt?', 'Ines');
-    await c.say('She has got hold of Rafe\'s sleeve, over the line. He is awake. Pim has been pouring coffee into him since Thursday, and he is looking at her as if she were the thing that is about to come up.');
+    // he only wakes up if somebody brought him his letter
+    const awake = has(c.st, 'letters_done');
+    await c.say(!awake ? 'She has got hold of Rafe\'s sleeve, over the line. He is asleep, on his feet, with his chin on his chest. Somebody has put a scarf on him.' : 'She has got hold of Rafe\'s sleeve, over the line. He is awake. Pim has been pouring coffee into him since Thursday, and he is looking at her as if she were the thing that is about to come up.');
     await c.say('The Noon comes down the street. He is very low now, and very big again, and so red that you can look straight at him. He stops with his nose against the dark.');
     await c.say('EXCUSE ME', NOON);
     await c.say('And the line moves.');
     c.shake();
     await c.say('It goes over their feet, and up the front of the Day Store, without a sound. On the day side a hundred people breathe in. On the night side somebody\'s window has turned pink, and somebody who has not had a shadow for a year says, "Oh, there you ARE."');
     await c.say('I\'ll be up before you, tomorrow.', 'Ines');
-    await c.say('I\'ll be up when you are. That\'s... I think that\'s how it goes. Isn\'t it?', 'Rafe');
+    await c.say(awake ? 'I\'ll be up when you are. That\'s... I think that\'s how it goes. Isn\'t it?' : 'Zzz. ...Mm. ...Zzz.', 'Rafe');
     await c.say('Teo is writing it all down. The page has got wet. He goes on writing.');
   },
 
@@ -469,7 +471,7 @@ export const CH10: Record<string, Script> = {
   halEdge: (c) => c.say('I\'ll come when you call me. I would come now. My knees won\'t. It smells just the way it did, that night. Of dark, and candle.', 'Halcyon'),
   bramEdge: async (c) => {
     await c.say('I\'ve dropped the hook. I\'m not going any further. I\'ve a rule about sailing off the edge of things.', 'Bram');
-    if (!(await c.ask('Back to the Old Harbour for a bit?', 'Bram'))) return;
+    if (!(await c.ask('Back to the Old Harbor for a bit?', 'Bram'))) return;
     return c.warp('oldharbour', 17, 32, 'up');
   },
   edgeSign: (c) => c.say('"PRIVATE. Hawkers, circulars and dawns to the back door."'),
@@ -597,7 +599,7 @@ async function theNight(c: Ctx) {
   await c.say('And it is night.');
   await c.say('It is just an ordinary one. In a town on the Flats a bell rings, and people go up some steps with something hot, and the sea comes in over nine miles of salt, in the dark, faster than a horse. A boy with a stiff neck shouts, "THERE!"');
   await c.say('In a village in the orchard an old woman says, "Well, now that\'s a different sort of blue entirely", and sends somebody indoors for another canvas.');
-  await c.say('In Solenne nobody goes to bed at all. They sit out on their steps, and say "good evening" to each other. At eleven a captain says "good night" to a door, and somebody on the other side of it says "good night, Aurel".');
+  await c.say('In Solenne nobody goes to bed at all. They sit out on their steps, and say "good evening" to each other. At eleven a captain says "good night" to a door, out of habit. There is nobody behind it. She is out, after dark, with friends. He says it again, because he likes how it sounds.');
   await c.say('And over all the roofs, from one edge of the world to the other, so big that you couldn\'t see across them, the shadows are out.');
   await c.say('Go on, then! They\'re all up there. That\'s Dwindle, look, that\'s the whole of that HILL. Go on!', 'Maris');
   if (has(st, 'talk:maris-smudge:3')) {

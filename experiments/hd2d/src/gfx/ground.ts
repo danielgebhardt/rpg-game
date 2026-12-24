@@ -56,6 +56,8 @@ export function makeLand(map: MapDef, cells: Cell[][], filler: { base: string; o
     // water and roads run on past the edge
     const e = cells[clamp(y, 0, H - 1)][clamp(x, 0, W - 1)];
     if (map.kind === 'world') return e;
+    // a drop or a lake that reaches the edge doesn't end there
+    if (e.base === 'gap') return { ...e, solid: true, obj: undefined };
     const corner = (x < 0 || x >= W) && (y < 0 || y >= H);
     if (!corner && (e.base === 'water' || (!e.solid && !e.obj))) return { ...e, solid: true, obj: undefined };
     return outside;

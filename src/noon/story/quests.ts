@@ -45,8 +45,8 @@ const QUESTS: Quest[] = [
     title: 'The City of Noon', from: 'ch2_done',
     steps: [
       { until: 'ch3_start', text: 'Somebody has come aboard the Second Helping. Bram, on any jetty, will take you to the ship.' },
-      { until: 'teo_joined', text: 'Find out what is ticking, near the arch in the Old Harbour.' },
-      { until: 'saw_shop', text: 'Go through the cisterns, by the arch in the Old Harbour, to the clock shop in the city. Each big tank has a sluice.' },
+      { until: 'teo_joined', text: 'Find out what is ticking, near the arch in the Old Harbor.' },
+      { until: 'saw_shop', text: 'Go through the cisterns, by the arch in the Old Harbor, to the clock shop in the city. Each big tank has a sluice.' },
       { until: 'juno_city', text: 'Find Juno in the square, by the statue.' },
       { until: 'beat_aurel', text: 'Go up to the door of Meridian House, at the north end of the square.' },
       { until: 'beat_engine', text: 'Climb Meridian House. Levers swing the shutters, and the shadows with them.' },
@@ -56,7 +56,7 @@ const QUESTS: Quest[] = [
   {
     title: 'The Glass Flats', from: 'ch3_done',
     steps: [
-      { until: 'saw_flats', text: 'Griff\'s salt cart, by the Old Harbour\'s north gate, goes out to the Glass Flats.' },
+      { until: 'saw_flats', text: 'Griff\'s salt cart, by the Old Harbor\'s north gate, goes out to the Glass Flats.' },
       { until: 'met_sill', text: 'Talk to Oda in Sill, the village in the west of the Flats.' },
       { until: 'saw_ftower', text: 'Show the smoked glass to the tower\'s door, north over the ford.' },
       { until: 'beat_glass', text: 'Climb the Tower of Lenses. Levers turn the mirrors, and the beams with them.' },
@@ -100,7 +100,7 @@ const QUESTS: Quest[] = [
   {
     title: 'The Back of the World', from: 'ch7_done',
     steps: [
-      { until: 'saw_coast', text: 'Ask Bram, on the dock of the Old Harbour, to sail round the back of the world. Griff\'s cart stops there.' },
+      { until: 'saw_coast', text: 'Ask Bram, on the dock of the Old Harbor, to sail round the back of the world. Griff\'s cart stops there.' },
       { until: 'met_ebba', text: 'There are lamps to the west of the beach. Find out who lives there.' },
       { until: 'saw_song', text: 'Go down to the beach with Ebba. She is in the Morning Hall, at the north end of Owlight.' },
       { until: 'beat_lure', text: 'Something has moved into the Drowned Stair, in the cliffs north of the beach. Its bells move the water from one passage to another.' },
@@ -151,7 +151,7 @@ const QUESTS: Quest[] = [
   { title: 'Wanted: The Hedge Lion', from: 'b_lion', side: true, steps: [{ until: 'beat_lion', text: 'It is in the south-west garden of the Long Avenue.' }, { until: 'paid_lion', text: 'Collect the bounty at the board Below Stairs.' }] },
   { title: 'Lamps on the North Road', from: 'second_quest', side: true, steps: [{ until: 'beat_snuffer', text: 'Something is putting out the lamps in the north-east corner of the Undershade.' }, { until: 'vote_a', text: 'Tell Second, by the east gate of Ennelos.' }] },
   { title: 'Come Out, Come Out', from: 'hide_quest', side: true, steps: [{ until: 'vote_b', text: 'Find three small shadows hiding in the Undershade: one likes rocks, one goes as far as there is to go, and one can\'t resist an island. Then talk to Miss Umber.' }] },
-  { title: 'A Chair for Tarry', from: 'chair_quest', side: true, steps: [{ until: 'chair_made', text: 'Ask Halla, in the Old Harbour, for a bronze chair. She will need her forge.' }, { until: 'chair_done', text: 'Put the chair behind the statue in Solenne\'s square.' }, { until: 'chair_thanks', text: 'Go back to Tarry, in Ennelos.' }] },
+  { title: 'A Chair for Tarry', from: 'chair_quest', side: true, steps: [{ until: 'chair_made', text: 'Ask Halla, in the Old Harbor, for a bronze chair. She will need her forge.' }, { until: 'chair_done', text: 'Put the chair behind the statue in Solenne\'s square.' }, { until: 'chair_thanks', text: 'Go back to Tarry, in Ennelos.' }] },
   { title: 'Wanted: The Understudy', from: 'b_play', side: true, steps: [{ until: 'beat_play', text: 'It is on the stage of the Playhouse, at the north end of Ennelos.' }, { until: 'paid_play', text: 'Collect the bounty at the board in Ennelos. The Player in the Playhouse would like a word, too.' }] },
   { title: 'Wanted: The Inkwell', from: 'b_ink', side: true, steps: [{ until: 'beat_ink', text: 'It is in the east hall of the Still Water, east of the road.' }, { until: 'paid_ink', text: 'Collect the bounty at the board in Ennelos.' }] },
   { title: 'How to Make an Evening', from: 'colors_quest', side: true, steps: [{ until: 'colors_done', text: 'Bring Ilse marigold (wild, in the orchard\'s south-west), saffron (in the hive) and rosehips (inside the Grandfather).' }] },
@@ -160,10 +160,10 @@ const QUESTS: Quest[] = [
   { title: 'Two Steps More', from: 'tam_quest', side: true, steps: [{ until: 'beat_undertow', text: 'Look for Tamsin\'s son in the cave under the glass, over the ford and east.' }, { until: 'tam_found', text: 'Look into the glass at the far end of the cave.' }, { until: 'tam_done', text: 'Take the lantern to Tamsin, in the south-east of Sill.' }] },
   { title: 'Wanted: The Dust Devil', from: 'b_devil', side: true, steps: [{ until: 'beat_devil', text: 'It spins on the spot in the south-west of the Flats.' }, { until: 'paid_devil', text: 'Collect the bounty at the board in Sill.' }] },
   { title: 'Wanted: Old Thornglass', from: 'b_thorn', side: true, steps: [{ until: 'beat_thorn', text: 'It lies north of the ford, in the far west of the Flats.' }, { until: 'paid_thorn', text: 'Collect the bounty at the board in Sill.' }] },
-  { title: 'A Roof Over It', from: 'teo_joined', side: true, plain: true, steps: [{ until: 'hb_kitchen', text: 'Pay for repairs to the kitchen, at the board in the Old Harbour.' }, { until: 'hb_forge', text: 'Halla, in the Old Harbour, needs a roof for her forge.' }, { until: 'hb_clock', text: 'Pay for a clock in the Old Harbour\'s tower, at the board.' }] },
+  { title: 'A Roof Over It', from: 'teo_joined', side: true, plain: true, steps: [{ until: 'hb_kitchen', text: 'Pay for repairs to the kitchen, at the board in the Old Harbor.' }, { until: 'hb_forge', text: 'Halla, in the Old Harbor, needs a roof for her forge.' }, { until: 'hb_clock', text: 'Pay for a clock in the Old Harbor\'s tower, at the board.' }] },
   { title: 'The Small Shadow', from: 'lio_quest', side: true, steps: [{ until: 'lio_found', text: 'Lio\'s shadow went down the drain, into the first cistern. It likes dark corners.' }, { until: 'lio_done', text: 'Take the small shadow home to Lio, in the south-west of the city.' }] },
-  { title: 'Wanted: The Drain', from: 'b_drain', side: true, steps: [{ until: 'beat_drain', text: 'It sits in the far tank of the second cistern.' }, { until: 'paid_drain', text: 'Collect the bounty at the board in the Old Harbour.' }] },
-  { title: 'Wanted: The Collector', from: 'b_taxman', side: true, steps: [{ until: 'beat_taxman', text: 'It stands in the yard at the south-east of the city.' }, { until: 'paid_taxman', text: 'Collect the bounty at the board in the Old Harbour.' }] },
+  { title: 'Wanted: The Drain', from: 'b_drain', side: true, steps: [{ until: 'beat_drain', text: 'It sits in the far tank of the second cistern.' }, { until: 'paid_drain', text: 'Collect the bounty at the board in the Old Harbor.' }] },
+  { title: 'Wanted: The Collector', from: 'b_taxman', side: true, steps: [{ until: 'beat_taxman', text: 'It stands in the yard at the south-east of the city.' }, { until: 'paid_taxman', text: 'Collect the bounty at the board in the Old Harbor.' }] },
   { title: 'Ships\' Logs', from: 'logs_quest', side: true, steps: [{ until: 'logs_done', text: 'Find three ships\' logs on the Becalmed for Vex, in Halfway.' }] },
   { title: 'A Letter Across the Line', from: 'letters_quest', side: true, steps: [{ until: 'rafe_asleep', text: 'Take Ines\'s letter to Rafe, in Halfway, by the inn.' }, { until: 'letter_back', text: 'Rafe won\'t wake up. Ask Pim, wherever the ship\'s cook is cooking now, for strong coffee, and take it to him.' }, { until: 'letters_done', text: 'Take Rafe\'s answer to Ines on the day side.' }] },
   { title: 'Where Shadows Go', from: 'pen_met', side: true, steps: [{ until: 'beat_longsleep', text: 'Something heavy is lying in the north-west of the Cold Side\'s lower cave.' }, { until: 'pen_done', text: 'Go back to the shadows in the Cold Side\'s lower cave.' }] },

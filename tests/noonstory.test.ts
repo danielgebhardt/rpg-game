@@ -142,8 +142,37 @@ describe('what people say later', () => {
   });
 
   it('a town notices its evening, and nobody calls it noon after that', async () => {
-    for (const [step, maps] of [['stop1', /^(sill|flats)/], ['stop2', /^(orchard|eventide|ev_)/], ['stop3', /^(solenne|sol_|ennelos|en_)/], ['stop4', /^(halfway|hw_|strand)/]] as const)
+    for (const [step, maps] of [['stop1', /^(sill|flats)/], ['stop2', /^(orchard|eventide|ev_)/], ['stop3', /^(solenne|sol_|ennelos|en_)/], ['stop4', /^(halfway|hw_|strand|portwyn|pw_|oldharbour|avenue|downstairs|dn_)/]] as const)
       for (const n of people(at(step))) if (maps.test(n.map) && SINCE[n.talk!]?.noon && !SINCE[n.talk!].busy) expect((await play(n.talk!, at(step), n.map)).all, `${step}: ${n.id}`).not.toContain(SINCE[n.talk!].noon);
+  });
+});
+
+describe('later words fit what has happened', () => {
+  it('once the sun has moved, nobody calls it noon in a town it has not come down over yet', async () => {
+    for (const n of people(at('way'))) {
+      const s = SINCE[n.talk!];
+      if (!s?.noon || s.busy) continue;
+      const st = at('ch9', ...['rooster_done']);
+      st.flags.push('ch10_start');
+      expect.soft((await play(n.talk!, st, n.map, false)).all, `${n.map}/${n.id}`).not.toContain(s.noon);
+    }
+  });
+
+  it('news comes instead of a first greeting, not before it', async () => {
+    for (const [id, s] of Object.entries(SINCE)) if (s.met) {
+      const st = at('end');
+      const n = people(st).find((q) => q.talk === id);
+      if (!n) continue;
+      await play(id, st, n.map, false);
+      expect(has(st, s.met), id).toBe(true);
+      // and they still open the shop
+      const again = (await play(id, st, n.map, false)).all;
+      expect(again.length, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('nothing is called "the The"', async () => {
+    for (const [step] of STEPS) for (const n of people(at(step))) expect((await play(n.talk!, at(step), n.map)).all, `${step}: ${n.id}`).not.toMatch(/\b[Tt]he The\b/);
   });
 });
 

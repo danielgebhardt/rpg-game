@@ -49,7 +49,7 @@ export class NoonTitle extends Phaser.Scene {
     this.input.once('pointerdown', unlockAudio);
     this.input.keyboard?.once('keydown', unlockAudio);
     // turned or resized: drawn again, but not under a keyboard that only takes some height
-    const shape = () => this.scale.gameSize.width !== W && this.scene.restart({});
+    const shape = () => this.scale.gameSize.width !== W && this.scene.restart(data ?? {});
     this.scale.on('resize', shape);
     this.events.once('shutdown', () => this.scale.off('resize', shape));
     void this.menu(data ?? {});
@@ -70,6 +70,8 @@ export class NoonTitle extends Phaser.Scene {
     if (data.lost) {
       const st = await afterDefeat(win);
       if (st) return play(st);
+      // they chose the title instead: it stays that way when the screen is turned
+      data.lost = false;
     }
     await titleNews(win);
     for (;;) {

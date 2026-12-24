@@ -79,7 +79,7 @@ export function settingRows(): SettingRow[] {
     { label: 'Sound', sub: 'How loud everything else is', right: volume(c.sound, c.soundVol), next: () => { const [sound, soundVol] = quieter(c.sound, c.soundVol); return { sound, soundVol }; } },
     { label: 'Text speed', sub: 'How fast people talk', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed], next: () => ({ textSpeed: (c.textSpeed + 1) % 4 }) },
     { label: 'Battle speed', sub: 'How fast blows and spells play out', right: speed === 1 ? 'Normal' : speed < 2 ? 'Fast' : 'Fastest', next: () => ({ battleSpeed: SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] }) },
-    { label: 'Keep Auto on', sub: 'From one random fight to the next', right: c.keepAuto ? 'On' : 'Off', next: () => ({ keepAuto: !c.keepAuto }) },
+    { label: 'Keep Auto on', sub: 'Into the next fight, but never a boss', right: c.keepAuto ? 'On' : 'Off', next: () => ({ keepAuto: !c.keepAuto }) },
     { label: 'Screen shake', sub: 'Off also softens the flashes', right: c.calm ? 'Off' : 'On', next: () => ({ calm: !c.calm }) },
     { label: 'Party bar', sub: 'The party strip while exploring', right: c.partyBar ? 'On' : 'Off', next: () => ({ partyBar: !c.partyBar }) },
     { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: c.minimap !== false ? 'On' : 'Off', next: () => ({ minimap: c.minimap === false }) },

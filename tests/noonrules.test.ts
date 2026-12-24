@@ -255,6 +255,9 @@ describe('how turns work is taught in the first fights', () => {
     expect(told.length).toBe(5);
     expect(new Set(told).size).toBe(5);
     expect(told[0]).toContain('strip');
+    // whatever comes up first, Wait is explained once the sun and the shade have been
+    const at = (s: string) => told.findIndex((t) => t.includes(s));
+    expect(at('Wait lets')).toBeGreaterThan(Math.max(at('in the sun: you'), at('in the shade: skills')));
   });
 });
 

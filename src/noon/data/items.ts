@@ -124,7 +124,7 @@ export const ITEMS: Record<string, Item> = byId(list);
 export const SLOTS: Slot[] = ['weapon', 'armor'];
 
 export const SHOPS: Record<string, { name: string; stock: string[] }> = {
-  portwyn: { name: 'Harbour Store', stock: ['tonic', 'coolwater', 'bitterleaf', 'smelling', 'gaff', 'tallow', 'corkvest', 'smokedcloak'] },
+  portwyn: { name: 'Harbor Store', stock: ['tonic', 'coolwater', 'bitterleaf', 'smelling', 'gaff', 'tallow', 'corkvest', 'smokedcloak'] },
   solenne: { name: 'The Golden Hour', stock: ['tonic', 'strongtonic', 'coolwater', 'bitterleaf', 'smelling', 'sunblade', 'prismstaff', 'whitemail', 'gauzerobe'] },
   forge: { name: 'Halla\'s Forge', stock: ['coldiron', 'emberwand', 'smithapron'] },
   eventide: { name: 'The Windfall', stock: ['strongtonic', 'coolwater', 'bitterleaf', 'smelling', 'pruner', 'waxwand', 'barkmail', 'petalcoat'] },

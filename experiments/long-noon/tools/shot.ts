@@ -8,7 +8,7 @@ import { open } from './lib';
 const [out, ...what] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const wide = what[0] === 'wide' && what.shift();
-const g = await open(wide ? { w: 960, h: 540, dpr: 1 } : { dpr: 1.5 });
+const g = await open(wide ? { w: 960, h: 540, dpr: 1, ...(process.env.SIZE ? { w: +process.env.SIZE.split('x')[0], h: +process.env.SIZE.split('x')[1] } : {}) } : { dpr: 1.5 });
 for (const w of what) {
   const [kind, id, a, b] = w.split(':');
   const file = `${out}/${w.replace(/[^a-z0-9_]+/gi, '-')}.png`;

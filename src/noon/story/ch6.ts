@@ -44,7 +44,7 @@ export const CH6: Record<string, Script> = {
       await c.say('How do we get down?', 'Juno');
       await c.say('How does anybody? You find a long enough shadow, and you go to the end of it, and you don\'t stop.', 'Penumbra');
     }
-    if (!(await c.ask('Go down to the Undershade?', 'Penumbra'))) return c.say('It isn\'t going anywhere. It\'s only getting longer.', 'Penumbra');
+    if (!(await c.ask('Go down to the Undershade?', 'Penumbra'))) return c.say(has(c.st, 'ch10_done') ? 'As you like, dear. It comes and goes, now. Mornings and evenings are best.' : has(c.st, 'ch10_start') ? 'As you like, dear. It\'s getting longer again. I felt it go.' : has(c.st, 'ch7_done') ? 'As you like, dear. It\'s short, at noon, but it\'s all still there, if you know where to put your foot.' : 'It isn\'t going anywhere. It\'s only getting longer.', 'Penumbra');
     set(c.st, 'ch6_start');
     return c.warp('under', 26, 40, 'up');
   },
@@ -109,7 +109,7 @@ export const CH6: Record<string, Script> = {
       await c.say('She\'s eleven tons. I\'ve looked into it. No. But I did wonder... if there was a chair behind her. If it was bronze, and it cast a good strong shadow. I could lean.', 'Tarry');
       if (!(await c.ask('It\'s a foolish thing to ask for. Would you see if anyone could make one?', 'Tarry'))) return;
       set(st, 'chair_quest');
-      return c.say('Halla could. In the Old Harbour. She\'d do it just for the noise.', 'Juno');
+      return c.say('Halla could. In the Old Harbor. She\'d do it just for the noise.', 'Juno');
     }
     if (has(st, 'nadir_open')) return c.say('Go on down, then. I\'ll follow you, when I can make myself. It\'s a great many stairs, and I\'ve only ever done standing.', 'Tarry');
     if (votes(c) === 3) return moot(c);
