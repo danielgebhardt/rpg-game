@@ -53,7 +53,7 @@ export const MAPS2: Record<string, NoonMap> = {
     npcs: [
       { id: 'bram_wheel', x: 10, y: 17, look: 'nw_bram', dir: 'up', talk: 'bramWheel' },
       { id: 'juno_deck', x: 6, y: 12, look: 'nw_juno', dir: 'right', talk: 'junoDeck', showIf: 'ch2_done', hideIf: 'ch3_start' },
-      { id: 'pim_deck', x: 13, y: 11, look: 'nw_baker', talk: 'pim' },
+      { id: 'pim_deck', x: 13, y: 11, look: 'nw_baker', talk: 'pim', showIf: '!ch3_start', hideIf: 'landed+!ch2_done' },
     ],
     foes: [
       { id: 's1', x: 7, y: 7, troop: 'imp2', roam: 3, showIf: 'storm', hideIf: 'storm_1', flag: 'storm_1', then: 'stormCheck' },
@@ -99,7 +99,7 @@ export const MAPS2: Record<string, NoonMap> = {
     ],
     npcs: [
       { id: 'bram2', x: 14, y: 27, look: 'nw_bram', dir: 'right', talk: 'bramDock2' },
-      { id: 'pim2', x: 19, y: 27, look: 'nw_baker', dir: 'left', talk: 'pim' },
+      { id: 'pim2', x: 19, y: 27, look: 'nw_baker', dir: 'left', talk: 'pim', showIf: 'landed+!ch2_done|stop4+!ch10_done' },
       { id: 'ines', x: 9, y: 10, look: 'nw_ines', wander: true, talk: 'ines' },
       { id: 'rafe', x: 25, y: 10, look: 'nw_rafe', talk: 'rafe' },
       { id: 'gardener', x: 4, y: 19, look: 'nw_farmer2', wander: true, talk: 'gardener' },
@@ -134,7 +134,7 @@ export const MAPS2: Record<string, NoonMap> = {
       '#...........#',
       '######X######',
     ],
-    npcs: [{ id: 'odalys', x: 5, y: 5, look: 'nw_odalys', talk: 'odalys' }, { id: 'benna', x: 7, y: 5, look: 'nw_benna', talk: 'benna' }],
+    npcs: [{ id: 'odalys', x: 5, y: 5, look: 'nw_odalys', talk: 'odalys', hideIf: 'stop4+!saw_edge' }, { id: 'benna', x: 7, y: 5, look: 'nw_benna', talk: 'benna', hideIf: 'stop4+!saw_edge' }],
     warps: [], exit: { to: 'halfway', tx: 26, ty: 16 }, chests: [], triggers: [],
     objects: [{ x: 2, y: 2, script: 'hallShelf' }],
   },
@@ -449,7 +449,11 @@ export const MAPS2: Record<string, NoonMap> = {
       '##############################',
       '##############################',
     ],
-    npcs: [{ id: 'penumbra', x: 21, y: 4, look: 'nw_penumbra', talk: 'penumbra' }],
+    npcs: [
+      { id: 'penumbra', x: 21, y: 4, look: 'nw_penumbra', talk: 'penumbra', hideIf: 'pen_done+ch3_start|ch5_done' },
+      // she has moved on by then: somebody else tells the same trouble
+      { id: 'eave', x: 21, y: 4, look: 'nw_eave', talk: 'eave', showIf: 'ch5_done+!pen_done|eave_done' },
+    ],
     foes: [{ id: 'f1', x: 22, y: 16, troop: 'lure1', roam: 2 }, { id: 'f2', x: 12, y: 12, troop: 'lure2', roam: 3 }, { id: 'f3', x: 10, y: 20, troop: 'snail3', roam: 2 },
       { id: 'longsleep', x: 7, y: 5, troop: 'longsleep', still: 'longsleep', hideIf: 'beat_longsleep' }],
     warps: [{ x: 24, y: 24, to: 'coldside1', tx: 24, ty: 5, dir: 'down' }],

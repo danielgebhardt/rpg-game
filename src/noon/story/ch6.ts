@@ -31,10 +31,14 @@ export const CH6: Record<string, Script> = {
   // ------------------------------------------------------------------ the way down
   underDown: async (c) => {
     if (!has(c.st, 'ch6_start')) {
-      await c.say('There you are, dears. I\'ve walked all the way from the harbour. It\'s so much easier, now that there are shadows to walk on.', 'Penumbra');
+      if (has(c.st, 'pen_done')) await c.say('There you are, dears. I\'ve walked all the way from the harbor. It\'s so much easier, now that there are shadows to walk on.', 'Penumbra');
+      else {
+        await c.say('Somebody is standing just where the shade begins. She hasn\'t got anybody attached.');
+        await c.say(has(c.st, 'pen_met') ? 'There you are, dears. I couldn\'t go on lying in that cave and being frightened. I\'ve walked all the way. It\'s so much easier, now that there are shadows to walk on.' : 'Don\'t be alarmed, dears. I\'m Penumbra. I washed up on your side of the sea, with a lot of others, and I\'ve walked all the way back. It\'s so much easier, now that there are shadows to walk on.', 'Penumbra');
+      }
       await c.say('The Grandfather\'s shadow lies right across the orchard, as long as a street. This is the end of it. The ground here is a different color from the rest.');
       await c.say('You wanted the third tower. It\'s in the Undershade. That\'s where the rest of us went.', 'Penumbra');
-      await c.say('The rest? There were forty-one of you.', 'Maris');
+      await c.say(has(c.st, 'pen_done') ? 'The rest? There were forty-one of you.' : 'How many of you ARE there?', 'Maris');
       await c.say('Forty-one that washed up on YOUR side of the sea. Dear, there\'s a whole city.', 'Penumbra');
       await c.say('...', 'Smudge');
       await c.say('How do we get down?', 'Juno');
@@ -61,7 +65,7 @@ export const CH6: Record<string, Script> = {
   underSign: (c) => c.say('The sign has no board. Its shadow does. It says: "WEST: ENNELOS. EAST: THE STILL WATER. NORTH: NO."'),
   fisher6: (c) => by(c, 'Fisher', [
     ['ch6_done', 'He\'s started fishing in the evenings again, him upstairs. So I go up for that. Then I come back down and tell the fish about it.'],
-  ], 'I\'m the shadow of a man who fishes off the harbour wall. He\'s never caught anything. I\'ve caught nine. They\'re only the shadows of fish, but it\'s the principle.'),
+  ], 'I\'m the shadow of a man who fishes off the harbor wall. He\'s never caught anything. I\'ve caught nine. They\'re only the shadows of fish, but it\'s the principle.'),
   doorshade: async (c) => {
     if (has(c.st, 'ch6_done')) return c.say('I went up to have a look. He was asleep on the doorstep, with his mouth open. He looked so tired. I lay down flat, so that he\'d be more comfortable.', 'Doorkeeper');
     if (has(c.st, 'nadir_open')) return c.say('Tarry says you may. So you may. It\'s not locked. It never was. It\'s only that nobody ever came OUT.', 'Doorkeeper');
@@ -98,7 +102,7 @@ export const CH6: Record<string, Script> = {
     }
     if (has(st, 'chair_quest')) return c.say('It doesn\'t have to be a grand one. I expect that a stool would do.', 'Tarry');
     if (has(st, 'ch6_done')) {
-      await c.say('We went up. All of us, this evening, for an hour, to see. The fruit seller\'s shadow lay on the peaches, and they got SWEETER. He\'s been unbearable.', 'Tarry');
+      await c.say(has(st, 'ch7_done') ? 'We did have a week of it. We all went up, every evening, for an hour. The fruit seller\'s shadow lay on the peaches, and they got SWEETER. He\'s been unbearable.' : 'We went up. All of us, this evening, for an hour, to see. The fruit seller\'s shadow lay on the peaches, and they got SWEETER. He\'s been unbearable.', 'Tarry');
       await c.say('Did you?', 'Smudge');
       await c.say('I did my hour. It\'s only that she\'s made of stone, dear, mine is. She doesn\'t get tired, so she\'s never thought about it. Both hands up, from morning until night.', 'Tarry');
       await c.say('Somebody could move her.', 'Maris');
@@ -399,7 +403,7 @@ async function moot(c: Ctx) {
   await c.say('I\'m no good at this. I only know one thing, and Dwindle had to help me to remember it.', 'Smudge');
   await c.say('We think that she let us go. But we used to go every night. We\'d do our day, and lie about on the grass, and be tall at tea time, and then it would get dark, and we\'d be OFF. All of us together, over the roofs. You remember. You must.', 'Smudge');
   await c.say('It isn\'t going back to being somebody\'s feet. It\'s getting the sky back.', 'Smudge');
-  await c.say('For a while nothing happens. Then somebody at the back, very softly, says "I was a harbour, once". And someone else says "I was all of Tanner Street". And then everybody is talking.');
+  await c.say('For a while nothing happens. Then somebody at the back, very softly, says "I was a harbor, once". And someone else says "I was all of Tanner Street". And then everybody is talking.');
   await c.say('There\'s the sound of a stone going into the bowl. And then another. It goes on for some time, like rain. They\'re white.');
   await c.say('Well. I shall miss sitting down. ...No, never mind that, dear. It was a very good speech. The way is open.', 'Tarry');
   await c.say('She looks as if she would like to say something more. She is looking at Smudge\'s hands.');

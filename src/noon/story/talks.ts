@@ -8,9 +8,11 @@ import { DUET_RULES, duetId, duetRank, has, set, type NoonState } from '../rules
 import type { Ctx } from './ctx';
 
 type Line = [text: string, who?: HeroId];
-export interface Talk { pair: [HeroId, HeroId]; rank: 1 | 2 | 3; title: string; from: string; lines: Line[] }
+export interface Talk { pair: [HeroId, HeroId]; rank: 1 | 2 | 3; title: string; from: string; lines: Line[]; /** the same talk, had after the ending */ late?: Line[] }
 
-const talk = (a: HeroId, b: HeroId, rank: Talk['rank'], title: string, from: string, lines: Line[]): Talk => ({ pair: [a, b], rank, title, from, lines });
+const talk = (a: HeroId, b: HeroId, rank: Talk['rank'], title: string, from: string, lines: Line[], late?: Line[]): Talk => ({ pair: [a, b], rank, title, from, lines, late });
+/** What is said, which depends on whether what they are waiting for has already come. */
+export const talkLines = (st: NoonState, t: Talk) => (t.late && has(st, 'ch10_done') ? t.late : t.lines);
 const [M, J, T, S] = ['maris', 'juno', 'teo', 'smudge'] as HeroId[];
 
 export const TALKS: Talk[] = [
@@ -45,6 +47,16 @@ export const TALKS: Talk[] = [
     ['You taught me to walk on nothing. I\'m not going to forget how, just because you\'re out. Shadows come home in the morning. That\'s the whole point of them.', M],
     ['Do they come home to the same place?', S],
     ['The good ones do.', M],
+  ], [
+    ['They have sat here for some time, and neither of them has said anything, and it has been very comfortable.'],
+    ['I go out, now. In the evenings. I\'ve got somewhere to go.', S],
+    ['I know. I leave the lamp in the window. Then I remember that it\'s no use to you, and I leave it there.', M],
+    ['The first night, I got right up over the sea, and I was so big that I couldn\'t feel my feet. And I thought, it\'s wonderful. And who\'s going to say "mind your head".', S],
+    ['Maris puts another stick on the fire. It takes her longer than a stick ought to.'],
+    ['You taught me to walk on nothing. I\'m not going to forget how, just because you\'re out.', M],
+    ['I do come home to the same place. Have you noticed? I could go anywhere.', S],
+    ['I\'ve noticed. ...Mind your head.', M],
+    ['There isn\'t anything over it. He ducks anyway.'],
   ]),
   // ------------------------------------------------------------------ Maris and Teo
   talk(M, T, 1, 'Two Kinds of Late', 'juno_joined', [
@@ -77,6 +89,14 @@ export const TALKS: Talk[] = [
     ['...Yes. That. Exactly that.', T],
     ['She holds out her hand, flat, over the fire. After a moment he puts the watch in it: the fast one.'],
     ['Look after it for me. Until there\'s a morning. I\'d like somebody else to know, as well.', T],
+  ], [
+    ['Nobody\'s asked me what time it is for a week. They look out of the window.', T],
+    ['Do you mind?', M],
+    ['I thought that I might. For four hundred days I was the only person who knew. It\'s a horrible thing to be the only one who knows. You\'d think that it would make you feel clever.', T],
+    ['Four minutes late on Monday. Nine on Tuesday. I must have worked it out twenty times. I kept hoping that I\'d just got it wrong.', M],
+    ['...Yes. That. Exactly that.', T],
+    ['She holds out her hand, flat, over the fire. After a moment he puts a watch in it: the fast one.'],
+    ['You have it. It\'s always been wrong. I\'d like to have somebody to be wrong with.', T],
   ]),
   // ------------------------------------------------------------------ Maris and Juno
   talk(M, J, 1, 'Boots', 'ch3_done', [
@@ -91,9 +111,9 @@ export const TALKS: Talk[] = [
   ]),
   talk(M, J, 2, 'A Different Post', 'saw_orchard', [
     ['Can I ask you something? When you took the helmet off. Did you know that you were going to?', M],
-    ['No. I\'d gone out to say "move along". I had my mouth open to say it.', J],
+    ['No. I\'d been given an order. I had my mouth open to say "yes, sir".', J],
     ['And?', M],
-    ['And I thought, along to WHERE? There was nowhere that they were allowed to be. I\'d been saying it for a year, and I\'d never once listened to the words.', J],
+    ['And there was that hand, held out, with the edges shaking. And I thought, I\'ve said "yes, sir" eleven times on those steps, and I\'ve never once asked what I was saying it TO.', J],
     ['I always think that you\'re so sure.', M],
     ['I stand up straight. People mix up the two. You do it too, you know. You put your chin out. I\'ve seen you do it to weather.', J],
     ['Maris tries not to put her chin out, and finds that it was out already.'],
@@ -135,6 +155,14 @@ export const TALKS: Talk[] = [
     ['It turns out that she has. It is in her helmet. It goes on over the page. At the bottom it says "MIDNIGHT: something on toast, with somebody", and somebody has begun to write a name there, and rubbed it out.'],
     ['...I\'m generally up at midnight. There\'s a lot that needs winding.', T],
     ['I like toast.', J],
+  ], [
+    ['Did you do all of it? The list?', T],
+    ['Breakfast. A proper one, with the sun coming in sideways. And then I was hungry again, a few hours after, and it was a DIFFERENT MEAL. I had to go and stand in the garden.', J],
+    ['You\'d thought about that for some time.', T],
+    ['I had a year of lunch, Teo. It goes on over the page.', J],
+    ['It does. It is in her helmet. Nearly all of it has been crossed out. At the bottom it says "MIDNIGHT: something on toast, with somebody", and somebody has begun to write a name there, and rubbed it out, and written it in again.'],
+    ['...I\'m generally up at midnight. There\'s a lot that needs winding.', T],
+    ['I\'ll bring the toast.', J],
   ]),
   // ------------------------------------------------------------------ Juno and Smudge
   talk(J, S, 1, 'How to Loom', 'saw_flats', [
@@ -148,13 +176,13 @@ export const TALKS: Talk[] = [
     ['She brings it down. And then, half a breath after that, it comes down again.'],
     ['That\'s not fair at all. I like it.', J],
   ]),
-  talk(J, S, 2, 'Eleven', 'ch6_done', [
-    ['You counted us. In the square. You said "eleven" to somebody. I was under the bench.', S],
-    ['I counted everything. It was my job.', J],
-    ['You counted wrong. There were twelve.', S],
+  talk(J, S, 2, 'Nothing to Declare', 'ch6_done', [
+    ['You had a list. That first day, when your boat came up next to ours. I was under the bench.', S],
+    ['I wrote down everything that I saw. It was my job.', J],
+    ['You wrote down "nothing".', S],
     ['Juno doesn\'t say anything.'],
-    ['You looked straight at me. And then you said "eleven".', S],
-    ['It was a very hot day. A person could easily have miscounted.', J],
+    ['You looked straight at me. For ages. And THEN you wrote "nothing".', S],
+    ['It was a very bright day. There was only an inch of you. A person could easily have missed it.', J],
     ['Smudge lies back, with his arms behind his head, and looks extremely pleased.'],
     ['You were rotten at it. You were the worst guard in the whole of Solenne.', S],
     ['Thank you.', J],
@@ -168,6 +196,15 @@ export const TALKS: Talk[] = [
     ['She said it every night. I was there, on the other side, getting ready to go out. She always waited, for a second, after.', S],
     ['Juno gets up, and walks round the fire to where there is nothing to look at. When she comes back her voice is quite ordinary.'],
     ['Then we\'ll go and say it to her face.', J],
+  ], [
+    ['Is she all right, do you think? In the evenings? With a door of her own?', J],
+    ['She leaves the curtains open. I went by. She was asleep, with her mouth open, and Tarry was asleep on the wall.', S],
+    ['Four years I stood outside her door. She used to say "good night" to it. To the DOOR. I wasn\'t allowed to answer.', J],
+    ['What would you have said?', S],
+    ['Good night, I expect.', J],
+    ['She said it every night. I was there, on the other side, getting ready to go out. She always waited, for a second, after.', S],
+    ['Juno gets up, and walks round the fire to where there is nothing to look at. When she comes back her voice is quite ordinary.'],
+    ['I said it to her last week. To her face. She went and had to find a handkerchief. So did I.', J],
   ]),
   // ------------------------------------------------------------------ Teo and Smudge
   talk(T, S, 1, 'A Clock with No Works', 'ch3_done', [
@@ -198,6 +235,14 @@ export const TALKS: Talk[] = [
     ['...Yes I will. But then I\'ll look up.', T],
     ['I\'ll do it with you. I\'ll be the hand, and you say the number. And we\'ll go round to eight, and we won\'t stop, and it\'ll just be night. Quite an ordinary one.', S],
     ['The fire has burned down to red. Teo says the number, very quietly, for practice.'],
+  ], [
+    ['It was quarter to eight yesterday. Did you see? It went straight through it. It didn\'t even slow down.', T],
+    ['You were looking at your watch.', S],
+    ['I was looking at my watch. And then I looked up.', T],
+    ['I looked at everybody\'s feet. They went longer, and longer, and then they all let go. It\'s like when school comes out.', S],
+    ['Shall we do it? You be the hand, and I\'ll say the number.', T],
+    ['And we go round to eight, and we don\'t stop.', S],
+    ['The fire has burned down to red. Teo says the number, out loud, and it is right.'],
   ]),
 ];
 
@@ -208,7 +253,7 @@ export const talksFor = (st: NoonState) => TALKS.filter((t) => t.pair.every((id)
 export const talkName = (t: Talk) => `${HEROES[t.pair[0]].name} and ${HEROES[t.pair[1]].name}`;
 
 export async function playTalk(c: Ctx, t: Talk) {
-  for (const [text, who] of t.lines) await c.say(text, who && HEROES[who].name);
+  for (const [text, who] of talkLines(c.st, t)) await c.say(text, who && HEROES[who].name);
   set(c.st, talkFlag(t));
   c.sfx('levelup');
   const [a, b] = t.pair.map((id) => HEROES[id].name);

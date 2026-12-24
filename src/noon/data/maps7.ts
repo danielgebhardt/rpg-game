@@ -75,7 +75,7 @@ export const MAPS7: Record<string, NoonMap> = {
     ],
     npcs: [
       { id: 'hobb', x: 27, y: 47, look: 'nw_hobb', dir: 'left', talk: 'hobbBack' },
-      { id: 'aurel7', x: 26, y: 8, look: 'nw_aurel7', dir: 'left', talk: 'aurel7' },
+      { id: 'aurel7', x: 26, y: 8, look: 'nw_aurel7', dir: 'left', talk: 'aurel7', hideIf: 'ch8_start' },
       { id: 'walk1', x: 40, y: 45, look: 'nw_sleepA', dir: 'left', talk: 'walkerA', showIf: 'walk_quest', hideIf: 'walk_a' },
       { id: 'box7', x: 15, y: 19, look: 'nw_box', dir: 'down', talk: 'box7' },
     ],
@@ -131,7 +131,7 @@ export const MAPS7: Record<string, NoonMap> = {
       'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP',
     ],
     npcs: [
-      { id: 'thimble', x: 20, y: 14, look: 'nw_thimble', dir: 'down', talk: 'thimble' },
+      { id: 'thimble', x: 20, y: 14, look: 'nw_thimble', dir: 'down', talk: 'thimble', hideIf: 'dinner_open+!ch7_done' },
       { id: 'fenn', x: 8, y: 14, look: 'nw_fenn', dir: 'down', talk: 'fenn' },
       { id: 'laundry', x: 6, y: 28, look: 'nw_laundry', dir: 'left', talk: 'laundry' },
       { id: 'lampboy', x: 20, y: 23, look: 'nw_lampboy', wander: true, talk: 'lampboy' },
@@ -164,7 +164,7 @@ export const MAPS7: Record<string, NoonMap> = {
       '#...............#',
       '########X########',
     ],
-    npcs: [{ id: 'dot', x: 10, y: 7, look: 'nw_dot', dir: 'down', talk: 'dot' }, { id: 'pim7', x: 12, y: 4, look: 'nw_baker', dir: 'down', talk: 'pim7', showIf: 'met_thimble' }], warps: [], exit: { to: 'downstairs', tx: 17, ty: 5 }, chests: [{ id: 'n_kit1', x: 15, y: 10, item: 'carver' }], triggers: [],
+    npcs: [{ id: 'dot', x: 10, y: 7, look: 'nw_dot', dir: 'down', talk: 'dot' }, { id: 'pim7', x: 12, y: 4, look: 'nw_baker', dir: 'down', talk: 'pim7', showIf: 'met_thimble', hideIf: 'ch8_start' }], warps: [], exit: { to: 'downstairs', tx: 17, ty: 5 }, chests: [{ id: 'n_kit1', x: 15, y: 10, item: 'carver' }], triggers: [],
   },
   dn_shop: {
     id: 'dn_shop', name: 'The Still Room', kind: 'interior', music: 'noonStairs', battleBg: 'field',
@@ -289,7 +289,7 @@ export const MAPS7: Record<string, NoonMap> = {
     ],
     npcs: [
       { id: 'hal7', x: 13, y: 7, look: 'nw_halcyon', dir: 'down', talk: 'halcyon7', hideIf: 'dinner_done' }, { id: 'hal7b', x: 13, y: 7, look: 'nw_halcyon', dir: 'down', talk: 'halcyonAsleep', showIf: 'dinner_done', hideIf: 'ch7_done' },
-      { id: 'oda8', x: 8, y: 7, look: 'nw_oda', dir: 'down', talk: 'guestOda', hideIf: 'ch7_done' }, { id: 'wenna8', x: 18, y: 7, look: 'nw_wenna', dir: 'down', talk: 'guestWenna', hideIf: 'ch7_done' }, { id: 'tarry8', x: 8, y: 10, look: 'nw_tarry', dir: 'up', talk: 'guestTarry', hideIf: 'ch7_done' }, { id: 'thimble8', x: 18, y: 10, look: 'nw_thimble', dir: 'up', talk: 'thimble8', hideIf: 'ch7_done' },
+      { id: 'oda8', x: 8, y: 7, look: 'nw_oda', dir: 'down', talk: 'guestOda', showIf: 'dinner_open', hideIf: 'ch7_done' }, { id: 'wenna8', x: 18, y: 7, look: 'nw_wenna', dir: 'down', talk: 'guestWenna', showIf: 'dinner_open', hideIf: 'ch7_done' }, { id: 'tarry8', x: 8, y: 10, look: 'nw_tarry', dir: 'up', talk: 'guestTarry', showIf: 'dinner_open', hideIf: 'ch7_done' }, { id: 'thimble8', x: 18, y: 10, look: 'nw_thimble', dir: 'up', talk: 'thimble8', showIf: 'dinner_open', hideIf: 'ch7_done' },
     ],
     warps: [{ x: 13, y: 2, to: 'dream1', tx: 19, ty: 31, dir: 'up' }], exit: { to: 'avenue', tx: 22, ty: 7 }, chests: [], triggers: [],
     objects: [{ x: 13, y: 3, script: 'stairShut', emptyIf: 'dinner_done' }],

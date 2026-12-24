@@ -1,4 +1,5 @@
 /** Auto, All out and Repeat: what the battle's shortcut buttons do on each hero's turn. */
+import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import { canUse, expected, skillCost, type Action, type Battle, type Unit } from './battle';
 
@@ -74,7 +75,7 @@ export function repeatAct(b: Battle, u: Unit, last?: Action): Action {
   }
   if (last.kind === 'item') {
     const down = b.heroes[last.target].hp <= 0;
-    return b.inv[last.item] > 0 && down === (last.item === 'smelling') ? last : plainAct(b);
+    return b.inv[last.item] > 0 && down === (ITEMS[last.item].target === 'deadAlly') ? last : plainAct(b);
   }
   return last;
 }

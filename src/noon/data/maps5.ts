@@ -113,10 +113,10 @@ export const MAPS5: Record<string, NoonMap> = {
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     npcs: [
-      { id: 'wenna', x: 20, y: 17, look: 'nw_wenna', dir: 'down', talk: 'wenna' },
+      { id: 'wenna', x: 20, y: 17, look: 'nw_wenna', dir: 'down', talk: 'wenna', hideIf: 'asked_wenna+!ch7_done' },
       { id: 'ilse', x: 13, y: 26, look: 'nw_ilse', dir: 'right', talk: 'ilse', hideIf: 'honey_given' },
       { id: 'ilse3', x: 13, y: 26, look: 'nw_ilse', dir: 'right', talk: 'ilse', showIf: 'ch5_done' },
-      { id: 'rowan', x: 11, y: 25, look: 'nw_rowan', dir: 'right', talk: 'rowan' },
+      { id: 'rowan', x: 11, y: 25, look: 'nw_rowan', dir: 'right', talk: 'rowan', hideIf: 'beat_ever+!ch5_done' },
       { id: 'bedboy', x: 24, y: 18, look: 'nw_bedboy', dir: 'down', talk: 'bedBoy' },
       { id: 'bedman', x: 27, y: 24, look: 'nw_oldman', dir: 'up', talk: 'bedMan' },
       { id: 'cook5', x: 30, y: 12, look: 'nw_cook5', wander: true, talk: 'cook5' },

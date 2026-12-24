@@ -167,6 +167,8 @@ await finish(async () => {
     });
     s = await to('moon1', 'moon');
     if (s.map !== 'cloudroad') fail('no way back up');
+    // she has something to ask first, if nobody has asked it yet
+    flag(await to('cloudroad', 'halA2'), 'chair_quest');
     s = await to('cloudroad', 'halA2');
     if (s.map !== 'westway') fail('no way back down');
     for (const n of ['madder', 'taper', 'tibb', 'twill', 'hark']) await to('dimpsey', n);

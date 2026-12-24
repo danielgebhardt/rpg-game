@@ -47,7 +47,7 @@ const QUESTS: Quest[] = [
   {
     title: 'The Glass Flats', from: 'ch3_done',
     steps: [
-      { until: 'saw_flats', text: 'Dunn\'s salt cart, by the Old Harbour\'s north gate, goes out to the Glass Flats.' },
+      { until: 'saw_flats', text: 'Griff\'s salt cart, by the Old Harbour\'s north gate, goes out to the Glass Flats.' },
       { until: 'met_sill', text: 'Talk to Oda in Sill, the village in the west of the Flats.' },
       { until: 'saw_ftower', text: 'Show the smoked glass to the tower\'s door, north over the ford.' },
       { until: 'beat_glass', text: 'Climb the Tower of Lenses. Levers turn the mirrors, and the beams with them.' },
@@ -57,7 +57,7 @@ const QUESTS: Quest[] = [
   {
     title: 'The Tall Orchard', from: 'ch4_done',
     steps: [
-      { until: 'saw_orchard', text: 'Dunn\'s cart will take you to the Tall Orchard.' },
+      { until: 'saw_orchard', text: 'Griff\'s cart will take you to the Tall Orchard.' },
       { until: 'met_eventide', text: 'Talk to Wenna in Eventide, west of the orchard road.' },
       { until: 'beat_queen', text: 'Fetch the dark honey from the middle of the Great Hive, in the east of the orchard.' },
       { until: 'honey_given', text: 'Take the honey to Wenna in Eventide.' },
@@ -80,7 +80,7 @@ const QUESTS: Quest[] = [
     steps: [
       { until: 'saw_avenue', text: 'A white carriage is waiting on the orchard road.' },
       { until: 'met_thimble', text: 'Find Mrs. Thimble, the housekeeper, Below Stairs: west of the Long Avenue.' },
-      { until: 'maze_open', text: 'Take the three invitations: to Oda, on the Glass Flats, to Wenna, in Eventide, and to Tarry, in Ennelos. Hobb and Dunn both drive. Then go back to Mrs. Thimble.' },
+      { until: 'maze_open', text: 'Take the three invitations: to Oda, on the Glass Flats, to Wenna, in Eventide, and to Tarry, in Ennelos. Lubbock and Griff both drive. Then go back to Mrs. Thimble.' },
       { until: 'beat_major', text: 'The Majordomo has taken the seating plan into the Green Maze, east of the avenue. Its levers bring the bridges.' },
       { until: 'dinner_open', text: 'Take the list to Mrs. Thimble, Below Stairs.' },
       { until: 'dinner_done', text: 'Dinner is ready, in the palace, at the north end of the avenue. Sit down with Halcyon.' },
@@ -91,7 +91,7 @@ const QUESTS: Quest[] = [
   {
     title: 'The Back of the World', from: 'ch7_done',
     steps: [
-      { until: 'saw_coast', text: 'Ask Bram, on the dock of the Old Harbour, to sail round the back of the world. Dunn\'s cart stops there.' },
+      { until: 'saw_coast', text: 'Ask Bram, on the dock of the Old Harbour, to sail round the back of the world. Griff\'s cart stops there.' },
       { until: 'met_ebba', text: 'There are lamps to the west of the beach. Find out who lives there.' },
       { until: 'saw_song', text: 'Go down to the beach with Ebba. She is in the Morning Hall, at the north end of Owlight.' },
       { until: 'beat_lure', text: 'Something has moved into the Drowned Stair, in the cliffs north of the beach. Its bells move the water from one passage to another.' },
@@ -128,7 +128,7 @@ const QUESTS: Quest[] = [
     ],
   },
   { title: 'Forty Crickets', from: 'cricket_quest', side: true, steps: [{ until: 'crickets_done', text: 'Find three crickets: one by the water in the hills, one up in the Color Works, and one round the back in Dimpsey. Then tell Maestro Tibb.' }] },
-  { title: 'The First Star', from: 'star_quest', side: true, steps: [{ until: 'star_done', text: 'Ask three people to look up tonight: Jory, in Sill; Corin, on the ward lawn in Eventide; and the old man in the south of Solenne. Then tell Twill, in Dimpsey.' }] },
+  { title: 'The First Star', from: 'star_quest', side: true, steps: [{ until: 'star_done', text: 'Ask three people to look up tonight: Jory, in Sill; Ezra, on the ward lawn in Eventide; and the old man in the south of Solenne. Then tell Twill, in Dimpsey.' }] },
   { title: 'Wanted: The Overslept Owl', from: 'b_owl', side: true, steps: [{ until: 'beat_owl', text: 'It is asleep at the west end of the hills, south of his road.' }, { until: 'paid_owl', text: 'Collect the bounty at the board in Dimpsey.' }] },
   { title: 'Wanted: The Long Dog', from: 'b_dog', side: true, steps: [{ until: 'beat_dog', text: 'It is lying across the hillside in the south-east.' }, { until: 'paid_dog', text: 'Collect the bounty at the board in Dimpsey.' }] },
   { title: 'One of a Pair', from: 'pair_quest', side: true, steps: [{ until: 'pair_done', text: 'Find a boot, a mitten and a glove: two are in the Hanging Gardens and one is in the palace. Then take them to Mrs. Odd, in the Lost and Found in Loft.' }] },
@@ -156,8 +156,8 @@ const QUESTS: Quest[] = [
   { title: 'Wanted: The Drain', from: 'b_drain', side: true, steps: [{ until: 'beat_drain', text: 'It sits in the far tank of the second cistern.' }, { until: 'paid_drain', text: 'Collect the bounty at the board in the Old Harbour.' }] },
   { title: 'Wanted: The Collector', from: 'b_taxman', side: true, steps: [{ until: 'beat_taxman', text: 'It stands in the yard at the south-east of the city.' }, { until: 'paid_taxman', text: 'Collect the bounty at the board in the Old Harbour.' }] },
   { title: 'Ships\' Logs', from: 'logs_quest', side: true, steps: [{ until: 'logs_done', text: 'Find three ships\' logs on the Becalmed for Vex, in Halfway.' }] },
-  { title: 'A Letter Across the Line', from: 'letters_quest', side: true, steps: [{ until: 'rafe_asleep', text: 'Take Ines\'s letter to Rafe, on the night side of Halfway by the inn.' }, { until: 'letter_back', text: 'Rafe won\'t wake up. Ask Pim, on Halfway\'s jetty, for strong coffee, and take it to him.' }, { until: 'letters_done', text: 'Take Rafe\'s answer to Ines on the day side.' }] },
-  { title: 'Where Shadows Go', from: 'pen_met', side: true, steps: [{ until: 'beat_longsleep', text: 'Something heavy is lying in the north-west of the Cold Side\'s lower cave.' }, { until: 'pen_done', text: 'Go back to Penumbra in the Cold Side.' }] },
+  { title: 'A Letter Across the Line', from: 'letters_quest', side: true, steps: [{ until: 'rafe_asleep', text: 'Take Ines\'s letter to Rafe, in Halfway, by the inn.' }, { until: 'letter_back', text: 'Rafe won\'t wake up. Ask Pim, wherever the ship\'s cook is cooking now, for strong coffee, and take it to him.' }, { until: 'letters_done', text: 'Take Rafe\'s answer to Ines on the day side.' }] },
+  { title: 'Where Shadows Go', from: 'pen_met', side: true, steps: [{ until: 'beat_longsleep', text: 'Something heavy is lying in the north-west of the Cold Side\'s lower cave.' }, { until: 'pen_done', text: 'Go back to the shadows in the Cold Side\'s lower cave.' }] },
   { title: 'Wanted: The Bosun', from: 'b_bosun', side: true, steps: [{ until: 'beat_bosun', text: 'It stands on the north beach of the Strand, on the day side.' }, { until: 'paid_bosun', text: 'Collect the bounty at the board in Halfway.' }] },
   { title: 'Wanted: The Moon-Eel', from: 'b_eel', side: true, steps: [{ until: 'beat_mooneel', text: 'It lies in the first cave of the Cold Side, to the west.' }, { until: 'paid_eel', text: 'Collect the bounty at the board in Halfway.' }] },
   { title: 'The Admiral', from: 'rooster_quest', side: true, steps: [{ until: 'got_rooster', text: 'Hobb\'s rooster has walked out. He was last seen heading for the headland.' }, { until: 'rooster_done', text: 'Take Admiral home to Hobb in Port Wyn.' }] },

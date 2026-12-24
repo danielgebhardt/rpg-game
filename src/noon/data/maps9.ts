@@ -112,8 +112,8 @@ export const MAPS9: Record<string, NoonMap> = {
       { id: 'fettle', x: 22, y: 16, look: 'nw_fettle', dir: 'left', talk: 'fettle' },
       { id: 'corrie', x: 9, y: 16, look: 'nw_corrie', dir: 'down', talk: 'corrie' },
       { id: 'posy', x: 24, y: 21, look: 'nw_posy', wander: true, talk: 'posy' },
-      { id: 'aurel9b', x: 15, y: 19, look: 'nw_aurel7', dir: 'right', talk: 'aurel9' },
-      { id: 'pim9b', x: 21, y: 21, look: 'nw_baker', dir: 'left', talk: 'pim9' },
+      { id: 'aurel9b', x: 15, y: 19, look: 'nw_aurel7', dir: 'right', talk: 'aurel9', showIf: 'saw_loft', hideIf: 'stop3' },
+      { id: 'pim9b', x: 21, y: 21, look: 'nw_baker', dir: 'left', talk: 'pim9', showIf: 'saw_loft', hideIf: 'stop4' },
     ],
     warps: [
       { x: 35, y: 14, to: 'cloudroad', tx: 1, ty: 24, dir: 'right' }, { x: 35, y: 15, to: 'cloudroad', tx: 1, ty: 25, dir: 'right' }, { x: 35, y: 16, to: 'cloudroad', tx: 1, ty: 25, dir: 'right' },

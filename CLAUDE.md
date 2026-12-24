@@ -255,6 +255,7 @@
   save fails). Both read the same saves and settings: `experiments/hd2d/core/` only re-exports `src/` (never put code there), so a new item, map or flag is in both looks at once, but needs drawing in
   both. HD-2D's Chapters are visits: `setVisiting` keeps them out of the saves. HD-2D's own old saves (`ds-hd2d.*`) are offered once (`oldsave.ts`) and never deleted.
   Checked by `tests/look.test.ts`, `e2e/looks.ts`, `e2e/pick.ts`.
+- HD-2D: whatever a map adds to the scene is taken out again with `discard` (`gfx/diorama.ts`), never `removeFromParent` alone, which leaves its shapes on the graphics card. Checked by `e2e/memory.ts` (both games).
 - Battery saver (setting `saver`, HD-2D in both games): `Stage.saver` and `Stage.due` in `experiments/hd2d/src/gfx/stage.ts`: 30 frames a second, fewer pixels, no depth of field or cast shadows. Compare with `tools/saver.ts`.
 - `experiments/hd2d` and `experiments/long-noon` are real parts of the site (`GAME_PAGES` in `scripts/lib/webapp.ts`): both must build or nothing is deployed, and both are stored for offline play.
 
@@ -312,6 +313,10 @@
   Auto (`rules/auto.ts`) follows the first game's: heals under 40%, skills up to `AUTO_MP`, no duets, stops when things go wrong (`autoShouldStop`); setting `keepAuto`, `autoKept` in session.ts. An id used twice in skills, items or charms throws (`byId`).
 - How turns work is taught in the first fights (`lessons.ts`: a line each, flags `taught:<id>`, at most two a battle, never in test battles), and told again under Help. What the menu lets you use, and why not: `useitem.ts`. Foes hold still for the first second on a map (`headStart` in both `roam.ts`).
   The 2D battle is drawn again when the screen changes shape (`redraw` with a `Carry` in `flat/dial.ts`), as the first game's. Checked by `tests/noonrules.test.ts`, `e2e/noonfirst.ts`.
+- A person's `showIf`/`hideIf` here also reads `a+b` (both), `!a` (not) and `a|b` (either) (`holds` in `rules/state.ts`); everything else on a map names one plain flag. Nobody may stand in two places with the same flags, and a bed or shop always has somebody.
+- `story/after.ts`: `SINCE` is what everyone says after chapter 7 (`noon`), on the evening of the walk (`dusk`, or their town's `DUSK`) and after the ending (`end`), in front of their own script. Give a quest person `busy` (still has business, so their own script runs) and a
+  shop, bed or cart `open: true` (new line once, then business). A new person needs an entry. Rewards that could be missed are handed out later: `pimCoffee` (ch1.ts), `aurelOwes` and `dropped` (ch7.ts), `chairThanks` (chair.ts). Third campfire talks can have `late` lines (`talkLines`).
+  The ending is two scenes (`ending`, then `theNight` in `sunhouse3`). All checked by `tests/noonstory.test.ts`.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays
   a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts`

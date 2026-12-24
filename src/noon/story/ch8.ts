@@ -1,7 +1,8 @@
 /** Chapter 8. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { aurelOwes } from './ch7';
 import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
-import { by, charm, got, teach } from './ch1';
+import { by, charm, got, teach, pimCoffee } from './ch1';
 import { riseUp } from './ch9';
 import type { Ctx, Script } from './ctx';
 
@@ -37,6 +38,11 @@ export async function sailRound(c: Ctx) {
   await c.say('And on the eleventh day there is a long, soft, ridiculous noise, and everybody falls over.');
   return c.warp('darkcoast', 21, 38, 'left');
 }
+
+const oskSays = (c: Ctx) => by(c, 'Osk', [
+  ['ch8_done', 'High water at ten past four. I wrote it on the wall. I haven\'t written on that wall for a year.'],
+  ['beat_lure', 'I put the nets out. I\'ve got a boot. It\'s MY boot. I lost it in the spring before last.'],
+], 'I mend nets. There\'s nowhere to put them. They\'re very, very mended.');
 
 export const CH8: Record<string, Script> = {
   coastArrive: async (c) => {
@@ -171,10 +177,15 @@ export const CH8: Record<string, Script> = {
   lampA: lamp('lamp_a', 'A dead shore lamp, in the thorns.'),
   lampB: lamp('lamp_b', 'A dead shore lamp, at the foot of the cliffs.'),
   lampC: lamp('lamp_c', 'A dead shore lamp, out on the east sand.'),
-  osk: (c) => by(c, 'Osk', [
-    ['ch8_done', 'High water at ten past four. I wrote it on the wall. I haven\'t written on that wall for a year.'],
-    ['beat_lure', 'I put the nets out. I\'ve got a boot. It\'s MY boot. I lost it in the spring before last.'],
-  ], 'I mend nets. There\'s nowhere to put them. They\'re very, very mended.'),
+  osk: async (c) => {
+    const { st } = c;
+    if (!has(st, 'pair_done') || has(st, 'osk_boot')) return oskSays(c);
+    set(st, 'osk_boot');
+    await c.say('Juno puts a boot down on the wall in front of him. He looks at it. He takes the other one down from a nail, and stands it next to it.');
+    await c.say('That\'s the RIGHT one. That\'s my right one. I\'ve had the left one two weeks, and I thought, well, Osk, that\'s as much luck as you get.', 'Osk');
+    await c.say('It had blown away. All the way up.', 'Juno');
+    await c.say('He puts them on. He walks to the end of the wall, and back, listening to them.');
+  },
   fern: async (c) => {
     if (!has(c.st, 'saw_baby')) {
       set(c.st, 'saw_baby');
@@ -187,21 +198,21 @@ export const CH8: Record<string, Script> = {
   hale: async (c) => {
     if (has(c.st, 'ch8_done')) return c.say('She is in the way of eleven of my best stars, and I don\'t mind in the least. Don\'t tell anyone that I said so.', 'Professor Hale');
     if (has(c.st, 'saw_moon')) return c.say('You\'ve been ABOARD? What is it made of? No, don\'t tell me. I have a paper coming out.', 'Professor Hale');
-    await c.say('Forty years I begged them to put out the lamps for one clear night. And now look! I have seen four hundred and forty-one in a row. I\'ve named everything. I\'ve named the gaps.', 'Professor Hale');
+    await c.say('Half my life I begged them to put out the lamps for one clear night. And now look! I have seen four hundred and forty-one in a row. I\'ve named everything. I\'ve named the gaps.', 'Professor Hale');
     await c.say('So you don\'t want it to come back?', 'Smudge');
     await c.say('...I go down with my chair, like everybody. A night is only a night if there\'s something on the other side of it. Otherwise it\'s just a very large cupboard.', 'Professor Hale');
   },
-  pim8: async (c) => by(c, 'Pim', [
+  pim8: async (c) => (await pimCoffee(c)) ? undefined : by(c, 'Pim', [
     ['ch8_done', 'I gave her a slice. The MOON. She said that it could do with a bit more salt, and do you know, she was right.'],
     ['saw_song', 'They have breakfast afterwards. In the dark. With the good plates. I\'ve told them that I\'m doing it tomorrow, and I\'m doing eggs, sunny side up.'],
   ], 'It\'s for HER. When she wakes up. She never had her pudding. I\'ll carry it round the world twice if I have to.'),
-  aurel8: async (c) => by(c, 'Captain Aurel', [
+  aurel8: async (c) => (await aurelOwes(c)) ? undefined : by(c, 'Captain Aurel', [
     ['ch8_done', 'She\'s up there with the thing, and she\'s got one spoon. Halcyon. I\'d like to go with you. If there\'s a place. I can carry a chair.'],
     ['saw_song', 'I stood on that post for a year, so that nobody should ever have to be where these people are. And they brought me a CUSHION.'],
   ], 'It\'s so dark that I can\'t see my own buttons. It\'s extraordinarily restful.'),
   bolster: async (c) => {
     const { st } = c;
-    await c.say(has(st, 'ch8_done') ? 'There\'s moonlight on my good quilts. I went round and opened every curtain in the place.' : 'Welcome to the Dark Horse. It was called that before, I may say. I get tired of the joke.', 'Bolster');
+    await c.say(has(st, 'ch8_done') ? 'There\'s moonlight on my good quilts. I went round and opened every curtain in the place.' : has(st, 'beat_lure') ? 'We\'ve got our two men back. They have had four baths each, and they\'re up in the end room, telling everybody that it was the warmest morning they ever saw. We let them. They\'ll be all right.' : 'Welcome to the Dark Horse. It was called that before, I may say. I get tired of the joke.', 'Bolster');
     if (!(await c.ask('A bed? It\'s always bedtime here. No charge: nobody\'s ever sure which night it is.', 'Bolster'))) return;
     await c.fadeOut(700);
     for (const p of st.party) rest(p);
@@ -336,6 +347,16 @@ export const CH8: Record<string, Script> = {
     set(st, 'met_moon');
     c.refresh();
   },
+  /** the other side of her, while she is out for the evening */
+  moonMinded: async (c) => {
+    await c.say('SHE HAS GONE OUT. IN HER GOOD DRESSING GOWN. SHE ASKED ME IF I WOULD MIND THE LIGHT.', 'The Dark of the Moon');
+    if (!has(c.st, 'saw_minding')) {
+      set(c.st, 'saw_minding');
+      await c.say('How is it, at the front?', 'Smudge');
+      await c.say('PEOPLE CAN SEE ME. A CHILD WAVED. I DID NOT KNOW WHAT TO DO, SO I DID IT BACK.', 'The Dark of the Moon');
+    }
+    if (await c.ask('UP TO THE TOP?', 'The Dark of the Moon')) return c.warp('cloudroad', 23, 39, 'up');
+  },
   moon2Arrive: async (c) => {
     set(c.st, 'saw_moon2');
     await c.say('It\'s quieter here. There aren\'t any footprints. In the dust there is one thing written, very neatly, with a finger: "HELLO?"');
@@ -415,5 +436,5 @@ interface Bounty { take: string; beat: string; paid: string; name: string; notic
 /** Notices say what a thing does, never what to do about it. */
 const BOUNTIES: Bounty[] = [
   { take: 'b_wreck', beat: 'beat_wreck', paid: 'paid_wreck', name: 'The Wrecklight', notice: 'THE WRECKLIGHT. On the sands, east of the scrub and south of the road. It used to call ships in on to the rocks. If the light finds it, it wakes right up, and does whatever it was doing twice. In the shade it is as slow as any other building.', gold: 2200, glass: 4 },
-  { take: 'b_hare', beat: 'beat_hare', paid: 'paid_hare', name: 'The Hare', notice: 'THE HARE. Aboard the Moon, on the Quiet Side, in the south-east. Professor Hale has watched her for forty years through a telescope. She counts everybody\'s steps but her own. On three, she jumps.', gold: 2300, glass: 4, charm: 'haresfoot', after: 'saw_moon' },
+  { take: 'b_hare', beat: 'beat_hare', paid: 'paid_hare', name: 'The Hare', notice: 'THE HARE. Aboard the Moon, on the Quiet Side, in the south-east. Professor Hale has watched her for thirty years through a telescope. She counts everybody\'s steps but her own. On three, she jumps.', gold: 2300, glass: 4, charm: 'haresfoot', after: 'saw_moon' },
 ];
