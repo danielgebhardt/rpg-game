@@ -9,7 +9,7 @@ import type { GameState } from '../../hd2d/core/game/state';
 import { findPath } from '../../hd2d/core/world/path';
 import { Anim, inOut, linear, outQuad } from '../../hd2d/src/anim';
 import { pool } from '../../hd2d/src/gfx/air';
-import type { Diorama } from '../../hd2d/src/gfx/diorama';
+import { discard, type Diorama } from '../../hd2d/src/gfx/diorama';
 import { clamp, lerp } from '../../hd2d/src/gfx/noise';
 import { U } from '../../hd2d/src/gfx/patch';
 import { Sprite3D } from '../../hd2d/src/gfx/sprite';
@@ -154,13 +154,13 @@ export class Roam {
     this.hud.update();
     this.mini.setShown(false);
     this.dio?.dispose();
-    this.span?.removeFromParent();
+    if (this.span) discard(this.span);
     this.clear();
   }
 
   private clear() {
     for (const w of [this.me, ...this.band, ...this.people, ...this.beasts]) w?.spr.dispose();
-    for (const c of this.chests.values()) c.group.removeFromParent();
+    for (const c of this.chests.values()) discard(c.group);
     this.chests.clear();
     this.band = [];
     this.people = [];
@@ -182,7 +182,7 @@ export class Roam {
     this.builtFor = this.flagKey();
     this.stage.scene.add(this.dio.group);
     old?.dispose();
-    this.span?.removeFromParent();
+    if (this.span) discard(this.span);
     this.span = spans(this.map, this.dio);
     if (this.span) this.stage.scene.add(this.span);
     this.mini.enter(this.map as never, this.dio.cells);

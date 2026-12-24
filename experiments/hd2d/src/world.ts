@@ -20,7 +20,7 @@ import { brushAside, outclassed } from '../core/game/outclass';
 import { isNight, nightMusic, nightRedirect, nightTroop, restTide } from '../core/game/night';
 import { Anim, inOut, linear, outQuad } from './anim';
 import { monster, person, WALK } from './cast';
-import { Diorama } from './gfx/diorama';
+import { Diorama, discard } from './gfx/diorama';
 import { Geo, mat } from './gfx/geo';
 import { limb } from './gfx/props';
 import { pool } from './gfx/air';
@@ -191,11 +191,11 @@ export class World {
 
   private clearPeople() {
     for (const w of [this.player, ...this.followers, ...this.npcs]) w?.spr.dispose();
-    for (const c of this.chests.values()) c.group.removeFromParent();
+    for (const c of this.chests.values()) discard(c.group);
     this.chests.clear();
     this.followers = [];
     this.npcs = [];
-    this.ship?.removeFromParent();
+    if (this.ship) discard(this.ship);
     this.ship = undefined;
   }
 

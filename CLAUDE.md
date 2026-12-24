@@ -251,6 +251,7 @@
   save fails). Both read the same saves and settings: `experiments/hd2d/core/` only re-exports `src/` (never put code there), so a new item, map or flag is in both looks at once, but needs drawing in
   both. HD-2D's Chapters are visits: `setVisiting` keeps them out of the saves. HD-2D's own old saves (`ds-hd2d.*`) are offered once (`oldsave.ts`) and never deleted.
   Checked by `tests/look.test.ts`, `e2e/looks.ts`, `e2e/pick.ts`.
+- HD-2D: whatever a map adds to the scene is taken out again with `discard` (`gfx/diorama.ts`), never `removeFromParent` alone, which leaves its shapes on the graphics card. Checked by `e2e/memory.ts` (both games).
 - Battery saver (setting `saver`, HD-2D in both games): `Stage.saver` and `Stage.due` in `experiments/hd2d/src/gfx/stage.ts`: 30 frames a second, fewer pixels, no depth of field or cast shadows. Compare with `tools/saver.ts`.
 - `experiments/hd2d` and `experiments/long-noon` are real parts of the site (`GAME_PAGES` in `scripts/lib/webapp.ts`): both must build or nothing is deployed, and both are stored for offline play.
 

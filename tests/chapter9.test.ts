@@ -5,7 +5,7 @@ import { textWidth } from '../src/engine/textures';
 import { talksOpen } from '../src/data/bonds';
 import { BOUNTIES } from '../src/data/bounties';
 import { BOUNTIES9 } from '../src/data/bounties9';
-import { ENEMIES, TROOPS } from '../src/data/enemies';
+import { ENEMIES } from '../src/data/enemies';
 import { ENEMIES9, TROOPS9 } from '../src/data/enemies9';
 import { ITEMS, SHOPS } from '../src/data/items';
 import { ITEMS9 } from '../src/data/items9';
