@@ -132,5 +132,5 @@ export function mainStory(st: GameState): StoryStep {
   return { step: now[1], place: now[2] };
 }
 
-/** Every step, for tests. */
+/** Every step in order: what the checks of who is where go by (`tests/storykeeping.test.ts`). */
 export const storySteps = () => [...STEPS, ...NORTH, ...SOUTH];

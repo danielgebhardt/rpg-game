@@ -1,5 +1,5 @@
 /** The people of the world of The Long Noon. Keys start with `nw_` so they never meet the first game's. */
-import { characterFrames, type Look } from '../../art/chars';
+import type { Look } from '../../art/chars';
 import { PixelCanvas } from '../../engine/pixel';
 
 export const PEOPLE: Record<string, Look> = {
@@ -179,8 +179,4 @@ export function sunNear(): PixelCanvas {
   p.ellipse(40, 55, 5, 1.6, 0xf8c040);
   p.outline(0x8a4a18);
   return p;
-}
-
-export function peopleSheets(): Record<string, PixelCanvas[]> {
-  return { ...Object.fromEntries(Object.entries(PEOPLE).map(([k, l]) => [k, characterFrames(l)])), nw_rooster: rooster() };
 }
