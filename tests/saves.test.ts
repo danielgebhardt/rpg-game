@@ -94,7 +94,9 @@ describe('slots', () => {
     expect([autoAlone(), savesToOffer().some((i) => i.slot === 'auto')]).toEqual([true, true]);
     expect(keepAutosave('manual2')).toBe(true);
     expect([autoAlone(), loadGame('manual2')!.gold, loadGame('manual2')!.savedAt]).toEqual([false, st.gold, loadGame('auto')!.savedAt]);
-    expect(savesToOffer().some((i) => i.slot === 'auto')).toBe(true); // no older than slot 1
+    // offered as long as it is newer than a slot of the player's
+    put('dawnshard.save.v1', { ...loadGame('manual')!, savedAt: 1 });
+    expect(savesToOffer().some((i) => i.slot === 'auto')).toBe(true);
   });
   it('autosaves only news, and says when that fails', () => {
     const st = newGame();
