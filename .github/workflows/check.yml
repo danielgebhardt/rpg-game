@@ -33,6 +33,8 @@ jobs:
         run: npx tsc --noEmit -p experiments/hd2d && npx tsc --noEmit -p experiments/long-noon
       - name: Browser
         run: npx playwright install --with-deps chromium
+      - name: HD-2D doesn't fill the graphics card
+        run: npx tsx e2e/memory.ts
       - name: Play a little of the second game, in both looks
         run: |
           npx tsx e2e/noon.ts

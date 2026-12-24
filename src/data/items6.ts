@@ -1,6 +1,6 @@
 /**
  * Chapter 6, Scattered: new gear, the two new shards, and the shops of Hearthwick (north) and Tidewell
- * (south). Each half's smith sells for the pair who is there. Prices and bonuses are a first pass, one
+ * (south). Each half's smith sells for the pair who is there. Prices and bonuses are one
  * tier above Lanternrest's (chapter 5).
  */
 import type { Item } from './items';

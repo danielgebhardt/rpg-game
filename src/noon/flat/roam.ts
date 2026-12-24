@@ -19,7 +19,7 @@ import type { FoeSpot, NoonMap } from '../data/maps';
 import { NOON_MAPS } from '../data/world';
 import { FOES, TROOPS } from '../data/foes';
 import { outclassed, pay, playScene, takeChest } from '../playing';
-import { startBattle, type Battle } from '../rules/battle';
+import { startBattle } from '../rules/battle';
 import { has, set } from '../rules/state';
 import { autosaveNews } from '../save';
 import { noon, remember, tick } from '../session';
@@ -53,7 +53,6 @@ export class RoamScene extends Phaser.Scene {
   ui!: UI;
   map!: NoonMap;
   private cells: Cell[][] = [];
-  private ground!: Phaser.Tilemaps.TilemapLayer;
   private objects!: Phaser.Tilemaps.TilemapLayer;
   private me!: Walker;
   private band: Walker[] = [];
@@ -152,7 +151,7 @@ export class RoamScene extends Phaser.Scene {
   private build() {
     const st = noon();
     const m = this.map;
-    this.ground = this.objects = undefined as never;
+    this.objects = undefined as never;
     this.lay();
     this.people = m.npcs.map((def) => ({ ...this.walker(person(this, def.look), def.x, def.y, def.dir ?? 'down'), def, home: { x: def.x, y: def.y }, next: this.time.now + 1000 + Math.random() * 2500, moving: false }));
     this.beasts = (m.foes ?? []).map((spot) => {
@@ -214,7 +213,7 @@ export class RoamScene extends Phaser.Scene {
       for (let x = c.x + dx, y = c.y + dy; x >= 0 && y >= 0 && x < W && y < H; x += dx, y += dy) ground[y][x] = this.tile(this.cells[c.y][c.x].base);
     }
     for (const c of m.chests) objs[c.y][c.x] = this.tile(has(st, `chest:${c.id}`) ? 'chestOpen' : 'chest');
-    this.ground = this.layer(ground, -10);
+    this.layer(ground, -10);
     this.objects = this.layer(objs, -5);
     this.filler(W, H);
     if (m.sea) this.hulls();

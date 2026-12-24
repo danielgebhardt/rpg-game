@@ -193,8 +193,7 @@ function fishingBoat(d: Scene3, x: number, z: number, ry: number, hex: number, s
 function sailingShip(d: Scene3, x: number, z: number, ry: number, o: { hull: number; band: number; sail: number; furled?: boolean; black?: boolean; s?: number; lamp?: boolean }) {
   d.group.add(
     moving((g) => {
-      const { half } = hull(g, 5.2, 1.5, 0.95, o.hull);
-      void half;
+      hull(g, 5.2, 1.5, 0.95, o.hull);
       cube(g, o.band, -0.2, 0.36, 0.735, 3.4, 0.09, 0.03);
       // cabin aft
       tint(g, o.hull, () => g.box(W('t:clap'), -1.9, 0.6, 0, 1.05, 0.72, 1.16));
@@ -628,7 +627,7 @@ export const LOOKS: Record<string, Look> = {
     tree: (x, y) => (hash2(x, y, 5) < 0.14 ? 't:snowrock' : null),
     clear: (x, y) => y < -5 || Math.hypot(x - 20, (y + 3.4) * 1.1) < 2.4,
     dress: (d) => {
-      const { c, g } = d;
+      const { c } = d;
       range(d, { h: 3.6, seed: 12, snow: true, hex: 0x6a7ca8 });
       // the rune stone on the hill, and a ring of small ones
       standing(c, 20, -3.4, 3.1, 7, 0x70c8ff);
@@ -639,7 +638,6 @@ export const LOOKS: Record<string, Look> = {
       if (d.night) {
         aurora(d, 14, -10, 34, 5.5);
       }
-      void g;
       life(d, [{ kind: 'crow', at: [17, 6, 2], r: 6, n: 4 }]);
     },
   },
@@ -732,13 +730,12 @@ export const LOOKS: Record<string, Look> = {
     wild: (x, y) => (hash2(x, y, 6) < 0.3 ? 't:amber' : hash2(x, y, 6) < 0.62 ? 't:rust' : null),
     clear: (x, y) => y < -2 && Math.abs(x - 20.5) < 3,
     dress: (d) => {
-      const { c, g } = d;
+      const { g } = d;
       manorOnTheHill(d, 21, -7.4, 0.5);
       strung(d, [7, 2.8, 4.4], [12.1, 2.8, 4.4], 7);
       strung(d, [19, 2.8, 4.4], [23.1, 2.8, 4.4], 6);
       strung(d, [7, 2.8, 14.4], [23.1, 2.8, 14.4], 15, 0.7);
       strewn(d, /^(vale|path)/, 0.4, (x, z, y, r) => cube(g, [0xd88830, 0xb84a24, 0xe8b440, 0x9a5a2c][Math.floor(r * 4)], x, y + 0.01, z, 0.09, 0.012, 0.07));
-      void c;
       life(d, [{ kind: 'crow', at: [16, 6, 3], r: 6, n: 6 }, { kind: d.night ? 'bat' : 'swallow', at: [10, 5, 10], r: 5, n: 4 }]);
     },
   },
@@ -800,8 +797,6 @@ export const LOOKS: Record<string, Look> = {
         if (k.base !== 'ice') return;
         if (hash2(x, y, 9) < 0.5) limb(d.g, flat(0xe8f8ff), [x + hash2(x, y, 1), 0.03, y + 0.1], [x + hash2(x, y, 2), 0.03, y + 0.95], 0.014, 0.008, 3);
       }));
-      // cairns by the road
-      for (const [x, z] of [[8.5, 1.4], [18.5, 0.4]] as [number, number][]) void x, void z;
       if (d.night) aurora(d, 18, -10, 40, 5.5);
       life(d, [{ kind: 'crow', at: [18, 6, 8], r: 8, n: 5 }]);
       strewn(d, /^snow/, 0.05, (x, z, y) => d.g.rock(W('snow'), x, y - 0.02, z, 0.16, 0.08, 0.13, Math.round(x * 7), 0));

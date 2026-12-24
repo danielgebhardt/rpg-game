@@ -1,9 +1,8 @@
 /**
- * Chapter 5: The Long Night. A scaffold: every beat is playable end to end, but the words, pacing and
- * rewards are a first pass, to be tuned once chapter 4 has landed.
+ * Chapter 5: The Long Night.
  *
  * Chapter 4 ends in the Greyfen inn with Morvane holding the Dusk Shard (flags dusk_taken,
- * chapter4_done). Its ending should call `ch5Begin`, which starts the night.
+ * chapter4_done). Its ending calls `ch5Begin`, which starts the night.
  *
  * Flags, in story order: ch5_start (and long_night) > siege_seen > siege_a > siege_b > night_maren >
  * shards_taken (and stolen:<shard>) > lantern_met > siegeworks_seen > siege_winch > brazier_a, brazier_b >
@@ -12,34 +11,14 @@
  * wick_reward (Lanternrest), lighthouse_quest > beat_drownedkeeper > lighthouse_lit > lighthouse_reward
  * (the Drowned Lighthouse), and the Lanternrest bounties (bounty:<id>, bounty_slain:<id>, bounty_paid:<id>).
  */
-import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
-import { addItem, attune, hasFlag, healAll, ownedShards, setFlag, type GameState } from './state';
+import { attune, healAll, ownedShards, setFlag, type GameState } from './state';
+import { DUSK, flag, give, has, hunt, inParty } from './scriptkit';
 import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
-import { CH6, ch6Open } from './scripts6';
-import { CH7, ch7Open } from './scripts7';
+import { CH6 } from './scripts6';
+import { CH7 } from './scripts7';
 import { chapterDone } from './chapterend';
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-const inParty = (c: Ctx, id: string) => c.st.party.some((h) => h.id === id);
-
-/**
- * Chapter 5 is a scaffold being tuned. Until this is true, chapter 4 keeps its old "on the way" ending and
- * nothing in normal play starts the night; tests and e2e open it with the `ch5_open` flag.
- */
-export const CH5_OPEN = true;
-export const ch5Open = (st: GameState) => CH5_OPEN || hasFlag(st, 'ch5_open');
-
-/** Long Night story fights open deep in the Dusk. */
-const DUSK = -60;
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
 
 /**
  * Morvane takes every shard the party carries. Their Shard Points are kept (in st.shardSp), and
@@ -56,19 +35,6 @@ export function takeShards(st: GameState): string[] {
   return taken;
 }
 
-/** Fight a Lanternrest bounty monster standing on the map (like scripts3's hunt, but from the Dusk). */
-async function hunt(c: Ctx, id: string, growl: string) {
-  const b = BOUNTIES.find((x) => x.id === id)!;
-  if (bountyStatus(c.st, id) !== 'hunting') return;
-  c.shake();
-  await c.say(growl, b.name);
-  const r = await c.battle(b.troop, { music: 'boss', tide: DUSK });
-  if (r !== 'win') return;
-  flag(c, `bounty_slain:${id}`);
-  c.refresh();
-  await c.say(`${b.name} is beaten! Report back to the board in Lanternrest to claim the reward.`, '');
-}
-
 /** A story fight with one of Sable's squads on the map; sets `f` when won. */
 async function squad(c: Ctx, f: string, troop: string, line: string) {
   if (has(c, f)) return;
@@ -83,8 +49,7 @@ async function squad(c: Ctx, f: string, troop: string, line: string) {
 export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the night falls (called by chapter 4's ending)
   async ch5Begin(c) {
-    // still being tuned: chapter 5 stays closed in normal play until CH5_OPEN is switched on
-    if (has(c, 'ch5_start') || !ch5Open(c.st)) return;
+    if (has(c, 'ch5_start')) return;
     flag(c, 'ch5_start');
     flag(c, 'long_night');
     c.music(null);
@@ -257,8 +222,8 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
       return;
     }
     if (has(c, 'beat_sable') && !has(c, 'chapter5_done')) return CH5.chapter5End(c);
-    if (has(c, 'chapter5_done') && ch6Open(c.st) && !has(c, 'ch6_start')) return CH6.ch6Begin(c);
-    if (has(c, 'chapter6_done') && ch7Open(c.st) && !has(c, 'ch7_start')) return CH7.ch7Begin(c);
+    if (has(c, 'chapter5_done') && !has(c, 'ch6_start')) return CH6.ch6Begin(c);
+    if (has(c, 'chapter6_done') && !has(c, 'ch7_start')) return CH7.ch7Begin(c);
     if (has(c, 'ch7_start') && !has(c, 'cullet_met')) {
       await c.say('The Kiln Isle lies out to sea in the north-east. Take Bram\'s ship. The shards will know the way.', 'Warden Ysolde');
       return;
@@ -435,8 +400,8 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The Frostmarch, in the far north. And the Sunken Archive, under the southern sea. We cannot be in both places at once.', 'Kael');
     await c.say('Then we split up.', 'Lyra');
     await chapterDone(c, 5);
-    // chapter 6 (once open) splits the party here: Kael and Tobin north, Lyra and Vex south
-    if (ch6Open(c.st)) return CH6.ch6Begin(c);
+    // chapter 6 splits the party here: Kael and Tobin north, Lyra and Vex south
+    return CH6.ch6Begin(c);
   },
 
   // ------------------------------------------------------------ Moonwell Hollow (optional, opens with the night)

@@ -1,6 +1,6 @@
 /** Chapter 3's monsters: golem, imp, wraith, drake and Pyreclaw. They face right. */
 import { darken, lighten, mix, rng, type RGB } from '../../core/engine/pixel';
-import { batWing, boneMat, spike, type Drawn, type HdArt } from './mon1';
+import { batWing, spike, type Drawn, type HdArt } from './mon1';
 import { PadCanvas, Sculpt, eyeball, hash, noise, ramp, toHsl, type Mat, type P2, type P4 } from './monsculpt';
 
 const INK = 0x120a18;

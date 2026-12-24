@@ -65,8 +65,6 @@ describe('the memories', () => {
     // lost on purpose, a duel or test for one hero, or the first half of the last battle
     expect(missing).toMatchInlineSnapshot(`
       [
-        "boss_morvane",
-        "boss_wyrm",
         "boss_morvane_gate",
         "boss_umbralwyrm",
         "boss_oathglass",

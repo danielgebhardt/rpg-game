@@ -56,7 +56,7 @@ describe('chapter 2 balance', () => {
         play(b, st, {
           kael: (b) => sk(b, 0, 'emberstrike', target(b)) ?? sk(b, 0, 'power', target(b)) ?? { kind: 'attack', target: target(b) },
           lyra: (b) => (b.heroes[1].mp >= 4 ? { kind: 'skill', skill: 'spark', target: target(b) } : { kind: 'attack', target: target(b) }),
-          tobin: (b) => ({ kind: 'attack', target: target(b) }),
+          tobin: () => ({ kind: 'attack', target: target(b) }),
         });
       if (b.over === 'win') wins++;
     }
@@ -79,7 +79,7 @@ describe('chapter 2 balance', () => {
         play(b, st, {
           kael: (b) => sk(b, 0, 'sunburst') ?? sk(b, 0, 'emberstrike') ?? sk(b, 0, 'power') ?? { kind: 'attack', target: 0 },
           lyra: (b) => sk(b, 1, 'frost') ?? { kind: 'attack', target: 0 },
-          tobin: (b) => ({ kind: 'attack', target: 0 }),
+          tobin: () => ({ kind: 'attack', target: 0 }),
           vex: (b) => (b.heroes[3].mp >= 6 && st.party[3].level >= 9 ? { kind: 'skill', skill: 'twinfang', target: 0 } : { kind: 'attack', target: 0 }),
         });
       if (b.over === 'win') wins++;

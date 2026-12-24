@@ -10,7 +10,7 @@ import type { Diorama } from './diorama';
 import { lay, openings, type Lay } from './floors';
 import type { V3 } from './geo';
 import { built, isLava, isWater } from './ground';
-import { fbm, hash2, rng } from './noise';
+import { hash2, rng } from './noise';
 import { U } from './patch';
 import { crystal, flat, tuft } from './props';
 import type { Mood } from './stage';
@@ -493,7 +493,7 @@ export const caveCaps = (map: MapDef) => themeOf(map).caps;
 
 // ------------------------------------------------------------------ putting it up
 
-export function dressDungeon(d: Diorama, flags: Set<string>, height: (x: number, y: number) => number) {
+export function dressDungeon(d: Diorama, height: (x: number, y: number) => number) {
   const { map, cells } = d;
   const t = themeOf(map);
   const k = new Kit(d);

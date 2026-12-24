@@ -7,7 +7,7 @@ import { creditLines } from '../src/game/credits';
 import { brindleNow, nightRedirect } from '../src/game/night';
 import { questLog } from '../src/game/quests';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
-import { CH10_OPEN, OIL_COST, SUPPER_COST, townLights } from '../src/game/scripts10';
+import { OIL_COST, SUPPER_COST, townLights } from '../src/game/scripts10';
 import { canCampRest } from '../src/game/scripts4';
 import { gainXp, hasFlag, levelCap, newGame, newHero, xpLeft, type GameState } from '../src/game/state';
 import { xpToNext } from '../src/data/classes';
@@ -85,7 +85,7 @@ describe('the level cap', () => {
 
   it('stays at 40 until chapter 10 begins, then goes up to 50', () => {
     expect(levelCap(at(40).st)).toBe(40);
-    expect(levelCap(at(40, 'chapter9_done', 'ch10_open').st)).toBe(40);
+    expect(levelCap(at(40, 'chapter9_done').st)).toBe(40);
     expect(levelCap(at(40, 'ch10_start').st)).toBe(50);
     const { st, h } = at(39);
     gainXp(h, 500000, levelCap(st));
@@ -371,7 +371,7 @@ function endOfCh9(...flags: string[]) {
 
 describe('chapter 10 story', () => {
   it('Tam\'s sister is found, brought home, and lights one more lamp', async () => {
-    const st = endOfCh9('ch10_open', 'morvane_home', 'ch10_start', 'vigil_seen');
+    const st = endOfCh9('morvane_home', 'ch10_start', 'vigil_seen');
     const { c, log } = ctx(st);
     const before = townLights(st).length;
     await SCRIPTS['vigil:tam'](c);
@@ -392,7 +392,7 @@ describe('chapter 10 story', () => {
   });
 
   it('touching a gill turns the breath, and only ever one way at a time', async () => {
-    const st = endOfCh9('ch10_open');
+    const st = endOfCh9();
     const { c } = ctx(st);
     await SCRIPTS.lungsEnter(c);
     const air = () => st.flags.filter((f) => /^breath_/.test(f));
@@ -420,8 +420,7 @@ describe('chapter 10 story', () => {
     }
   });
 
-  it('is open in play, and shows nothing of itself until chapter 9 is over', async () => {
-    expect(CH10_OPEN).toBe(true);
+  it('shows nothing of itself until chapter 9 is over', async () => {
     const st = endOfCh9('met_elder', 'morvane_home');
     expect(brindleNow(st)).toBe('brindle');
     expect(questLog(st).some((q) => q.from === 'Brindle' && /vigil|lamps/i.test(q.id))).toBe(false);
@@ -450,7 +449,7 @@ describe('chapter 10 story', () => {
 
   for (const fate of ['morvane_home', 'morvane_kept'])
     it(`runs from the vigil to the credits (${fate})`, async () => {
-      const st = endOfCh9('ch10_open', fate);
+      const st = endOfCh9(fate);
       const o: { pick?: number } = {};
       const { c, log } = ctx(st, o);
       const run = async (...ids: string[]) => {
@@ -482,12 +481,12 @@ describe('chapter 10 story', () => {
     });
 
   it('a wrong answer in a dream is a fight and then the way out, not a dead end', async () => {
-    const st = endOfCh9('ch10_open');
+    const st = endOfCh9();
     const { c, log } = ctx(st, { pick: 1 });
     await SCRIPTS['dream:kael'](c);
     expect(log).toContain('battle:wy_nightmare');
     expect(hasFlag(st, 'woke_kael')).toBe(true);
-    const lost = endOfCh9('ch10_open');
+    const lost = endOfCh9();
     await SCRIPTS['dream:kael'](ctx(lost, { pick: 1, lose: true }).c);
     expect(hasFlag(lost, 'woke_kael')).toBe(false);
   });
@@ -500,7 +499,7 @@ describe('chapter 10 story', () => {
   });
 
   it('towns the party helped light their lamps too, and gold lights the road', async () => {
-    const st = endOfCh9('ch10_open', 'wick_reward', 'cm_lamps');
+    const st = endOfCh9('wick_reward', 'cm_lamps');
     expect(townLights(st).length).toBe(FEWEST.length + 2);
     st.gold = OIL_COST - 1;
     await SCRIPTS.vgOil(ctx(st).c);

@@ -4,7 +4,7 @@
  * that screen too, the phone's Back closes a menu, and a game can be copied out and brought in.
  * Usage: npm run build && npx tsx scripts/experiments.ts hd2d && npx tsx e2e/saves.ts [part,part] [--shots]
  */
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chapterStart } from '../experiments/hd2d/src/chapters.ts';

@@ -41,7 +41,6 @@ export interface FieldMenuResult {
 }
 
 const DAWN = 0xffe08a;
-const DONE = 0xa39d95;
 const GOOD = 0xa5dc7c;
 const BAD = 0xf0907a;
 

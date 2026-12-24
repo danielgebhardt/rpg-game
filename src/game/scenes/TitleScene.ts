@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FONT, FONT_BIG, textWidth } from '../../engine/textures';
+import { FONT, FONT_BIG } from '../../engine/textures';
 import { GAME_NAME } from '../../name';
 import { COLORS, UI } from '../../ui/ui';
 import { playMusic, sfx, unlockAudio } from '../audio';
@@ -215,6 +215,5 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.flash(500, 255, 240, 200);
     sfx('bolt');
     await new Promise((res) => this.time.delayedCall(700, res));
-    void textWidth;
   }
 }

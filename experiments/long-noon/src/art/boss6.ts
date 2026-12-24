@@ -11,7 +11,6 @@ export function lamplure(): Drawn {
   const back = mat(0x223c6c, 'scale', { size: 9, bump: 1.2, gloss: 0.6 });
   const belly = mat(0x7c98b0, 'smooth', { bump: 0.5, gloss: 0.6 });
   const fin = mat(0x4c70b4, 'cloth', { bump: 1 });
-  const tooth = mat(0xf8f0d4, 'smooth', { gloss: 1.1 });
   const lip = mat(0x5a7a9c, 'smooth', { bump: 0.6, gloss: 0.8 });
   // tail and fins, ragged
   k.P(fin, -16, [[92, 190], [48, 140], [8, 110], [26, 158], [4, 190], [30, 212], [10, 268], [54, 246], [96, 224]], 7, 8, { dir: 3.1 });

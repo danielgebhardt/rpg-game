@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { House } from './build';
 import type { V3 } from './geo';
 import { hash2, smooth, vnoise } from './noise';
-import { bush, flat, limb, roof, tuft, W, type Ctx3 } from './props';
+import { flat, limb, roof, tuft, W, type Ctx3 } from './props';
 import {
   body, cat, climb, clothM, cube, door3, doorLamp, face, frontGable, hipRoof, lampM, lanterns, LEANERS, litGlass, measure, outline, pennant, perched, PLAIN, quiet, shell, shield, shopSign, slab, stack, tint, washing, window3,
   type Hs, type LeanerName,
@@ -554,12 +554,10 @@ function candlemere(q: Hs) {
   roof(g, slate, trim, x0 - 0.2, x1 + 0.2, zb - 0.25, zf + 0.3, top - 0.04, rise, undefined);
   gableEnds(q, stone, hue, rise);
   const gab = (x: number, w: number, hgt: number) => {
-    const s = 1.12 * (w / 2);
     frontGable(g, slate, trim, x, w + 0.44, zc, zf + 0.34, top - 0.02, hgt, stone);
     tint(g, hue, () => face(g, stone, [[x - w / 2, top - 0.1, zf + 0.04], [x + w / 2, top - 0.1, zf + 0.04], [x, top + hgt * 0.92, zf + 0.04]], [1, 0, 0]));
     window3(c, x, top + 0.24, zf + 0.05, { w: 0.4, h: 0.72, shape: 'point', frame: pale, bars: [1, 1] });
     limb(g, W('gold', { color: 0xb09070 }), [x, top + hgt, zf + 0.3], [x, top + hgt + 0.5, zf + 0.3], 0.035, 0.01, 5);
-    void s;
   };
   if (wide) {
     gab(x0 + 1.1, 1.9, 1.75);
@@ -671,15 +669,13 @@ function lastlight(q: Hs) {
     q.puff(px, top + 2.1, zc - 0.4);
     if (i === 1) c.glow(px, top + 1.9, zc - 0.4, 1.3, 0xff7030, 0.4);
   }
-  const lz = front + 0.12;
   lean(q, front, i === 1 ? ['crates', 'spears', 'barrel'] : ['sacks', 'crates', 'barrel', 'spears'], 10);
-  void lz;
 }
 
 // ------------------------------------------------------------------ Vesperholt: a long dark front between two towers
 
 function vesperholt(q: Hs) {
-  const { c, g, x0, x1, zb, zf, y, top, zc, cx, h: hs } = q;
+  const { c, g, x0, x1, zb, zf, y, top, zc, cx } = q;
   const stone = W('t:valestone');
   const slate = W('t:slates');
   const pale = W('base', { color: 0xa898a8 });
@@ -738,8 +734,6 @@ function vesperholt(q: Hs) {
   q.puff(q.door + 4.3, top + 3.5, zc - 0.4);
   perched(c, q.door + 2.6, top + rise + 0.02, zc, 0x1a161e, 0x2a2432, 1.2, -1);
   perched(c, q.door + 3.1, top + rise + 0.02, zc, 0x1a161e, 0x2a2432, 1.1, 1);
-  void hs;
-  void bush;
 }
 
 type Builder = (q: Hs) => void;

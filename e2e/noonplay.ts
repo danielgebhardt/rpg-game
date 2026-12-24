@@ -119,7 +119,7 @@ export async function settle(ms = 120_000): Promise<Now> {
 /** What a player does between fights: drinks a tonic when hurt. */
 export const mend = () => page.evaluate(() => {
   const st = (window as any).__rpg.noon();
-  for (const [id, hp] of [['tonic', 40], ['strongtonic', 120]] as const) for (const h of st.party) while (h.hp < 45 + h.level * 4 && st.inv[id] > 0) {
+  for (const [id, hp] of [['tonic', 40], ['strongtonic', 100]] as const) for (const h of st.party) while (h.hp < 45 + h.level * 4 && st.inv[id] > 0) {
     h.hp += hp;
     if (!--st.inv[id]) delete st.inv[id];
   }

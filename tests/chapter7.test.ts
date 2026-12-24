@@ -12,7 +12,7 @@ import { HEARTS, SHARDS, TIER1_SP, TIER2, nodesFor, tier2For } from '../src/data
 import { SKILLS } from '../src/data/skills';
 import { SCRIPTS, type Ctx } from '../src/game/scripts';
 import { canCampRest } from '../src/game/scripts4';
-import { CH7, CH7_OPEN } from '../src/game/scripts7';
+import { CH7 } from '../src/game/scripts7';
 import { questLog } from '../src/game/quests';
 import { addItem, attune, gainShardSp, hasFlag, heroSkills, heroStats, newGame, newHero, ownedShards, raiseShards, shardHolder, shardNodes, shardSp, type GameState } from '../src/game/state';
 import { splitParty } from '../src/game/split';
@@ -396,7 +396,6 @@ describe('chapter 7 story', () => {
     const st = reunited();
     const { c } = ctx(st);
     await SCRIPTS.ch6Reunion(c);
-    expect(CH7_OPEN).toBe(true);
     expect(hasFlag(st, 'chapter6_done') && hasFlag(st, 'ch7_start') && hasFlag(st, 'isle_shown')).toBe(true);
   });
 

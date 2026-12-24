@@ -33,7 +33,6 @@ const step = async (k: string, n = 1) => {
     await sleep(350);
   }
 };
-const onMap = (id: string) => page.waitForFunction((id) => (window as any).__rpg.world?.ctx().st.map === id, id, { timeout: 5000 });
 try {
   await page.goto(url);
   await page.waitForFunction(() => (window as any).__rpg?.game?.scene.isActive('title'), null, { timeout: 15000 });

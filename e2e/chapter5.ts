@@ -57,7 +57,7 @@ try {
     const r = (window as any).__rpg;
     const s = r.world.ctx().st;
     (window as any).__noEnc = true;
-    s.flags.push('met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'ch5_open', 'tut_tide', 'tut_attune');
+    s.flags.push('met_elder', 'beat_mossback', 'shard1', 'pass_open', 'met_odile', 'bridge_fixed', 'vex_joined', 'beat_stormwing', 'shard2', 'chapter2_done', 'chapter3_done', 'dusk_taken', 'chapter4_done', 'tut_tide', 'tut_attune');
     s.inv.shard1 = 1;
     s.inv.shard2 = 1;
     s.party.length = 0;

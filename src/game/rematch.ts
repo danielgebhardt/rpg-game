@@ -3,26 +3,17 @@
  * (`MEMORIES`), and it knows what the party has left undone. Flags: `lamp_seen`, `mem:<boss>` (won again), `mem_ch:<n>` (a whole
  * chapter won, paid in seeds), `mem_all` (all of them: the Star Rod), `last_light` (every quest and bounty done: Dawnbringer).
  */
-import { ITEMS } from '../data/items';
 import { MEMORIES, chapterWon, memoryOf, wonAgain, type Remembered } from '../data/memories';
 import type { Choice } from '../data/notice';
 import { undone } from './quests';
 import { townLights } from './scripts10';
+import { DUSK, give, has } from './scriptkit';
 import type { Ctx } from './scripts';
-import { addItem, hasFlag, healAll, setFlag } from './state';
+import { healAll, setFlag } from './state';
 
-const DUSK = -60;
 const GREEN = 0x7cf08a;
 const DIM = 0x8890b0;
 const SEEDS = ['sunseed', 'emberseed', 'stoneseed'];
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-
-async function give(c: Ctx, item: string) {
-  addItem(c.st, item);
-  c.sfx('chest');
-  await c.say(`Received ${ITEMS[item].name}!`);
-}
 
 /** One more fight with somebody the party has beaten. Whatever happens, it costs nothing: the party is as it was before, but for the XP. */
 async function again(c: Ctx, n: number, r: Remembered) {

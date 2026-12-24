@@ -15,65 +15,18 @@
  * cove7_seen (cove7_caught if the watch saw them; cove_clear) > beat_nettle > heart_vex.
  * Optional: the Mirror Queen (beat_mirrorqueen) and Cullet's three bounties.
  */
-import { BOUNTIES, bountyStatus } from '../data/bounties';
 import { CLASSES } from '../data/classes';
-import { ITEMS } from '../data/items';
 import { ISLE, ISLE_AT } from '../data/maps7';
 import { HEARTS, SHARDS } from '../data/shards';
 import { chapterDone } from './chapterend';
 import { SCRIPTS } from './scriptbook';
+import { DUSK, flag, give, has, hunt, pull } from './scriptkit';
 import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
-import { addItem, attune, hasFlag, healAll, raiseShards, setFlag, shardHolder, type GameState } from './state';
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-
-/**
- * Chapter 7 is open in play: chapter 6's reunion runs straight into it, and Warden Ysolde starts it for a
- * save that finished chapter 6 before this. Tests also open it with `ch7_open`.
- */
-export const CH7_OPEN = true;
-export const ch7Open = (st: GameState) => CH7_OPEN || hasFlag(st, 'ch7_open');
-
-/** The night still holds: story fights open deep in the Dusk. */
-const DUSK = -60;
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
-
-/** Fight one of Cullet's bounty monsters where it stands. The Magpie can get away, and be tried again. */
-async function hunt(c: Ctx, id: string, growl: string, hint: string, who: string) {
-  const b = BOUNTIES.find((x) => x.id === id)!;
-  if (bountyStatus(c.st, id) !== 'hunting') return;
-  c.shake();
-  await c.say(growl, b.name);
-  await c.say(hint, who);
-  const r = await c.battle(b.troop, { music: 'boss', tide: DUSK });
-  if (r !== 'win') {
-    if (r === 'escape' && id === 'magpie') await c.say('The Magpie circles once, laughs, and settles back on its rock. It wants another go.', '');
-    return;
-  }
-  flag(c, `bounty_slain:${id}`);
-  c.refresh();
-  await c.say(`${b.name} is beaten! Report back to the board in Cullet to claim the reward.`, '');
-}
+import { addItem, attune, healAll, raiseShards, shardHolder, type GameState } from './state';
 
 /** Slagdeep's levers let water into the channels: lava sets to stone you can walk on. */
-async function lever(c: Ctx, f: string, what: string) {
-  if (has(c, f)) {
-    await c.say('The lever is down. It won\'t move back.', '');
-    return;
-  }
-  flag(c, f);
-  c.shake();
-  c.sfx('door');
-  c.refresh();
-  await c.say(`The lever grinds down. Water roars somewhere in the rock, and ${what}.`, '');
-}
+const lever = (c: Ctx, f: string, what: string) => pull(c, f, `The lever grinds down. Water roars somewhere in the rock, and ${what}.`);
 
 /** The three stolen shards, recast from the light they left behind. They come back with all they had learned. */
 export function recastShards(st: GameState): string[] {
@@ -153,7 +106,7 @@ const MOORING = { x: ISLE_AT.x + 10, y: ISLE_AT.y + 12 };
 export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ Lanternrest: the mist parts
   async ch7Begin(c) {
-    if (has(c, 'ch7_start') || !ch7Open(c.st)) return;
+    if (has(c, 'ch7_start')) return;
     flag(c, 'ch7_start');
     await c.say('Here is the page. "On the Kiln Isle, where the sea is warm, the Keepers built the Dawnforge, and in it they made the sun a heart."', 'Warden Ysolde');
     await c.say('There is no Kiln Isle. I\'ve seen every chart from Port Wyn to the ice.', 'Vex');
@@ -485,13 +438,14 @@ export const CH7: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('She breaks along every line at once. In each piece, for a moment, somebody looks relieved.', '');
   },
   async huntFolly(c) {
-    await hunt(c, 'gaffersfolly', 'A jar as big as a cottage hops round to face you. Something inside it knocks.', 'There\'s a crack in it already. And every time it hops, the crack gets longer.', 'Kael');
+    await hunt(c, 'gaffersfolly', 'A jar as big as a cottage hops round to face you. Something inside it knocks.', ['There\'s a crack in it already. And every time it hops, the crack gets longer.', 'Kael']);
   },
   async huntMagpie(c) {
-    await hunt(c, 'magpie', 'It is wearing a church bell as a hat. It looks at your sword and visibly wants it.', 'It keeps looking over its shoulder. And up at the clouds. Something up there worries it.', 'Vex');
+    const r = await hunt(c, 'magpie', 'It is wearing a church bell as a hat. It looks at your sword and visibly wants it.', ['It keeps looking over its shoulder. And up at the clouds. Something up there worries it.', 'Vex']);
+    if (r === 'escape') await c.say('The Magpie circles once, laughs, and settles back on its rock. It wants another go.', '');
   },
   async huntBellows(c) {
-    await hunt(c, 'oldbellows', 'The boar breathes out, and the grass catches fire. There is a chimney on its back.', 'It\'s jumpy, for something that size. Look at its ears go when the thunder rolls.', 'Lyra');
+    await hunt(c, 'oldbellows', 'The boar breathes out, and the grass catches fire. There is a chimney on its back.', ['It\'s jumpy, for something that size. Look at its ears go when the thunder rolls.', 'Lyra']);
   },
 
   // ------------------------------------------------------------ Kael: his father's sword

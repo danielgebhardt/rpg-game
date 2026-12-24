@@ -2,7 +2,7 @@
 import type { Dir } from '../../data/maps';
 import { CALLINGS, type CallingId } from '../data/callings';
 import { RANK_COST } from '../data/charms';
-import { HEROES, HERO_IDS, type HeroId, type Stats } from '../data/heroes';
+import { HEROES, type HeroId, type Stats } from '../data/heroes';
 import { ITEMS, SLOTS, type Slot } from '../data/items';
 
 export interface Hero {

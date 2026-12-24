@@ -47,8 +47,3 @@ export function skillFacts(sk: Skill, heroId?: string): string {
   else if (sk.field) parts.push('Usable in the field');
   return parts.join('. ') + '.';
 }
-
-/** Description then facts, as one paragraph-per-line string for a help window. */
-export function skillHelp(sk: Skill, heroId?: string): string {
-  return `${sk.desc}\n${skillFacts(sk, heroId)}`;
-}

@@ -191,7 +191,7 @@ function checkHeld(b: Battle, evs: Ev[]) {
 }
 
 /** A move the mechanics force on the foe this turn, if any. */
-export function mechAction(b: Battle, u: Unit): Action | null {
+export function mechAction(u: Unit): Action | null {
   const m = u.m;
   if (m?.mark !== undefined && m.def.mark) {
     const target = m.mark;

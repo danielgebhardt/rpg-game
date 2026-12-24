@@ -8,7 +8,7 @@ import { ICONS, STATUS_ICONS, type IconName } from '../../../hd2d/src/ui/icons';
 import { bar, HERO, Screen, stat, type Company } from '../../../hd2d/src/ui/screen';
 import { figure, portrait } from '../../../hd2d/src/ui/sprites';
 import { ACT, MORE, TAB, delay, h, type Row, type Tabs, type UI } from '../../../hd2d/src/ui/ui';
-import { CALLINGS, CALLING_IDS, type CallingId } from '../../../../src/noon/data/callings';
+import { CALLINGS, type CallingId } from '../../../../src/noon/data/callings';
 import { CHARMS } from '../../../../src/noon/data/charms';
 import { HEROES } from '../../../../src/noon/data/heroes';
 import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../../../../src/noon/data/items';

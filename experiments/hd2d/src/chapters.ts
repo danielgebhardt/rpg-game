@@ -1,5 +1,4 @@
 /** Ready-made starts for every chapter, so the later areas can be looked at without playing up to them. */
-import { CH10_OPEN } from '../core/game/scripts10';
 import { MAPS } from '../core/data/maps';
 import { addItem, attune, healAll, newGame, newHero, raiseShards, setFlag, type GameState } from '../core/game/state';
 
@@ -24,7 +23,7 @@ interface Start {
 
 const ALL = ['kael', 'lyra', 'tobin', 'vex'];
 
-const EVERY: Start[] = [
+export const CHAPTERS: Start[] = [
   { name: 'Brindle', flags: '', at: ['kael_house', 4, 3, 'down'] },
   {
     name: 'Port Wyn', party: ['kael', 'lyra'], level: 5, gold: 600,
@@ -81,8 +80,6 @@ const EVERY: Start[] = [
     shards: { shard1: 4000, shard2: 4000, shard3: 3750, shard4: 3500, shard5: 3750 }, bag: { megatonic: 18, hiether: 14, elixir: 6, plume: 10, salve: 6 }, at: ['lastlight', 14, 19, 'up'], then: 'ch10Begin',
   },
 ];
-/** The last one is listed once the main game has opened it. */
-export const CHAPTERS = CH10_OPEN ? EVERY : EVERY.slice(0, 9);
 
 /** Who carries which shard when there are enough to go round. */
 const HOLDER: Record<string, string> = { shard1: 'kael', shard2: 'vex', shard3: 'tobin', shard5: 'lyra' };

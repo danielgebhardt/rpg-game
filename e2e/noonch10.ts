@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sleep } from './lib';
 import { newGame, newHero } from '../src/noon/rules/state';
-import { continueFrom, fail, finish, flag, go, hunt, key, look, nurse, page, press, rest, settle, SHOTS, shot, tell, to, top, trade, walkBeside, wear } from './noonplay';
+import { continueFrom, fail, finish, flag, go, hunt, look, nurse, page, press, rest, settle, SHOTS, shot, tell, to, top, trade, walkBeside, wear } from './noonplay';
 
 const st = newGame();
 st.party = [

@@ -249,7 +249,7 @@ export class Diorama {
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();
     this.callBoards();
-    if (cut && walls) dressDungeon(this, flags, walls.height);
+    if (cut && walls) dressDungeon(this, walls.height);
     if (home && walls) furnish(this, walls.height);
   }
 
@@ -473,17 +473,22 @@ export class Diorama {
   }
 
   dispose() {
-    this.group.removeFromParent();
-    this.group.traverse((o) => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose();
-      const mt = m.material as (THREE.MeshLambertMaterial & { name: string }) | undefined;
-      // shared, cached materials are named; the rest belong to this map
-      if (mt && !mt.name) {
-        mt.map?.dispose();
-        mt.normalMap?.dispose();
-        mt.dispose();
-      }
-    });
+    discard(this.group);
   }
+}
+
+/** Takes something out of the scene for good, and gives back what it held on the graphics card. */
+export function discard(from: THREE.Object3D) {
+  from.removeFromParent();
+  from.traverse((o) => {
+    const m = o as THREE.Mesh;
+    m.geometry?.dispose();
+    const mt = m.material as (THREE.MeshLambertMaterial & { name: string }) | undefined;
+    // shared, cached materials are named; the rest belong to this thing alone
+    if (mt && !mt.name) {
+      mt.map?.dispose();
+      mt.normalMap?.dispose();
+      mt.dispose();
+    }
+  });
 }

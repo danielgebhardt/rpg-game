@@ -186,7 +186,6 @@ def('ashpeak', (p) => {
   p.line(0, 15, 8, 2, 0x201818);
   p.line(8, 2, 15, 15, 0x201818);
 });
-for (let f = 0; f < 3; f++) void f;
 def(
   'water',
   (p, f) => {
