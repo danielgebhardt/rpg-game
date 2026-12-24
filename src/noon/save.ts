@@ -2,6 +2,7 @@
  * The Long Noon's own saves: three slots of the player's and one autosave. Nothing here reads or writes the first game's.
  * The opening screen uses this file, so it must not import maps or scripts: what depends on them is put right in `setNoon`.
  */
+import { autoAlone as alone, sameSave } from '../game/saveslots';
 import { CALLINGS, type CallingId } from './data/callings';
 import { CHARMS } from './data/charms';
 import { HEROES } from './data/heroes';
@@ -15,14 +16,16 @@ const KEYS: Record<NoonSlot, string> = { manual: 'dawnshard2.save.v1', manual2: 
 export const slotName = (s: NoonSlot) => (s === 'auto' ? 'Autosave' : `Slot ${MANUAL_SLOTS.indexOf(s) + 1}`);
 
 /** What a save holds, apart from the clocks: two alike have nothing new between them. */
-const gist = (st: NoonState) => JSON.stringify({ ...st, playtime: 0, savedAt: 0, slot: 0 });
+const gist = (st: NoonState) => JSON.stringify({ ...st, playtime: 0, savedAt: 0, slot: 0, born: 0 });
 /** the gist of what was last written */
 let written = '';
 
 function write(slot: NoonSlot, st: NoonState): boolean {
-  st.slot ??= homeSlot(st); // from its first autosave on, a new game has a slot of its own
+  // from its first autosave on, a new game has a slot of its own, if one is empty
+  st.slot ??= freeSlot();
   st.born ??= Date.now();
   try {
+    if (slotBroken(slot)) setAside(slot);
     localStorage.setItem(KEYS[slot], JSON.stringify({ ...st, savedAt: Date.now() }));
     written = gist(st);
     return true;
@@ -31,8 +34,19 @@ function write(slot: NoonSlot, st: NoonState): boolean {
   }
 }
 
+/** What couldn't be read is kept beside the saves before it is written over: somebody may still make sense of it. */
+function setAside(slot: NoonSlot) {
+  try {
+    localStorage.setItem(`dawnshard2.damaged-${slot}.v1`, stored(slot)!);
+  } catch {
+    // no room for it: saving the game matters more
+  }
+}
+
+/** The first slot with nothing in it. */
+export const freeSlot = (): ManualSlot | undefined => MANUAL_SLOTS.find((s) => stored(s) === null);
 /** The slot this game saves to: its own, or for a new game the first that is empty. */
-export const homeSlot = (st: NoonState): ManualSlot => st.slot ?? MANUAL_SLOTS.find((s) => stored(s) === null) ?? 'manual';
+export const homeSlot = (st: NoonState): ManualSlot => st.slot ?? freeSlot() ?? 'manual';
 /** Save to one of the player's slots: the one this game is in, unless told otherwise. */
 export function saveGame(st: NoonState, slot: ManualSlot = homeSlot(st)): boolean {
   st.born ??= Date.now();
@@ -105,7 +119,7 @@ export function loadGame(slot: NoonSlot): NoonState | null {
   const st = readSave(stored(slot));
   if (st && slot !== 'auto') st.slot = slot;
   // an autosave from before there were slots belongs with the one save there was
-  else if (st) st.slot ??= 'manual';
+  else if (st && !st.born) st.slot ??= 'manual';
   return st;
 }
 /** There is something in the slot, but it can't be read. */
@@ -123,16 +137,33 @@ export const allSaves = (): Saved[] => [...MANUAL_SLOTS, 'auto' as const].flatMa
 export const latestOwn = (): Saved | undefined => MANUAL_SLOTS.flatMap(savedIn).sort(newest)[0];
 /** The game Continue goes on with first. */
 export const latest = (): NoonState | null => allSaves()[0]?.st ?? null;
-/** The saves worth offering: an autosave older than every save the player made has nothing to add. */
+/** Is the autosave the only place that holds what is in it? Going on with another game would lose that. */
+export function autoAlone(): boolean {
+  const auto = loadGame('auto');
+  return !!auto && alone(auto, MANUAL_SLOTS.map((slot) => ({ slot, st: loadGame(slot) })));
+}
+/** Puts the autosave in a slot as well, just as it is. */
+export function keepAutosave(slot: ManualSlot): boolean {
+  const st = loadGame('auto');
+  if (!st) return false;
+  st.born ??= Date.now();
+  try {
+    if (slotBroken(slot)) setAside(slot);
+    localStorage.setItem(KEYS[slot], JSON.stringify({ ...st, slot }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** The saves worth offering: an autosave older than every save the player made has nothing to add, if one of those is the same game. */
 export function savesToOffer(): Saved[] {
   const all = allSaves();
-  return all.length > 1 && all[all.length - 1].slot === 'auto' ? all.slice(0, -1) : all;
+  return all.length > 1 && all[all.length - 1].slot === 'auto' && !autoAlone() ? all.slice(0, -1) : all;
 }
 
 /** Would saving `st` to this slot lose something: a different game, or one that is further on? */
 export function wouldLose(slot: ManualSlot, st: NoonState): boolean {
   const old = loadGame(slot);
   if (!old) return false;
-  // flags can't tell (levers go back and forth), so every game carries the moment it was first saved
-  return old.playtime > st.playtime || (old.born ? old.born !== st.born : st.slot !== slot);
+  return old.playtime > st.playtime || !sameSave(slot, old, st);
 }

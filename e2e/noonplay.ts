@@ -369,7 +369,7 @@ export async function enter(row: 'Continue' | 'New Game' | 'Try again') {
 }
 /** Opens the page with this save in the autosave slot, and continues it. */
 export async function continueFrom(st: NoonState) {
-  await page.addInitScript(`if (!localStorage.getItem('dawnshard2.autosave.v1')) localStorage.setItem('dawnshard2.autosave.v1', ${JSON.stringify(JSON.stringify({ ...st, savedAt: 1 }))})`);
+  await page.addInitScript(`if (!localStorage.getItem('dawnshard2.autosave.v1')) localStorage.setItem('dawnshard2.autosave.v1', ${JSON.stringify(JSON.stringify({ ...st, savedAt: 2 }))})`);
   await page.goto(HOME);
   await enter('Continue');
 }

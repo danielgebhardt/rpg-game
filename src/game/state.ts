@@ -6,6 +6,7 @@ import { CLASSES, EARLY_MAX, MAX_LEVEL, skillsAt, statsAt, xpToNext, type Stats 
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import { MAPS, type Dir } from '../data/maps';
+import { autoAlone as alone, sameSave } from './saveslots';
 import { HEARTS, newSp, SHARDS, TIER1_SP, nodesFor, nodesOpen, tier2For, tier2Open, type Perk, type ShardNode } from '../data/shards';
 import type { Element } from '../data/skills';
 
@@ -58,6 +59,8 @@ export interface GameState {
   spScale?: 2;
   /** which of the save slots this game was last saved to or loaded from */
   slot?: ManualSlot;
+  /** when this game was first saved: what tells two games apart */
+  born?: number;
 }
 
 export function newHero(id: string, level = 1): Hero {
@@ -348,14 +351,17 @@ export const setVisiting = (on: boolean) => void (visiting = on);
 export const isVisiting = () => visiting;
 
 /** What a save holds, apart from the clocks: two alike have nothing new between them. */
-const gist = (st: GameState) => JSON.stringify({ ...st, steps: 0, playtime: 0, savedAt: 0, slot: 0 });
+const gist = (st: GameState) => JSON.stringify({ ...st, steps: 0, playtime: 0, savedAt: 0, slot: 0, born: 0 });
 /** the gist of what was last written */
 let written = '';
 
 function write(slot: Slot, st: GameState) {
   if (visiting) return false;
-  st.slot ??= homeSlot(st); // from its first autosave on, a new game has a slot of its own
+  // from its first autosave on, a new game has a slot of its own, if one is empty
+  st.slot ??= freeSlot();
+  st.born ??= Date.now();
   try {
+    if (slotBroken(slot)) setAside(slot);
     localStorage.setItem(KEYS[slot], JSON.stringify({ ...st, savedAt: Date.now() }));
     written = gist(st);
     return true;
@@ -364,10 +370,22 @@ function write(slot: Slot, st: GameState) {
   }
 }
 
+/** What couldn't be read is kept beside the saves before it is written over: somebody may still make sense of it. */
+function setAside(slot: Slot) {
+  try {
+    localStorage.setItem(`dawnshard.damaged-${slot}.v1`, stored(slot)!);
+  } catch {
+    // no room for it: saving the game matters more
+  }
+}
+
+/** The first slot with nothing in it. */
+export const freeSlot = (): ManualSlot | undefined => MANUAL_SLOTS.find((s) => stored(s) === null);
 /** The slot this game saves to: its own, or for a new game the first that is empty. */
-export const homeSlot = (st: GameState): ManualSlot => st.slot ?? MANUAL_SLOTS.find((s) => stored(s) === null) ?? 'manual';
+export const homeSlot = (st: GameState): ManualSlot => st.slot ?? freeSlot() ?? 'manual';
 /** Save to one of the player's slots: the one this game is in, unless told otherwise. */
 export function saveGame(st: GameState, slot: ManualSlot = homeSlot(st)) {
+  st.born ??= Date.now();
   const ok = write(slot, { ...st, slot });
   if (ok) st.slot = slot;
   return ok;
@@ -375,6 +393,44 @@ export function saveGame(st: GameState, slot: ManualSlot = homeSlot(st)) {
 export const autosave = (st: GameState) => write('auto', st);
 /** Autosave if anything has happened since the last save. False only when that failed. */
 export const autosaveNews = (st: GameState) => visiting || gist(st) === written || autosave(st);
+
+const num = (n: unknown, or: number) => (typeof n === 'number' && Number.isFinite(n) ? n : or);
+const record = (o: unknown) => (o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : {});
+/** The entries that mean something and hold a number above zero. */
+const amounts = (o: unknown, known: (id: string) => boolean) => Object.fromEntries(Object.entries(record(o)).filter(([id, n]) => known(id) && num(n, 0) > 0)) as Record<string, number>;
+
+/** Numbers that are none, and things that don't exist, put right. HP and MP wait for `fillHero`, as they go by all the rest. */
+function mendHero(h: Hero) {
+  h.level = Math.min(MAX_LEVEL, Math.floor(h.level));
+  h.xp = Math.max(0, num(h.xp, 0));
+  for (const slot of ['weapon', 'armor', 'accessory'] as const) if (h.equip[slot] && ITEMS[h.equip[slot]]?.kind !== slot) delete h.equip[slot];
+  if (h.grown) h.grown = amounts(h.grown, (k) => ['atk', 'def', 'mag', 'spd', 'hp', 'mp'].includes(k));
+  if (h.attuned) {
+    if (Object.hasOwn(SHARDS, h.attuned.id)) h.attuned.sp = Math.max(0, num(h.attuned.sp, 0));
+    else delete h.attuned;
+  }
+}
+function fillHero(h: Hero) {
+  const top = heroStats(h);
+  h.hp = Math.min(top.hp, Math.max(0, num(h.hp, top.hp)));
+  h.mp = Math.min(top.mp, Math.max(0, num(h.mp, top.mp)));
+}
+function mend(st: GameState) {
+  allHeroes(st).forEach(mendHero);
+  st.inv = amounts(st.inv, (id) => Object.hasOwn(ITEMS, id));
+  st.flags = st.flags.filter((f) => typeof f === 'string');
+  st.gold = Math.max(0, num(st.gold, 0));
+  st.playtime = Math.max(0, num(st.playtime, 0));
+  st.steps = Math.max(0, num(st.steps, 0));
+  if (st.savedAt !== undefined) st.savedAt = num(st.savedAt, 0);
+  if (st.born !== undefined && !num(st.born, 0)) delete st.born;
+  if (st.slot && !MANUAL_SLOTS.includes(st.slot)) delete st.slot;
+  if (st.shardSp) for (const [id, sp] of Object.entries(st.shardSp)) st.shardSp[id] = Math.max(0, num(sp, 0));
+  if (!['up', 'down', 'left', 'right'].includes(st.dir)) st.dir = 'down';
+  // where Bram moors it
+  if (st.ship && !(num(st.ship.x, -1) >= 0 && num(st.ship.y, -1) >= 0)) st.ship = { x: 37, y: 22 };
+  if (st.tide && !Number.isFinite(st.tide.v)) delete st.tide;
+}
 
 /** A save as it was stored, checked and brought up to date; null when it can't be played. */
 export function readSave(raw: string | null): GameState | null {
@@ -386,7 +442,12 @@ export function readSave(raw: string | null): GameState | null {
     const home = { map: 'kael_house', x: 4, y: 3, dir: 'down' as Dir };
     if (!MAPS[st.map]?.rows[st.y]?.[st.x]) Object.assign(st, home, { sailing: false, then: undefined });
     if (st.away && !MAPS[st.away.map]) Object.assign(st.away, home);
-    return migrate(st);
+    mend(st);
+    migrate(st);
+    allHeroes(st).forEach(fillHero);
+    // everybody down is no way to begin
+    if (st.party.every((h) => h.hp <= 0)) st.party[0].hp = 1;
+    return st;
   } catch {
     return null;
   }
@@ -403,7 +464,7 @@ export function loadGame(slot: Slot = 'manual'): GameState | null {
   const st = readSave(stored(slot));
   if (st && slot !== 'auto') st.slot = slot;
   // an autosave from before there were slots belongs with the one save there was
-  else if (st) st.slot ??= 'manual';
+  else if (st && !st.born) st.slot ??= 'manual';
   return st;
 }
 /** There is something in the slot, but it can't be read. */
@@ -427,10 +488,29 @@ export const allSaves = (): SaveInfo[] =>
 /** The save Continue goes to first. */
 export const latestSave = (): SaveInfo | null => allSaves()[0] ?? null;
 
-/** The saves worth offering: an autosave older than every save the player made has nothing to add. */
+/** Is the autosave the only place that holds what is in it? Going on with another game would lose that. */
+export function autoAlone(): boolean {
+  const auto = loadGame('auto');
+  return !!auto && alone(auto, MANUAL_SLOTS.map((slot) => ({ slot, st: loadGame(slot) })));
+}
+/** Puts the autosave in a slot as well, just as it is. */
+export function keepAutosave(slot: ManualSlot): boolean {
+  const st = loadGame('auto');
+  if (!st) return false;
+  st.born ??= Date.now();
+  try {
+    if (slotBroken(slot)) setAside(slot);
+    localStorage.setItem(KEYS[slot], JSON.stringify({ ...st, slot }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The saves worth offering: an autosave older than every save the player made has nothing to add, if one of those is the same game. */
 export function savesToOffer(): SaveInfo[] {
   const all = allSaves();
-  return all.length > 1 && all[all.length - 1].slot === 'auto' ? all.slice(0, -1) : all;
+  return all.length > 1 && all[all.length - 1].slot === 'auto' && !autoAlone() ? all.slice(0, -1) : all;
 }
 
 export const hasSave = () => allSaves().length > 0;
@@ -439,8 +519,8 @@ export const hasSave = () => allSaves().length > 0;
 export function wouldLose(slot: ManualSlot, st: GameState): boolean {
   const old = loadGame(slot);
   if (!old) return false;
-  const has = new Set(st.flags);
-  return old.playtime > st.playtime || old.flags.some((f) => !has.has(f));
+  // story marks can't tell: some puzzles take theirs back
+  return old.playtime > st.playtime || !sameSave(slot, old, st);
 }
 
 export interface Settings {

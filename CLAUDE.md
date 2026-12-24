@@ -52,6 +52,8 @@
   (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
 - Saving (`state.ts`): three slots of the player's (`MANUAL_SLOTS`, keys `dawnshard.save.v1`, `save2.v1`, `save3.v1`; `st.slot` = the one a game belongs to) and one autosave (`dawnshard.autosave.v1`),
   written on every map change and, if anything is new (`autosaveNews`), after scenes, fights, chests, the menu and when the app is hidden; never while a script runs. `readSave` checks and repairs whatever is loaded.
+  Each game carries when it was first saved (`born`), which tells two games apart (`sameSave` in `saveslots.ts`, shared by both games). Before Continue, New Game or a load after a defeat replaces an autosave that no slot holds
+  (`autoAlone`), it can have a slot (`guardAutosave` in `ui/savewindows.ts`): anything new that opens a save goes through `saveflow.ts` (first game, both looks) or `noon/savemenu.ts`. A save that can't be read is copied to `*.damaged-<slot>.v1` before it is written over.
   A scene started by `c.warp(..., then)` stays in the save (`st.then`) until it ends, so Continue plays it again. Save page: `ui/saves.ts` (one per look); copying a game between devices: `game/transfer.ts`, `ui/transfer.ts` (HTML, both looks).
 - After a defeat, or an error in a script or battle (`trouble`), the party can try again from `remember()` (session.ts: the state before the scene or fight) or load a save (`waysBack`). In a script, `c.battle` lost without `loseOk` ends the game.
 - The phone's Back button: `src/back.ts` (presses Escape while a game is played). A page that replaces itself calls `letGo` first. Play time counts through `tick`, never by the raw gap between frames.
@@ -253,7 +255,7 @@
 - Two looks, one game (`src/look.ts`): 2D (`src/`, Phaser) and HD-2D (`experiments/hd2d/`, its own page). One choice for both games (`dawnshard.look.v1`; `SECOND_2D` says whether the second game has a 2D
   version), changed on the opening screen (`lookSwitch` in PickScene), in either title menu, or in Settings, which autosaves, replaces the page and carries on there (`#resume`; nothing happens if the
   save fails). Both read the same saves and settings: `experiments/hd2d/core/` only re-exports `src/` (never put code there), so a new item, map or flag is in both looks at once, but needs drawing in
-  both. HD-2D's Chapters are visits: `setVisiting` keeps them out of the saves. HD-2D's own old saves (`ds-hd2d.*`) are offered once (`oldsave.ts`) and never deleted.
+  both. HD-2D's Chapters are visits: `setVisiting` keeps them out of the saves. HD-2D's own old saves (`ds-hd2d.*`), and what they once replaced (`dawnshard.before-hd2d.*`), are offered once and then listed under Bring in a game (`src/game/oldsave.ts`); they are never changed or deleted.
   Checked by `tests/look.test.ts`, `e2e/looks.ts`, `e2e/pick.ts`.
 - HD-2D: whatever a map adds to the scene is taken out again with `discard` (`gfx/diorama.ts`), never `removeFromParent` alone, which leaves its shapes on the graphics card. Checked by `e2e/memory.ts` (both games).
 - Battery saver (setting `saver`, HD-2D in both games): `Stage.saver` and `Stage.due` in `experiments/hd2d/src/gfx/stage.ts`: 30 frames a second, fewer pixels, no depth of field or cast shadows. Compare with `tools/saver.ts`.

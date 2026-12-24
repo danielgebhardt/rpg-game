@@ -3,7 +3,7 @@ import { packSave, unpackSave } from '../src/game/transfer';
 import { newGame as firstGame } from '../src/game/state';
 import { playScene } from '../src/noon/playing';
 import { heroStats, newGame, newHero, type NoonState } from '../src/noon/rules/state';
-import { allSaves, autosave, autosaveNews, homeSlot, latest, loadGame, readSave, saveGame, savesToOffer, slotBroken, wouldLose } from '../src/noon/save';
+import { allSaves, autoAlone, autosave, autosaveNews, homeSlot, keepAutosave, latest, loadGame, readSave, saveGame, savesToOffer, slotBroken, wouldLose } from '../src/noon/save';
 import { NOON_PARCEL } from '../src/noon/savemenu';
 import { noon, remember, setNoon, tick, waysBack } from '../src/noon/session';
 import type { Ctx } from '../src/noon/story/ctx';
@@ -59,6 +59,22 @@ describe('slots', () => {
     expect(savesToOffer().map((s) => s.slot)).toEqual(['manual2', 'manual']);
     put(AUTO, { ...newGame(), savedAt: 7 });
     expect(savesToOffer()).toHaveLength(3);
+  });
+  it('an autosave that is the only copy of a game is told apart, kept in a slot, and never hidden', () => {
+    const st = newGame();
+    saveGame(st);
+    expect(autoAlone()).toBe(false);
+    st.gold++;
+    autosave(st);
+    put(TWO, { ...newGame(), born: 5, savedAt: Date.now() + 9 });
+    put(ONE, { ...loadGame('manual')!, born: st.born, savedAt: 1 });
+    expect([autoAlone(), savesToOffer().some((s) => s.slot === 'auto')]).toEqual([true, true]);
+    expect([keepAutosave('manual3'), autoAlone(), loadGame('manual3')!.gold]).toEqual([true, false, st.gold]);
+  });
+  it('what can\'t be read is kept aside before it is written over', () => {
+    store.set(AUTO, '{"half');
+    autosave(newGame());
+    expect([store.get('dawnshard2.damaged-auto.v1'), slotBroken('auto')]).toEqual(['{"half', false]);
   });
   it('writes only when there is news, and says when it could not', () => {
     const st = newGame();
