@@ -1152,8 +1152,12 @@ export class BattleView {
     const ui = this.ui;
     this.bui.autoStop(false);
     syncHeroes(this.b);
+    // fainted heroes get back up with 1 HP after a won or fled battle
+    const up = () => st.party.forEach((h) => (h.hp = Math.max(1, h.hp)));
     if (r === 'win' && req.onward) {
       takeStolen(this.b).forEach((d) => addItem(st, d, 1));
+      up();
+      req.won?.();
       await this.wait(900);
     } else if (r === 'win') {
       playMusic('victory');
@@ -1162,6 +1166,8 @@ export class BattleView {
       this.cam.gz = 0.72;
       const rw = rewards(this.b);
       const won = winResults(st, { ...rw, drops: [...rw.drops, ...takeStolen(this.b)] });
+      up();
+      req.won?.();
       await this.wait(450);
       if (anyLevel(won)) sfx('levelup');
       for (const h of won.heroes) {
@@ -1174,7 +1180,7 @@ export class BattleView {
       await this.wait(600);
       if (!req.loseOk) await ui.say('The party has fallen...');
     } else takeStolen(this.b).forEach((d) => addItem(st, d, 1));
-    if (r !== 'lose' || req.loseOk) for (const h of st.party) if (h.hp <= 0) h.hp = 1;
+    if (r !== 'lose' || req.loseOk) up();
     this.cam.gx = 0;
     this.cam.gz = 1;
   }

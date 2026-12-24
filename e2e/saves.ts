@@ -156,6 +156,32 @@ const parts: Record<string, (b: Browser, hd: boolean, say: (c: unknown, m: strin
     say(!t.errors.length, `no page errors ${t.errors.slice(0, 2)}`);
     await t.done();
   },
+  /** a battle won in a scene is saved while its results are up, and isn't fought again after the app was closed there; and the menu button in the middle of a walk */
+  async win(b, hd, say) {
+    const t = await open(b, hd, { [AUTO]: town({ gold: 22 }) });
+    // before the game starts, so that the scene is there on Continue too
+    const add = () => t.on(hd ? `void (hd.scripts.e2eWin = async (c) => { await c.say('Before.'); if ((await c.battle('f1')) !== 'win') return; await c.say('After.'); })` : `void (r.scripts.e2eWin = async (c) => { await c.say('Before.'); if ((await c.battle('f1')) !== 'win') return; await c.say('After.'); })`);
+    await t.calm();
+    await add();
+    await t.on(hd ? `void hd.world.runScript('e2eWin')` : `void r.world.runScript('e2eWin')`);
+    let card: GameState | null = null;
+    for (let i = 0; i < 400 && !card; i++) {
+      if (/Victory/.test(await t.text())) card = await t.store(AUTO);
+      else (await t.p.keyboard.press('z'), await sleep(120));
+    }
+    say(card?.then === 'e2eWin' && card.fought?.length === 1 && card.gold > 22, 'a win is saved while its results are up');
+    for (let i = 0; i < 100 && !/After\./.test(await t.text()); i++) (await t.p.keyboard.press('z'), await sleep(150));
+    await t.calm();
+    say(!(await t.st()).then && !(await t.st()).fought, 'and nothing of it is left once the scene is over');
+    // a long walk, and the menu in the middle of a step
+    const at0 = await t.st();
+    await t.on(hd ? `void hd.world.tapAt(${at0.x}, ${at0.y + 6})` : `void r.world.tapAt(${(at0.x + 0.5) * 16}, ${(at0.y + 6.5) * 16})`);
+    await t.until(hd ? 'hd.world.player.moving' : 'r.world.moving', 5000);
+    await t.menu();
+    say(await t.see(/Settings/), 'the menu button works in the middle of a step');
+    say(!t.errors.length, `no page errors ${t.errors.slice(0, 2)}`);
+    await t.done();
+  },
   /** a scene with a fault in it */
   async fault(b, hd, say) {
     const t = await open(b, hd, { [AUTO]: town({ gold: 22 }) });

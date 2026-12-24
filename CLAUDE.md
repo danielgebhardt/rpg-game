@@ -52,6 +52,9 @@
   (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
 - Saving (`state.ts`): three slots of the player's (`MANUAL_SLOTS`, keys `dawnshard.save.v1`, `save2.v1`, `save3.v1`; `st.slot` = the one a game belongs to) and one autosave (`dawnshard.autosave.v1`),
   written on every map change and, if anything is new (`autosaveNews`), after scenes, fights, chests, the menu and when the app is hidden; never while a script runs. `readSave` checks and repairs whatever is loaded.
+  A won battle is saved at once, before its results (`won` of `c.battle` and of random fights). In a scene that had changed nothing yet, the save says so (`st.then`, `st.fought`; `resumable` in `src/game/resume.ts`, wrapped round every
+  script by both worlds) and Continue plays the scene again silently up to that battle (`tests/resume.test.ts`). A save whose spot is solid by now is put on open ground (`footing` in `src/world/ground.ts`, both games).
+  The menu asked for in the middle of a step opens once the step is done (`wantMenu` in all four worlds).
   A scene started by `c.warp(..., then)` stays in the save (`st.then`) until it ends, so Continue plays it again. Save page: `ui/saves.ts` (one per look); copying a game between devices: `game/transfer.ts`, `ui/transfer.ts` (HTML, both looks).
 - After a defeat, or an error in a script or battle (`trouble`), the party can try again from `remember()` (session.ts: the state before the scene or fight) or load a save (`waysBack`). In a script, `c.battle` lost without `loseOk` ends the game.
 - The phone's Back button: `src/back.ts` (presses Escape while a game is played). A page that replaces itself calls `letGo` first. Play time counts through `tick`, never by the raw gap between frames.
@@ -79,7 +82,7 @@
 - Giving orders in a battle is shared by both looks (`src/game/orders.ts`, pure): `Round` (whose turn it is to choose, Back, Dawn Art partners), `battleBag` (what is left of an item once
   others have picked it, and why a row is grey), `repeatOrders`, `autoOrders`. The battle screens (`BattleScene`, `experiments/hd2d/src/battle.ts`) only draw and ask. Why a skill can't be used: `skillBlock` (battle.ts),
   shown in red under its description. One foe left: no target to pick; else aiming starts at the last foe aimed at. Checked by `tests/orders.test.ts`, `e2e/orders.ts` (both looks).
-- Battle Auto (attacks, with skills up to `AUTO_MP`; heals whoever is under 40%; stops by itself when a hero falls or two are under a third), All out (the hardest-hitting skills, whatever the MP; pure picker
+- Battle Auto (attacks, with skills up to `AUTO_MP`; heals whoever is under 40%; stops by itself when a hero falls or two are under a third, or the only one standing is), All out (the hardest-hitting skills, whatever the MP; pure picker
   `src/game/allout.ts`, only attacks, blind to boss stances and wind-ups on purpose, `tests/allout.test.ts`) and Repeat (last round's actions, fixed up) buttons show at the start of a round (keys Q, E, R: `ROUND_KEYS`
   in keys.ts; `e2e/autobattle.ts`). Setting `keepAuto`: Auto goes on in the next random fight (`autoKept` in session.ts), never against a boss or where there is no way out (`c.battle`'s `noRun`).
 - A foe's health is only shown by its look (`wounds` in battle.ts: under a half, under a quarter; droops, darkens, breathes faster, "(hurt)" beside its name when aimed at). No health bars.
@@ -314,7 +317,7 @@
   (for good if they have no quest, else once, so no quest is blocked). `tests/noonch10.test.ts`, `e2e/noonch10.ts`.
 - A scene started by `c.warp(..., then)` or by a beaten foe's `then` is kept in the save (`st.then`) until it is over, so closing the app in the middle plays it again on Continue (`playScene`, `e2e/noonresume.ts`).
 - A boss that is set back gives half as much ground each time until it has had a turn (`Unit.shoved`), so none can be kept from moving. XP shrinks by 20% for each level a hero is above a foe beyond the first (`xpFor`), never under 10%.
-  Auto (`rules/auto.ts`) follows the first game's: heals under 40%, skills up to `AUTO_MP`, no duets, stops when things go wrong (`autoShouldStop`); setting `keepAuto`, `autoKept` in session.ts. An id used twice in skills, items or charms throws (`byId`).
+  Auto (`rules/auto.ts`) follows the first game's: heals under 40%, skills up to a tenth of the hero's full MP (`autoMp`, at least 4), no duets, stops when things go wrong (`autoShouldStop`); setting `keepAuto`, `autoKept` in session.ts. An id used twice in skills, items or charms throws (`byId`).
 - How turns work is taught in the first fights (`lessons.ts`: a line each, flags `taught:<id>`, at most two a battle), and told again under Help. What the menu lets you use, and why not: `useitem.ts`. Foes hold still for the first second on a map (`headStart` in both `roam.ts`).
   The 2D battle is drawn again when the screen changes shape (`redraw` with a `Carry` in `flat/dial.ts`), as the first game's. Checked by `tests/noonrules.test.ts`, `e2e/noonfirst.ts`.
 - A person's `showIf`/`hideIf` here also reads `a+b` (both), `!a` (not) and `a|b` (either) (`holds` in `rules/state.ts`); everything else on a map names one plain flag. Nobody may stand in two places with the same flags, and a bed or shop always has somebody.

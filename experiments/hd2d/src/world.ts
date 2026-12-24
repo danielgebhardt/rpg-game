@@ -14,6 +14,7 @@ import type { Memory } from '../core/game/battle';
 import { playMusic, sfx, unlockAudio } from '../core/game/audio';
 import { SCRIPTS, type Ctx } from '../core/game/scripts';
 import { game, remember, settings, updateSettings } from '../core/game/session';
+import { resumable } from '../core/game/resume';
 import { addItem, autosave, autosaveNews, hasFlag, isVisiting, setFlag } from '../core/game/state';
 import { markVisited } from '../core/game/teleport';
 import { brushAside, outclassed } from '../core/game/outclass';
@@ -79,6 +80,8 @@ export interface BattleReq {
   /** a boss met again after the end, this much stronger, and the map it was fought on */
   memory?: Memory;
   at?: string;
+  /** the win has been paid out, and can be saved: the card comes after */
+  won?: () => void;
 }
 
 export class World {
@@ -102,6 +105,8 @@ export class World {
   private runs = 0;
   /** a script is running: the game isn't saved in the middle of one */
   private playing = false;
+  /** the menu was asked for in the middle of a step: it opens when the step is done */
+  private wantMenu = false;
   private warned = false;
   private enc = 20;
   private keys = new Set<string>();
@@ -166,6 +171,10 @@ export class World {
   /** Autosave if there is anything new. */
   private keep() {
     if (this.active && !autosaveNews(game())) this.cantSave();
+  }
+  /** The same in the middle of a battle, while the map isn't active. */
+  private keepWin() {
+    if (!autosaveNews(game())) this.cantSave();
   }
   private cantSave() {
     if (this.warned || isVisiting()) return;
@@ -653,7 +662,9 @@ export class World {
     this.showHud(this.hudOff === 0);
     this.mini.update(this.player.px, this.player.py, this.player.dir, () => this.marks(), this.anim.now);
     this.hud.update();
-    if (this.busy || this.ui.busy || this.player.moving) return;
+    if (this.busy || this.ui.busy) return void (this.wantMenu = false);
+    if (this.player.moving) return;
+    if (this.wantMenu) return void this.openMenu();
     let dir: Dir | null = null;
     const key = (...n: string[]) => n.some((x) => this.keys.has(x));
     if (key('arrowup', 'w')) dir = 'up';
@@ -882,7 +893,7 @@ export class World {
         this.stopWalk();
         remember();
         try {
-          const r = await this.battle(troop, { roam: m.id });
+          const r = await this.battle(troop, { roam: m.id, won: () => this.keepWin() });
           if (r === 'lose') this.onGameOver();
           else this.keep();
         } catch (e) {
@@ -965,12 +976,13 @@ export class World {
     const f = SCRIPTS[id];
     if (!f) return;
     this.busy = true;
-    if (!this.playing) remember(again);
+    const top = !this.playing;
+    if (top) remember(again);
     this.playing = true;
     // a script that warps can start the next one: only the latest lets the party go at its end
     const run = ++this.runs;
     try {
-      await f(this.ctx());
+      await f(top ? resumable(id, this.ctx(), () => this.keepWin()) : this.ctx());
     } catch (e) {
       if (run === this.runs) this.trouble(e);
       else console.error(e);
@@ -978,6 +990,7 @@ export class World {
     if (run !== this.runs) return;
     this.busy = this.playing = false;
     if (game().then === id) game().then = undefined;
+    delete game().fought;
     this.keep();
   }
 
@@ -1120,8 +1133,10 @@ export class World {
   }
 
   async openMenu() {
-    if (!this.active || this.busy || this.ui.busy || this.player.moving) return;
+    if (!this.active || this.busy || this.ui.busy) return;
     this.stopWalk();
+    this.wantMenu = this.player.moving;
+    if (this.wantMenu) return;
     this.busy = true;
     let went: Awaited<ReturnType<typeof openFieldMenu>> = {};
     try {

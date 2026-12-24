@@ -50,6 +50,8 @@ export interface GameState {
   away?: { party: Hero[]; map: string; x: number; y: number; dir: Dir };
   /** the scene that plays on arriving here and isn't over yet: closing the app in the middle of it plays it again on Continue */
   then?: string;
+  /** the battles of that scene already won (resume.ts) */
+  fought?: string[];
   /** the tiles of each dungeon the party has seen, for the small map (world/seen.ts) */
   seen?: Record<string, string>;
   /** where the last random fight won left the Dawn Tide, and in which place (night.ts) */
