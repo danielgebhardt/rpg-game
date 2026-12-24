@@ -25,10 +25,10 @@ const LINES: Record<Guest, (c: Ctx) => Promise<void>> = {
   tarry: async (c) => {
     await c.say('It is a real card, and she is a shadow. She has to hold it with great concentration.');
     await c.say('Dinner. With a chair, I suppose?', 'Tarry');
-    await c.say('I should think that there\'ll be sixty.', 'Smudge');
+    await c.say('I think there\'ll be sixty.', 'Smudge');
     await c.say('I\'ve stood outside her window, with her face on, for fifteen years. She has never once looked down and said good evening. I don\'t say it to be unkind. I\'d like to know what her voice sounds like from the front.', 'Tarry');
     await c.say('Quiet.', 'Smudge');
-    await c.say('Yes. I thought that it might be. Tell them I\'m coming.', 'Tarry');
+    await c.say('Yes. I thought it might be. Tell them I\'m coming.', 'Tarry');
   },
 };
 /** Hands over a card, if there is one for this person. Says whether that was what the visit was about. */

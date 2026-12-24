@@ -8,9 +8,9 @@ const COST = 3000;
 export async function hallaChair(c: Ctx): Promise<boolean> {
   const { st } = c;
   if (!has(st, 'chair_quest') || has(st, 'chair_made')) return false;
-  await c.say('A chair. For a statue. So that its shadow can have a sit down.', 'Halla');
+  await c.say('A chair. For a statue. So that its shadow can sit down.', 'Halla');
   await c.say('Yes.', 'Smudge');
-  await c.say('...In thirty years nobody has asked me for anything that I wanted to make so much. It\'ll have to be bronze. It\'ll have to be big.', 'Halla');
+  await c.say('...In thirty years nobody has asked me for anything I wanted to make so much. It\'ll have to be bronze. It\'ll have to be big.', 'Halla');
   if (!(await c.ask(`The bronze alone is ${COST} gold. I won't charge for the hammering. ${COST} gold?`, 'Halla'))) return false;
   if (st.gold < COST) {
     await c.say('You\'re a bit short. I\'ll start with the feet.', 'Halla');
@@ -37,7 +37,7 @@ export async function seatStatue(c: Ctx) {
   delete c.st.inv.stonechair;
   c.sfx('chest');
   if (has(c.st, 'tarry_home')) {
-    await c.say('A long way off to the west, somebody who isn\'t a statue any more has stopped in the middle of a step, and put a hand to the small of her back.');
+    await c.say('A long way off to the west, somebody who isn\'t a statue anymore has stopped in the middle of a step, and put a hand to the small of her back.');
     return chairThanks(c);
   }
   await c.say('She\'ll want to say thank you. She\'ll be in Ennelos for supper.', 'Smudge');

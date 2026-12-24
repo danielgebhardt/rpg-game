@@ -15,7 +15,7 @@ export const CH2: Record<string, Script> = {
       return;
     }
     await c.say('New mast, old everything else. Pim says he is coming to cook, because at sea nobody can tell him it isn\'t morning.', 'Bram');
-    if (!(await c.ask('It is a long way over and we won\'t be back for a good while. Shall we go?', 'Bram'))) return c.say('Quite right. The sea will keep. It has nothing else on.', 'Bram');
+    if (!(await c.ask('It is a long way over and we won\'t be back for a good while. Shall we go?', 'Bram'))) return c.say('No hurry. The sea will still be there. It has no other plans.', 'Bram');
     set(c.st, 'ch2_start');
     for (const p of c.st.party) rest(p);
     await c.warp('helping', 10, 13, 'up', 'ch2Sea');
@@ -23,23 +23,23 @@ export const CH2: Record<string, Script> = {
   ch2Sea: async (c) => {
     await c.say('Nineteen days out of Port Wyn, south by south-east.');
     await c.say('The nights have been getting shorter. Yesterday\'s was about the length of a sandwich.', 'Maris');
-    await c.say('They\'ve been going that way for a year and more, down here. It\'s only been working its way north. Port Wyn was the last to hear about it, same as with hats.', 'Bram');
-    await c.say('I don\'t like it. I used to be taller than you by teatime. Now there is no teatime.', 'Smudge');
-    await c.say('Stand behind the mast when it\'s bad. There is always a bit behind the mast.', 'Maris');
-    await c.say('Maris! Go to the bow and take me a sight of the sun, would you? Then come and tell me I\'m wrong.', 'Bram');
+    await c.say('It\'s been like that down here for more than a year, and working its way north. Port Wyn was the last to hear about it, same as with everything.', 'Bram');
+    await c.say('I don\'t like it. I used to be taller than you by the end of the day. Now the day doesn\'t end.', 'Smudge');
+    await c.say('Stand behind the mast when it\'s bad. There\'s always a little shade behind the mast.', 'Maris');
+    await c.say('Maris! Go to the bow and measure how high the sun is, would you? Then come and tell me I\'m wrong about the time.', 'Bram');
   },
   bramWheel: async (c) => {
     if (has(c.st, 'ch2_done')) {
       await by(c, 'Bram', [
         ['ch10_done', 'Sun\'s up, tide\'s in, and the almanac\'s right. I hardly know what to do with my face.'],
-        ['ch8_done', 'You steer by her, and I\'d swear that she steers by you. I\'ve missed having somebody to talk to on the night watch.'],
+        ['ch8_done', 'You steer by her, and I\'d swear she steers by you. I\'ve missed having somebody to talk to on the night watch.'],
         ['ch7_done', 'Straight up over the mast, and not a scrap of shade on the whole deck. I\'ve put a blanket over the wheel. It was too hot to hold.'],
         ['ch6_done', 'That\'s the prettiest thing I ever steered by, and it\'s no use to me at all. It doesn\'t MOVE.'],
-        ['ch5_done', 'The mast has got a shadow as long as the ship. I walked all the way down it this morning, for the exercise.'],
+        ['ch5_done', 'The mast has a shadow as long as the ship. I walked all the way down it this morning, for the exercise.'],
         ['ch4_done', 'She\'s throwing a shadow on the water again. Only a small one. I\'ve been leaning over the side to look at it.'],
         ['ch3_done', 'I heard those bells from out here. I took my hat off. I don\'t know why. I put it on again after.'],
         ['ch3_start', 'She\'s riding at anchor, and she likes it here. I put the kettle on at noon. It\'s still noon, so I\'ve put it on again.'],
-      ], 'We\'re riding at anchor. That cutter\'s gone, but a rowing boat\'s come alongside. There\'s somebody on deck, trying to look like nobody.');
+      ], 'We\'re riding at anchor. That cutter\'s gone, but a rowboat\'s come alongside. There\'s somebody on deck, trying to look like nobody.');
       if (has(c.st, 'ch3_start')) {
         const r = await c.choose(['The Old Harbor', 'Halfway', 'Port Wyn', 'Stay aboard'], 'Sail to');
         if (r === 0) return c.warp('oldharbour', 17, 30, 'up');
@@ -52,19 +52,19 @@ export const CH2: Record<string, Script> = {
       if (r === 1) return c.warp('portwyn', 22, 26, 'up');
       return;
     }
-    if (has(c.st, 'storm')) return c.say('Clear the deck! I\'ll mind the wheel, you mind the guests!', 'Bram');
-    await c.say('A sight from the bow, please, and the hour. I make it eight in the morning, and I would like to go on making it that.', 'Bram');
+    if (has(c.st, 'storm')) return c.say('Clear the deck! I\'ll take the wheel, you take the guests!', 'Bram');
+    await c.say('Go to the bow, measure the sun, and tell me what time it is. I say it\'s eight in the morning, and I\'d like to be right.', 'Bram');
   },
   pim: (c) => pim(c),
   sight: async (c) => {
     if (has(c.st, 'ch2_done')) return c.say('It is exactly overhead. It was exactly overhead yesterday.');
     if (has(c.st, 'storm')) return c.say('Not now!', 'Maris');
-    await c.say('She holds up the sextant, and frowns, and wipes the sextant, and holds it up again.');
+    await c.say('Maris holds up the sextant, and frowns, and wipes it, and holds it up again.');
     await c.say('Grandad? It\'s noon.', 'Maris');
     await c.say('It\'s eight.', 'Bram');
-    await c.say('I know it is. But that\'s noon.', 'Maris');
+    await c.say('I know it is. But the sun is where it should be at noon.', 'Maris');
     await c.say('...What\'s that line?', 'Smudge');
-    await c.say('Across the sea ahead, straight as a table edge, the light stops moving. On the near side of it, all the weather that ever tried to cross is standing in a heap.');
+    await c.say('Across the sea ahead, straight as a table edge, the light stops moving. On the near side of it, all the weather that ever tried to cross it is piled up in a heap.');
     set(c.st, 'storm');
     c.shake();
     c.flash();
@@ -103,8 +103,8 @@ export const CH2: Record<string, Script> = {
       return;
     }
     if (!has(st, 'wind_back')) return by(c, 'Bram', [
-      ['met_halfway', 'The rudder\'s mended. It\'s the wind I can\'t hammer. Get that lot moving and we\'ll have some.'],
-    ], 'Rudder\'s bent. The town hall is on the dark side, by the board. Mind the curb.');
+      ['met_halfway', 'The rudder\'s mended. It\'s the wind I can\'t fix. Get those ships moving, and we can move too.'],
+    ], 'Rudder\'s bent. The town hall is on the dark side, by the board. Watch your step.');
     await c.say('Feel that? That\'s a south-westerly. I could kiss it.', 'Bram');
     if (!(await c.ask('Ready to go on?', 'Bram'))) return c.say('I\'ll hold her here. Enjoy the weather, it\'s new.', 'Bram');
     await c.warp('helping', 10, 13, 'up', 'ch2End');
@@ -116,42 +116,42 @@ export const CH2: Record<string, Script> = {
     if (has(st, 'beat_doldrum')) {
       set(st, 'wind_back');
       await c.say('The curtains moved. I thought it was Benna sighing.', 'Odalys');
-      await c.say('It was a bit me.', 'Benna');
+      await c.say('It was partly me.', 'Benna');
       await c.say('Thirty ships went out past our window this morning, all of them late and all of them shouting. Best noise I\'ve heard in a year.', 'Odalys');
       await pay(c, 300);
       await got(c, 'seaglass', 2);
       return c.say('Your grandfather is at the jetty with his face in the wind, like a dog. You\'d better go.', 'Benna');
     }
     if (has(st, 'met_halfway')) return c.say('The boat goes from the west beach. Take a hat.', 'Odalys');
-    await c.say('Welcome to Halfway! I\'m the Halfmaster. That is, half of it. I do the day.', 'Odalys');
-    await c.say('I do the night. We were married before the line came. It came down the middle of the table.', 'Benna');
+    await c.say('Welcome to Halfway! I\'m the Halfmaster. Well, half of the Halfmaster. I run the day side.', 'Odalys');
+    await c.say('I run the night side. We were already married when the line came. It came down right through the middle of our table.', 'Benna');
     await c.say('We have breakfast and supper together. It\'s the same meal.', 'Odalys');
     await c.say('We\'re bound for Solenne. We\'ve only stopped for wind.', 'Maris');
-    await c.say('Then you have stopped for good. Wind is only air going from somewhere warm to somewhere that\'s cooling down. Here, the warm side stays warm and the cold side stays cold, and nothing is on its way to being anything.', 'Benna');
+    await c.say('Then you have stopped for good. Wind is only air going from somewhere warm to somewhere that\'s cooling down. Here, the warm side stays warm and the cold side stays cold, so the air has no reason to go anywhere.', 'Benna');
     await c.say('There are thirty ships out west of us, all bound the same way. They tied up together to share the soup. We called it the Becalmed. For a while they used to wave.', 'Odalys');
     await c.say('They\'re asleep. Every one of them. There is something sitting on the big ship in the middle, and the closer you row, the less you see the point of rowing.', 'Benna');
-    await c.say('I don\'t really sleep. I haven\'t the eyelids.', 'Smudge');
+    await c.say('I don\'t really sleep. I don\'t have the eyelids.', 'Smudge');
     await c.say('...Hello. Then perhaps you two should go. The boat is on the west beach, up the north road. Tell the rower we said so.', 'Benna');
     set(st, 'met_halfway');
   },
   benna: (c) => by(c, 'Benna', [
-    ['ch2_done', 'A cloud went over the line today. In one side white, out the other side black. The whole town came to see.'],
+    ['ch2_done', 'A cloud went over the line today. It went in white on one side, and came out black on the other. The whole town came to see.'],
     ['beat_doldrum', 'Tell my better half first. The day side likes to hear things first.'],
     ['met_halfway', 'If you find your eyes closing out there, get into the sun. If you find yourself burning, get into the shade. That\'s all we know, and it took us a year.'],
   ], 'Talk to Odalys. That side does the talking. This side does the thinking.'),
   hallShelf: (c) => c.say('"Minutes of the Meeting on Whether It Is Still the Same Meeting."'),
   gardener: (c) => by(c, 'Gardener', [
     ['wind_back', 'My beans are all leaning. They\'ve never leaned! They look so relaxed.'],
-  ], 'Everything on this side has been in flower since last spring. You\'d think that was nice. They\'re exhausted.'),
+  ], 'Everything on this side has been in flower since last spring. You\'d think that would be nice. They\'re exhausted.'),
   lamplighter: (c) => by(c, 'Lamplighter', [
     ['wind_back', 'Two lamps blew out. I got to light them again! I took my time about it.'],
   ], 'I lit the lamps thirteen months ago. Best day\'s work I ever did. Only day\'s work I ever did.'),
-  lineKid: (c) => c.say('If I stand like this, I\'m up past my bedtime and also it isn\'t bedtime. Mum can\'t do a thing.', 'Wren'),
+  lineKid: (c) => c.say('If I stand like this, it\'s past my bedtime AND it isn\'t bedtime yet. Mom can\'t do a thing about it.', 'Wren'),
   halfWell: (c) => c.say('Half the bucket comes up warm.'),
   store2: async (c) => {
     if (!has(c.st, 'saw_store2')) {
       set(c.st, 'saw_store2');
-      await c.say('Everything here is meant for a voyage. Nobody\'s been on one, so it\'s all as good as new.', 'Storekeeper');
+      await c.say('Everything here is meant for a voyage. Nobody can go on one, so it\'s all as good as new.', 'Storekeeper');
     }
     await c.shop('halfway');
   },
@@ -170,7 +170,7 @@ export const CH2: Record<string, Script> = {
     const n = st.inv.shiplog ?? 0;
     if (has(st, 'logs_done')) return c.say('Thirty policies, not one payout. I may retire. I may retire twice.', 'Vex');
     if (n >= 3) {
-      await c.say('Three logs, three ships, and every last entry says "having a sit down". That\'s not a storm and it\'s not a wreck. That\'s a nap. We don\'t cover naps.', 'Vex');
+      await c.say('Three logs, three ships, and every last entry says "sat down for a minute". That\'s not a storm and it\'s not a wreck. That\'s a nap. We don\'t cover naps.', 'Vex');
       addItem(st, 'shiplog', -3);
       set(st, 'logs_done');
       await pay(c, 400);
@@ -179,10 +179,10 @@ export const CH2: Record<string, Script> = {
       return;
     }
     if (has(st, 'logs_quest')) return c.say(`Three ships\' logs, from out on the Becalmed. ${n ? `${n} so far. ` : ''}They\'ll be in chests. Sailors think a chest is a filing system.`, 'Vex');
-    await c.say('Marine insurance. I used to rob ships. This is the same work, with chairs.', 'Vex');
+    await c.say('I sell insurance for ships. I used to rob them. It\'s the same work, but you get a chair.', 'Vex');
     await c.say('You\'re VEX. Tobin talks about you. You\'re on the ceiling of the chapel!', 'Maris');
     await c.say('I\'ve seen it. They gave me a harp.', 'Vex');
-    await c.say('I\'ve thirty ships insured against storm, fire, whale and mutiny, and all of them ' + (has(st, 'ch2_done') ? 'stopped, for a year' : 'have stopped') + ', and "stopped" isn\'t on the form. Bring me the logs from three of them and I\'ll know what I owe. I pay well. It\'s a new feeling.', 'Vex');
+    await c.say('I\'ve got thirty ships insured against storm, fire, whale and mutiny, and all of them ' + (has(st, 'ch2_done') ? 'stopped, for a year' : 'have stopped') + ', and "stopped" isn\'t on the form. Bring me the logs from three of them and I\'ll know what I owe. I pay well. It\'s a new feeling.', 'Vex');
     set(st, 'logs_quest');
   },
   vexClock: (c) => c.say('A clock with one hand. A little label says: "Close enough. V."'),
@@ -230,7 +230,7 @@ export const CH2: Record<string, Script> = {
   strandArrive: async (c) => {
     set(c.st, 'saw_strand');
     await c.say('The line goes on up the road, right to the sea. Day on the left. Night on the right.', 'Maris');
-    await c.say('The things on the left look cross, and the things on the right look hungry.', 'Smudge');
+    await c.say('The things on the left look angry, and the things on the right look hungry.', 'Smudge');
   },
   notYet2: async (c) => {
     await c.say('No boats out without the Halfmasters\' say-so. Town hall, dark side. It\'s not that I don\'t trust you. It\'s that I\'d have to row out and fetch you.', 'Rower');
@@ -241,7 +241,7 @@ export const CH2: Record<string, Script> = {
     ['met_halfway', 'Boat\'s at the end of the jetty. I go as far as the first ship. After that I start to feel comfortable, and I don\'t like it.'],
   ], 'No boats out without the Halfmasters\' say-so. The town hall is on the dark side of Halfway, by the board.'),
   bosun: async (c) => {
-    await c.say('An anchor stands upright in the sand with nobody holding it. As you get closer, it turns round.');
+    await c.say('An anchor stands upright in the sand with nobody holding it. As you get closer, it turns around.');
     if (!(await c.ask('Challenge the Bosun?'))) return;
     if ((await c.battle('bosun')) !== 'win') return;
     set(c.st, 'beat_bosun');
@@ -268,8 +268,8 @@ export const CH2: Record<string, Script> = {
       set(st, 'pen_met');
       await c.say('Don\'t shine that at me, please. Oh. Oh! You\'ve brought one of us.', 'Penumbra');
       await c.say('You\'re like me.', 'Smudge');
-      if (has(st, 'beat_longsleep')) await c.say('There are dozens of us, dear. We wash up on the bright beach and crawl in here, where it\'s safe. Only something heavy had come in after us. It lay down on the little ones, and they got so comfortable, and then they weren\'t there.', 'Penumbra');
-      else await c.say('There are dozens of us, dear. We wash up on the bright beach and crawl in here, where it\'s safe. Only now it isn\'t. Something heavy has come in after us. It lies down on the little ones, and they get so comfortable, and then they\'re not there.', 'Penumbra');
+      if (has(st, 'beat_longsleep')) await c.say('There are dozens of us, dear. We wash up on the bright beach and crawl in here, where it\'s safe. Only something heavy had come in after us. It lay down on the little ones, and they got so comfortable, and then they were gone.', 'Penumbra');
+      else await c.say('There are dozens of us, dear. We wash up on the bright beach and crawl in here, where it\'s safe. Only now it isn\'t. Something heavy has come in after us. It lies down on the little ones, and they get so comfortable, and then they\'re gone.', 'Penumbra');
     }
     if (has(st, 'beat_longsleep')) {
       await c.say('It\'s gone. They\'re sitting up. Look, look at them, they\'ve all got edges again.', 'Penumbra');
@@ -286,12 +286,12 @@ export const CH2: Record<string, Script> = {
   /** the same trouble, told by somebody else once Penumbra has gone ahead */
   eave: async (c) => {
     const { st } = c;
-    if (has(st, 'pen_done')) return c.say('They have asked me to sing bass. I said that I only do the outline. They said that would be perfect.', 'Eave');
+    if (has(st, 'pen_done')) return c.say('They have asked me to sing bass. I said I only do the outline. They said that would be perfect.', 'Eave');
     if (!has(st, 'eave_met')) {
       set(st, 'eave_met');
       set(st, 'pen_met');
       await c.say('A long thin shadow is standing at the back of the cave, with a stick, as if somebody had asked him to hold the wall up.');
-      await c.say('Penumbra\'s gone on ahead, to find the rest of us. I said that I\'d stay with the little ones. I\'m Eave. I belonged to a roof.', 'Eave');
+      await c.say('Penumbra\'s gone on ahead, to find the rest of us. I said I\'d stay with the little ones. I\'m Eave. I belonged to a roof.', 'Eave');
       if (!has(st, 'beat_longsleep')) await c.say('I can\'t get them to come out. Something heavy got in, and lay down on them. They look so comfortable. That\'s what I don\'t like about it.', 'Eave');
     }
     if (has(st, 'beat_longsleep')) {
@@ -309,7 +309,7 @@ export const CH2: Record<string, Script> = {
     if ((await c.battle('longsleep')) !== 'win') return;
     set(c.st, 'beat_longsleep');
     c.refresh();
-    await c.say('The quilt comes apart into dozens of small, surprised shadows, all looking round for something to be behind.');
+    await c.say('The quilt comes apart into dozens of small, surprised shadows, all looking around for something to be behind.');
     await c.say('It\'s all right! You can come out!', 'Smudge');
   },
 
@@ -332,7 +332,7 @@ export const CH2: Record<string, Script> = {
       set(c.st, 'saw_doldrum');
       await c.say('It has sat down across the whole deck, gray and soft and enormous, like a Sunday that got lost.');
       await c.say('...Is it asleep?', 'Maris');
-      await c.say('No. It\'s what\'s left when nothing is going to happen. I can feel it on you. You\'ve got slower since we came aboard. You\'ve been standing there for ten minutes.', 'Smudge');
+      await c.say('No. It\'s the feeling that nothing is ever going to happen, only huge. I can feel it working on you. You\'ve been getting slower since we came aboard. You\'ve been standing there for ten minutes.', 'Smudge');
       await c.say('I have not.', 'Maris');
       await c.say('Twelve.', 'Smudge');
     }
@@ -343,18 +343,18 @@ export const CH2: Record<string, Script> = {
     c.refresh();
     await c.say('It heaves, and sighs, and the sigh doesn\'t stop. It goes on and on, up through the rigging, and every sail on thirty ships fills with it.');
     await c.say('That\'s WIND!', 'Maris');
-    await c.say('All round you, people are sitting up and asking who took the soup.');
+    await c.say('All around you, people are sitting up and asking who took the soup.');
     await c.say('We should tell the Halfmasters.', 'Smudge');
   },
 
   // ------------------------------------------------------------------ onward
   ch2End: async (c) => {
     c.music('noonSea');
-    await c.say('Three days on. Or one long one: the sun has stopped going round, and stands on top of the mast like a weathercock.');
+    await c.say('Three days later. Or one very long day: the sun has stopped moving, and stands above the mast like a weathervane.');
     await c.say('Pim. What\'s for...', 'Maris');
     await c.say('Lunch. It\'s lunch. It\'s only ever going to be lunch.', 'Pim');
     await c.say('Smudge, where are you?', 'Maris');
-    await c.say('Under the bench. There\'s about an inch of me. I\'m folding.', 'Smudge');
+    await c.say('Under the bench. There\'s about an inch of me left. I\'ve had to fold it.', 'Smudge');
     await c.say('Land! White walls, gold roofs, and not a bit of shade on any of it.', 'Bram');
     c.shake();
     await c.say('A cutter comes alongside with its sails all gold. Somebody in a tall helmet leans over the rail with a list.');
@@ -362,10 +362,10 @@ export const CH2: Record<string, Script> = {
     await c.say('No.', 'Maris');
     await c.say('...What is that under the bench?', 'Harbor Guard');
     await c.say('Nobody says anything. The guard looks at the bench for a long moment, and then, very carefully, writes "nothing" on the list.');
-    await c.say('Then I didn\'t see it. Drop anchor here. Don\'t come ashore until somebody comes for you, and if it isn\'t me who comes, don\'t come ashore.', 'Harbor Guard');
+    await c.say('Then I didn\'t see it. Drop anchor here, and stay aboard until somebody comes for you. If it isn\'t me who comes, don\'t go with them.', 'Harbor Guard');
     set(c.st, 'ch2_done');
     c.sfx('inn');
-    await c.say('End of chapter 2. Bram, at the wheel, will sail back to Halfway or Port Wyn if anything is left undone.');
+    await c.say('End of chapter 2. Bram, at the wheel, will sail back to Halfway or Port Wyn if you left anything undone.');
     c.refresh();
   },
 };
@@ -383,7 +383,7 @@ async function pim(c: Ctx) {
   if (has(st, 'stop4')) return c.say('It\'s SUPPER! I can smell it! It\'s supper time on BOTH SIDES!', 'Pim');
   if (has(st, 'ch2_done')) return c.say('I\'ve made lunch every meal since we landed. I\'m starting to get it right.', 'Pim');
   if (has(st, 'landed')) return c.say('A town where it\'s always breakfast on one side! I might open a branch.', 'Pim');
-  await c.say(has(st, 'storm') ? 'Not in my GALLEY!' : 'Porridge. I made it at dawn. I made it at the other dawn as well, there were two.', 'Pim');
+  await c.say(has(st, 'storm') ? 'Not in my GALLEY!' : 'Porridge. I made it at dawn. Then there was a second dawn, so I made it again.', 'Pim');
 }
 
 export const BOUNTIES: Bounty[] = [

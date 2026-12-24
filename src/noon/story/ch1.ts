@@ -25,7 +25,7 @@ export const teach = async (c: Ctx, id: CallingId, from: string) => {
   if (c.st.callings.includes(id)) return;
   c.st.callings.push(id);
   c.sfx('levelup');
-  await c.say(`${from} has taught you the ${CALLINGS[id].name} calling. Take it up at any campfire.`);
+  await c.say(`${from} has taught you the ${CALLINGS[id].name} calling. You can switch to it at any campfire.`);
 };
 /** Different lines as the chapter goes on: the first whose flag is set speaks. */
 export const by = (c: Ctx, who: string | undefined, lines: [string, string][], otherwise: string) => c.say(lines.find(([f]) => has(c.st, f))?.[1] ?? otherwise, who);
@@ -42,49 +42,49 @@ export async function pimCoffee(c: Ctx): Promise<boolean> {
 export const CH1: Record<string, Script> = {
   intro: async (c) => {
     await c.say('It has been twenty years since the Long Night. In Port Wyn, people stopped being afraid of the dark a long time ago.');
-    await c.say('These days they are mostly just tired of it.');
+    await c.say('This morning, though, the dark is in no hurry to leave.');
     await c.fadeIn(900);
-    await c.say('Nine o\'clock. And not so much as a gray bit.', 'Maris');
-    await c.say('Clock\'s fast.', 'Bram');
+    await c.say('Nine o\'clock, and the sky hasn\'t even turned gray yet.', 'Maris');
+    await c.say('The clock\'s fast.', 'Bram');
     await c.say('All four of them, Grandad?', 'Maris');
-    await c.say('They talk to each other. One gets an idea.', 'Bram');
-    await c.say('I worked the almanac again. Sunrise was four minutes late on Monday. Nine on Tuesday. This morning it is two hours and still counting.', 'Maris');
+    await c.say('They talk to each other. One gets an idea, and the others go along with it.', 'Bram');
+    await c.say('I checked the almanac again. Sunrise was four minutes late on Monday, and nine minutes late on Tuesday. This morning it\'s two hours late, and there\'s still no sign of it.', 'Maris');
     await c.say('...', 'Bram');
-    await c.say('I sailed by that almanac for fifty years. It was never wrong by the width of a biscuit. Take it to Tobin, up at the chapel. He rings the hours. If the hours have come loose, he\'ll have noticed.', 'Bram');
+    await c.say('I sailed by that almanac for fifty years. It was never off by so much as a minute. Take it to Tobin, up at the chapel. He rings the bell every hour. If something\'s wrong with the time, he\'ll have noticed.', 'Bram');
     await got(c, 'almanac');
     set(c.st, 'started');
     c.toast('Quests are in the menu');
   },
   bram: (c) => by(c, 'Bram', [
-    ['smudge', 'Your friend is standing where my shadow goes. No, stay, stay. I wasn\'t using it.'],
-    ['met_tobin', 'Orrin and I shared a boat once. He is the only man I know who apologizes to lamps.'],
-  ], 'The chapel is up the hill, with the big door. Take the hook. The gulls have been peculiar.'),
-  bookshelf: (c) => c.say('"Tides, and How to Be Polite to Them." "The Wreck of the Sensible Decision." A gap where the almanac goes.'),
+    ['smudge', 'Your friend is standing where my shadow goes. No, stay, stay. I wasn\'t using that spot.'],
+    ['met_tobin', 'Orrin and I used to share a boat. He\'s the only man I know who says sorry to a lamp before he puts it out.'],
+  ], 'The chapel\'s up the hill, the building with the big door. And take your boat hook. The gulls have been acting strange.'),
+  bookshelf: (c) => c.say('"Tides, and How to Be Polite to Them." "The Wreck of the Sensible Decision." There is a gap where the almanac goes.'),
   mags: (c) => by(c, 'Mags', [
-    ['ch1_done', 'I hung the washing out and it dried! I stood there and watched it like a play.'],
-  ], 'I have hung out washing three days running and brought it all in wet. It is not damp, you understand. It has just not been told it is day.'),
+    ['ch1_done', 'I hung my washing out, and it dried! I stood there and watched the whole thing, like a show.'],
+  ], 'I\'ve hung my washing out three days in a row, and every time I\'ve brought it in wet. You can\'t dry a shirt in the dark. I\'ve tried asking it nicely.'),
   boy: (c) => by(c, 'Pip', [
     ['smudge', 'Your shadow waved at me. Mine never waves at me.'],
   ], 'If morning doesn\'t come, there\'s no school. I asked. They said they would "look into it".'),
   dockhand: (c) => by(c, 'Dockhand', [
-    ['ch1_done', 'The Second Helping needs a new mast before she goes anywhere. Bram says a few days. Bram said that about the last mast.'],
-  ], 'Nobody is sailing. You steer by the sun in the morning, and in the morning there isn\'t one.'),
+    ['ch1_done', 'The Second Helping needs a new mast before she goes anywhere. Bram says it\'ll take a few days. He said that about the last mast, too.'],
+  ], 'Nobody\'s sailing. We steer by the morning sun, and this morning there isn\'t one.'),
   farmer: async (c) => {
-    if (has(c.st, 'rooster_done')) return c.say('He crowed at breakfast. He crowed at lunch. I think he is catching up.', 'Hobb');
+    if (has(c.st, 'rooster_done')) return c.say('He crowed at breakfast, and he crowed at lunch. I think he\'s making up for lost time.', 'Hobb');
     if (has(c.st, 'got_rooster')) {
       await c.say('Admiral! Where has he been?', 'Hobb');
-      await c.say(has(c.st, 'ch10_done') ? 'On the headland, looking east. He wouldn\'t take his eyes off it.' : 'On the headland, looking east. He seemed cross about it.', 'Maris');
-      await c.say('He has pride, that\'s his trouble. He won\'t announce a thing he can\'t see. Here. My wife made this for the roof, but it suits you better.', 'Hobb');
+      await c.say(has(c.st, 'ch10_done') ? 'On the headland, looking east. He wouldn\'t take his eyes off it.' : 'On the headland, looking east. He didn\'t look happy about it.', 'Maris');
+      await c.say('That\'s his trouble: he\'s proud. He won\'t crow for a sunrise he can\'t see. Here, my wife made this for our roof, but I\'d like you to have it.', 'Hobb');
       addItem(c.st, 'rooster', -1);
       set(c.st, 'rooster_done');
       return charm(c, 'tinrooster');
     }
-    await c.say('You haven\'t seen a rooster? Big fellow. Answers to Admiral. Doesn\'t answer, more like.', 'Hobb');
-    await c.say(has(c.st, 'ch10_done') ? 'He did the whole of the first morning, from the roof of the harbor office. And then he walked out. North, toward the headland. I think that he wants one all to himself. I found one feather, and it looked very pleased.' : 'He gave up crowing on Tuesday, and on Wednesday he walked out. North, toward the headland. I found one feather, and it looked disappointed.', 'Hobb');
+    await c.say('You haven\'t seen a rooster, have you? Big fellow. His name\'s Admiral. Not that he comes when you call him.', 'Hobb');
+    await c.say(has(c.st, 'ch10_done') ? 'He crowed all through the first morning, from the roof of the harbor office. Then he walked out. North, toward the headland. I think he wants a sunrise all to himself. All I found was one feather, and it looked very pleased with itself.' : 'He gave up crowing on Tuesday, and on Wednesday he walked out. North, toward the headland. All I found was one feather, and even that looked disappointed.', 'Hobb');
     set(c.st, 'rooster_quest');
   },
   admiral: async (c) => {
-    await c.say(has(c.st, 'ch10_done') ? 'A rooster stands at the edge of the grass, keeping an eye on the sun. He has crowed at it. He would like it to know that he can do it again.' : 'A rooster stands at the edge of the grass, staring at where the sun ought to be.');
+    await c.say(has(c.st, 'ch10_done') ? 'A rooster stands at the edge of the grass, keeping an eye on the sun. He has crowed at it. He would like it to know he can do it again.' : 'A rooster stands at the edge of the grass, staring at where the sun ought to be.');
     if (!(await c.ask('Pick him up?'))) return;
     set(c.st, 'got_rooster');
     set(c.st, 'rooster_quest');
@@ -92,20 +92,20 @@ export const CH1: Record<string, Script> = {
     await got(c, 'rooster');
   },
   watch: (c) => by(c, 'Watch', [
-    ['ch1_done', 'The road\'s quieter. The gulls have gone back to only stealing chips.'],
-    ['met_tobin', 'Road\'s open, mind yourself. You can see what\'s out there before it sees you, so use that. Come up behind and you\'ll have the first word.'],
-  ], 'Headland\'s that way. I can\'t let you wander up it in the dark without somebody saying so. Somebody sensible. Tobin, say.'),
+    ['ch1_done', 'The road\'s quieter. The gulls are back to just stealing people\'s lunch.'],
+    ['met_tobin', 'The road\'s open, but be careful. You can see what\'s out there before it sees you, so use that. Sneak up from behind, and you\'ll get the first move.'],
+  ], 'This road goes up to the headland. I can\'t let you go there in the dark unless somebody sensible says it\'s all right. Somebody like Tobin.'),
   notYet: async (c) => {
-    await c.say('I should see Tobin first. The chapel has the big door, west of here.', 'Maris');
+    await c.say('I should see Tobin first. He\'s in the chapel, west of here. It\'s the building with the big door.', 'Maris');
     await c.warp('portwyn', 22, 3, 'down');
   },
-  lockedHouse: (c) => c.say('Shutters closed, and somebody snoring. As far as they know it is still the middle of the night.'),
-  well: (c) => c.say('You can see stars in the bottom of it. At half past nine in the morning.'),
+  lockedHouse: (c) => c.say('The shutters are closed, and somebody is snoring. As far as they know, it\'s still the middle of the night.'),
+  well: (c) => c.say('You can see stars in the bottom of it, at half past nine in the morning.'),
   nell: async (c) => {
     const { st } = c;
-    if (has(st, 'pinch_done')) return c.say('I went and looked at the spot where he used to sit. It is a very good spot. I may sit in it.', 'Nell');
+    if (has(st, 'pinch_done')) return c.say('I went and looked at the spot where that crab used to sit. It\'s a very good spot. I might sit there myself.', 'Nell');
     if (has(st, 'beat_oldpinch')) {
-      await c.say('You never. Old Pinch? Thirty years I have been leaving that crab alone, and he has never once returned the favor.', 'Nell');
+      await c.say('You beat Old Pinch? I\'ve left that crab alone for thirty years, and he has never once returned the favor.', 'Nell');
       set(st, 'pinch_done');
       st.gold += 120;
       c.sfx('chest');
@@ -113,12 +113,12 @@ export const CH1: Record<string, Script> = {
       await got(c, 'crabplate');
       return got(c, 'seaglass', 2);
     }
-    if (has(st, 'pinch_quest')) return c.say('East beach, and he\'ll be asleep. When that big claw goes up, it comes down on somebody. I\'d take a friend.', 'Nell');
-    await c.say('I\'d be out with the pots, but Old Pinch has come up on the east beach. Size of a rowing boat. He had one, once.', 'Nell');
-    await c.say(has(st, 'ch1_done') ? 'He used to come up for an hour before dawn and be gone. Then it was before dawn all morning, and he got used to it, and he is not leaving.' : 'He used to come up for an hour before dawn and be gone. Now it is before dawn all morning, and he is not leaving.', 'Nell');
-    if (!(await c.ask('Shift him, and there\'s a hundred and twenty gold in it. What do you say?', 'Nell'))) return;
+    if (has(st, 'pinch_quest')) return c.say('He\'s on the east beach, probably asleep. When that big claw goes up, it\'s about to come down on somebody. I\'d take a friend.', 'Nell');
+    await c.say('I\'d be out checking my crab pots, but Old Pinch has moved onto the east beach. He\'s a crab the size of a rowboat. I know, because he sat on mine.', 'Nell');
+    await c.say(has(st, 'ch1_done') ? 'He used to come up for an hour before dawn, and then leave. Then the dark went on all morning, and he got used to it, and now he won\'t go.' : 'He used to come up for an hour before dawn, and then leave. But the sun won\'t come up, so he won\'t go.', 'Nell');
+    if (!(await c.ask('Get rid of him, and I\'ll give you a hundred and twenty gold. What do you say?', 'Nell'))) return;
     set(st, 'pinch_quest');
-    await c.say('Take a friend. He\'s not polite about numbers, but he can only pinch one of you at a time.', 'Nell');
+    await c.say('Take a friend. He\'s strong, but he can only pinch one of you at a time.', 'Nell');
   },
   oldpinch: async (c) => {
     await c.say('A boulder on the sand opens one eye.');
@@ -126,69 +126,69 @@ export const CH1: Record<string, Script> = {
     if ((await c.battle('oldpinch')) !== 'win') return;
     set(c.st, 'beat_oldpinch');
     c.refresh();
-    await c.say('The crab gives you a long look, unscrews something, sets it on the sand, and walks into the sea.');
+    await c.say('The crab gives you a long look, takes off its smaller claw, sets it down on the sand, and walks into the sea.');
     await charm(c, 'pinchclaw');
   },
   tobin: async (c) => {
     const { st } = c;
     if (has(st, 'met_tobin')) {
       return by(c, 'Tobin', [
-        ['ch1_done', 'I rang seven this morning, and the sun came up in the middle of it. Everyone clapped. I had to pretend it was me.'],
-        ['smudge', 'Hello. I don\'t believe we\'ve met. ...No, there\'s no need to hide behind her, I have known much stranger, and one of them was a very good friend of mine.'],
-      ], 'Orrin first, then worry. In that order. I have tried it the other way round.');
+        ['ch1_done', 'I was ringing the bell this morning, and the sun came up right in the middle of it. Everyone clapped. I let them think it was me.'],
+        ['smudge', 'Hello. I don\'t believe we\'ve met. ...No, there\'s no need to hide behind her. I\'ve met much stranger people than you, and one of them was a very good friend of mine.'],
+      ], 'Go and see Orrin first, and worry after that. I\'ve tried it the other way around, and it doesn\'t help.');
     }
-    await c.say('Maris! I rang seven o\'clock at seven o\'clock, and nobody came. Then I looked out of the window, and I wouldn\'t have come either.', 'Tobin');
-    await c.say('Grandad says to show you this.', 'Maris');
-    await c.say('...So it isn\'t only the bell. Late, and later. Not like the last time, though. I remember the last time. That was a door slamming. This is more like someone moving the furniture.', 'Tobin');
-    await c.say('Orrin keeps a log, up at the headland light. Not the old one out in the bay, there\'s nobody in that but fish. Every sunrise, to the minute, for thirty years. He sends it down on Wednesdays, and this Wednesday he didn\'t.', 'Tobin');
-    await c.say('Would you look in on him? I\'d come, but if I leave the bell to itself, there\'ll be no hours left at all.', 'Tobin');
+    await c.say('Maris! I rang the seven o\'clock bell, and nobody came. Then I looked out the window and saw how dark it was. I wouldn\'t have come either.', 'Tobin');
+    await c.say('Grandad told me to show you this.', 'Maris');
+    await c.say('...So it isn\'t my bell that\'s wrong. The sun is late, and it\'s getting later. It isn\'t like the last time, though. I remember the last time. That was like a door slamming. This is like somebody closing one very slowly, and hoping we won\'t notice.', 'Tobin');
+    await c.say('Orrin keeps the lighthouse up on the headland. Not the old one out in the bay, there\'s nobody in that but fish. He has written down every sunrise, to the minute, for thirty years. He sends me his log every Wednesday, and this Wednesday he didn\'t.', 'Tobin');
+    await c.say('Would you go and check on him? I\'d come along, but without the bell, nobody would know what time it is at all.', 'Tobin');
     set(st, 'met_tobin');
     await got(c, 'tonic', 3);
-    await c.say('And take this with you. It\'s not a thing you carry, exactly. It\'s mostly knowing where to put your hands.', 'Tobin');
+    await c.say('And let me teach you a little healing before you go. It isn\'t difficult. It\'s mostly knowing where to put your hands.', 'Tobin');
     await teach(c, 'cleric', 'Tobin');
   },
   ringer: async (c) => {
     if (has(c.st, 'clapper_done')) return c.say('Listen to her! That is a bell with something to say.', 'Idony');
     if (c.st.inv.clapper) {
-      await c.say('That\'s the clapper from the old storm bell! She went into the bay before I was born. Where was she?', 'Idony');
-      await c.say('In a cave, being sat on by a jellyfish.', 'Maris');
-      await c.say('Then she has patience. So must you. A bellringer doesn\'t play a tune, you know. She only decides who goes next.', 'Idony');
+      await c.say('That\'s the clapper from the old storm bell! It fell into the bay before I was born. Where was it?', 'Idony');
+      await c.say('In a cave. A jellyfish was sitting on it.', 'Maris');
+      await c.say('Then it has learned to be patient, and so must you. A bellringer doesn\'t play the tune, you know. She only decides who goes next.', 'Idony');
       addItem(c.st, 'clapper', -1);
       set(c.st, 'clapper_done');
       await charm(c, 'copperbell');
       return teach(c, 'bellringer', 'Idony');
     }
     set(c.st, 'clapper_quest');
-    await c.say('We\'ve two bells and one clapper. The other went down with the storm bell, somewhere under the headland. Tobin says you can\'t miss what you\'ve never heard. I can.', 'Idony');
+    await c.say('We have two bells, but only one of them rings. The storm bell lost its clapper in the bay, and it must have washed up somewhere under the headland. Tobin says you can\'t miss a sound you\'ve never heard. I do.', 'Idony');
   },
   store: async (c) => {
     if (!has(c.st, 'saw_store')) {
       set(c.st, 'saw_store');
-      await c.say('Open all night! It wasn\'t meant to be a boast.', 'Dunn');
+      await c.say('The sign says "Open all night". I never meant a night this long!', 'Dunn');
     }
     await c.shop('portwyn');
   },
   baker: async (c) => {
     if (await pimCoffee(c)) return;
-    await by(c, 'Pim', [['ch10_done', 'She had SECONDS. I\'ve written it over the oven. And look, there\'s a morning, and it\'s got bread in it! I\'ll never complain about getting up again. Not until Tuesday.'], ['ch1_done', 'Bread at bread time! I cried in the dough. It\'s saltier, but people like it.']], 'I bake for the morning. I have baked for this one three times.');
+    await by(c, 'Pim', [['ch10_done', 'She had SECONDS. I\'ve written it over the oven. And look, there\'s a morning, and there\'s bread in it! I\'ll never complain about getting up again. Not until Tuesday.'], ['ch1_done', 'Bread at bread time! I cried in the dough. It\'s saltier, but people like it.']], 'I bake the bread for breakfast. I\'ve baked it three times today, and it still isn\'t morning.');
     if (!(await c.ask('A bed is 10 gold. Stay a while?', 'Pim'))) return;
-    if (c.st.gold < 10) return c.say('Oh, love. Sit by the fire, then. I won\'t tell the book.', 'Pim').then(() => sleep(c));
+    if (c.st.gold < 10) return c.say('Oh, love. Sit by the fire, then. We\'ll call it a gift.', 'Pim').then(() => sleep(c));
     c.st.gold -= 10;
     await sleep(c);
   },
   /** the bed, once Pim has gone to sea */
   guestMinds: async (c) => {
-    await c.say(has(c.st, 'ch8_done') ? 'I have learned to make bread. I\'d like that made clear to somebody.' : 'I came for one night. I\'ve been left in CHARGE.', 'Guest');
+    await c.say(has(c.st, 'ch8_done') ? 'I came for one night. Now I know how to make BREAD.' : 'I came for one night. I\'ve been left in CHARGE.', 'Guest');
     if (!(await c.ask('It\'s 10 gold for a bed. It says so on the wall. Stay a while?', 'Guest'))) return;
-    if (c.st.gold < 10) return c.say('Then I shouldn\'t think that it matters. I haven\'t paid, either.', 'Guest').then(() => sleep(c));
+    if (c.st.gold < 10) return c.say('Oh, never mind, then. I haven\'t paid, either.', 'Guest').then(() => sleep(c));
     c.st.gold -= 10;
     await sleep(c);
   },
-  guest: (c) => c.say('I came for one night. I\'d like that made clear to somebody.', 'Guest'),
+  guest: (c) => c.say('I only paid for one night. But if the sun doesn\'t come up, it\'s still the same night, isn\'t it?', 'Guest'),
 
   headlandArrive: async (c) => {
     set(c.st, 'saw_headland');
-    await c.say('The lighthouse is lit. It is always lit. But that is not the color of a lamp.', 'Maris');
+    await c.say('The lighthouse is lit. It always is. But no lamp I know is that color.', 'Maris');
   },
   campfire: async (c) => {
     for (;;) {
@@ -201,29 +201,29 @@ export const CH1: Record<string, Script> = {
   },
   /** the door from outside, before it is unbarred */
   lightDoor: async (c) => {
-    await c.say('Barred from the inside. There is a note, held on with a fish hook.');
-    await c.say('"Gone up. Don\'t come up. If the door is shut, I shut it. O."');
+    await c.say('The door is barred from the inside. A note is pinned to it with a fish hook.');
+    await c.say('"Gone up to the lamp. Don\'t follow me. If the door is shut, it\'s because I shut it. Orrin."');
     if (!has(c.st, 'light_locked')) {
       set(c.st, 'light_locked');
-      await c.say('He goes crabbing in the caves in his slippers. Nobody walks round by the road in slippers. There\'s a back stair.', 'Maris');
-      await c.say('West beach, then.', 'Maris');
+      await c.say('Orrin goes crabbing in the caves in his slippers. He wouldn\'t walk all the way around by the road in slippers. There must be a back way in.', 'Maris');
+      await c.say('The caves are on the west beach. I\'ll try there.', 'Maris');
     }
   },
-  pool: (c) => c.say('Deep, black, and in the way. The far side has a ladder. The only thing that crosses it is the shadow of a pillar.'),
+  pool: (c) => c.say('The pool is deep and black, and it blocks the way. There is a ladder on the far side. The only thing that reaches across is the shadow of a pillar.'),
   smudgeMeet: async (c) => {
-    await c.say('There is a shadow on the rock. There is nobody in front of it.');
+    await c.say('There is a shadow on the rock, but there is nobody here to cast it.');
     await c.say('Hello?', 'Maris');
     await c.say('Oh, good. You can see me. Are you using that lantern?', 'The shadow');
     await c.say('I... yes?', 'Maris');
-    await c.say('Then could you stand a little to the left. Thank you. That\'s much better. I was getting terribly thin.', 'The shadow');
-    await c.say('Where\'s the rest of you?', 'Maris');
-    await c.say('That is what I would like to know. I had a person. I was attached to them, in every sense. Then it got bright. So bright there was nowhere for me to be, and when I looked up there was only sea.', 'The shadow');
-    await c.say('What were they called?', 'Maris');
-    await c.say('I never needed to call them. They were always right there.', 'The shadow');
+    await c.say('Then could you stand a little to the left? Thank you. That\'s much better. Shadows go terribly thin when the light\'s in the wrong place.', 'The shadow');
+    await c.say('You\'re a shadow. So where\'s the person you belong to?', 'Maris');
+    await c.say('I\'ve lost them. I was somebody\'s shadow, joined on at the feet, like any other. Then everything went bright, so bright that there was no room for a shadow, and I came off. When I looked up, there was only sea.', 'The shadow');
+    await c.say('Who were they? Don\'t you know their name?', 'Maris');
+    await c.say('I never needed to know it. They were always right there.', 'The shadow');
     await c.say('...', 'Maris');
-    await c.say('There\'s a lighthouse at the top of these caves with the wrong light in it. I\'m going up. You could come. There\'s bound to be somebody up there who knows about light.', 'Maris');
-    await c.say('I\'m called Maris. I can\'t keep saying "you, on the wall".', 'Maris');
-    await c.say('The sea called me something, when I washed up. It was mostly "shh". What do I look like?', 'The shadow');
+    await c.say('There\'s a lighthouse at the top of these caves and something\'s wrong with its light. I\'m going up to look. Come with me. The keeper knows all about light. Maybe he can help you find your person.', 'Maris');
+    await c.say('I\'m Maris. What\'s your name? I can\'t keep calling you "you, on the wall".', 'Maris');
+    await c.say('I don\'t think I have one. The sea called me something when I washed up, but it was mostly "shh". What do I look like?', 'The shadow');
     await c.say('Honestly? A smudge.', 'Maris');
     await c.say('Smudge. Oh, I like that. That sounds like someone.', 'Smudge');
     const m = c.st.party[0];
@@ -235,31 +235,31 @@ export const CH1: Record<string, Script> = {
     c.refresh();
     c.sfx('levelup');
     await c.say('Smudge joined the party! Everyone feels rested.');
-    await c.say('You were stuck at the pool? That\'s only water. Look, there\'s a perfectly good shadow across it. Hold on to me, and don\'t think about it too hard.', 'Smudge');
+    await c.say('The pool stopped you? But there\'s a perfectly good shadow lying across it! We can walk on that. Hold on to me, and don\'t think about it too hard.', 'Smudge');
   },
   unbar: async (c) => {
     if (has(c.st, 'light_open')) return;
-    if (!(await c.ask('Crates, a chair and a boathook, holding the front door shut. Clear them away?'))) return;
+    if (!(await c.ask('Crates, a chair and a boat hook are holding the front door shut. Clear them away?'))) return;
     set(c.st, 'light_open');
     c.sfx('door');
     c.refresh();
-    await c.say('Now there is a short way in. And out.', 'Maris');
+    await c.say('There. Now we can use the front door.', 'Maris');
   },
   leverFirst: async (c) => {
     if (has(c.st, 'saw_lever')) return;
     set(c.st, 'saw_lever');
-    await c.say('Overhead, a shutter swings across a window. Somewhere a shadow moves off one gap and settles on another.');
-    await c.say('It\'s like doors, for me.', 'Smudge');
+    await c.say('Overhead, a shutter swings across a window. Its shadow slides off one gap in the floor and settles over another.');
+    await c.say('So the levers move the shadows, and we can walk on the shadows. I like this place.', 'Smudge');
   },
-  log1: (c) => c.say('Orrin\'s log. "Mon. Sunrise 4 min late. Wrote to nobody. Tue. 9 min. Checked the clock. Checked the other clock. Wed. Did not check the clocks."'),
-  log2: (c) => c.say('Orrin\'s log. "The beam goes out to sea, that is what it is for. Last night something came in along it. It is very fond of the lamp. I have moved my bed downstairs."'),
+  log1: (c) => c.say('Orrin\'s log. "Mon. Sunrise 4 min late. Told nobody. Tue. 9 min late. Checked the clock. Checked the other clock. Wed. Did not check the clocks."'),
+  log2: (c) => c.say('Orrin\'s log. "My light shines out to sea, so that ships can follow it in. Last night something else followed it in. It is very fond of the lamp. I have moved my bed downstairs."'),
   lamp: (c) => has(c.st, 'beat_wickmoth') ? c.say('Just a lamp again. It looks relieved.') : c.say('Too bright to look at.'),
   wickmoth: async (c) => {
     const again = has(c.st, 'saw_wickmoth');
     if (!again) {
       set(c.st, 'saw_wickmoth');
-      await c.say('It goes round the lamp, and round. Its wings are like church windows, and they are on fire, a little, at the edges.');
-      await c.say('Maris? I know that light. That isn\'t the lamp\'s. That\'s what it was like. Before the sea.', 'Smudge');
+      await c.say('An enormous moth is circling the lamp, around and around. Its wings are like church windows, and they are burning a little at the edges.');
+      await c.say('Maris? I know that light on its wings. It isn\'t from the lamp. It\'s the bright light I told you about, from before the sea.', 'Smudge');
       await c.say('Is it going to hurt us?', 'Maris');
       await c.say('It hasn\'t looked at me once. I came up the stairs right behind you, and it only looked at you.', 'Smudge');
     }
@@ -269,20 +269,20 @@ export const CH1: Record<string, Script> = {
     c.flash(0xfff4d0);
     c.refresh();
     await c.say('The moth folds up like a letter, and what is left of it is a pinch of warm ash.');
-    await c.say('Is it gone? I\'ve been in the oil locker since Wednesday. I can\'t recommend it.', 'Orrin');
+    await c.say('Is it gone? I\'ve been hiding in the oil closet since Wednesday. I don\'t recommend it.', 'Orrin');
   },
   orrin: async (c) => {
     if (has(c.st, 'ch1_done')) return c.say('6:41 this morning. I wrote it down twice.', 'Orrin');
-    await c.say('It isn\'t my lamp that\'s wrong. Look here. This lens has thirty years of soot on it, and there is one clean line burned through. Straight as a ruler. South by south-east.', 'Orrin');
-    await c.say('That isn\'t light going out. That\'s light coming in.', 'Maris');
-    await c.say('From over the edge of the sea. I\'ve sat up here four nights looking down that line. There\'s a glow at the end of it, and it doesn\'t set.', 'Orrin');
+    await c.say('There\'s nothing wrong with my lamp. Look here. This lens has thirty years of soot on it, and something has burned one clean line through it, straight as a ruler. It points south by south-east.', 'Orrin');
+    await c.say('So that wasn\'t your light going out. It was another light coming in.', 'Maris');
+    await c.say('From past the edge of the sea. Before the moth came, I sat up here at night and looked along that line. There\'s a glow at the end of it, and it never goes out.', 'Orrin');
     await c.say('What\'s over there?', 'Maris');
-    await c.say('Solenne. The empire. It was always sunny, they said, the sailors. The further south you went the longer the days got, and longer again every time they came home. More than a year they\'ve been telling me that. I thought they meant the weather.', 'Orrin');
+    await c.say('Solenne, the empire. For more than a year, sailors have been telling me that the days are longer down there, and that they get longer every time. "It\'s always sunny in Solenne," they said. I thought they meant the weather.', 'Orrin');
     await c.say('My person is there.', 'Smudge');
     await c.say('You remember?', 'Maris');
-    await c.say('No. But it\'s the only place I\'ve ever heard of with nowhere for me to be.', 'Smudge');
-    await c.say('...Sunrise is late here because it is being kept somewhere else. And we\'re only the last to notice.', 'Maris');
-    await c.say('Then somebody is keeping it.', 'Orrin');
+    await c.say('No. But if it\'s always bright there, there\'s no room for a shadow. That\'s just what happened to me.', 'Smudge');
+    await c.say('...Sunrise is late here because the sun is being kept over there. And we\'re just the last ones to notice.', 'Maris');
+    await c.say('If it\'s being kept, then somebody is keeping it.', 'Orrin');
     set(c.st, 'ch1_done');
     await c.fadeOut(900);
     await c.warp('portwyn', 22, 24, 'down', 'ch1End');
@@ -306,5 +306,5 @@ export async function sleep(c: Ctx) {
   for (const p of c.st.party) rest(p);
   await c.wait(1200);
   await c.fadeIn(500);
-  await c.say('You wake up rested. It is hard to say when.');
+  await c.say('You wake up rested. It\'s hard to say how long you slept.');
 }

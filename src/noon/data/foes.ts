@@ -266,7 +266,7 @@ export const FOES: Record<string, Foe> = {
   sunshade: {
     id: 'sunshade', level: 23, name: 'The Sun\'s Shadow', hp: 4600, atk: 259, mag: 240, def: 54, mdef: 54, spd: 15, weak: ['light', 'bolt'], resist: ['dark', 'fire'], boss: true, backward: true, xp: 2600, gold: 1800,
     moves: ['f_corona', 'f_blindspot', 'f_backhand', 'attack'],
-    charge: { skill: 'f_totality', every: 6, text: 'The ring round the Sun\'s Shadow closes.' },
+    charge: { skill: 'f_totality', every: 6, text: 'The ring around the Sun\'s Shadow closes.' },
     phases: [{ below: 0.5, text: 'The Sun\'s Shadow looks up, for the first time.', moves: ['f_corona', 'f_blindspot', 'f_backhand', 'f_flicker'], power: 1.1, shadeLen: 5 }],
   },
   // chapter 7
@@ -304,7 +304,7 @@ export const FOES: Record<string, Foe> = {
   darkmoon: {
     id: 'darkmoon', level: 30, name: 'The Dark of the Moon', hp: 5900, atk: 306, mag: 295, def: 64, mdef: 64, spd: 16, weak: ['light', 'fire'], resist: ['dark', 'ice'], boss: true, wanes: [0, 0.35, 0.7, 1, 0.7, 0.35], xp: 3900, gold: 3200,
     moves: ['f_cold8', 'f_farside', 'f_pull', 'attack'],
-    phases: [{ below: 0.45, text: 'It isn\'t angry. It is only that nobody has ever been round here before.', moves: ['f_cold8', 'f_farside', 'f_neverturn', 'f_pull'], power: 1.1 }],
+    phases: [{ below: 0.45, text: 'It isn\'t angry. It is only that nobody has ever been around here before.', moves: ['f_cold8', 'f_farside', 'f_neverturn', 'f_pull'], power: 1.1 }],
   },
   // chapter 9: weather with nowhere to be, and a court that has only ever been seen from above
   gust: { id: 'gust', level: 31, name: 'Bad-Tempered Gust', hp: 780, atk: 200, mag: 288, def: 52, mdef: 70, spd: 24, weak: ['fire', 'bolt'], resist: ['ice'], moves: ['f_wind9', 'f_hatoff', 'f_wind9'], xp: 300, gold: 220 },
@@ -316,13 +316,13 @@ export const FOES: Record<string, Foe> = {
   sunspot: { id: 'sunspot', level: 32, name: 'Sunspot', hp: 860, atk: 180, mag: 344, def: 54, mdef: 72, spd: 21, weak: ['ice', 'dark'], resist: ['fire', 'light'], moves: ['f_flare9', 'f_dazzle9', 'f_flare9'], xp: 334, gold: 256 },
   weathercock: {
     id: 'weathercock', level: 32, name: 'The Weathercock', hp: 6600, atk: 346, mag: 290, def: 72, mdef: 66, spd: 17, weak: ['bolt', 'dark'], resist: ['light', 'ice'], boss: true, xp: 4300, gold: 3400,
-    crows: { skill: 'f_cockcrow', text: 'The light comes round, and the Weathercock crows.' },
+    crows: { skill: 'f_cockcrow', text: 'The light comes around, and the Weathercock crows.' },
     moves: ['f_spur9', 'f_northwest', 'f_swing9', 'attack'],
-    phases: [{ below: 0.5, text: 'The Weathercock spins right round, and settles on the way it was facing.', moves: ['f_spur9', 'f_northwest', 'f_uptime', 'f_swing9'], power: 1.1 }],
+    phases: [{ below: 0.5, text: 'The Weathercock spins right around, and settles on the way it was facing.', moves: ['f_spur9', 'f_northwest', 'f_uptime', 'f_swing9'], power: 1.1 }],
   },
   bigkite: {
     id: 'bigkite', level: 33, name: 'The Kite', hp: 6600, atk: 380, mag: 317, def: 66, mdef: 64, spd: 18, weak: ['fire', 'bolt'], boss: true, xp: 4100, gold: 0,
-    ties: { share: 0.7, text: 'The string goes round two of you, and pulls tight.' },
+    ties: { share: 0.7, text: 'The string goes around two of you, and pulls tight.' },
     moves: ['f_yank', 'f_tail9', 'f_loop9', 'attack'],
     phases: [{ below: 0.45, text: 'The Kite climbs until it is only a corner of color, and then comes down.', moves: ['f_yank', 'f_highwind', 'f_loop9', 'f_tail9'], power: 1.1 }],
   },
@@ -346,7 +346,7 @@ export const FOES: Record<string, Foe> = {
   dustbunny: { id: 'dustbunny', level: 37, name: 'Dust Bunny', hp: 840, atk: 376, mag: 220, def: 60, mdef: 60, spd: 28, weak: ['fire', 'ice'], moves: ['f_fluff', 'attack', 'f_fluff'], xp: 260, gold: 320 },
   fiveminutes: {
     id: 'fiveminutes', level: 36, name: 'Five More Minutes', hp: 8000, atk: 399, mag: 390, def: 72, mdef: 72, spd: 19, weak: ['ice', 'dark'], resist: ['light', 'fire'], boss: true, xp: 3720, gold: 4600,
-    putsoff: { share: 0.25, later: 'It says that it will feel that later.', now: 'It is later, now.' },
+    putsoff: { share: 0.25, later: 'It says it will feel that later.', now: 'It is later, now.' },
     moves: ['f_stall', 'f_water', 'f_kick10', 'attack'],
     phases: [{ below: 0.5, text: 'Its eyes close. They open again, very wide, one at a time.', moves: ['f_stall', 'f_water', 'f_nottired', 'f_kick10'], power: 1.08 }],
   },
@@ -364,7 +364,7 @@ export const FOES: Record<string, Foe> = {
   tidying: {
     id: 'tidying', level: 38, name: 'The Tidying', hp: 9000, atk: 436, mag: 408, def: 80, mdef: 74, spd: 20, weak: ['fire', 'bolt'], resist: ['ice'], boss: true, tidies: 3, xp: 4080, gold: 5200,
     moves: ['f_duster', 'f_fold', 'f_lid', 'f_sheets'],
-    phases: [{ below: 0.5, text: 'It pulls out every drawer that it has, to make more room.', moves: ['f_duster', 'f_fold', 'f_lid', 'f_sheets'], power: 1.08, rule: { tidies: 5 } }],
+    phases: [{ below: 0.5, text: 'It pulls out every drawer it has, to make more room.', moves: ['f_duster', 'f_fold', 'f_lid', 'f_sheets'], power: 1.08, rule: { tidies: 5 } }],
   },
   longnight: {
     id: 'longnight', level: 39, name: 'The Long Night', hp: 10800, atk: 384, mag: 376, def: 78, mdef: 78, spd: 20, weak: ['light', 'fire'], resist: ['dark', 'ice'], boss: true, unseen: 0.3, xp: 5400, gold: 0,
