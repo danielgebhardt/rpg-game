@@ -147,7 +147,7 @@ describe('after a defeat', () => {
 
 describe('a battle in the middle of a scene', () => {
   const heard: string[] = [];
-  const ctx = (o: Partial<Ctx> = {}) => ({ st: noon(), say: async (t: string) => void heard.push(t), ask: async () => (heard.push('?'), true), battle: async () => (heard.push('fight'), 'win'), refresh() {}, toast() {}, ...o }) as unknown as Ctx;
+  const ctx = (o: Partial<Ctx> = {}) => ({ st: noon(), say: async (t: string) => void heard.push(t), ask: async () => (heard.push('?'), true), battle: async (_: string, how?: { won?: () => void }) => (heard.push('fight'), how?.won?.(), 'win'), refresh() {}, toast() {}, ...o }) as unknown as Ctx;
   SCRIPTS.testScene = async (c) => {
     await c.say('before');
     if (!(await c.ask('Go?'))) return;
@@ -173,6 +173,18 @@ describe('a battle in the middle of a scene', () => {
     heard.length = 0;
     await playScene('testScene', ctx(), o);
     expect(heard).toEqual(['before', '?', 'fight', 'after']);
+  });
+  it('the win is in the autosave while the card after it is still up', () => {
+    setNoon({ ...newGame(), gold: 0 });
+    void playScene('testScene', ctx({ battle: async (_, how) => {
+      noon().gold = 90;
+      how?.won?.();
+      return new Promise(() => {});
+    } }), { here: () => true, keep: () => void autosave(noon()) });
+    return new Promise<void>((r) => setTimeout(r, 5)).then(() => {
+      const st = loadGame('auto')!;
+      expect([st.then, st.fought, st.gold]).toEqual(['testScene', ['pack'], 90]);
+    });
   });
 });
 

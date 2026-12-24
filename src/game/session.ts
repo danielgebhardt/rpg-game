@@ -2,7 +2,9 @@
 import { canFullScreen, fullScreen, toggleFullScreen } from './fullscreen';
 import { setMusicOn, setSoundOn, setVolumes } from './audio';
 import type { Battle } from './battle';
-import type { AutoMode } from './orders';
+import { MAPS } from '../data/maps';
+import { footing } from '../world/ground';
+import { alone, type AutoMode } from './orders';
 import { latestSave, loadSettings, loadGame, MANUAL_SLOTS, newGame, readSave, saveInfo, saveSettings, type GameState, type SaveInfo, type Settings } from './state';
 
 let state: GameState = newGame();
@@ -10,6 +12,8 @@ let cfg: Settings = loadSettings();
 
 export const game = () => state;
 export function setGame(s: GameState) {
+  // a map may have been redrawn since the party was saved on it
+  for (const p of [s.sailing ? undefined : s, s.away]) if (p && MAPS[p.map]) Object.assign(p, footing(MAPS[p.map], p.x, p.y, s.flags));
   state = s;
   before = null;
   kept = false;
@@ -87,5 +91,5 @@ export function settingRows(): SettingRow[] {
 /** Auto or All out as it was running when the last fight ended, for the setting that keeps it on. */
 let kept: false | AutoMode = false;
 export const keepAuto = (mode: false | AutoMode) => void (kept = mode);
-/** What a fight starts with: nothing unless the setting is on, and never against a boss or where there is no way out. */
-export const autoKept = (b: Battle) => (cfg.keepAuto && !b.boss && b.canRun ? kept : false);
+/** What a fight starts with: nothing unless the setting is on, and never against a boss, where there is no way out, or for one hero alone who is badly hurt. */
+export const autoKept = (b: Battle) => (cfg.keepAuto && !b.boss && b.canRun && !alone(b)?.low ? kept : false);

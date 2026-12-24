@@ -20,6 +20,7 @@ import { PartyHud } from '../../ui/partyhud';
 import { playMusic, sfx, unlockAudio } from '../audio';
 import { SCRIPTS, type Ctx } from '../scripts';
 import { game, settings, remember, tick } from '../session';
+import { resumable } from '../resume';
 import { addItem, autosave, autosaveNews, hasFlag, isVisiting, setFlag } from '../state';
 import { safeInsets } from '../platform';
 import { markVisited } from '../teleport';
@@ -963,7 +964,9 @@ export class WorldScene extends Phaser.Scene {
     this.syncHud();
     this.mini.update(this.player.x, this.player.y, this.player.dir, () => this.mapMarks(), time);
     this.clearPlates();
-    if (this.busy || this.ui.busy || this.moving) return;
+    if (this.busy || this.ui.busy) return void (this.wantMenu = false);
+    if (this.moving) return;
+    if (this.wantMenu) return void this.openMenu();
 
     let dir: Dir | null = null;
     const k = this.keys;
@@ -1257,7 +1260,7 @@ export class WorldScene extends Phaser.Scene {
         this.path = [];
         this.marker.setVisible(false);
         remember();
-        const r = await this.battle(troop, { roam: m.id });
+        const r = await this.battle(troop, { roam: m.id, won: () => this.keep() });
         if (r === 'lose') this.gameOver();
         else this.keep();
       }
@@ -1364,10 +1367,11 @@ export class WorldScene extends Phaser.Scene {
     const f = SCRIPTS[id];
     if (!f) return;
     this.busy = true;
-    if (!this.scripts++) remember(again);
+    const top = !this.scripts++;
+    if (top) remember(again);
     const visit = this.visit;
     try {
-      await f(this.ctx());
+      await f(top ? resumable(id, this.ctx(), () => this.keep()) : this.ctx());
     } catch (e) {
       if (visit === this.visit) this.trouble(e);
       else console.error(e);
@@ -1377,6 +1381,7 @@ export class WorldScene extends Phaser.Scene {
     this.scripts--;
     if (this.over || this.scripts) return;
     if (game().then === id) game().then = undefined;
+    delete game().fought;
     this.keep();
   }
 
@@ -1442,7 +1447,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ battle + menu
 
   battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<'win' | 'lose' | 'escape'> {
-    const { music, tide, loseOk, lights, onward, noRun, roam, memory, at, ends } = o;
+    const { music, tide, loseOk, lights, onward, noRun, roam, memory, at, ends, won } = o;
     return new Promise((resolve) => {
       this.busy = true;
       this.dropJoy();
@@ -1467,6 +1472,7 @@ export class WorldScene extends Phaser.Scene {
           noRun,
           roam,
           ends,
+          won,
           onError: (e: unknown) => this.trouble(e),
           onDone: (r: 'win' | 'lose' | 'escape') => {
             this.busy = false;
@@ -1507,10 +1513,14 @@ export class WorldScene extends Phaser.Scene {
     this.scene.start('gameover', { broken: true });
   }
 
+  /** the menu was asked for in the middle of a step: it opens when the step is done */
+  private wantMenu = false;
   private async openMenu() {
-    if (this.busy || this.ui.busy || this.moving) return;
+    if (this.busy || this.ui.busy) return;
     this.path = [];
     this.marker.setVisible(false);
+    this.wantMenu = this.moving;
+    if (this.wantMenu) return;
     this.busy = true;
     let went: Awaited<ReturnType<typeof openFieldMenu>> = {};
     try {

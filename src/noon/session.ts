@@ -3,7 +3,8 @@ import type { Dir } from '../data/maps';
 import { settings } from '../game/session';
 import { NOON_MAPS } from './data/world';
 import { allSaves, latestOwn, loadGame, readSave, type Saved } from './save';
-import type { AutoKind } from './rules/auto';
+import { alone, type AutoKind } from './rules/auto';
+import { footing } from '../world/ground';
 import type { Battle } from './rules/battle';
 import { newGame, type NoonState } from './rules/state';
 import { SCRIPTS } from './story/scripts';
@@ -15,6 +16,8 @@ export function setNoon(st: NoonState) {
   if (st.then && !Object.hasOwn(SCRIPTS, st.then)) st.then = st.fought = undefined;
   // off the map, or a place that is gone: home, rather than nowhere
   if (!NOON_MAPS[st.map]?.rows[st.y]?.[st.x]) Object.assign(st, { map: 'pw_home', x: 7, y: 5, dir: 'down' as Dir, then: undefined, fought: undefined });
+  // the map may have been redrawn since
+  Object.assign(st, footing(NOON_MAPS[st.map], st.x, st.y, st.flags));
   state = st;
   before = null;
 }
@@ -42,5 +45,5 @@ export function waysBack(): WayBack[] {
 /** Auto or All out as it was running when the last fight ended, for the setting that keeps it on. */
 let kept: false | AutoKind = false;
 export const keepAuto = (mode: false | AutoKind) => void (kept = mode);
-/** What a fight starts with: nothing unless the setting is on, and never against a boss. */
-export const autoKept = (b: Battle) => (settings().keepAuto && !b.boss ? kept : false);
+/** What a fight starts with: nothing unless the setting is on, never against a boss, and never for one hero alone who is badly hurt. */
+export const autoKept = (b: Battle) => (settings().keepAuto && !b.boss && !alone(b)?.low ? kept : false);

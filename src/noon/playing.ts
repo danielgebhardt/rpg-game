@@ -33,13 +33,14 @@ export async function playScene(id: string, c: Ctx, o: { here: () => boolean; ke
     wait: async (ms) => void (past() || (await c.wait(ms))),
     battle: async (troop, how) => {
       if (won[0] === troop) return won.shift(), 'win';
-      const r = await c.battle(troop, how);
-      if (r === 'win') {
-        st.fought = [...(st.then === id ? (st.fought ?? []) : []), troop];
-        st.then = id;
-        o.keep();
-      }
-      return r;
+      return c.battle(troop, {
+        ...how,
+        won: () => {
+          st.fought = [...(st.then === id ? (st.fought ?? []) : []), troop];
+          st.then = id;
+          o.keep();
+        },
+      });
     },
     warp: (...a) => {
       st.fought = undefined;

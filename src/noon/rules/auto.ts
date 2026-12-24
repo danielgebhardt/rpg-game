@@ -6,8 +6,8 @@ import { canUse, expected, skillCost, type Action, type Battle, type Unit } from
 export const firstFoe = (b: Battle) => Math.max(0, b.foes.findIndex((f) => f.hp > 0));
 const plainAct = (b: Battle): Action => ({ kind: 'attack', target: firstFoe(b) });
 
-/** The most MP Auto spends on an attack: as in the first game. */
-export const AUTO_MP = 4;
+/** The most MP Auto spends on an attack: 4 as in the first game, and a tenth of what the hero has at their best once that is more. */
+export const autoMp = (u: Unit) => Math.max(4, Math.floor(u.mmp / 10));
 /** Auto heals whoever is below this share of their HP. */
 const HURT = 0.4;
 /** Auto hands the turn back when two heroes are below this share. */
@@ -25,17 +25,22 @@ export function autoAct(b: Battle, u: Unit): Action {
       .sort((x, y) => several(y) - several(x) || SKILLS[x].mp - SKILLS[y].mp);
     if (heal) return { kind: 'skill', skill: heal, target: hurt[0].idx };
   }
-  return allOutAct(b, u, AUTO_MP);
+  return allOutAct(b, u, autoMp(u));
 }
 
 export type AutoKind = 'auto' | 'allout';
 /** How the party stood when Auto was switched on. */
 export interface Standing { fallen: number; low: number }
 export const standing = (b: Battle): Standing => ({ fallen: b.heroes.filter((h) => h.hp <= 0).length, low: b.heroes.filter((h) => h.hp > 0 && h.hp < h.mhp * LOW).length });
+/** With only one hero on their feet nobody else can fall first: how they stand. Undefined with more. */
+export const alone = (b: Battle): Standing | undefined => {
+  const now = standing(b);
+  return b.heroes.length - now.fallen === 1 ? now : undefined;
+};
 /** Things have gone wrong since: Auto stops, and the player chooses again. */
 export function autoShouldStop(b: Battle, from: Standing): boolean {
   const now = standing(b);
-  return now.fallen > from.fallen || (now.low >= 2 && now.low > from.low);
+  return now.fallen > from.fallen || (now.low >= (alone(b) ? 1 : 2) && now.low > from.low);
 }
 
 /** The attack that does the most damage now, whatever it costs; `mp` is the most one may cost. */

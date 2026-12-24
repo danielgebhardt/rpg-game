@@ -15,8 +15,10 @@ import { MAPS9 } from '../src/noon/data/maps9';
 import { NOON_MAPS } from '../src/noon/data/world';
 import { ITEMS } from '../src/noon/data/items';
 import { SKILLS } from '../src/noon/data/skills';
+import { updateSettings } from '../src/game/session';
 import { lesson } from '../src/noon/lessons';
-import { AUTO_MP, autoAct, autoShouldStop, standing } from '../src/noon/rules/auto';
+import { autoKept, keepAuto } from '../src/noon/session';
+import { autoMp, autoAct, autoShouldStop, standing } from '../src/noon/rules/auto';
 import { act, canAct, canUse, canWait, current, forecast, inShade, startBattle, xpFor, type Action, type Battle, type Unit } from '../src/noon/rules/battle';
 import { newGame, newHero } from '../src/noon/rules/state';
 import { castSkill, itemBlock, skillBlock, skillHelps, useItem } from '../src/noon/useitem';
@@ -174,8 +176,12 @@ describe('Auto', () => {
   it('heals whoever is badly hurt, and else attacks for next to nothing', () => {
     const b = startBattle(game(), 'gnomon', seeded(2));
     const u = turnOf(b, 'teo');
-    Object.assign(u, { mp: 99, skills: ['heal', 'mendall', 'umbral'] });
+    Object.assign(u, { mp: 99, mmp: 40, skills: ['heal', 'mendall', 'umbral'] });
     expect(autoAct(b, u)).toEqual({ kind: 'attack', target: 0 });
+    // with more MP to draw on it spends more
+    u.mmp = SKILLS.umbral.mp * 20;
+    expect(autoAct(b, u)).toEqual({ kind: 'skill', skill: 'umbral', target: 0 });
+    u.mmp = 40;
     b.heroes[0].hp = Math.round(b.heroes[0].mhp * 0.3);
     expect(autoAct(b, u)).toEqual({ kind: 'skill', skill: 'heal', target: 0 });
     b.heroes[1].hp = Math.round(b.heroes[1].mhp * 0.2);
@@ -184,7 +190,7 @@ describe('Auto', () => {
     for (const h of b.heroes) h.hp = h.mhp;
     Object.assign(m, { mp: 99, skills: Object.keys(SKILLS).filter((id) => !id.startsWith('f_')), id: 'maris' });
     const a = autoAct(b, m);
-    if (a.kind === 'skill') expect(SKILLS[a.skill].mp).toBeLessThanOrEqual(AUTO_MP * 2);
+    if (a.kind === 'skill') expect(SKILLS[a.skill].mp).toBeLessThanOrEqual(autoMp(m) * 2);
   });
   it('stops when somebody falls, or two are nearly down', () => {
     const b = startBattle(game(), 'gnomon', seeded(2));
@@ -199,6 +205,23 @@ describe('Auto', () => {
     b.heroes[2].hp = 0;
     expect(autoShouldStop(b, standing(b))).toBe(false);
     expect(autoShouldStop(b, from)).toBe(true);
+  });
+  it('stops for one hero alone who is badly hurt, and does not go on by itself into the next fight', () => {
+    const st = game();
+    st.party = [st.party[0]];
+    const b = startBattle(st, 'gull2', seeded(2));
+    const from = standing(b);
+    b.heroes[0].hp = Math.ceil(b.heroes[0].mhp * 0.4);
+    expect(autoShouldStop(b, from)).toBe(false);
+    b.heroes[0].hp = Math.floor(b.heroes[0].mhp * 0.3);
+    expect(autoShouldStop(b, from)).toBe(true);
+    updateSettings({ keepAuto: true });
+    keepAuto('auto');
+    expect(autoKept(b)).toBe(false);
+    b.heroes[0].hp = b.heroes[0].mhp;
+    expect(autoKept(b)).toBe('auto');
+    updateSettings({ keepAuto: false });
+    keepAuto(false);
   });
 });
 

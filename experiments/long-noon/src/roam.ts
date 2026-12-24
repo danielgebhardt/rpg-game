@@ -485,7 +485,11 @@ export class Roam {
     this.hud.update();
     this.mini.setShown(shown && settings().minimap !== false);
     this.mini.update(this.me.px, this.me.py, this.me.dir, () => this.marks(), this.anim.now);
-    if (this.free() && !this.me.moving) this.walk();
+    if (!this.free()) this.wantMenu = false;
+    else if (!this.me.moving) {
+      if (this.wantMenu) void this.menu();
+      else this.walk();
+    }
   }
 
   private walk() {
@@ -651,7 +655,7 @@ export class Roam {
         return;
       }
       remember();
-      const r = await this.fight(b.spot.troop, { edge });
+      const r = await this.fight(b.spot.troop, { edge, won: () => this.fell(b) });
       if (r === 'win') {
         b.gone = true;
         await this.beaten(b);
@@ -664,13 +668,16 @@ export class Roam {
     }
   }
 
-  private async beaten(b: Beast) {
+  /** A foe on the map is beaten: that is saved at once, with the scene that comes next. */
+  private fell(b: Beast) {
     if (b.spot.flag) set(noon(), b.spot.flag);
-    this.refresh();
-    const then = b.spot.then;
-    noon().then = then;
+    noon().then = b.spot.then;
     this.keepGame();
-    if (then) await this.play(then);
+  }
+  private async beaten(b: Beast) {
+    this.fell(b);
+    this.refresh();
+    if (b.spot.then) await this.play(b.spot.then);
   }
 
   // ------------------------------------------------------------------ battles
@@ -679,7 +686,8 @@ export class Roam {
     return { bg: this.floor.bg(), skin: this.map.skin, theme: this.map.theme };
   }
 
-  private async fight(troop: string, o: { edge?: boolean; music?: string } = {}): Promise<Result> {
+  /** `won`: called once the win is paid out, before the card */
+  private async fight(troop: string, o: { edge?: boolean; music?: string; won?: () => void } = {}): Promise<Result> {
     sfx('encounter');
     this.ui.flash(0xffffff, 130);
     setTimeout(() => this.ui.flash(0xffffff, 160), 150);
@@ -702,7 +710,11 @@ export class Roam {
     this.cam.zoom = 1;
     s.yaw = 0;
     s.soft = soft;
-    const r = await this.onBattle({ state: noon(), troop, edge: o.edge, music: o.music, ground: this.ground(), mood: this.dio.mood, pay });
+    const r = await this.onBattle({ state: noon(), troop, edge: o.edge, music: o.music, ground: this.ground(), mood: this.dio.mood, pay: (b) => {
+      const p = pay(b);
+      o.won?.();
+      return p;
+    } });
     if (r === 'lose') {
       this.onLost();
       // the story stops here
@@ -888,9 +900,13 @@ export class Roam {
     return new Promise(() => {});
   }
 
+  /** the menu was asked for in the middle of a step: it opens when the step is done */
+  private wantMenu = false;
   async menu() {
-    if (!this.free() || this.me.moving) return;
+    if (!this.free()) return;
     this.stop();
+    this.wantMenu = this.me.moving;
+    if (this.wantMenu) return;
     this.busy = true;
     try {
       const r = await this.covered(() => fieldMenu(this.ui, this.map.name));

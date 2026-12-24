@@ -63,8 +63,8 @@ async function open(browser: Browser, hd: boolean, saves: Record<string, unknown
     st: () => on(hd ? 'JSON.parse(JSON.stringify(hd.game()))' : 'JSON.parse(JSON.stringify(r.world.ctx().st))') as Promise<GameState>,
     /** what is on the screen, as one text */
     text: () => on(hd ? 'document.body.innerText' : `r.game.scene.getScenes(true).flatMap((s) => s.children.list).filter((o) => o.type === 'BitmapText' && o.visible).map((o) => o.text).join(' | ')`) as Promise<string>,
-    see: async (re: RegExp) => {
-      for (let i = 0; i < 80; i++) {
+    see: async (re: RegExp, tries = 80) => {
+      for (let i = 0; i < tries; i++) {
         if (re.test(await t.text())) return true;
         await sleep(200);
       }
@@ -162,6 +162,36 @@ const parts: Record<string, (b: Browser, hd: boolean, say: (c: unknown, m: strin
     await t.nth(1);
     await t.calm();
     say((await t.st()).gold === 11 && !(await t.store('dawnshard.save2.v1')), 'or on from the slot');
+    say(!t.errors.length, `no page errors ${t.errors.slice(0, 2)}`);
+    await t.done();
+  },
+  /** a battle won in a scene is saved while its results are up, and isn't fought again after the app was closed there; and the menu button in the middle of a walk */
+  async win(b, hd, say) {
+    const t = await open(b, hd, { [AUTO]: town({ gold: 22 }) });
+    // before the game starts, so that the scene is there on Continue too
+    const add = () => t.on(hd ? `void (hd.scripts.e2eWin = async (c) => { await c.say('Before.'); if ((await c.battle('f1')) !== 'win') return; await c.say('After.'); })` : `void (r.scripts.e2eWin = async (c) => { await c.say('Before.'); if ((await c.battle('f1')) !== 'win') return; await c.say('After.'); })`);
+    await t.calm();
+    await add();
+    await t.on(hd ? `void hd.world.runScript('e2eWin')` : `void r.world.runScript('e2eWin')`);
+    // press on until the last foe has fallen, then hands off, or the press would close the results before they are seen
+    const foes = hd ? 'hd.battle?.b?.enemies' : `(r.game.scene.isActive('battle') ? r.battle?.b?.enemies : null)`;
+    for (let i = 0; i < 600; i++) {
+      const left = (await t.on(`(${foes} ?? [{ hp: 1 }]).map((e) => (e.hp > 1 && (e.hp = 1), e.hp))`)) as number[];
+      if (left.every((h) => h <= 0)) break;
+      await t.p.keyboard.press('z');
+      await sleep(120);
+    }
+    const card: GameState | null = (await t.see(/Victory/, 400)) ? await t.store(AUTO) : null;
+    say(card?.then === 'e2eWin' && card.fought?.length === 1 && card.gold > 22, 'a win is saved while its results are up');
+    for (let i = 0; i < 100 && !/After\./.test(await t.text()); i++) (await t.p.keyboard.press('z'), await sleep(150));
+    await t.calm();
+    say(!(await t.st()).then && !(await t.st()).fought, 'and nothing of it is left once the scene is over');
+    // a long walk, and the menu in the middle of a step
+    const at0 = await t.st();
+    await t.on(hd ? `void hd.world.tapAt(${at0.x}, ${at0.y + 6})` : `void r.world.tapAt(${(at0.x + 0.5) * 16}, ${(at0.y + 6.5) * 16})`);
+    await t.until(hd ? 'hd.world.player.moving' : 'r.world.moving', 5000);
+    await t.menu();
+    say(await t.see(/Settings/), 'the menu button works in the middle of a step');
     say(!t.errors.length, `no page errors ${t.errors.slice(0, 2)}`);
     await t.done();
   },
