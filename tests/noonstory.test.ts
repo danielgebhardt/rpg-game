@@ -247,7 +247,7 @@ describe('no quest gets lost', () => {
   it('scenes that explain things play first, whatever was done before them', async () => {
     const st = at('ch4', 'ch5_start', 'saw_orchard', 'saw_eventide', 'saw_hive', 'saw_queen', 'beat_queen');
     const wenna = await play('wenna', st);
-    expect(wenna.all).toContain('Forty-one of us');
+    expect(wenna.all).toContain('Forty-one of them');
     expect([has(st, 'met_eventide'), has(st, 'honey_given')]).toEqual([true, true]);
     const cave = at('ch2', 'beat_longsleep');
     expect((await play('penumbra', cave)).all).toContain('one of us');

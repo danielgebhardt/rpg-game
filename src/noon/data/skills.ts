@@ -150,7 +150,7 @@ const list: Skill[] = [
   { id: 'f_scour', name: 'Scouring Light', mp: 0, target: 'enemies', kind: 'magic', power: 0.65, element: 'light', shade: -3, fx: 'holy', desc: '' },
   { id: 'f_wind', name: 'Wind the Works', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
   // Beekeeper
-  { id: 'beesting', name: 'Bee Sting', mp: 4, target: 'enemy', kind: 'phys', power: 1, status: 'poison', chance: 1, fx: 'poison', desc: 'One very cross bee. It always poisons.' },
+  { id: 'beesting', name: 'Bee Sting', mp: 4, target: 'enemy', kind: 'phys', power: 1, status: 'poison', chance: 1, fx: 'poison', desc: 'One very angry bee. It always poisons.' },
   { id: 'honeycomb', name: 'Honeycomb', mp: 6, target: 'ally', kind: 'heal', power: 1.5, push: -0.25, fx: 'heal', desc: 'Restores an ally\'s HP, and brings their next turn closer.' },
   { id: 'smokepot', name: 'Smoke Pot', mp: 8, target: 'enemies', kind: 'status', power: 0, status: 'slow', chance: 0.65, fx: 'smoke', desc: 'May slow each foe for 3 of its turns.' },
   { id: 'waxguard', name: 'Wax Guard', mp: 5, target: 'ally', kind: 'status', power: 0, status: 'defUp', time: 0.5, fx: 'buff', desc: 'Takes a quarter off every hit on one ally for 3 turns, and is quickly done.' },

@@ -14,7 +14,7 @@ const STOPS = [
 const dunnGo = async (c: Ctx) => {
   const stops = STOPS.filter((s) => s.map !== c.st.map && (!('from' in s) || has(c.st, s.from)));
   const s = stops[await c.choose([...stops.map((s) => s.name), 'Stay here'], 'Griff')];
-  if (!s) return c.say('Suit yourself. The mule could do with a sit down.', 'Griff');
+  if (!s) return c.say('Suit yourself. The mule could use a rest.', 'Griff');
   set(c.st, 'ch4_start');
   return c.warp(s.map, s.x, s.y, s.dir);
 };
@@ -36,14 +36,14 @@ export const CH4: Record<string, Script> = {
     await c.say('White ground, as flat as a table, all the way to the edge of the sky. Something out in the middle of it is too bright to look at.');
     await c.say('That\'s the tower. All lenses. It holds the sun by the scruff of its neck.', 'Griff');
     await c.say('What was here before?', 'Teo');
-    await c.say('The sea was. Twice a day, and then it\'d go away again. You ask them in Sill. It\'s west, where the road bends. I just do salt.', 'Griff');
-    await c.say('There isn\'t any shade at all. I\'m going to be very thin until teatime.', 'Smudge');
+    await c.say('The sea. It came in twice a day, and then it went away again. You ask them in Sill. It\'s west, where the road bends. I just do salt.', 'Griff');
+    await c.say('There isn\'t any shade at all. I\'m going to be very thin out here.', 'Smudge');
     await c.say('Walk behind me. I\'m wide.', 'Juno');
   },
   flatsSign: (c) => c.say('NORTH: THE TOWER OF LENSES. WEST: SILL, FOR GLASS. SOUTH: DON\'T. Somebody has scratched under it: "HIGH WATER", and a line, well above your head.'),
   raker: (c) => by(c, 'Salt Raker', [
     ['ch4_done', 'I\'ve moved my hut up onto the tower steps. Best view I ever had. I\'ve got NEIGHBORS.'],
-  ], 'You don\'t rake at the edges. You used to listen while you raked, see, and you\'d rake toward home. I still do. Four hundred days, and I\'ve never once raked away from home.'),
+  ], 'You always rake toward home. That way, if you heard the water coming, you were already on your way. There hasn\'t been a tide for four hundred days, and I still do it.'),
 
   // ------------------------------------------------------------------ Sill
   sillArrive: async (c) => {
@@ -55,12 +55,12 @@ export const CH4: Record<string, Script> = {
   oda: async (c) => {
     const { st } = c;
     if (await invite(c, 'oda')) return;
-    if (has(st, 'ch4_done')) return c.say('Ten past six, your boy says, when we get one. I\'ve swept the tower steps, all the way up, and I\'ve told everybody which one is theirs. My mother never saw it from ABOVE in her life.', 'Oda');
+    if (has(st, 'ch4_done')) return c.say('The first tide will come at ten past six, your boy says, once we have evenings again. I\'ve swept the tower steps, all the way up, and I\'ve told everybody which one is theirs. My mother never saw it from ABOVE in her life.', 'Oda');
     if (has(st, 'met_sill')) return c.say('Go and look, then. It\'s north, over the ford. And come back and say it to my face, whichever it is.', 'Oda');
     await c.say('You\'ve come about the tower. You\'ve all got the look. I\'m Oda. That\'s my kiln, and this is my town, and I\'d like you to see it before you say anything.', 'Oda');
     await c.say('It\'s a lovely town.', 'Maris');
     await c.say('It is. Do you know how old the oldest house is? Four hundred days. Before that this was the Reach. The tide came in over it every evening, in the dark, nine miles, faster than a horse.', 'Oda');
-    await c.say('We raked salt between the tides. We slept on stilts. I had two brothers and a husband, and I\'ve a good stretch of flat gray nothing to put flowers on.', 'Oda');
+    await c.say('We raked salt between the tides. We slept on stilts. I had two brothers and a husband. The water took them, and it didn\'t leave me anywhere to put the flowers.', 'Oda');
     await c.say('Then the sun stopped, and the evening didn\'t come, and neither did the water. We waited a week before anybody dared to unpack.', 'Oda');
     await c.say('...', 'Smudge');
     await c.say('My granddaughter is seven. She\'s stopped sleeping with her boots on. So. You\'ve come to put the evening back.', 'Oda');
@@ -69,10 +69,10 @@ export const CH4: Record<string, Script> = {
     set(st, 'met_sill');
     c.refresh();
     await got(c, 'smokedglass');
-    await c.say('It\'s a piece of dark glass. You could look at the sun through it, if you were the sort.', 'Teo');
+    await c.say('It\'s a piece of dark glass. You could look straight at the sun through it.', 'Teo');
   },
   tideTable: async (c) => {
-    await c.say('A long table with a scorched top. Under a pile of tongs is a board covered in chalk marks, in rows, in a great many different hands.');
+    await c.say('A long table with a scorched top. Under a pile of tongs is a board covered in chalk marks, in rows, in a lot of different hands.');
     if (has(c.st, 'saw_tides')) return c.say('Every tide there ever was, and nobody to add them up.', 'Teo');
     set(c.st, 'saw_tides');
     await c.say('These are times. Somebody\'s written down every tide. "Early." "Late." "Took the Marrens\' boat." This goes back sixty years.', 'Teo');
@@ -83,7 +83,7 @@ export const CH4: Record<string, Script> = {
   jory: async (c) => {
     if (await lookUp(c, 'jory')) return;
     return by(c, 'Jory', [
-      ['ch4_done', 'I\'m going to ring it! I\'m the one who rings it! Two hours before, then one hour, then like MAD. I\'m only allowed to practice with a sock on.'],
+      ['ch4_done', 'I\'m going to ring it! I\'m the one who rings it! Two hours before, then one hour, then like MAD. I\'m only allowed to practice with a sock on the clapper.'],
       ['met_sill', 'I\'m going to be a tide watcher when I grow up. There isn\'t a tide. It\'s a very easy job.'],
     ], 'If you put your ear on the ground you can hear it. Down under. It isn\'t gone. Nobody believes me.');
   },
@@ -93,7 +93,7 @@ export const CH4: Record<string, Script> = {
   kilnman: (c) => by(c, 'Kiln Hand', [
     ['ch4_done', 'We\'re building the next street up the tower stairs. Every house gets a window that looks down.'],
   ], 'The ground did half the work. It baked. You dig up a slab, you warm it through, and there\'s your window.'),
-  packer: (c) => c.say('Straw, glass, straw, glass, straw. If you ever get to glass, glass, you\'ve made a noise.', 'Packer'),
+  packer: (c) => c.say('Straw, glass, straw, glass, straw. If you ever do glass, glass, you\'ll hear about it.', 'Packer'),
   blower: (c) => by(c, 'Glassblower', [
     ['ch4_done', 'I\'m making the bell. Glass, a yard across. They\'ll hear it in Solenne, or it\'ll break, and they\'ll hear THAT in Solenne.'],
   ], 'You breathe out, and it stays. That\'s all it is. I\'ve got the last thing my dad ever breathed out up on that shelf. It\'s a jug.'),
@@ -123,9 +123,9 @@ export const CH4: Record<string, Script> = {
       return got(c, 'seaglass', 3);
     }
     if (has(st, 'tam_quest')) return c.say('The cave\'s over the ford and east. I\'ve been as far as the mouth of it. It\'s only two steps more. I\'ve never managed the two steps.', 'Tamsin');
-    await c.say('They say it\'s all still in there. When the ground turned to glass it kept whatever it had. You can see boats, and carts. You can see people\'s hats.', 'Tamsin');
-    await c.say('My son went out to call the rakers in. Twenty years ago last... well. It\'d be last winter, if there\'d been one. He had a lantern with a dent in the side.', 'Tamsin');
-    if (!(await c.ask('I don\'t want him back. I know how things are. I\'d only like to know where. Would you look?', 'Tamsin'))) return;
+    await c.say('There\'s a cave where the ground turned to glass, and they say it kept everything the water ever took. You can see boats, and carts. You can see people\'s hats.', 'Tamsin');
+    await c.say('My son went out to call the rakers in. The tide was early. That was twenty years ago. He had a lantern with a dent in the side.', 'Tamsin');
+    if (!(await c.ask('I know he isn\'t coming back. I\'d only like to know where he is. Would you look?', 'Tamsin'))) return;
     set(st, 'tam_quest');
     c.refresh();
   },
@@ -148,7 +148,7 @@ export const CH4: Record<string, Script> = {
     set(c.st, 'beat_undertow');
     c.refresh();
     await c.say('It lies down, all at once, and runs away between the stones, the way the sea does on an ordinary morning.');
-    await c.say('It wasn\'t angry. It\'d missed its turn to go home.', 'Smudge');
+    await c.say('It wasn\'t angry. It had just missed its chance to go home.', 'Smudge');
   },
 
   // ------------------------------------------------------------------ the board
@@ -186,9 +186,9 @@ export const CH4: Record<string, Script> = {
     set(c.st, 'saw_beams');
     await c.say('The floor stops. Across the gap goes a beam of light as thick as a cart, and inside it the air has gone hard, and shines.');
     await c.say('The light bakes it. Take the light off, and it\'s only air again. The levers must turn the mirrors.', 'Teo');
-    await c.say('So it\'s a bridge. It\'s the other way round from all my bridges.', 'Smudge');
+    await c.say('So it\'s a bridge. It\'s the other way around from all my bridges.', 'Smudge');
     await c.say('Can you walk on it?', 'Maris');
-    await c.say('I\'m a shadow, standing on some light. I expect that one of us ought to be embarrassed.', 'Smudge');
+    await c.say('I\'m a shadow, standing on some light. One of us ought to be embarrassed.', 'Smudge');
   },
   burning: async (c) => {
     if (!has(c.st, 'saw_burning')) {
@@ -235,9 +235,9 @@ export const CH4: Record<string, Script> = {
     await c.say('The shadows move. All across the Flats, from every stone and every hut, something thin and blue slides out along the ground, about as long as a hand.');
     await c.say('OH. Oh, look at me. I\'ve got a SLANT.', 'Smudge');
     await c.say('About three o\'clock. Ten past.', 'Teo');
-    await c.say('It is very quiet. Then a long way off, a bell that nobody is ringing speaks, in a woman\'s voice, and she sounds tired.');
+    await c.say('It is very quiet. Then a long way off, a bell nobody is ringing speaks, in a woman\'s voice, and she sounds tired.');
     await c.say('I felt that. It was like a tooth.', 'Halcyon');
-    await c.say('You went and asked them. I didn\'t. I was so sure that I knew what they\'d say. ...The orchard is harder, Maris. The people in the orchard have already said thank you.', 'Halcyon');
+    await c.say('You went and asked them. I didn\'t. I was so sure I knew what they\'d say. ...The orchard is harder, Maris. The people in the orchard have already said thank you.', 'Halcyon');
     await c.say('She could have stopped us.', 'Juno');
     await c.say('She\'s counting on somebody else to.', 'Teo');
     await c.say('End of chapter 4. Griff\'s cart knows the way to the orchard. Sill still has a board, and somebody there may still be waiting for news.');
@@ -245,6 +245,6 @@ export const CH4: Record<string, Script> = {
 };
 
 export const BOUNTIES: Bounty[] = [
-  { take: 'b_devil', beat: 'beat_devil', paid: 'paid_devil', name: 'The Dust Devil', notice: 'THE DUST DEVIL. On the flats, away to the south-west. Throw a stone at it and it comes round quicker. Throw another and it comes round quicker still. We have stopped throwing stones.', gold: 800, glass: 3 },
-  { take: 'b_thorn', beat: 'beat_thorn', paid: 'paid_thorn', name: 'Old Thornglass', notice: 'OLD THORNGLASS. North of the ford, in the far west. It never seems to do much. But everyone who has gone out and hit it, in broad daylight, has come home with sunburn.', gold: 900, glass: 3, charm: 'glasseye' },
+  { take: 'b_devil', beat: 'beat_devil', paid: 'paid_devil', name: 'The Dust Devil', notice: 'THE DUST DEVIL. On the flats, away to the south-west. Throw a stone at it and it comes around quicker. Throw another and it comes around quicker still. We have stopped throwing stones.', gold: 800, glass: 3 },
+  { take: 'b_thorn', beat: 'beat_thorn', paid: 'paid_thorn', name: 'Old Thornglass', notice: 'OLD THORNGLASS. North of the ford, in the far west. It never seems to do very much. But everyone who has gone out and hit it, in broad daylight, has come home with sunburn.', gold: 900, glass: 3, charm: 'glasseye' },
 ];

@@ -50,7 +50,7 @@ export const CH8: Record<string, Script> = {
     c.shake();
     await c.say('We\'ve hit something.', 'Teo');
     await c.say('We\'ve hit nothing. That\'s the trouble. There ought to be four fathoms here.', 'Bram');
-    await c.say('It\'s wet sand, as far as the lantern goes. There are weed, and shells, and a very surprised crab. The ship leans over on her side, and sighs.');
+    await c.say('It\'s wet sand, as far as the lantern goes. There is seaweed, and shells, and a very surprised crab. The ship leans over on her side, and sighs.');
     await c.say('The tide\'s out.', 'Maris');
     await c.say('It\'s more than out. It\'s left home.', 'Bram');
     await c.say('Look at all of it. Look at the STARS.', 'Smudge');
@@ -61,11 +61,11 @@ export const CH8: Record<string, Script> = {
   bram8: async (c) => {
     const { st } = c;
     const wet = has(st, 'beat_lure');
-    await c.say(has(st, 'ch8_done') ? 'She lifts, and she drops. Lifts, and drops. I\'d forgotten that a deck did that. I could cry.' : wet ? 'She\'s floating! I was making toast and the toast MOVED.' : 'She\'s dry, but she isn\'t stuck. I can kedge her off with a rope and some language, if you need to go back.', 'Bram');
+    await c.say(has(st, 'ch8_done') ? 'She lifts, and she drops. Lifts, and drops. I\'d forgotten that a deck did that. I could cry.' : wet ? 'She\'s floating! I was making toast and the toast MOVED.' : 'She\'s dry, but she isn\'t stuck. I can get her afloat with a rope and some bad language, if you need to go back.', 'Bram');
     if (!(await c.ask('Back to the Old Harbor?', 'Bram'))) return;
     return c.warp('oldharbour', 17, 32, 'up');
   },
-  coastSignA: (c) => c.say('"OWLIGHT, west. BEACH, east. MORNING, ______." The last part has been rubbed out and written in again a great many times.'),
+  coastSignA: (c) => c.say('"OWLIGHT, west. BEACH, east. MORNING, ______." The last part has been rubbed out and written in again many times.'),
   coastSignB: (c) => c.say('"NORTH: THE DROWNED STAIR. LOW WATER ONLY." It has been low water for a year.'),
   stairDoor: (c) => c.say('An iron door in the cliff, with a wheel on it, and a small brass plate in the shape of a music stand. It is locked. Somebody in Owlight must have the key.'),
 
@@ -79,21 +79,21 @@ export const CH8: Record<string, Script> = {
   },
   ebba: async (c) => {
     const { st } = c;
-    if (has(st, 'ch8_done')) return c.say('I went up a rope ladder in my best shoes, and sang to the Moon, and she joined in. I am seventy-one. I had thought that I was more or less finished with firsts.', 'Ebba');
+    if (has(st, 'ch8_done')) return c.say('I went up a rope ladder in my best shoes, and sang to the Moon, and she joined in. I am seventy-one. I had thought I was more or less finished with firsts.', 'Ebba');
     if (has(st, 'beat_dark')) {
       await c.say('She wants WHAT?', 'Ebba');
-      await c.say('She\'s wound up. She\'s ready. She says that she\'d feel silly.', 'Maris');
-      await c.say('She says that nobody\'s ever asked her. They write her poems. But they all sing to HIM.', 'Smudge');
+      await c.say('She\'s wound up. She\'s ready. She says she\'d feel silly.', 'Maris');
+      await c.say('She says nobody\'s ever asked her. They write her poems. But they all sing to HIM.', 'Smudge');
       await c.say('Ebba sits down on the edge of the stage. She takes her glasses off, and cleans them, and puts them on again.');
       await c.say('Four hundred and forty-one mornings. We went down there, and turned our backs on her, and sang at an empty sky. And she was lying there on the sand behind us, listening.', 'Ebba');
       await c.say('Tansy. Ring the bell. Ring it properly. Tell them coats, and chairs. And tell them to bring the good hymn books.', 'Ebba');
-      if (!(await c.ask('Go out to the Moon, with the whole choir?'))) return c.say('Well, we shall need a minute to find Osk\'s other boot.', 'Ebba');
+      if (!(await c.ask('Go out to the Moon, with the whole choir?'))) return c.say('Well, we\'ll need a minute to find Osk\'s other boot.', 'Ebba');
       await c.fadeOut(900);
       set(st, 'choir_up');
       return c.warp('moon1', 20, 32, 'right', 'ch8End');
     }
     if (has(st, 'met_moon')) return c.say('An old lady. In a DRESSING gown. ...Is she warm enough?', 'Ebba');
-    if (has(st, 'beat_lure')) return c.say('I heard it. I was sitting here, and I heard it, coming in over the sand. I had forgotten that it makes a noise. Go on out to her, before I start.', 'Ebba');
+    if (has(st, 'beat_lure')) return c.say('I heard it. I was sitting here, and I heard it, coming in over the sand. I had forgotten it makes a noise. Go on out to her, before I start.', 'Ebba');
     if (has(st, 'stair_open')) return c.say('The Drowned Stair is north of the beach road, in the cliff. The bells down there tell the water where to go. Or they did.', 'Ebba');
     if (!has(st, 'met_ebba')) {
       set(st, 'met_ebba');
@@ -102,7 +102,7 @@ export const CH8: Record<string, Script> = {
       await c.say('Somewhere behind you, somebody drops a teacup.');
       await c.say('Then there is one. It hasn\'t... gone out.', 'Ebba');
       await c.say('It\'s stuck. It\'s stuck right over our heads. It won\'t set.', 'Maris');
-      await c.say('Ah. Well. There. You see, all of you? I SAID that he\'d been held up.', 'Ebba');
+      await c.say('Ah. Well. There. You see, all of you? I SAID he\'d been held up.', 'Ebba');
       await c.say('She says it very firmly, to a hall with nobody else in it. Then she holds on to the lectern for a moment.');
     }
     await c.say('It is a quarter to six. We go down at six. You had better come: it\'s easier to see it than to explain it.', 'Ebba');
@@ -122,17 +122,17 @@ export const CH8: Record<string, Script> = {
     await c.say('Not today, then.', 'Osk');
     await c.say('Maybe tomorrow.', 'Everybody');
     await c.say('You do this every day?', 'Juno');
-    await c.say('Every morning. Four hundred and forty-one. We have always sung him up, here. We\'re the first town that he comes to. It\'s only manners.', 'Ebba');
+    await c.say('Every morning. Four hundred and forty-one. We have always sung him up, here. We\'re the first town he comes to. It\'s only manners.', 'Ebba');
     await c.say('But he doesn\'t come.', 'Teo');
-    await c.say('No. But he might, you see. And how would that be, to come all that way, after so long, and find that nobody had got up?', 'Ebba');
-    await c.say('Maris opens her mouth, and shuts it again. Smudge has got hold of her sleeve.');
-    await c.say('It thinks that we\'d be glad to see the back of it. It said so. "You would like me to go and stand in the dark".', 'Smudge');
-    await c.say('It doesn\'t know there\'s anybody IN the dark. Nobody\'s ever told it. It\'s always been here by the time that it looked!', 'Smudge');
+    await c.say('No. But he might, you see. And how would that be, to come all that way, after so long, and find that nobody was up?', 'Ebba');
+    await c.say('Maris opens her mouth, and shuts it again. Smudge has hold of her sleeve.');
+    await c.say('It thinks we\'d be glad to get rid of it. It said so. "You would like me to go and stand in the dark".', 'Smudge');
+    await c.say('It doesn\'t know there\'s anybody IN the dark. Nobody\'s ever told it. It\'s always been here by the time it looked!', 'Smudge');
     await c.say('Then somebody\'ll have to go up there and tell it. How do you get up to the sun?', 'Maris');
-    await c.say('You don\'t, dear. There\'s only one thing that goes up there. And she\'s been lying on her side on our beach since the week that it happened.', 'Ebba');
-    await c.say('Everybody looks round, at the great pale curve out on the sands.');
+    await c.say('You don\'t, dear. There\'s only one thing that goes up there. And she\'s been lying on her side on our beach since the week it happened.', 'Ebba');
+    await c.say('Everybody looks around, at the great pale curve out on the sands.');
     await c.say('...That\'s the MOON?', 'Juno');
-    await c.say('She came in to look for him, I think. Too low. She caught on the bar. And then the tide went out, and of course it\'s she who does the tides.', 'Ebba');
+    await c.say('She came down to look for him, I think, and she came too low, and got stuck on the sand. And then the tide went out, and of course the tides are her job.', 'Ebba');
     await c.say('So she can\'t float without the tide, and there\'s no tide unless she floats.', 'Teo');
     await c.say('There used to be a way to call it by hand. The Drowned Stair, in the cliff. My grandmother rang the bells. But something has moved in, down there. Two of our men saw a light at the bottom, and went to see who it was.', 'Ebba');
     set(st, 'stair_open');
@@ -149,8 +149,8 @@ export const CH8: Record<string, Script> = {
       await c.say('I\'m nine. I\'m doing a picture of the sun. Is it right?', 'Tansy');
       await c.say('She has drawn a large orange square, with a hat on.');
       await c.say('...It\'s a bit rounder.', 'Teo');
-      await c.say('Everybody says something DIFFERENT. Osk says it\'s like a coin and Mrs. Quill says it\'s like an egg. I was eight. I didn\'t look at it properly. I didn\'t know that it was going to stop!', 'Tansy');
-      return c.say('I think that the hat\'s good.', 'Smudge');
+      await c.say('Everybody says something DIFFERENT. Osk says it\'s like a coin and Mrs. Quill says it\'s like an egg. I was eight. I didn\'t look at it properly. I didn\'t know it was going to stop!', 'Tansy');
+      return c.say('I think the hat\'s good.', 'Smudge');
     }
     return c.say('I\'ve done another one. I\'ve made it rounder. I\'ve given it arms, so that it can wave.', 'Tansy');
   },
@@ -161,7 +161,7 @@ export const CH8: Record<string, Script> = {
       const n = LAMPS.filter((f) => !has(st, f)).length;
       if (n) return c.say(`${n === 3 ? 'Three lamps' : n === 2 ? 'Two lamps' : 'One lamp'} to go. South-west in the scrub, north under the cliffs, and one out past the chairs, on the east sand.`, 'Sorrel');
       await c.say('I saw them come on. One, two, three. I was up my ladder, and I had to hold on to it.', 'Sorrel');
-      await c.say('It\'s only that I\'m the lamp warden. And I\'ve not been able to go out there. I got as far as the end of the road, and there was a big light walking about, and it wasn\'t one of mine.', 'Sorrel');
+      await c.say('It\'s only that I\'m the lamp warden. And I\'ve not been able to go out there. I got as far as the end of the road, and there was a big light walking around, and it wasn\'t one of mine.', 'Sorrel');
       set(st, 'lamp_done');
       await charm(c, 'lifebuoy');
       return got(c, 'seaglass', 3);
@@ -190,23 +190,23 @@ export const CH8: Record<string, Script> = {
   fern: async (c) => {
     if (!has(c.st, 'saw_baby')) {
       set(c.st, 'saw_baby');
-      await c.say('Ssh. She\'s only just gone off. She\'s ten months. She has never seen anything further away than a lamp.', 'Fern');
+      await c.say('Ssh. She\'s only just fallen asleep. She\'s ten months old. She has never seen anything further away than a lamp.', 'Fern');
       await c.say('What\'s she called?', 'Juno');
       return c.say('Morning.', 'Fern');
     }
     return c.say(has(c.st, 'ch8_done') ? 'She pointed at it. The Moon. She\'s never pointed at anything. She said "da".' : 'When he does come up I\'ll have to tell her, "It\'s all right, it\'s meant to do that".', 'Fern');
   },
   hale: async (c) => {
-    if (has(c.st, 'ch8_done')) return c.say('She is in the way of eleven of my best stars, and I don\'t mind in the least. Don\'t tell anyone that I said so.', 'Professor Hale');
+    if (has(c.st, 'ch8_done')) return c.say('She is in the way of eleven of my best stars, and I don\'t mind in the least. Don\'t tell anyone I said so.', 'Professor Hale');
     if (has(c.st, 'saw_moon')) return c.say('You\'ve been ABOARD? What is it made of? No, don\'t tell me. I have a paper coming out.', 'Professor Hale');
     await c.say('Half my life I begged them to put out the lamps for one clear night. And now look! I have seen four hundred and forty-one in a row. I\'ve named everything. I\'ve named the gaps.', 'Professor Hale');
     await c.say('So you don\'t want it to come back?', 'Smudge');
     await c.say('...I go down with my chair, like everybody. A night is only a night if there\'s something on the other side of it. Otherwise it\'s just a very large cupboard.', 'Professor Hale');
   },
   pim8: async (c) => (await pimCoffee(c)) ? undefined : by(c, 'Pim', [
-    ['ch8_done', 'I gave her a slice. The MOON. She said that it could do with a bit more salt, and do you know, she was right.'],
-    ['saw_song', 'They have breakfast afterwards. In the dark. With the good plates. I\'ve told them that I\'m doing it tomorrow, and I\'m doing eggs, sunny side up.'],
-  ], 'It\'s for HER. When she wakes up. She never had her pudding. I\'ll carry it round the world twice if I have to.'),
+    ['ch8_done', 'I gave her a slice. The MOON. She said it could do with a bit more salt, and do you know, she was right.'],
+    ['saw_song', 'They have breakfast afterwards. In the dark. With the good plates. I\'ve told them I\'m doing it tomorrow, and I\'m doing eggs, sunny side up.'],
+  ], 'It\'s for HER. When she wakes up. She never had her pudding. I\'ll carry it around the world twice if I have to.'),
   aurel8: async (c) => (await aurelOwes(c)) ? undefined : by(c, 'Captain Aurel', [
     ['ch8_done', 'She\'s up there with the thing, and she\'s got one spoon. Halcyon. I\'d like to go with you. If there\'s a place. I can carry a chair.'],
     ['saw_song', 'I stood on that post for a year, so that nobody should ever have to be where these people are. And they brought me a CUSHION.'],
@@ -214,7 +214,7 @@ export const CH8: Record<string, Script> = {
   bolster: async (c) => {
     const { st } = c;
     // after the ending the news comes first (after.ts)
-    if (!has(st, 'ch10_done')) await c.say(has(st, 'ch8_done') ? 'There\'s moonlight on my good quilts. I went round and opened every curtain in the place.' : has(st, 'beat_lure') ? 'We\'ve got our two men back. They have had four baths each, and they\'re up in the end room, telling everybody that it was the warmest morning they ever saw. We let them. They\'ll be all right.' : 'Welcome to the Dark Horse. It was called that before, I may say. I get tired of the joke.', 'Bolster');
+    if (!has(st, 'ch10_done')) await c.say(has(st, 'ch8_done') ? 'There\'s moonlight on my good quilts. I went around and opened every curtain in the place.' : has(st, 'beat_lure') ? 'We\'ve got our two men back. They have had four baths each, and they\'re up in the end room, telling everybody it was the warmest morning they ever saw. We let them. They\'ll be all right.' : 'Welcome to the Dark Horse. It was called that before it got dark, thank you. I\'m tired of the joke.', 'Bolster');
     if (!(await c.ask('A bed? ' + (has(st, 'ch10_done') ? 'Bedtime\'s when it gets dark. No charge: I\'m still getting used to it myself.' : 'It\'s always bedtime here. No charge: nobody\'s ever sure which night it is.'), 'Bolster'))) return;
     await night(c, 'You sleep like stones at the bottom of a well.');
   },
@@ -235,10 +235,10 @@ export const CH8: Record<string, Script> = {
   board8: (c) => board(c, BOUNTIES, {
     title: 'OWLIGHT',
     purse: 'There is a jar of coins under the board, with a candle on it.',
-    empty: has(c.st, 'saw_moon') ? 'The board says: "CHOIR PRACTICE: DAY." Somebody has put a tick.' : 'The board says: "CHOIR PRACTICE: DAY." There is nothing else on it, for now.',
+    empty: has(c.st, 'saw_moon') ? 'The board says: "CHOIR PRACTICE: DAY." Somebody has put a check mark next to it.' : 'The board says: "CHOIR PRACTICE: DAY." There is nothing else on it, for now.',
   }),
   wrecklight: async (c) => {
-    await c.say('It is a lighthouse. It has got up. It stands in the sand on two legs of old ships\' timber, and swings its light round, slowly, over the bones of everything that ever steered by it.');
+    await c.say('It is a lighthouse. It has gotten up. It stands in the sand on two legs of old ships\' timber, and swings its light around, slowly, over the bones of everything that ever steered by it.');
     if (!(await c.ask('Walk into the light?'))) return;
     if ((await c.battle('wrecklight')) !== 'win') return;
     set(c.st, 'beat_wreck');
@@ -275,7 +275,7 @@ export const CH8: Record<string, Script> = {
       await c.say('It\'s what they\'ve been waiting for. All of them. Somebody would only have to see that once, and they\'d walk straight to it.', 'Juno');
       await c.say('There are two folding chairs at the edge of the water. They have been put out side by side. There is nobody in them.');
       await c.say('It is on a string. Look above it. It\'s hanging from something\'s HEAD.', 'Smudge');
-      await c.say('It moves it about. It likes to hang it just where somebody is going to be.', 'Smudge');
+      await c.say('It moves it around. It likes to hang it just where somebody is going to be.', 'Smudge');
     }
     if (!(await c.ask('Go down to the edge?'))) return;
     if ((await c.battle('lamplure')) !== 'win') return;
@@ -283,10 +283,10 @@ export const CH8: Record<string, Script> = {
     c.refresh();
     await c.say('The little light goes out. In the real dark, afterwards, somebody coughs. And then somebody else.');
     await c.say('...Is it six o\'clock?', 'A Man\'s Voice');
-    await c.say('There are two men in oilskins, sitting in the shallows, blinking, and rather chewed. They say that it was the warmest morning they ever saw.');
+    await c.say('There are two men in oilskins, sitting in the shallows, blinking, and rather chewed. They say it was the warmest morning they ever saw.');
     await c.say('Maris puts both hands on the last bell, and rings it.');
     c.shake();
-    await c.say('It is so low that it isn\'t a sound. It is a feeling in the soles of the feet. And from a very long way off, something feels it, and turns round, and starts to come home.');
+    await c.say('It is so low that it isn\'t a sound. It is a feeling in the soles of the feet. And from a very long way off, something feels it, and turns around, and starts to come home.');
     await c.say('Is that the...', 'Teo');
     await c.say('RUN.', 'Maris');
     await c.fadeOut(700);
@@ -295,8 +295,8 @@ export const CH8: Record<string, Script> = {
   tideBack: async (c) => {
     await c.say('You come out of the cliff at a run, with your boots full. And there it is, all along the beach, white, and black, and white: the sea.');
     await c.say('Down on the shore the ship picks herself up, and shakes. Somebody aboard her is shouting about toast.');
-    await c.say('It\'s gone all round the Moon. She\'s moving. She\'s... no. She\'s only rocking. She isn\'t getting up.', 'Juno');
-    await c.say('There\'s a bit of dry sand, from the beach to her door. I didn\'t know that she had a door.', 'Smudge');
+    await c.say('It\'s gone all around the Moon. She\'s moving. She\'s... no. She\'s only rocking. She isn\'t getting up.', 'Juno');
+    await c.say('There\'s a bit of dry sand, from the beach to her door. I didn\'t know she had a door.', 'Smudge');
   },
 
   // ------------------------------------------------------------------ aboard the Moon
@@ -312,16 +312,16 @@ export const CH8: Record<string, Script> = {
     if (has(st, 'beat_dark')) return c.say('I\'m wound. I\'m all wound. It\'s only... I would feel so silly, dear. Just getting up, with nobody asking. You could mention it to the lady with the glasses. If you\'re passing.', 'The Moon');
     if (has(st, 'met_moon')) return c.say('Right at the back, dear, up two floors. The winches turn me. Half of my floors are only there when I\'m full, and the other half when I\'m not.', 'The Moon');
     await c.say('She is an old lady in a quilted dressing gown, with silver hair, down, and she is bailing. She has a bucket. She has obviously had it for some time.');
-    await c.say('You\'ll excuse the state of me. I wasn\'t expecting to be landed on. Well! I suppose that I landed on you.', 'The Moon');
+    await c.say('You\'ll excuse the state of me. I wasn\'t expecting to be landed on. Well! I suppose I landed on you.', 'The Moon');
     await c.say('You\'re the Moon.', 'Juno');
     await c.say('I do the nights. He does the days. We\'ve had the same arrangement since before there were fish. We never meet: he goes out as I come in. But I hear him, you know, going down the stairs. He whistles.', 'The Moon');
-    await c.say('And one evening he didn\'t come home. And I waited, and I thought, well, he\'s been held up. And then I thought that I\'d just lean out, and look. And I leaned out too far.', 'The Moon');
-    await c.say('He thinks that nobody misses him.', 'Smudge');
+    await c.say('And one evening he didn\'t come home. And I waited, and I thought, well, he\'s been held up. And then I thought I\'d just lean out, and look. And I leaned out too far.', 'The Moon');
+    await c.say('He thinks nobody misses him.', 'Smudge');
     await c.say('WHAT?', 'The Moon');
-    await c.say('He thinks that the minute he goes down, everyone forgets him. We want to go up there and tell him. But we need somebody who knows the way.', 'Maris');
+    await c.say('He thinks the minute he goes down, everyone forgets him. We want to go up there and tell him. But we need somebody who knows the way.', 'Maris');
     await c.say('The silly... Four hundred and forty-one mornings I have lain here and listened to those people! He\'s never heard ONE of them. They stop as soon as he\'s up, and have their breakfast!', 'The Moon');
     await c.say('She puts down the bucket.');
-    await c.say('I\'ll take you. I\'ll take you right up to his door. Only I\'ve run down, dear. I want winding. The key\'s at the back, on my far side, and I haven\'t been able to get to it.', 'The Moon');
+    await c.say('I\'ll take you. I\'ll take you right up to his door. Only I\'ve run down, dear. I need winding. The key\'s at the back, on my far side, and I haven\'t been able to get to it.', 'The Moon');
     await c.say('Why not?', 'Teo');
     await c.say('Well... SHE\'S in there.', 'The Moon');
     set(st, 'met_moon');
@@ -349,19 +349,19 @@ export const CH8: Record<string, Script> = {
       await c.say('It is a round room with a great brass key in the wall. In front of the key there is another old lady, in the same dressing gown. Only it is black, and so is she, all the way through, like the gap where somebody has been cut out of a picture.');
       await c.say('NOBODY COMES ROUND HERE.', 'The Dark of the Moon');
       await c.say('She\'s her other side. The one that\'s always turned away.', 'Teo');
-      await c.say('THEY WRITE POEMS TO HER. ALL OF THEM TO HER. DO YOU KNOW THAT THERE ISN\'T A SINGLE PICTURE OF ME?', 'The Dark of the Moon');
+      await c.say('THEY WRITE POEMS TO HER. ALL OF THEM TO HER. DO YOU KNOW THERE ISN\'T A SINGLE PICTURE OF ME?', 'The Dark of the Moon');
       await c.say('She\'s turning. All the time. Sometimes I can see all of her, and sometimes there\'s hardly anybody there.', 'Juno');
-      await c.say('I know how that is. We won\'t go away. But you have got to let us by.', 'Smudge');
+      await c.say('I know how that is. We won\'t go away. But you have to let us by.', 'Smudge');
     }
-    if (!(await c.ask('Go round to the far side?'))) return;
+    if (!(await c.ask('Go around to the far side?'))) return;
     if ((await c.battle('darkmoon')) !== 'win') return;
     set(c.st, 'beat_dark');
     c.refresh();
     await c.say('She sits down on the floor, in her black dressing gown, and Smudge sits down across from her.');
     await c.say('Hold still.', 'Smudge');
-    await c.say('He has got a bit of chalk out of Teo\'s pocket. It takes him some time, and he gets the nose wrong, and starts again. When it\'s done he turns it round.');
+    await c.say('He has a bit of chalk out of Teo\'s pocket. It takes him some time, and he gets the nose wrong, and starts again. When it\'s done he turns it around.');
     await c.say('...IS THAT WHAT I LOOK LIKE?', 'The Dark of the Moon');
-    await c.say('She looks at the picture for a long while. Then she reaches up behind her, without turning round, and winds the key.');
+    await c.say('She looks at the picture for a long while. Then she reaches up behind her, without turning around, and winds the key.');
     await c.fadeOut(900);
     return c.warp('moon1', 21, 32, 'up', 'moonWound');
   },
@@ -381,7 +381,7 @@ export const CH8: Record<string, Script> = {
     const { st } = c;
     await c.say('It takes them an hour to get the chairs up the ladder. Osk has only got one boot on. Tansy has a new drawing under her arm, and won\'t show it to anybody.');
     await c.say('Good evening.', 'Ebba');
-    await c.say('Good evening. I\'m afraid that I haven\'t anything in.', 'The Moon');
+    await c.say('Good evening. I\'m afraid I have nothing in the house to offer you.', 'The Moon');
     await c.say('Nobody seems to know who ought to start. Then Fern\'s baby, on somebody\'s shoulder, sees the Moon\'s silver hair, and reaches out for it with her whole hand, and laughs.');
     await c.say('Well, then. From the beginning. Four, three, two...', 'Ebba');
     c.music('noonOwlight');
@@ -397,7 +397,7 @@ export const CH8: Record<string, Script> = {
     await c.say('It isn\'t morning. But you can see it from one end to the other.');
     await c.say('I\'ve got a SHADOW.', 'Tansy');
     await c.say('Tansy holds up one foot, and then the other one. Smudge shows her how to do a rabbit.');
-    await c.say('It\'s nice, isn\'t it? People think that it\'s his. The light. It is, I only borrow it. But I\'ve always thought that I did something with it.', 'The Moon');
+    await c.say('It\'s nice, isn\'t it? People think it\'s his. The light. It is, I only borrow it. But I\'ve always thought I did something with it.', 'The Moon');
     await c.say('She is looking up. A long way off, over the shoulder of the world, there is a spot too bright to look at. There is a gold speck in the very middle.');
     await c.say('That\'s the palace. She\'s in there. By herself, with that.', 'Juno');
     await c.say('She isn\'t by herself. She\'s with somebody who\'s been left on his own too much. I just don\'t think that either of them has noticed.', 'Smudge');
@@ -413,6 +413,6 @@ export const CH8: Record<string, Script> = {
 };
 
 export const BOUNTIES: Bounty[] = [
-  { take: 'b_wreck', beat: 'beat_wreck', paid: 'paid_wreck', name: 'The Wrecklight', notice: 'THE WRECKLIGHT. On the sands, east of the scrub and south of the road. It used to call ships in on to the rocks. If the light finds it, it wakes right up, and does whatever it was doing twice. In the shade it is as slow as any other building.', gold: 2200, glass: 4 },
+  { take: 'b_wreck', beat: 'beat_wreck', paid: 'paid_wreck', name: 'The Wrecklight', notice: 'THE WRECKLIGHT. On the sands, east of the scrub and south of the road. It used to call ships in onto the rocks. If the light finds it, it wakes right up, and does whatever it was doing twice. In the shade it is as slow as any other building.', gold: 2200, glass: 4 },
   { take: 'b_hare', beat: 'beat_hare', paid: 'paid_hare', name: 'The Hare', notice: 'THE HARE. Aboard the Moon, on the Quiet Side, in the south-east. Professor Hale has watched her for thirty years through a telescope. She counts everybody\'s steps but her own. On three, she jumps.', gold: 2300, glass: 4, charm: 'haresfoot', after: 'saw_moon' },
 ];
