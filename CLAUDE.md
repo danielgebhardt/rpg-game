@@ -83,6 +83,9 @@
 - A foe's health is only shown by its look (`wounds` in battle.ts: under a half, under a quarter; droops, darkens, breathes faster, "(hurt)" beside its name when aimed at). No health bars.
 - The 2D battle and title are drawn again when the screen changes shape (`redraw` in BattleScene with a `Carry`; only while orders are given). New state of the field that the battle doesn't hold belongs in `Carry`.
 - What is stolen is kept in `Battle.stolen` (`takeStolen(b)`). A wind-up that has begun lands even if a phase changes in between (`Unit.winding`). Nobody dodges more than half the time (`MOST_DODGE`). Gear and shard swaps never heal.
+- How often to draw (`src/pace.ts`, both looks of both games): 60 a second (never 120) while something moves or a finger is down, 30 once nothing has for 0.6 s. "Moves" is a tween that ends or a camera
+  effect in 2D (`stirs` in `src/engine/framepace.ts`; loops don't count; a scene can say more with `stirring`, less with `quiet`), a running `Anim` in HD-2D (`Stage.due`). So nothing may count frames: go by time.
+  Music that is off isn't worked out, and with sound off too the AudioContext is suspended (`rouse` in audio.ts). Checked by `tests/pace.test.ts`, `e2e/battery.ts [2d|2d-ii|hd|hd-ii]`.
 - Sound stops while the app is hidden (`pauseAudioWhenHidden` in audio.ts suspends the AudioContext on `visibilitychange`;
   `sfx` does nothing meanwhile). Checked by `e2e/background.ts`.
 - Test hooks: `window.__rpg` = { game, world, battle, title, newHero }; `window.__noEnc = true` turns off encounters.
@@ -308,6 +311,10 @@
   Auto (`rules/auto.ts`) follows the first game's: heals under 40%, skills up to `AUTO_MP`, no duets, stops when things go wrong (`autoShouldStop`); setting `keepAuto`, `autoKept` in session.ts. An id used twice in skills, items or charms throws (`byId`).
 - How turns work is taught in the first fights (`lessons.ts`: a line each, flags `taught:<id>`, at most two a battle, never in test battles), and told again under Help. What the menu lets you use, and why not: `useitem.ts`. Foes hold still for the first second on a map (`headStart` in both `roam.ts`).
   The 2D battle is drawn again when the screen changes shape (`redraw` with a `Carry` in `flat/dial.ts`), as the first game's. Checked by `tests/noonrules.test.ts`, `e2e/noonfirst.ts`.
+- A person's `showIf`/`hideIf` here also reads `a+b` (both), `!a` (not) and `a|b` (either) (`holds` in `rules/state.ts`); everything else on a map names one plain flag. Nobody may stand in two places with the same flags, and a bed or shop always has somebody.
+- `story/after.ts`: `SINCE` is what everyone says after chapter 7 (`noon`), on the evening of the walk (`dusk`, or their town's `DUSK`) and after the ending (`end`), in front of their own script. Give a quest person `busy` (still has business, so their own script runs) and a
+  shop, bed or cart `open: true` (new line once, then business). A new person needs an entry. Rewards that could be missed are handed out later: `pimCoffee` (ch1.ts), `aurelOwes` and `dropped` (ch7.ts), `chairThanks` (chair.ts). Third campfire talks can have `late` lines (`talkLines`).
+  The ending is two scenes (`ending`, then `theNight` in `sunhouse3`). All checked by `tests/noonstory.test.ts`.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays
   a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts`

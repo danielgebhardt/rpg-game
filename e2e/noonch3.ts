@@ -6,7 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { newGame, newHero } from '../src/noon/rules/state';
-import { continueFrom, fail, finish, flag, go, hunt, look, rest, settle, SHOTS, shot, tell, to, wear, page } from './noonplay';
+import { continueFrom, fail, finish, flag, go, hunt, look, rest, settle, SHOTS, shot, tell, to, walkBeside, wear, page } from './noonplay';
+import { sleep } from './lib';
 
 const st = newGame();
 st.party = [newHero('maris', 11, { lancer: 220, thief: 110 }, { weapon: 'harpoon', armor: 'sailcoat' }), newHero('smudge', 11, { mage: 220, cleric: 110 }, { weapon: 'dreamstaff', armor: 'starcoat' })];
@@ -31,6 +32,12 @@ await finish(async () => {
     flag(s, 'ch3_start');
     flag(s, 'saw_harbour');
     await shot('01-harbour');
+    // the arch turns them round until he is with them
+    await walkBeside('oldharbour', 30, 9);
+    await page.evaluate(() => (window as any).__rpg.world.tap(30, 4));
+    await sleep(300);
+    s = await settle();
+    if (s.map !== 'oldharbour' || s.x !== 30 || s.y !== 7) fail(`through the arch without him: ${s.map} ${s.x},${s.y}`);
     s = await to('oldharbour', 'teo');
     flag(s, 'teo_joined');
     if (s.party.length !== 3) fail('nobody joined');

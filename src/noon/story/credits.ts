@@ -6,7 +6,7 @@ export const LINES: [head: string, lines: string[]][] = [
   ['Port Wyn', ['Bram', 'Mags and Tobin', 'Nell', 'Idony', 'Hobb, and the Admiral']],
   ['Halfway', ['Odalys and Benna', 'Ines and Rafe', 'Pim, coffee', 'Vex']],
   ['Solenne', ['Captain Aurel, and Second', 'Halla', 'Ysolt', 'Lio, and Lio']],
-  ['Sill and Eventide', ['Oda', 'Tamsin and Jory', 'Wenna', 'Corin, who is eleven', 'Rowan', 'Ilse, sunset']],
+  ['Sill and Eventide', ['Oda', 'Tamsin and Jory', 'Wenna', 'Ezra, who is eleven', 'Rowan', 'Ilse, sunset']],
   ['Below, behind and above', ['Miss Umber', 'Dwindle', 'Penumbra', 'Thimble', 'Ebba and the choir', 'Tansy', 'Fettle and Corrie', 'Morning']],
   ['At nine o\'clock', ['Halcyon', 'and Tarry, just behind']],
   ['With', ['The Moon', 'and the Noon', 'and the Long Night, who slept until ten']],

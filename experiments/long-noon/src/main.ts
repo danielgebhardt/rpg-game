@@ -3,7 +3,7 @@
  * saves are src/noon/; the renderer, windows and sounds are the first game's HD-2D version (experiments/hd2d).
  */
 import { currentMusic, pauseAudioWhenHidden } from '../../hd2d/core/game/audio';
-import { applySettings, settings } from '../../hd2d/core/game/session';
+import { applySettings, settings, updateSettings } from '../../hd2d/core/game/session';
 import { PX } from '../../hd2d/src/gfx/air';
 import { DAY, Stage } from '../../hd2d/src/gfx/stage';
 import { UI } from '../../hd2d/src/ui/ui';
@@ -79,7 +79,7 @@ function frame(dt: number) {
 function loop(t: number) {
   if (stopped) return;
   requestAnimationFrame(loop);
-  if (!stage.due(t)) return;
+  if (!stage.due(t, (world.active && world.anim.busy) || (battle.on && battle.anim.busy))) return;
   if (playing) tick(t - last);
   const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
   last = t;
@@ -90,6 +90,6 @@ handleBack(() => playing);
 storeForOffline();
 pauseAudioWhenHidden();
 /** Hooks for the browser checks. */
-Object.assign(window, { __rpg: { stage, ui, world, battle, title, noon, setNoon, noonScripts: SCRIPTS, newGame, newHero, rest, maps: NOON_MAPS, DAY, frame, currentMusic, menus, shops: SHOPS, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
+Object.assign(window, { __rpg: { stage, ui, world, battle, title, noon, setNoon, noonScripts: SCRIPTS, newGame, newHero, rest, maps: NOON_MAPS, DAY, frame, currentMusic, menus, shops: SHOPS, settings, updateSettings, stop: () => (stopped = true), start: () => ((stopped = false), requestAnimationFrame(loop)) } });
 requestAnimationFrame(loop);
 void start();

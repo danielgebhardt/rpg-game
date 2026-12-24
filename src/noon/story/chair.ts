@@ -1,5 +1,6 @@
 /** A chair for a statue: chapter 6's quest that ends in chapter 3's towns. SPOILERS. */
 import { addItem, has, set } from '../rules/state';
+import { charm, got } from './ch1';
 import type { Ctx } from './ctx';
 
 const COST = 3000;
@@ -35,5 +36,26 @@ export async function seatStatue(c: Ctx) {
   set(c.st, 'chair_done');
   delete c.st.inv.stonechair;
   c.sfx('chest');
+  if (has(c.st, 'tarry_home')) {
+    await c.say('A long way off to the west, somebody who isn\'t a statue any more has stopped in the middle of a step, and put a hand to the small of her back.');
+    return chairThanks(c);
+  }
   await c.say('She\'ll want to say thank you. She\'ll be in Ennelos for supper.', 'Smudge');
+}
+/** What she leaves for them, when she is no longer in Ennelos to say it herself. */
+export async function chairThanks(c: Ctx) {
+  await c.say('There is something on the arm of the bronze chair, with a label on it, in very careful writing: "EXACTLY THE RIGHT HEIGHT. THIS ONE IS TO PUT IN A POCKET. T."');
+  set(c.st, 'chair_thanks');
+  await charm(c, 'sparechair');
+  return got(c, 'seaglass', 3);
+}
+/** Halcyon asks, if Tarry never got as far as asking. */
+export async function halChair(c: Ctx): Promise<boolean> {
+  if (has(c.st, 'chair_quest')) return false;
+  await c.say('She never says so. But whenever we go through the square she looks up at that statue, and rubs her arms.', 'Halcyon');
+  await c.say('Mine was holding its hands up for fifteen years, dear. One gets fond of it. If it only had something behind it, so that it could lean.', 'Tarry');
+  if (!(await c.ask('A chair. If it was bronze, and it cast a good strong shadow. Would you see if anyone could make one?', 'Halcyon'))) return false;
+  set(c.st, 'chair_quest');
+  await c.say('Halla could. In the Old Harbour. She\'d do it just for the noise.', 'Juno');
+  return true;
 }

@@ -1,11 +1,12 @@
 /** Walks The Long Noon's maps on paper: where the party can get to, and how. Used by the map tests and the play-through. */
 import type { NoonMap } from '../src/noon/data/maps';
 import { NOON_MAPS } from '../src/noon/data/world';
+import { holds } from '../src/noon/rules/state';
 import { cellAt } from '../src/world/legend';
 
 export interface Place { map: string; x: number; y: number; l: string[]; from?: string }
 const D = [[0, 1], [0, -1], [1, 0], [-1, 0]];
-export const on = (o: { showIf?: string; hideIf?: string }, f: Set<string>) => (!o.showIf || f.has(o.showIf)) && (!o.hideIf || !f.has(o.hideIf));
+export const on = (o: { showIf?: string; hideIf?: string }, f: Set<string>) => (!o.showIf || holds(o.showIf, (x) => f.has(x))) && (!o.hideIf || !holds(o.hideIf, (x) => f.has(x)));
 
 /** What a tile is, remembered: only a gate over it can change that, and walks ask about the same tiles very often. */
 const tiles = new Map<NoonMap, Map<string, { solid: boolean; obj?: string }>>();
@@ -29,7 +30,7 @@ export function stand(m: NoonMap, x: number, y: number, f: Set<string>) {
 }
 
 /** Scripts that walk the party back a few steps, and where to. */
-const TURNS_BACK: Record<string, { x: number; y: number }> = { notYet: { x: 22, y: 3 }, notYet2: { x: 6, y: 14 } };
+const TURNS_BACK: Record<string, { x: number; y: number }> = { notYet: { x: 22, y: 3 }, notYet2: { x: 6, y: 14 }, notYet3: { x: 30, y: 7 } };
 
 /** Every place the party can get to with these story flags, pulling levers as it likes, on these maps only (each lever anywhere doubles the walk). */
 export function explore(story: string[], from: { map: string; x: number; y: number; l?: string[] } = { map: 'pw_home', x: 7, y: 5 }, until?: string, within?: string[]) {

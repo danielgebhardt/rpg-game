@@ -3,6 +3,7 @@
  * look: sharp round the party, soft in front and behind), bloom, colour grading and a vignette.
  */
 import * as THREE from 'three';
+import { EASY, Pace } from '../../core/pace';
 import { clamp, lerp } from './noise';
 import { U } from './patch';
 
@@ -100,6 +101,8 @@ export class Stage {
   scale = 1;
   shadowSpan = 13;
   private slow = 0;
+  /** the last frame was one of those drawn at half speed */
+  private easy = false;
   private frames = 0;
   private drawn = 0;
   /** frames left to draw with every shadow, after a change of scene */
@@ -107,7 +110,7 @@ export class Stage {
   private lastT = 0;
   autoQuality = true;
   private thrifty = false;
-  private lastDraw = 0;
+  readonly pace = new Pace().listen();
 
   constructor(parent: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
@@ -216,11 +219,9 @@ export class Stage {
     this.sun.castShadow = !this.thrifty && this.mood.sunPower > 0.3;
     this.lamp.castShadow = !this.thrifty;
   }
-  /** Is it time for another frame? Always, unless the battery saver skips this one. */
-  due(t: number) {
-    if (this.thrifty && t - this.lastDraw < 1000 / 30 - 5) return false;
-    this.lastDraw = t;
-    return true;
+  /** Is it time for another frame? Fewer when nothing moves, and always fewer with the battery saver on. */
+  due(t: number, moving: boolean) {
+    return this.pace.due(t, moving || this.shakeT > 0, this.thrifty ? EASY : undefined);
   }
 
   resize() {
@@ -456,7 +457,10 @@ export class Stage {
 
   /** Slow phone: draw fewer pixels rather than fewer frames. */
   private quality(dt: number) {
-    if (!this.autoQuality) return;
+    // frames that are meant to be far apart don't tell a slow phone
+    const was = this.easy;
+    this.easy = !this.thrifty && this.pace.rate === EASY;
+    if (!this.autoQuality || this.easy || was) return;
     this.frames++;
     if (this.frames < 90) return;
     this.slow = lerp(this.slow, dt * 1000, 0.04);

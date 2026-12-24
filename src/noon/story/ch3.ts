@@ -3,7 +3,7 @@ import { notice } from '../../data/notice';
 import { lookUp } from './ch10';
 import { HEROES, type HeroId } from '../data/heroes';
 import { has, newHero, rest, set, type Hero } from '../rules/state';
-import { by, charm, got, teach } from './ch1';
+import { by, charm, got, teach, pimCoffee } from './ch1';
 import { hallaChair, seatStatue } from './chair';
 import type { Ctx, Script } from './ctx';
 import { sailRound } from './ch8';
@@ -51,7 +51,7 @@ export const CH3: Record<string, Script> = {
     await c.say('What happens at Meridian House?', 'Smudge');
     await c.say('They\'re kept safe. ...I\'ve been told they\'re kept safe. I\'ve brought eleven of them. I\'ve never been let past the front hall.', 'Guard');
     await c.say('Eleven.', 'Smudge');
-    await c.say('I\'m off duty in ten minutes. It\'s noon, so it is always ten minutes. There\'s an old harbour, round the point, under the sea wall. It\'s the only shade left in Solenne and nobody\'s allowed in it. I\'ll row you.', 'Guard');
+    await c.say('I\'m off duty in ten minutes. It\'s noon, so it is always ten minutes. There\'s an old harbor, round the point, under the sea wall. It\'s the only shade left in Solenne and nobody\'s allowed in it. I\'ll row you.', 'Guard');
     if (!(await c.ask('Go ashore with the guard?'))) return c.say('I\'ll wait. I\'m quite good at standing.', 'Guard');
     set(c.st, 'ch3_start');
     for (const p of c.st.party) rest(p);
@@ -61,20 +61,25 @@ export const CH3: Record<string, Script> = {
     set(c.st, 'saw_harbour');
     await c.say('The wall goes up like a cliff, and under it, cool and blue and wide, is a real shadow.');
     await c.say('Oh. Oh, that\'s better. I\'ve got feet again.', 'Smudge');
-    await c.say('This was the harbour before the Empress built the new one. My gran sold eels here. Then the sun stopped, and shade was put on the list of things to declare, and they shut the gate.', 'Guard');
+    await c.say('This was the harbor before the Empress built the new one. My gran sold eels here. Then the sun stopped, and shade was put on the list of things to declare, and they shut the gate.', 'Guard');
     await c.say('What\'s your name? I keep thinking of you as the helmet.', 'Maris');
     await c.say('Juno. So does everybody. I have to be back at my post. If you need something in the city, I\'m in the square, by the statue. I won\'t be able to know you.', 'Juno');
     await c.say('We\'ll be out in the bay if we\'re wanted. Pim\'s already looking at that broken kitchen as if it had winked at him.', 'Bram');
     await c.say('Maris? Something\'s ticking. Up by the arch.', 'Smudge');
   },
   bramDock3: async (c) => {
-    if (!has(c.st, 'teo_joined')) await c.say('Forty years I\'ve wanted to see Solenne. Nobody told me to bring a hat.', 'Bram');
+    if (!has(c.st, 'teo_joined')) await c.say('All my life I\'ve wanted to see Solenne. Nobody told me to bring a hat.', 'Bram');
     const round = has(c.st, 'ch7_done');
     const r = await c.choose(['Stay here', 'To the ship', 'To Halfway', 'To Port Wyn', ...(round ? [has(c.st, 'ch8_start') ? 'To the Dark Coast' : 'Round the back of the world'] : [])], 'Bram');
     if (r === 4) return sailRound(c);
     if (r === 1) return c.warp('helping', 10, 15, 'up');
     if (r === 2) return c.warp('halfway', 16, 26, 'up');
     if (r === 3) return c.warp('portwyn', 22, 26, 'up');
+  },
+  notYet3: async (c) => {
+    await c.say('It\'s pitch dark in there, and wet, and it goes in three directions.', 'Maris');
+    await c.say('The ticking isn\'t coming from in there, though. It\'s behind us. Over by the rubble.', 'Smudge');
+    await c.warp('oldharbour', 30, 7, 'down');
   },
   teoMeet: async (c) => {
     await c.say('A young man is sitting on the ground in the shade, surrounded by clocks. There is one in each of his pockets. They are all ticking, and none of them together.');
@@ -146,7 +151,7 @@ export const CH3: Record<string, Script> = {
     c.refresh();
     await c.say('You don\'t know what you\'re letting in. You\'re too young to remember it. SHE isn\'t.', 'Aurel');
     await c.say('He goes, with as much dignity as a man can who has lost a boot. His men look at the helmet on the step. One of them quietly puts her own beside it.');
-    await c.say('We\'ll open the harbour gate. It\'s stuck, we\'ll say. It\'s been stuck open for years.', 'Door Guard');
+    await c.say('We\'ll open the harbor gate. It\'s stuck, we\'ll say. It\'s been stuck open for years.', 'Door Guard');
     await c.say('I don\'t have a plan. I\'ve never been without a post before. Where do you want me?', 'Juno');
     await c.say('In front, if that\'s all right.', 'Maris');
     await c.say('...Yes. That\'s exactly where I want to be.', 'Juno');
@@ -173,7 +178,7 @@ export const CH3: Record<string, Script> = {
   },
   gateGuard: (c) => by(c, 'Guard', [
     ['north_open', 'It\'s stuck open. We\'ve all agreed.'],
-  ], 'Nothing past here but the old harbour, and that\'s shut. It\'s all shade down there. You could catch your death.'),
+  ], 'Nothing past here but the old harbor, and that\'s shut. It\'s all shade down there. You could catch your death.'),
   guardhouse: (c) => by(c, 'Guard', [
     ['ch3_done', 'There are fourteen helmets on that step now. Nobody\'s said a word. It\'s getting hard to find the door.'],
     ['beat_aurel', 'Is it true she just put it down? You can just DO that?'],
@@ -209,13 +214,14 @@ export const CH3: Record<string, Script> = {
     if (has(st, 'lio_quest')) return c.say('It likes dark corners. And water. It doesn\'t like being called.', 'Lio');
     await c.say('I\'m not allowed to say.', 'Lio');
     await c.say('You don\'t have to. I can see there\'s a cupboard.', 'Smudge');
-    await c.say('...My shadow came off. When it went bright. I didn\'t tell. I kept it in there and gave it biscuits. But then the guards came to count, and it got scared, and it went down the drain.', 'Lio');
+    await c.say(has(st, 'ch10_done') ? '...My shadow came off. When it went bright. And everybody else\'s came home, and mine didn\'t. I\'d kept it in there. I gave it biscuits. But then the guards came to count, and it got scared, and it went down the drain.' : '...My shadow came off. When it went bright. I didn\'t tell. I kept it in there and gave it biscuits. But then the guards came to count, and it got scared, and it went down the drain.', 'Lio');
     if (!(await c.ask('Will you look for it? It\'s only little.', 'Lio'))) return;
     set(st, 'lio_quest');
     c.refresh();
   },
   lioMum: (c) => by(c, 'Lio\'s Mother', [
     ['lio_done', 'I have made up a second bed. It doesn\'t use it, but it likes to be asked.'],
+    ['ch10_done', 'There is something in the cupboard. There ought to be. We leave it open at night, in case.'],
     ['lio_quest', 'If they find out we didn\'t declare it... Please. Be quick, and don\'t tell me.'],
   ], 'There is nothing in the cupboard.'),
   lioShade: async (c) => {
@@ -251,7 +257,9 @@ export const CH3: Record<string, Script> = {
     await c.shop('forge');
   },
   kitchen: async (c) => {
-    await c.say('The Third Helping! Sit down. Not there, that\'s wet.', 'Pim');
+    if (has(c.st, 'met_thimble')) await c.say(has(c.st, 'ch10_done') ? 'He\'s gone home to his own oven. He left me the ladle. He KISSED the ladle.' : 'He heard the word "dinner", and he was off up the road with a pan. I\'m to mind the stove. He said, "Don\'t think. Only stir".', 'Deckhand');
+    else if (await pimCoffee(c)) return;
+    else await c.say('The Third Helping! Sit down. Not there, that\'s wet.', 'Pim');
     await c.shop('kitchen');
   },
   board3: async (c) => {
@@ -284,7 +292,8 @@ export const CH3: Record<string, Script> = {
     const w = works[r - open.length];
     if (!w) return;
     if (w.flag === 'hb_kitchen') {
-      if (await rebuild(c, 'hb_kitchen', 'Pim', 'Four walls, an oven and a door that shuts, for')) await c.say('I\'m calling it The Third Helping. Come and eat!', 'Pim');
+      const cook = has(st, 'met_thimble') ? 'Deckhand' : 'Pim';
+      if (await rebuild(c, 'hb_kitchen', cook, 'Four walls, an oven and a door that shuts, for')) await c.say(cook === 'Pim' ? 'I\'m calling it The Third Helping. Come and eat!' : 'It\'s to be called The Third Helping. He wrote it down for me. I\'m not to change anything.', cook);
       return;
     }
     if (!has(st, 'teo_joined')) return c.say('A tower with no clock in it. Whoever wrote the notice has crossed out "clock" and written "hope".');
@@ -373,7 +382,7 @@ export const CH3: Record<string, Script> = {
     await c.say('Sit down, the lot of you. If you mean to walk about out there you\'ll need to know how to use the light, and not just hide from it. I\'ve been locked in a room with it for a year. We\'ve come to an understanding.', 'Ysolt');
     await teach(c, 'sunwright', 'Ysolt');
     c.sfx('inn');
-    await c.say('End of chapter 3. A salt cart stands by the harbour gate, ready for the road. The harbour still has room for repairs, and the board has work.');
+    await c.say('End of chapter 3. A salt cart stands by the harbor gate, ready for the road. The harbor still has room for repairs, and the board has work.');
   },
   ysoltHome: (c) => c.say('Fourteen of these are slow, and one is a barometer. He\'s done very well. Don\'t tell him.', 'Ysolt'),
 };
