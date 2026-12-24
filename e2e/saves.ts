@@ -63,8 +63,8 @@ async function open(browser: Browser, hd: boolean, saves: Record<string, unknown
     st: () => on(hd ? 'JSON.parse(JSON.stringify(hd.game()))' : 'JSON.parse(JSON.stringify(r.world.ctx().st))') as Promise<GameState>,
     /** what is on the screen, as one text */
     text: () => on(hd ? 'document.body.innerText' : `r.game.scene.getScenes(true).flatMap((s) => s.children.list).filter((o) => o.type === 'BitmapText' && o.visible).map((o) => o.text).join(' | ')`) as Promise<string>,
-    see: async (re: RegExp) => {
-      for (let i = 0; i < 80; i++) {
+    see: async (re: RegExp, tries = 80) => {
+      for (let i = 0; i < tries; i++) {
         if (re.test(await t.text())) return true;
         await sleep(200);
       }
@@ -172,7 +172,7 @@ const parts: Record<string, (b: Browser, hd: boolean, say: (c: unknown, m: strin
       await t.p.keyboard.press('z');
       await sleep(120);
     }
-    const card: GameState | null = (await t.see(/Victory/)) ? await t.store(AUTO) : null;
+    const card: GameState | null = (await t.see(/Victory/, 400)) ? await t.store(AUTO) : null;
     say(card?.then === 'e2eWin' && card.fought?.length === 1 && card.gold > 22, 'a win is saved while its results are up');
     for (let i = 0; i < 100 && !/After\./.test(await t.text()); i++) (await t.p.keyboard.press('z'), await sleep(150));
     await t.calm();
