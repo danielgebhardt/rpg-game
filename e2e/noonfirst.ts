@@ -58,10 +58,11 @@ await finish(async () => {
     ok(up.includes('Run') && up.includes('Attack') && bottom <= H, 'all six commands are on the screen');
   }
   ok((await win()).still, 'the first fight is over');
-  await begin('gull1');
-  await settle();
-  await begin('gull1');
-  await settle();
+  // a fight can be over in a turn or two, so as many as it takes, up to six
+  for (let i = 0; i < 6 && (i < 2 || (await taught()).length < 3); i++) {
+    await begin('gull1');
+    await settle();
+  }
   const known = await taught();
   ok(known.length >= 3 && known.length <= 5, `more was explained as it came up (${known.length} lines)`);
 
