@@ -320,6 +320,7 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+    this.buildSteam();
     this.exitMarks = this.exits.map((g) => this.markExit(g));
     this.areaLabels = areas.map((a) => this.labelArea(a));
     for (const k of m.marks ?? []) {
@@ -351,6 +352,20 @@ export class WorldScene extends Phaser.Scene {
       return { ...b, call };
     });
     this.refreshBoards();
+  }
+
+  /** Warm water: a soft light on it, and steam going up for ever. */
+  private buildSteam() {
+    for (const s of this.map.steam ?? []) {
+      if (!hasFlag(game(), s.flag)) continue;
+      const x = s.x * T + 8;
+      const y = s.y * T + 8;
+      this.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a50).setAlpha(0.28).setScale(0.5).setDepth(-3);
+      for (let i = 0; i < 2; i++) {
+        const puff = this.add.image(x + (i ? 4 : -4), y, 'glow').setTint(0xf4f8ff).setAlpha(0).setScale(0.22).setDepth(y + 12);
+        this.tweens.add({ targets: puff, y: y - 26, scale: 0.42, alpha: { from: 0.5, to: 0 }, duration: 2600, delay: ((s.x * 7 + s.y * 5 + i * 6) % 12) * 210, repeat: -1 });
+      }
+    }
   }
 
   /** Campfires get the same "!" while the party has a talk to have. */

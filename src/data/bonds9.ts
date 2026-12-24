@@ -15,6 +15,19 @@ export const TALKS9: BondTalk[] = [
       ['Tobin', 'Write it anyway. I bury people, Kael. I have never once seen a letter go to waste.'],
       ['Kael', '...Forty-two, then.'],
     ],
+    or: [
+      {
+        when: 'long_night_over',
+        lines: [
+          ['Tobin', 'The night before Duskhold, half the camp was writing letters. I offered to hold them. I had forty-one.'],
+          ['Kael', 'Did you write one?'],
+          ['Tobin', 'To Sister Odile. It said the food was good. It said I had made friends. I left out nearly everything else.'],
+          ['Kael', 'Mine was going to be to my father. Then I remembered. So I never wrote it.'],
+          ['Tobin', 'Write it now. I bury people, Kael. I have never once seen a letter go to waste.'],
+          ['Kael', '...Forty-two, then.'],
+        ],
+      },
+    ],
   },
   {
     pair: ['lyra', 'vex'],
@@ -30,6 +43,21 @@ export const TALKS9: BondTalk[] = [
       ['Vex', 'She said, "That one doesn\'t know how to stop." So I put mine down next to hers.'],
       ['Lyra', '...How much?'],
       ['Vex', 'All of it, sparkler. So do keep going.'],
+    ],
+    or: [
+      {
+        when: 'long_night_over',
+        lines: [
+          ['Lyra', 'What were the odds? On us, at Duskhold. You always know the odds. You can tell me now.'],
+          ['Vex', 'You don\'t want them.'],
+          ['Lyra', 'That bad?'],
+          ['Vex', 'There was a man in camp taking bets. Granny Wren put her whole egg money on you. Not on us. On YOU.'],
+          ['Lyra', 'She thought I was too thin to win anything!'],
+          ['Vex', 'She said, "That one doesn\'t know how to stop." So I put mine down next to hers.'],
+          ['Lyra', '...How much?'],
+          ['Vex', 'All of it, sparkler. You kept going. I never doubted it for more than an hour at a time.'],
+        ],
+      },
     ],
   },
   {

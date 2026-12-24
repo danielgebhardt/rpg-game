@@ -437,7 +437,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
 
   // ------------------------------------------------------------ after the chapter: the lamplighters' roads stay open
   async lampCarter(c) {
-    await c.say('The sled road north and the river barge south still run. Where to?', 'Lamplighter Carter');
+    await c.say(has(c, 'long_night_over') ? 'I\'ve had to put wheels on the sled, and the river\'s so high that the barge nearly steers itself. Where to?' : 'The sled road north and the river barge south still run. Where to?', 'Lamplighter Carter');
     const pick = await c.choose(['Hearthwick (north)', 'Tidewell (south)', 'Stay here'], 'Travel');
     if (pick === 0) await c.warp('hearthwick', 1, 9, 'right');
     else if (pick === 1) await c.warp('tidewell', 13, 16, 'up');

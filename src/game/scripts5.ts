@@ -12,7 +12,7 @@
  * (the Drowned Lighthouse), and the Lanternrest bounties (bounty:<id>, bounty_slain:<id>, bounty_paid:<id>).
  */
 import { ITEMS } from '../data/items';
-import { attune, healAll, ownedShards, setFlag, type GameState } from './state';
+import { attune, hasFlag, healAll, ownedShards, setFlag, type GameState } from './state';
 import { DUSK, flag, give, has, hunt, inParty } from './scriptkit';
 import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
@@ -31,6 +31,8 @@ export function takeShards(st: GameState): string[] {
     delete st.inv[id];
     setFlag(st, `stolen:${id}`);
   }
+  // the Ember Shard may still lie on its stone, in saves from before the Elder asked for it: that one is gone too
+  if (hasFlag(st, 'beat_mossback')) setFlag(st, 'shard1');
   setFlag(st, 'shards_taken');
   return taken;
 }
@@ -290,7 +292,7 @@ export const CH5: Record<string, (c: Ctx) => Promise<void>> = {
     if (!has(c, 'lighthouse_quest')) {
       flag(c, 'lighthouse_quest');
       await c.say('I kept the lighthouse off Port Wyn for forty years. When the night came, the sea came up with it. Took the tower to its knees. Took my lamp.', 'Keeper Fen');
-      await c.say('Ships are going down out there in the dark. If someone could get to the top and light it again...', 'Keeper Fen');
+      await c.say(has(c, 'long_night_over') ? 'It\'s a fine morning, I know. But it will be dark again tonight, the ordinary sort, and there are more ships out than I\'ve seen in years. If someone could get to the top and light it again...' : 'Ships are going down out there in the dark. If someone could get to the top and light it again...', 'Keeper Fen');
       if ((c.st.inv.keeperlamp ?? 0) > 0) await c.say('Is that a Keeper\'s Lamp? From the barrows? That will light anything, if you\'re brave enough to carry it up.', 'Keeper Fen');
       else await c.say('You\'d need a flame that won\'t drown. The old Keepers made lamps like that. Buried them with their dead, I heard.', 'Keeper Fen');
       return;

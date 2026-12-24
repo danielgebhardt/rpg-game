@@ -169,6 +169,7 @@ async function dream(c: Ctx, d: Dream) {
 /** A guest says their line, and goes on with whatever they had the party doing before they came to Brindle. */
 async function guest(c: Ctx, p: Guest, line: string) {
   await c.say(line, p.name);
+  if (p.shop) await c.shop(p.shop, p.name);
   if (p.id === 'reeve' && (!has(c, 'scouts_done') || (c.st.inv.gullbook ?? 0) > 0)) await SCRIPTS.llReeve(c);
   if (p.id === 'marra' && !has(c, 'rider_done')) await SCRIPTS.llMarra(c);
 }

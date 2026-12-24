@@ -145,7 +145,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
 
   // ------------------------------------------------------------ the coach
   async valeCoach(c) {
-    await c.say('Horses are rested. Horses are always rested. Where to?', 'Coachman');
+    await c.say(has(c, 'long_night_over') ? 'I have taken the lamps off the coach. The horses keep stopping to look at the view. Where to?' : 'Horses are rested. Horses are always rested. Where to?', 'Coachman');
     const here = c.st.map;
     const stops = STOPS.filter((s) => (!s.if || has(c, s.if)) && (!s.from || s.from === here) && !(here === LASTLIGHT_AT.map && s.map === here));
     const pick = await c.choose([...stops.map((s) => s.name), 'Stay here'], 'Black coach');
@@ -155,7 +155,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.warp(to.map, to.x, to.y, to.dir);
   },
   async coachReturn(c) {
-    if (await c.ask('Lady Sable\'s orders: you ride free. Back to the Vesper Vale?', 'Coachman')) await c.warp(VALE_START.map, VALE_START.x, VALE_START.y, VALE_START.dir);
+    if (await c.ask(has(c, 'long_night_over') ? 'Lady Sable is mending a fence, but her orders stand: you ride free. Back to the Vesper Vale, by daylight?' : 'Lady Sable\'s orders: you ride free. Back to the Vesper Vale?', 'Coachman')) await c.warp(VALE_START.map, VALE_START.x, VALE_START.y, VALE_START.dir);
   },
 
   // ------------------------------------------------------------ the Vesper Vale
@@ -548,7 +548,10 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
       await c.say('She doesn\'t seem to see you. She is watching the cradle.', '');
       return;
     }
-    if (has(c, 'beat_shadow')) await c.say('I heard his voice. His own. Only for a moment. Thank you for that moment.', 'Lady Elianne');
+    if (has(c, 'long_night_over')) {
+      if (has(c, 'morvane_home')) await c.say('He is peeling onions, and he is sorry, and he is ALIVE. I felt the whole house breathe out. Tell him the roses want pruning. Tell him that is all I am cross about.', 'Lady Elianne');
+      else await c.say('He held the door until the sun was up. I felt it swing to, very gently, the way he used to close this one when there was a baby asleep. He is not far from here now.', 'Lady Elianne');
+    } else if (has(c, 'beat_shadow')) await c.say('I heard his voice. His own. Only for a moment. Thank you for that moment.', 'Lady Elianne');
     else await c.say('Do you still shout at the sky? Good. Somebody ought to.', 'Lady Elianne');
   },
 
@@ -675,7 +678,7 @@ export const CH8: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('I would like to help you kill the mouth. I would like you to try to leave me the man. I know what I am asking.', 'Sable');
     await c.say('...I\'ll think about it. That\'s the best I\'ve got.', 'Kael');
     await c.say('It is better than I expected. The road to Duskhold is watched. Give me a little time, and it will be watched by people who like me.', 'Sable');
-    await c.say('There is a camp below the keep. We are calling it Lastlight. When you are ready, name it to my coachman, or walk up the ash road north of Cinder.', 'Sable');
+    await c.say('There is a camp below the keep. We are calling it Lastlight. When you are ready, name it to my coachman, or take the road west out of Greyfen.', 'Sable');
     healAll(c.st);
     flag(c, 'chapter8_done');
     c.refresh();

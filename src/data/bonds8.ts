@@ -16,6 +16,20 @@ export const TALKS8: BondTalk[] = [
       ['Kael', 'You\'re a very loud everything.'],
       ['Lyra', 'Thank you. I needed somebody to be horrible to me.'],
     ],
+    or: [
+      {
+        when: 'long_night_over',
+        lines: [
+          ['Lyra', 'Go on, then. Say it. I\'m a piece of rock.'],
+          ['Kael', 'You\'re a piece of light. And you snore.'],
+          ['Lyra', 'I do NOT... I was so sure it would need me back, you know. The Dawnshard. I thought the only way to mend it would be to put the spark back in.'],
+          ['Kael', 'I know. You stopped finishing your puddings. My father walked across half of Aldmere with you under his arm so nobody could do that. I wasn\'t going to be the one who wasted the trip.'],
+          ['Lyra', '...He must have been so tired. I was a very loud baby.'],
+          ['Kael', 'You\'re a very loud everything.'],
+          ['Lyra', 'Thank you. It\'s mended, and I\'m still here, and somebody is still being horrible to me.'],
+        ],
+      },
+    ],
   },
   {
     pair: ['kael', 'vex'],

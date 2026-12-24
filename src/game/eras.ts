@@ -7,7 +7,7 @@
 import type { Ctx } from './scripts';
 import { isNight } from './night';
 import { chapelRest, quietRest } from './rest';
-import { hasFlag as f, type GameState } from './state';
+import { hasFlag as f, setFlag, type GameState } from './state';
 
 type Script = (c: Ctx) => Promise<void>;
 type Line = string | ((st: GameState) => string);
@@ -16,6 +16,8 @@ interface Era {
   who: string;
   night?: Line;
   dawn?: Line;
+  /** a big moment of the night: said the first time once `from` is set, instead of `night` */
+  once?: { from: string; flag: string; line: string };
   busy?: (st: GameState) => boolean;
   then?: Script;
   own?: boolean;
@@ -25,7 +27,7 @@ const shop = (id: string, who: string): Script => (c) => c.shop(id, who);
 
 /** Elder Maren keeps up with the story: one line for each chapter of the night. */
 const elderNight = (st: GameState) => {
-  if (f(st, 'chapter8_done')) return 'So you found him. Aldric. I keep turning it over: a knight watering his horse in my yard one night, and a basket on my step in the morning. I ought to have wondered out loud.';
+  if (f(st, 'chapter8_done')) return 'Duskhold next, then. Go with your eyes open, and come back to be scolded for it. There is a lamp in my window with your names on.';
   if (f(st, 'chapter7_done')) return 'Five shards. I felt them wake from here, all in one breath. Something else felt it too. The well has been muttering ever since.';
   if (f(st, 'chapter6_done')) return 'The old books say the Dawnshard was made on an island nobody can find. I always thought that was a polite way of saying it was lost.';
   if (f(st, 'ch6_start')) return 'North and south at once? My knees ache at the thought. Look after each other. That is not advice, it is an order.';
@@ -36,7 +38,8 @@ export const ERAS: Record<string, Era> = {
   // ------------------------------------------------------------ Brindle
   mom: {
     who: 'Mother',
-    night: (st) => (f(st, 'aldric_grave') ? 'You found him. No, don\'t tell me yet. Sit by me a minute first. ...A white tree? Yes. He\'d like that.' : 'They used my good pan as a helmet. A HELMET. Never mind. Sit down, all of you. The kettle still works.'),
+    once: { from: 'aldric_grave', flag: 'mom_told', line: 'You found him. No, don\'t tell me yet. Sit by me a minute first. ...A white tree? Yes. He\'d like that.' },
+    night: (st) => (f(st, 'aldric_grave') ? 'I\'ve been telling your father about you, while I do the bread. He was always a good listener. Sit down, all of you, the kettle\'s on.' : 'They used my good pan as a helmet. A HELMET. Never mind. Sit down, all of you. The kettle still works.'),
     dawn: 'I took the lamp in this morning. Fifteen years it has stood in that window. Then I didn\'t know what to do with my hands, so I made you all breakfast.',
     then: async (c) => {
       await quietRest(c);
@@ -46,6 +49,7 @@ export const ERAS: Record<string, Era> = {
   elder: {
     who: 'Elder Maren',
     busy: (st) => f(st, 'chapter9_done') && !f(st, 'ch10_start'),
+    once: { from: 'chapter8_done', flag: 'maren_told', line: 'So you found him. Aldric. I keep turning it over: a knight watering his horse in my yard one night, and a basket on my step in the morning. I ought to have wondered out loud.' },
     night: elderNight,
     then: async (c) => {
       if (!f(c.st, 'beat_hollowqueen')) await c.say('One more thing. When the night fell, a cave opened in the western mountains, past the village. The old tales call it the Moonwell. If there\'s any light left in the world, it might be there.', 'Elder Maren');
@@ -89,9 +93,12 @@ export const ERAS: Record<string, Era> = {
   cinderGirl: { who: 'Nessa', night: 'Mama said the dragon was gone so there was nothing to be scared of any more. Mama is wrong about LOTS of things.', dawn: 'I\'ve got a shadow! It does everything I do! I\'m calling her Nessa Two.' },
   oldhal: { who: 'Old Hal', busy: (st) => !f(st, 'hal_told') || (f(st, 'aldric_grave') && !f(st, 'hal_end')), dawn: 'I sat out by the road all morning. Not waiting for anybody. Just sitting.' },
   pilgrim: { who: 'Pilgrim', busy: (st) => !f(st, 'barrow_reward'), night: 'The old Keepers have gone quiet in their barrow. They aren\'t restless any more, I think. They are holding their breath. Keep that lamp lit.', dawn: 'I went down to the barrow to tell them. I felt a little foolish, saying good morning to a row of stones. I said it to every one.' },
+  cinderSmith: { who: 'Smith Oren', night: 'I keep the forge door open, so there\'s one light on this street. People come and stand in it. Some of them even buy something.', dawn: 'I can\'t judge the heat of the steel with all this sun coming in. I\'ve burned two blades since breakfast. Best morning\'s work I ever did.', then: shop('cinderSmith', 'Smith Oren') },
   cinderGrocer: { who: 'Storekeeper', night: 'Frost draughts, tonics, plumes. No candles. Don\'t ask me for candles, everybody asks me for candles.', dawn: 'I\'ve three crates of candles just in, and nobody wants one. Typical. What will it be?', then: shop('cinderItems', 'Storekeeper') },
   fenwatch: { who: 'Fenwatch Rusk', dawn: 'I can see the towers from here again, and there\'s nothing in them. It\'s just a big old house on a hill. It wants a new roof.' },
   peatcutter: { who: 'Peat-cutter Wil', dawn: 'The bog\'s steaming. Actually steaming, in the sun. It smells terrible. It\'s beautiful.' },
+  greyfenSmith: { who: 'Smith Hobb', busy: (st) => !f(st, 'deep_rumour') && !f(st, 'beat_gloamheart'), dawn: 'I took a piece of mithril outside and held it up. It\'s BLUE. Three generations we\'ve worked it, and nobody ever knew.', then: shop('greyfenSmith', 'Smith Hobb') },
+  greyfenGrocer: { who: 'Storekeeper', dawn: 'I had a whole shelf of sun flasks, and then the sun came up. So now they\'re a nightlight. Two for children, one for grown men.', then: shop('greyfenItems', 'Storekeeper') },
   fenchild: { who: 'Robin', dawn: 'Mum says now I can see where I\'m going, there\'s no excuse for my knees. I went to the mine to look for ponies. I found ONE bone.' },
   drover: { who: 'Drover', dawn: 'The herd saw the sun and ran. All of them, round and round, like calves. We\'re off down to Cinder in the morning. In the MORNING, listen to me.' },
   maud: { who: 'Widow Maud', busy: (st) => !f(st, 'maud_told') || (f(st, 'aldric_grave') && !f(st, 'maud_end')), dawn: 'The cat found the one patch of sun on the floor and she hasn\'t moved in six hours. I\'ve been stepping over her.' },
@@ -111,6 +118,7 @@ export const ERAS: Record<string, Era> = {
   hwChild: { who: 'Hearthwick Child', dawn: 'It IS a colour! It\'s blue in the bits where nobody\'s walked and gold everywhere else! I told everybody!' },
   hwHunter: { who: 'Hunter', dawn: 'The ice golems have gone soft at the edges. Saw one sit down in a stream. It looked quite pleased about it.' },
   hwWoman: { who: 'Villager', dawn: 'My husband walked up to the Vault again. He says it isn\'t breathing any more. It\'s running down the hill, singing to itself.' },
+  hearthSmith: { who: 'Smith Eirik', dawn: 'I\'ve quenched in snowmelt all my life, and now it\'s running past the door by itself. I just hold the blade out and wait.', then: shop('hearthSmith', 'Smith Eirik') },
   hearthGrocer: { who: 'Grocer Ulf', dawn: 'Tonics and fire, I always say. Today somebody asked me for something COLD. I didn\'t know where to look.', then: shop('hearthItems', 'Grocer Ulf') },
   sigrun: { who: 'Old Sigrun', busy: (st) => !f(st, 'censer_found'), dawn: 'The chapel windows have thawed. There\'s a picture in them I had never seen: a girl with a lamp, walking uphill.' },
   twDockhand: { who: 'Dockhand', dawn: 'The tide\'s gone out! All the way out, on time, like a tide! I stood and clapped.', own: true },
@@ -119,6 +127,7 @@ export const ERAS: Record<string, Era> = {
   twNetter: { who: 'Net Mender', dawn: 'I said I missed being bored in the sunshine. I\'ve been bored since breakfast. It\'s every bit as good as I remembered.' },
   twOldSalt: { who: 'Old Cuttle', dawn: 'Little Vex, up there with the sun on that ridiculous hat. Your captains are all gone, you know. Nobody\'s got a book with your name in it now.' },
   marrow: { who: 'Quill', busy: (st) => !f(st, 'gull_reward'), dawn: 'The old wreck broke up on the morning tide. Nice and gentle. I had a drink to him. I had one to you as well, so that\'s two you owe me.' },
+  tideSmith: { who: 'Smith Coralie', dawn: 'You can see the reef from my window. It\'s PINK. All right, so now you know where I get the coral. Keep it to yourselves.', then: shop('tideSmith', 'Smith Coralie') },
   tideGrocer: { who: 'Grandma Wrack', dawn: 'Everything for the shallows, and now you can SEE the shallows. That helps a great deal.', then: shop('tideItems', 'Grandma Wrack') },
 
   // ------------------------------------------------------------ Cullet
@@ -128,6 +137,7 @@ export const ERAS: Record<string, Era> = {
   cuWoman: { who: 'Villager', busy: (st) => !f(st, 'heart_tobin'), dawn: 'My father walked to the beach and back. He complained about the sand the entire way. I\'ve never been so happy.' },
   cuPatient: { who: 'Patient', busy: (st) => !f(st, 'heart_tobin'), dawn: 'They\'ve moved my bed under the window. I keep nodding off in the warm. It\'s a different sort of sleep altogether.' },
   brannoc: { who: 'Healer Brannoc', busy: (st) => !f(st, 'heart_tobin'), dawn: 'Not one patient today. I tidied the shelves. Then I sat on the step in the sun, and somebody brought ME a cup of tea.' },
+  culletSmith: { who: 'Smith Ingrith', busy: (st) => !f(st, 'heart_kael'), dawn: 'Clearglass in full sun. I\'ve had to turn the whole rack to the wall, it was setting fire to the curtains. Mother would have been so proud.', then: shop('culletSmith', 'Smith Ingrith') },
   culletGrocer: { who: 'Grocer Oda', dawn: 'Antidotes, tonics, and sun hats. We\'ve never needed sun hats. I made them out of lampshades.', then: shop('culletItems', 'Grocer Oda') },
 
   // ------------------------------------------------------------ Candlemere
@@ -161,9 +171,13 @@ export function withEras(scripts: Record<string, Script>): Record<string, Script
     const own = scripts[id];
     if (!own) continue; // tests/eras.test.ts fails on a name that isn't a script
     out[id] = async (c) => {
-      const line = f(c.st, 'long_night_over') ? e.dawn : isNight(c.st) ? e.night : undefined;
+      const night = isNight(c.st);
+      const line = f(c.st, 'long_night_over') ? e.dawn : night ? e.night : undefined;
       if (!line || e.busy?.(c.st)) return own(c);
-      await c.say(typeof line === 'string' ? line : line(c.st), e.who);
+      if (night && e.once && f(c.st, e.once.from) && !f(c.st, e.once.flag)) {
+        setFlag(c.st, e.once.flag);
+        await c.say(e.once.line, e.who);
+      } else await c.say(typeof line === 'string' ? line : line(c.st), e.who);
       if (e.own) return own(c);
       await e.then?.(c);
     };

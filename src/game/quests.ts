@@ -35,6 +35,8 @@ interface QuestDef {
   done: (st: GameState) => boolean;
   /** next step while open; `report` marks a step that is only "go back and tell them" */
   next: (st: GameState) => { step: string; report?: boolean };
+  /** nobody asked for help with it: a building to pay for, or a strong foe to look for. The credits leave it out */
+  own?: boolean;
   /** a line for the finished quest */
   doneText: string;
   /** set once it is too late: the line that closes it */
@@ -96,7 +98,7 @@ export const QUESTS: QuestDef[] = [
       f(st, 'wick_found')
         ? { step: 'Wick is on his way home. Tell his mother in Lanternrest.', report: true }
         : { step: 'Find Wick in Thornveil Wood, by the old wayside lamp south of the road.' },
-    doneText: 'Wick is home, and grounded until the sun comes back.',
+    doneText: 'Wick is home, and his grandad\'s lamp is lit.',
   },
   {
     id: 'lighthouse',
@@ -110,10 +112,11 @@ export const QUESTS: QuestDef[] = [
         : f(st, 'beat_drownedkeeper')
           ? { step: 'Light the great lamp at the top of the lighthouse. It needs a flame that won\'t drown, like a Keeper\'s Lamp.' }
           : { step: 'Sail to the lighthouse on the rock off Port Wyn and climb to the lamp. Bring a flame that won\'t drown.' },
-    doneText: 'The lighthouse shines out over the black sea again.',
+    doneText: 'The lighthouse shines out over the sea again.',
   },
   {
     id: 'moonwell',
+    own: true,
     title: 'Moonwell Hollow',
     from: 'the Moonwell itself, west of Brindle',
     started: (st) => f(st, 'moonwell_seen'),
@@ -212,6 +215,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'candlemere',
+    own: true,
     title: 'Light Candlemere',
     from: 'Mason Orla, Candlemere',
     started: (st) => f(st, 'mason_quest'),
@@ -227,6 +231,7 @@ export const QUESTS: QuestDef[] = [
   },
   ...PROJECTS.map((p): QuestDef => ({
     id: p.flag,
+    own: true,
     title: p.title,
     from: `${p.who}, ${p.town}`,
     started: (st) => f(st, p.asked) || f(st, p.flag),
@@ -292,6 +297,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'vigilsupper',
+    own: true,
     title: 'The Vigil Supper',
     from: 'the cook, Brindle inn',
     started: (st) => f(st, 'supper_asked') || f(st, 'vg_supper'),
@@ -302,6 +308,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'roadlamps',
+    own: true,
     title: 'Light the Road',
     from: 'the oil merchant, Brindle General Store',
     started: (st) => f(st, 'oil_asked') || f(st, 'vg_oil'),
@@ -324,6 +331,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'firstfour',
+    own: true,
     title: 'The First Four',
     from: 'four old graves, the Heart Road',
     started: (st) => f(st, 'first_seen'),
@@ -334,6 +342,7 @@ export const QUESTS: QuestDef[] = [
   // two strong foes nobody pays for: a rumour in a town, or the first look at the place, opens the entry
   {
     id: 'deephollow',
+    own: true,
     title: 'What Looks Back',
     from: 'Smith Hobb, Greyfen',
     started: (st) => f(st, 'deep_rumour') || f(st, 'beat_gloamheart'),
@@ -343,6 +352,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'mirrorqueen',
+    own: true,
     title: 'The Mirror Queen',
     from: 'the glassblower, Cullet',
     started: (st) => f(st, 'queen_rumour') || f(st, 'beat_mirrorqueen'),
@@ -385,6 +395,9 @@ export function questLog(st: GameState): QuestEntry[] {
   const rank = { report: 0, open: 0, done: 1 } as const;
   return out.map((e, i) => ({ e, i })).sort((a, b) => rank[a.e.state] - rank[b.e.state] || a.i - b.i).map(({ e }) => e);
 }
+
+/** How many people the party has done something for (the credits). */
+export const helped = (st: GameState) => QUESTS.filter((q) => !q.own && q.done(st)).length;
 
 /** Every quest and bounty not finished yet, asked for or not. One that can't be done any more doesn't count. */
 export function undone(st: GameState): { title: string; from: string }[] {

@@ -290,7 +290,7 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     if (has(c, 'beat_grimmald') && !has(c, 'deep_rumour') && !has(c, 'beat_gloamheart')) {
       flag(c, 'deep_rumour');
       await c.say('You came up the north shaft? Then you went right past the iron door. The deep workings. That\'s where this mithril came from, before my grandfather walled it up.', 'Smith Hobb');
-      await c.say('He used to say the crystal down there looked back at you. He never told it as a joke, either. If that door ever comes open, go strong or don\'t go.', 'Smith Hobb');
+      await c.say('He used to say the crystal down there looked back at you. He never told it as a joke, either. They say that door stands open now. Go strong, or don\'t go.', 'Smith Hobb');
     } else await c.say('Mithril, out of the old deep workings before they sealed them. There\'s none finer this side of Duskhold.', 'Smith Hobb');
     await c.shop('greyfenSmith', 'Smith Hobb');
   },
@@ -386,7 +386,7 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     flag(c, 'dusk_taken');
     c.refresh();
     await c.say('...the same? You mean my father. What did you do to him?!', 'Kael');
-    await c.say('Ser Aldric asked me that question too, at this very gate. Come and find his answer, son of Aldric, when the last light fails.', 'Lord Morvane');
+    await c.say('Ser Aldric asked me a question too, at another door. Come and find his answer, son of Aldric, when the last light fails.', 'Lord Morvane');
     c.flash(0x8040c0);
     c.shake();
     await c.say('Morvane raises the shard. The black glass wall shrieks, cracks from end to end, and falls in a roaring cascade.', '');

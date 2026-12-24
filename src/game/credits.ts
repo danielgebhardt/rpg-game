@@ -1,6 +1,6 @@
 /** What the credits say, written from the save: how each hero's story goes on, what the party did, and who made it. Pure. */
 import { BOUNTIES } from '../data/bounties';
-import { questLog } from './quests';
+import { helped } from './quests';
 import { hasFlag, type GameState } from './state';
 
 export type CreditLine = { kind: 'title' | 'head' | 'text'; text: string } | { kind: 'gap'; size?: number };
@@ -35,8 +35,7 @@ const AFTER: Record<string, (st: GameState) => string> = {
 };
 
 export function creditLines(st: GameState, f: CreditFacts): CreditLine[] {
-  const done = questLog(st).filter((q) => q.state === 'done' && !q.missed);
-  const quests = done.filter((q) => q.kind === 'quest').length;
+  const quests = helped(st);
   const hunts = BOUNTIES.filter((b) => hasFlag(st, `bounty_paid:${b.id}`)).length;
   const out: CreditLine[] = [{ kind: 'title', text: f.title.toUpperCase() }, gap(6), text('The Long Night is over.'), gap(34)];
   for (const h of st.party) {

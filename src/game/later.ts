@@ -50,7 +50,7 @@ export const LATER: Record<string, (c: Ctx) => Promise<void>> = {
   /** the first walk into Brindle once Sable is gone */
   async brindleHome(c) {
     setFlag(c.st, 'brindle_home');
-    await c.say('The banners are down. Somebody has made a bonfire of them in the square, and half the village is standing round it, warming their hands.', '');
+    await c.say('The banners are down. Half the village is out in the lanes with lanterns, looking at everything, and touching the walls to make sure.', '');
     await c.say('They\'re home. They\'re all home.', 'Kael');
     await handOver(c, ['siege'], 'Kael! We went round picking up after that lot. These were lying about, and nobody here owns them, so I expect they\'re yours.', 'Guard');
   },
@@ -64,7 +64,7 @@ export const LATER: Record<string, (c: Ctx) => Promise<void>> = {
     STAND_INS.map((s) => [
       `stand:${s.id}`,
       async (c: Ctx) => {
-        await c.say(has(c, 'long_night_over') ? s.dawn : s.night, s.name);
+        await c.say(has(c, 'long_night_over') ? s.dawn : has(c, 'ch10_start') ? (s.eve ?? s.night) : s.night, s.name);
         if (s.heals) await chapelRest(c, s.name);
         if (s.shop) await c.shop(s.shop, s.name);
       },
