@@ -173,6 +173,29 @@ try {
   void toCss;
   for (let i = 0; i < 20 && (await busy()); i++) await key('z', 200);
 
+  // the screen turns with a page open: the page stays whole and in the picture, and the game takes the new shape once it is closed
+  {
+    const was = page.viewportSize()!;
+    const box = () => page.evaluate(() => { const c = document.querySelector('#game canvas')!.getBoundingClientRect(); return { l: c.left, t: c.top, r: c.right, b: c.bottom, w: innerWidth, h: innerHeight }; });
+    const inside = (b: Awaited<ReturnType<typeof box>>) => b.l >= -1 && b.t >= -1 && b.r <= b.w + 1 && b.b <= b.h + 1;
+    await open();
+    await page.setViewportSize({ width: was.height, height: was.width });
+    await sleep(500);
+    await shot('20-turned');
+    check(inside(await box()) && (await busy()), 'an open menu stays in the picture when the screen turns wide');
+    await tap('Settings', 300);
+    check(await says('Text speed'), 'and still takes taps where its rows are');
+    await key('x', 300);
+    await key('x', 600);
+    check(await world<boolean>('!w.ui.busy && w.scale.gameSize.width > w.scale.gameSize.height'), 'closed, the game fills the new shape');
+    await open();
+    await page.setViewportSize(was);
+    await sleep(500);
+    check(inside(await box()), 'the same from wide to tall');
+    await key('x', 600);
+    check(await world<boolean>('w.scale.gameSize.width < w.scale.gameSize.height'), 'and tall again');
+  }
+
   // a shop
   await world(`void w.warp('wyn', 17, 11, 'up')`);
   await sleep(1500);

@@ -124,6 +124,7 @@ export class DialScene extends Phaser.Scene {
     this.rows = [];
     this.buttons = [];
     this.ui = new UI(this);
+    this.ui.redraws = () => this.choosing;
     this.b = c?.b ?? startBattle(d.state, d.troop, Math.random, d.edge);
     this.before = c ? c.before : currentMusic();
     if (!c) playMusic(noonBattleSong(d.troop, this.b.boss, d.music));

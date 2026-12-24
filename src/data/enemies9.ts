@@ -40,7 +40,7 @@ export const ENEMIES9: EnemyDef[] = [
       { below: 0.45, text: 'It lifts the great door off its hinges.', power: 1.1, moves: [['chainlash', 2], ['anchordrop', 2], ['attack', 1]], charge: { skill: 'doorslam', every: 4, text: 'The Chainwarden raises the door...' } },
     ], steal: 'elixir' }),
   // the Lampeater: as strong as the dark is deep
-  e({ id: 'lampeater', name: 'The Lampeater', art: 'lampeater', tint: 0x241430, hp: 12800, atk: 331, def: 40, mag: 221, spd: 22, xp: 4800, gold: 3600, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['attack', 2], ['gulp', 2], ['lampspit', 1]], boss: true,
+  e({ id: 'lampeater', name: 'The Lampeater', art: 'lampeater', tint: 0x241430, hp: 13900, atk: 331, def: 40, mag: 221, spd: 22, xp: 4800, gold: 3600, weak: ['holy'], resist: ['dark'], tide: -8, moves: [['attack', 2], ['gulp', 2], ['lampspit', 1]], boss: true,
     mech: { veil: {
       dusk: { mul: 0.45, tint: 0x241430, text: 'The dark closes over it like water.' },
       twilight: { mul: 0.85, tint: 0x6a4478, text: 'Its edges show in the half-light.' },

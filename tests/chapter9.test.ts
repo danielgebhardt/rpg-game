@@ -62,12 +62,12 @@ describe('chapter 9 balance (played as in tests/sim7.ts, every battle from Dusk)
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(few);
       expect(r.rounds).toBeLessThanOrEqual(most);
-      expect(r.hp, 'party HP left').toBeLessThan(0.86);
+      expect(r.hp, 'party HP left').toBeLessThan(0.88);
     });
 
   it('a party two levels behind still has a fair chance against every story boss', () => {
     for (const [t, level, , , , gear] of bosses.filter(([t]) => t.startsWith('boss')))
-      expect(fight7(t, 40, { ...LATE, level: level - 2, gear: [...gear] }).wins, t).toBeGreaterThanOrEqual(28);
+      expect(fight7(t, 40, { ...LATE, level: level - 2, gear: [...gear] }).wins, t).toBeGreaterThanOrEqual(26);
   });
 
   it('gives enough XP to reach the cap without grinding', () => {

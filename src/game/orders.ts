@@ -169,9 +169,9 @@ const heals = (b: Battle, st: GameState, u: Unit): Skill[] =>
     .map((id) => battleSkill(b, id))
     .filter((s) => s.kind === 'heal' && !s.pair && !s.tide && (s.target === 'ally' || s.target === 'allies') && s.power > 0 && canUseSkill(b, u, s));
 
-/** Auto: heal whoever is badly hurt, and otherwise attack, with skills that cost next to nothing. All out: the most damage, whatever it costs. */
+/** Auto: heal whoever is badly hurt, and otherwise attack, with skills that cost next to nothing. All out: the most damage, whatever it costs, but no Dawn Arts. */
 export function autoOrders(b: Battle, st: GameState, mode: AutoMode): Orders {
-  if (mode === 'allout') return allOutActs(b, st);
+  if (mode === 'allout') return allOutActs(b);
   const given: Orders = b.heroes.map(() => undefined);
   const hurt = b.heroes.filter((h) => reach(h) && h.hp < h.mhp * HURT).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp);
   let all = false;
@@ -187,7 +187,7 @@ export function autoOrders(b: Battle, st: GameState, mode: AutoMode): Orders {
     given[best.u.idx] = { kind: 'skill', skill: best.s.id, target: t.idx };
     all = best.s.target === 'allies';
   }
-  return allOutActs(b, st, { given, maxMp: AUTO_MP });
+  return allOutActs(b, { given, maxMp: AUTO_MP });
 }
 
 /** How the party stood when Auto was switched on. */

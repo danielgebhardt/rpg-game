@@ -49,4 +49,4 @@ jobs:
           npx tsx e2e/noonmusic.ts
           npx tsx e2e/noonmusic.ts --2d
       - name: Play a little
-        run: npx tsx e2e/title.ts && npx tsx e2e/menus.ts && npx tsx e2e/saves.ts
+        run: npx tsx e2e/title.ts && npx tsx e2e/menus.ts && npx tsx e2e/saves.ts && npx tsx e2e/orders.ts && npx tsx e2e/autobattle.ts

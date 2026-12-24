@@ -2,7 +2,7 @@
  * What people say once the night has fallen, and after it is over. Each entry stands in front of the person's own script:
  * in the Long Night or the morning after it they say this instead. `busy` hands over to their own script while they still
  * have something to give, ask or tell; `then` goes on with what they are for (a shop, a bed); `own` runs their own script
- * after the line. A person whose own lines still make sense needs no entry (tests/eras.test.ts reads the old ones).
+ * after the line. A person whose own lines still make sense needs no entry (tests/storykeeping.test.ts reads the old ones).
  */
 import type { Ctx } from './scripts';
 import { isNight } from './night';
@@ -169,7 +169,7 @@ export function withEras(scripts: Record<string, Script>): Record<string, Script
   const out = { ...scripts };
   for (const [id, e] of Object.entries(ERAS)) {
     const own = scripts[id];
-    if (!own) continue; // tests/eras.test.ts fails on a name that isn't a script
+    if (!own) continue; // tests/storykeeping.test.ts fails on a name that isn't a script
     out[id] = async (c) => {
       const night = isNight(c.st);
       const line = f(c.st, 'long_night_over') ? e.dawn : night ? e.night : undefined;

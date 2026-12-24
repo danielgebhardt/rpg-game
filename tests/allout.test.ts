@@ -39,7 +39,7 @@ describe('All out', () => {
       for (const t of troops) {
         expect(TROOPS[t], t).toBeTruthy();
         for (let s = 1; s <= 15; s++) {
-          const a = fight(make(), t, s, allOutActs);
+          const a = fight(make(), t, s, (b) => allOutActs(b));
           expect(a.b.over, `${t} seed ${s}`).toBe('win');
           out += a.b.round;
           auto += fight(make(), t, s, plain).b.round;
@@ -56,7 +56,7 @@ describe('All out', () => {
       for (let s = 1; s <= 25; s++) {
         const st = late();
         st.flags.push('bond:kael-lyra:1', 'bond:tobin-vex:1', 'bond:kael-vex:1', 'bond:lyra-tobin:1');
-        const { evs } = fight(st, t, s, allOutActs);
+        const { evs } = fight(st, t, s, (b) => allOutActs(b));
         for (const e of evs) {
           if (e.t === 'act' && e.side === 'hero') acts++;
           if (e.t !== 'fail') continue;
@@ -73,14 +73,14 @@ describe('All out', () => {
     const st = late({ shards: undefined });
     for (const h of st.party) h.mp = 0;
     const b = startBattle(st, 'dka1', rng(1));
-    expect(allOutActs(b, st).every((a) => a?.kind === 'attack')).toBe(true);
+    expect(allOutActs(b).every((a) => a?.kind === 'attack')).toBe(true);
   });
 
   it('does not burn MP on foes a plain attack would finish', () => {
     const st = late();
     const b = startBattle(st, 'dka1', rng(1));
     for (const e of b.enemies) e.hp = 1;
-    const acts = allOutActs(b, st);
+    const acts = allOutActs(b);
     expect(skillsOf(acts)).toEqual([]);
     expect(new Set(acts.map((a) => a?.kind === 'attack' && a.target)).size).toBe(2);
   });
@@ -93,7 +93,7 @@ describe('All out', () => {
       e.weak = ['ice'];
       e.resist = [];
     }
-    const acts = allOutActs(b, st);
+    const acts = allOutActs(b);
     expect(skillsOf(acts).length).toBe(4);
     const lyra = acts[1];
     expect(lyra?.kind === 'skill' && SKILLS[lyra.skill].element).toBe('ice');
@@ -105,20 +105,19 @@ describe('All out', () => {
     const b = startBattle(st, 'dka1', rng(1));
     b.heroes[1].status.sleep = 2;
     b.heroes[3].hp = 0;
-    const acts = allOutActs(b, st);
+    const acts = allOutActs(b);
     expect(acts[1]).toBeUndefined();
     expect(acts[3]).toBeUndefined();
     for (const s of skillsOf(acts)) expect(['phys', 'magic']).toContain(s.kind);
     expect([acts[0], acts[2]].every((a) => a?.kind === 'attack' || a?.kind === 'skill')).toBe(true);
   });
 
-  it('uses a Tide-spending art when it is the biggest hit: a Shard Art at Dusk, a Dawn Art with its partner at Dawn', () => {
+  it('uses a Shard Art when it is the biggest hit, and leaves Dawn Arts to the player', () => {
     const st = late();
     st.flags.push('bond:kael-lyra:1');
-    const at = (tide: number, mp?: number, spd = 1, joined?: string[]) => {
+    const at = (tide: number, mp?: number, spd = 1) => {
       const b = startBattle(st, 'dka1', rng(1), { tide });
       b.tide = tide;
-      b.joined = joined;
       for (const e of b.enemies) {
         e.hp = e.mhp = 1e6;
         e.spd = spd;
@@ -126,20 +125,17 @@ describe('All out', () => {
         e.resist = [];
       }
       if (mp !== undefined) for (const h of b.heroes) h.mp = mp;
-      return allOutActs(b, st);
+      return allOutActs(b);
     };
     const dusk = skillsOf(at(-100)).filter((s) => s.tide);
     expect(dusk.map((s) => s.id)).toEqual(['eclipse']);
-    // Kael's Sunburst, on ATK or MAG, whichever is higher, sweeps a crowd harder than the pair's blow at one foe
     expect(skillsOf(at(100, 8)).filter((s) => s.tide).map((s) => s.id)).toEqual(['sunburst']);
-    st.party[0].attuned = undefined;
-    const dawn = at(100, 8);
-    expect(skillsOf(dawn).filter((s) => s.tide).map((s) => s.id)).toEqual(['dawnbreaker']);
-    // the pair's first of the battle leaves the partner's own turn alone; after that it takes both
-    expect(dawn.filter((a) => a?.kind === 'assist').length).toBe(0);
-    expect(at(100, 8, 1, ['dawnbreaker']).filter((a) => a?.kind === 'assist').length).toBe(1);
     // fast foes would drag the Tide out of the Dawn first and the art would fizzle, so it is left alone
     expect(skillsOf(at(50, 8, 70)).filter((s) => s.tide)).toEqual([]);
+    st.party[0].attuned = undefined;
+    const dawn = at(100, 8);
+    expect(skillsOf(dawn).filter((s) => s.pair)).toEqual([]);
+    expect(dawn.filter((a) => a?.kind === 'assist')).toEqual([]);
   });
 
   it('sweeps a crowd with skills that hit every foe, and turns single-target skills on a lone one', () => {
@@ -155,7 +151,7 @@ describe('All out', () => {
         e.weak = [];
         e.resist = [];
       });
-      return skillsOf(allOutActs(b, st)).map((x) => x.target);
+      return skillsOf(allOutActs(b)).map((x) => x.target);
     };
     const crowd = targets(3);
     const lone = targets(1);
@@ -169,7 +165,7 @@ describe('All out', () => {
     const st = late();
     const b = startBattle(st, 'dkc4', rng(1), { tide: 100 });
     const t0 = performance.now();
-    for (let i = 0; i < 20; i++) allOutActs(b, st);
+    for (let i = 0; i < 20; i++) allOutActs(b);
     expect((performance.now() - t0) / 20).toBeLessThan(30);
   });
 });

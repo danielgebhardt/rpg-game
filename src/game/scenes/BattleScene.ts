@@ -47,6 +47,7 @@ interface BattleData {
   loseOk?: boolean;
   /** a story fight with no way out */
   noRun?: boolean;
+  ends?: Battle['ends'];
   /** a random fight on this map: it opens on the Tide the last one here ended on */
   roam?: string;
   /** a boss met again after the end, this much stronger, and the map it was fought on */
@@ -63,7 +64,8 @@ interface BattleData {
 /** What a redrawn battle can't read from the battle itself. */
 interface Carry {
   b: Battle;
-  round: Round;
+  /** the orders given so far, if they were being given */
+  round?: Round;
   auto: false | AutoMode;
   autoFrom: Standing;
   lastFoe: number;
@@ -210,10 +212,11 @@ export class BattleScene extends Phaser.Scene {
     this.activeHero = -1;
     this.data0 = data;
     this.ui = new UI(this);
+    this.ui.redraws = () => this.choosing;
     // on a computer's screen there is room for a wider row of windows
     this.ui.maxPanel = this.scale.gameSize.width >= 480 ? 460 : 320;
     this.cameras.main.setRoundPixels(true);
-    this.b = carry?.b ?? startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights, noRun: data.noRun, roam: data.roam, memory: data.memory });
+    this.b = carry?.b ?? startBattle(game(), data.troop, Math.random, { tide: data.tide, lights: data.lights, noRun: data.noRun, roam: data.roam, memory: data.memory, ends: data.ends });
     this.townLights = 0;
     this.prevMusic = carry ? carry.prevMusic : currentMusic();
     if (!carry) playMusic(battleSong(data.troop, this.b.boss, data.music));
@@ -243,10 +246,12 @@ export class BattleScene extends Phaser.Scene {
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
     if (W === this.drawn.w && H === this.drawn.h) return false;
+    // orders go along only while they are being given: those of a round already played are done with
+    const round = this.choosing ? this.round : undefined;
     this.choosing = false;
     const carry: Carry = {
       b: this.b,
-      round: this.round,
+      round,
       auto: this.auto,
       autoFrom: this.autoFrom,
       lastFoe: this.lastFoe,

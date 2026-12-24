@@ -758,8 +758,7 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       unlockAudio();
       if (this.ui.busy || this.busy) return;
-      this.joy?.ring.destroy();
-      this.joy?.knob.destroy();
+      this.dropJoy();
       this.joy = {
         active: false,
         ox: p.x,
@@ -1463,9 +1462,10 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ battle + menu
 
   battle(troop: string, o: Parameters<Ctx['battle']>[1] = {}): Promise<'win' | 'lose' | 'escape'> {
-    const { music, tide, loseOk, lights, onward, noRun, roam, memory, at, won } = o;
+    const { music, tide, loseOk, lights, onward, noRun, roam, memory, at, ends, won } = o;
     return new Promise((resolve) => {
       this.busy = true;
+      this.dropJoy();
       sfx('encounter');
       const cam = this.cameras.main;
       cam.flash(90, 255, 255, 255);
@@ -1486,6 +1486,7 @@ export class WorldScene extends Phaser.Scene {
           onward,
           noRun,
           roam,
+          ends,
           won,
           onError: (e: unknown) => this.trouble(e),
           onDone: (r: 'win' | 'lose' | 'escape') => {
@@ -1502,6 +1503,13 @@ export class WorldScene extends Phaser.Scene {
         this.scene.sleep('world');
       });
     });
+  }
+
+  /** Lets go of the joystick. A map that sleeps through a fight never hears the finger lift. */
+  private dropJoy() {
+    this.joy?.ring.destroy();
+    this.joy?.knob.destroy();
+    this.joy = null;
   }
 
   private gameOver() {

@@ -10,7 +10,7 @@ import { boardCalls } from '../core/data/bounties';
 import { areaName, type ExitDir } from '../core/world/legend';
 import { mapBodies } from '../core/world/body';
 import { findPath } from '../core/world/path';
-import type { Memory } from '../core/game/battle';
+import type { Battle, Memory } from '../core/game/battle';
 import { playMusic, sfx, unlockAudio } from '../core/game/audio';
 import { SCRIPTS, type Ctx } from '../core/game/scripts';
 import { game, remember, settings, updateSettings } from '../core/game/session';
@@ -75,6 +75,8 @@ export interface BattleReq {
   onward?: boolean;
   /** no way out: Run and Smoke Balls don't work */
   noRun?: boolean;
+  /** a fight the story means to be lost: over after this many rounds, with this line */
+  ends?: Battle['ends'];
   /** a random fight on this map: it opens on the Tide the last one here ended on */
   roam?: string;
   /** a boss met again after the end, this much stronger, and the map it was fought on */

@@ -12,6 +12,7 @@ import { PickScene } from './game/scenes/PickScene';
 import { settings, updateSettings } from './game/session';
 import { TitleScene } from './game/scenes/TitleScene';
 import { WorldScene } from './game/scenes/WorldScene';
+import type { UI } from './ui/ui';
 
 /**
  * Pixel-perfect scaling: the game draws at a low "logical" resolution (about 270 px wide on a
@@ -67,15 +68,27 @@ function boot() {
     const battle = game.scene.getScene('battle');
     battle.events.on('create', () => (battle.tweens.timeScale = battle.time.timeScale = settings().battleSpeed ?? 1));
   });
+  // A window that is open was laid out for the shape the screen had, and can't be laid out again under somebody's finger. So the
+  // picture keeps that shape, made to fit, until the last window has closed. Battles and titles draw themselves again instead.
+  let held = false;
+  const holds = () => game.scene.getScenes(true).some((s) => (s as { ui?: UI }).ui?.holdsShape);
+  const reshape = () => {
+    const n = metrics();
+    held = holds();
+    const { width, height } = game.scale.gameSize;
+    const fit = Math.min(n.S, (window.innerWidth * n.dpr) / width, (window.innerHeight * n.dpr) / height);
+    const S = held ? fit : n.S;
+    game.registry.set('pxPerCss', n.dpr / S);
+    if (!held) game.scale.resize(n.w, n.h);
+    game.scale.setZoom(S / n.dpr);
+    game.canvas.style.marginLeft = held ? `${Math.max(0, Math.floor((window.innerWidth - (width * S) / n.dpr) / 2))}px` : '';
+    game.scale.updateBounds();
+  };
+  game.events.on('poststep', () => held && !holds() && reshape());
   let pending = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(pending);
-    pending = requestAnimationFrame(() => {
-      const n = metrics();
-      game.registry.set('pxPerCss', n.dpr / n.S);
-      game.scale.resize(n.w, n.h);
-      game.scale.setZoom(n.S / n.dpr);
-    });
+    pending = requestAnimationFrame(reshape);
   });
   (window as unknown as { __rpg: Record<string, unknown> }).__rpg.game = game;
   // test hook: lets the browser checks build a party at a given level

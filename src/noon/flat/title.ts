@@ -30,6 +30,7 @@ export class NoonTitle extends Phaser.Scene {
     applySettings();
     this.card = [];
     this.ui = new UI(this);
+    this.ui.redraws = () => true;
     const { width: W, height: H } = this.scale.gameSize;
     const cx = Math.round(W / 2);
     backdrop(this, { bg: 'desert', skin: 'flats' }, W, H);

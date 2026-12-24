@@ -375,7 +375,10 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('People will freeze either way. I am the only one trying to end it. Give me the Dusk Shard, and I will let you walk home.', 'Lord Morvane');
     if (inParty(c, 'vex')) await c.say('Funny. Everyone keeps asking me for things today. The answer\'s the same.', 'Vex');
     await c.say('Then I will take it.', 'Lord Morvane');
-    await c.battle('boss_morvane_gate', { music: 'morvane', tide: -60, noRun: true, loseOk: true });
+    const bag = { ...c.st.inv };
+    await c.battle('boss_morvane_gate', { music: 'morvane', tide: -60, noRun: true, loseOk: true, ends: { after: 6, text: 'Morvane closes his hand, and every light goes out.' } });
+    // it can't be won, so nothing is used up in it
+    for (const [id, n] of Object.entries(bag)) c.st.inv[id] = Math.max(n, c.st.inv[id] ?? 0);
     healAll(c.st);
     for (const h of c.st.party) h.hp = Math.max(1, Math.round(h.hp * 0.15));
     c.refresh();
