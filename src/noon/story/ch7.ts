@@ -1,7 +1,9 @@
 /** Chapter 7. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { MAPS7 } from '../data/maps7';
+import { ITEMS } from '../data/items';
 import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
-import { by, charm, got, teach } from './ch1';
+import { by, charm, got, teach, pimCoffee } from './ch1';
 import type { Ctx, Script } from './ctx';
 import { asked } from './invite';
 
@@ -18,6 +20,50 @@ const walker = (flag: string, line: string, who: string, mumble: string) => asyn
   await c.say(n ? `Off they go, with both arms out. ${n === 1 ? 'One is' : 'Two are'} still walking about.` : 'Off they go, with both arms out. That is all three. The matron will be glad to have her beds full.');
 };
 const honest = (c: Ctx) => (has(c.st, 'said_yes') ? 'You said that you\'d do it again' : has(c.st, 'said_no') ? 'You said that you weren\'t sure' : 'You asked me what I was frightened of');
+
+/** What Captain Aurel has for them, wherever he is by now: his armor, for news of his shadow; and a word about his glove. */
+export async function aurelOwes(c: Ctx): Promise<boolean> {
+  const { st } = c;
+  if (has(st, 'vote_a') && !has(st, 'aurel_gift')) {
+    await c.say('We met your shadow. He put the lamps back on, on a very bad road. He went first.', 'Juno');
+    await c.say(has(st, 'ch7_done') ? 'He looks down at the ground, and stands a little differently, as if he were making room for somebody.' : 'He looks down at the ground. The long dark captain on the gravel looks back up at him, and, very slightly, squares its shoulders.');
+    await c.say('...Did he? Did HE? Well. Then I suppose that I... Here. I\'ve never worn it. It always felt like somebody else\'s.', 'Captain Aurel');
+    await got(c, 'aurelplate');
+    set(st, 'aurel_gift');
+    return true;
+  }
+  if (has(st, 'pair_done') && !has(st, 'aurel_glove')) {
+    set(st, 'aurel_glove');
+    await c.say('Juno holds out a white glove with gold stitching. He takes his left hand out of his pocket, for the first time since you have known him.');
+    await c.say('I waved. That was all. She came out on the balcony, and I waved, and it went. I\'ve told everybody that it was a duel.', 'Captain Aurel');
+    return true;
+  }
+  return false;
+}
+/** Whatever was left behind in the house at night, which nobody can go back to. */
+async function dropped(c: Ctx): Promise<boolean> {
+  const { st } = c;
+  if (has(st, 'dropped')) return false;
+  set(st, 'dropped');
+  const left = [MAPS7.dream1, MAPS7.dream2, MAPS7.dream3].flatMap((m) => m.chests).filter((x) => !has(st, `chest:${x.id}`));
+  if (!left.length) return false;
+  await c.say('And before you go running off. I found these on the back stairs, after. You will have dropped them, going up and down in the dark like that. I\'ve had them in my apron.', 'Mrs. Thimble');
+  for (const x of left) {
+    set(st, `chest:${x.id}`);
+    if (x.gold) {
+      st.gold += x.gold;
+      c.sfx('chest');
+      await c.say(`Received ${x.gold} gold.`);
+    } else if (x.item) addItem(st, x.item, x.count ?? 1);
+  }
+  const things = new Map<string, number>();
+  for (const x of left) if (x.item) things.set(x.item, (things.get(x.item) ?? 0) + (x.count ?? 1));
+  if (things.size) {
+    c.sfx('chest');
+    await c.say(`Received ${[...things].map(([id, n]) => `${n} x ${ITEMS[id].name}`).join(', ')}.`);
+  }
+  return true;
+}
 
 export const CH7: Record<string, Script> = {
   // ------------------------------------------------------------------ the way there
@@ -49,17 +95,13 @@ export const CH7: Record<string, Script> = {
   aveSign: (c) => c.say('"NORTH: THE PALACE. WEST: BELOW STAIRS. EAST: THE GREEN MAZE. GUESTS ARE REMINDED THAT IT IS NOON." Somebody has crossed out the last line, and then, politely, themselves.'),
   aurel7: async (c) => {
     const { st } = c;
+    if (has(st, 'ch7_done') && await aurelOwes(c)) return;
     if (has(st, 'ch7_done')) return c.say('I was behind the third pillar when it went up. In FRONT of the third pillar. I should like that noted.', 'Captain Aurel');
     if (has(st, 'aurel_gift')) return c.say('He\'s very tall, isn\'t he? At this time of day. I keep looking.', 'Captain Aurel');
     await c.say('Halt. No. Don\'t halt. I\'ve got out of the habit of being sure.', 'Captain Aurel');
     await c.say('You\'re on your own up here.', 'Juno');
     await c.say('They all lay down. My whole guard. One of them said "I\'ll just rest my eyes", and it went along the line like dominoes. I\'d have gone too. But then I thought, somebody ought to stay up with her.', 'Captain Aurel');
-    if (!has(st, 'vote_a')) return;
-    await c.say('We met your shadow. He put the lamps back on, on a very bad road. He went first.', 'Juno');
-    await c.say('He looks down at the ground. The long dark captain on the gravel looks back up at him, and, very slightly, squares its shoulders.');
-    await c.say('...Did he? Did HE? Well. Then I suppose that I... Here. I\'ve never worn it. It always felt like somebody else\'s.', 'Captain Aurel');
-    await got(c, 'aurelplate');
-    set(st, 'aurel_gift');
+    await aurelOwes(c);
   },
   palaceShut: (c) => by(c, 'Captain Aurel', [
     ['met_thimble', 'Not until it\'s laid. Mrs. Thimble would have my buttons. Guests first, and then the seating.'],
@@ -81,18 +123,22 @@ export const CH7: Record<string, Script> = {
   },
   thimble: async (c) => {
     const { st } = c;
+    if (has(st, 'ch7_done') && await dropped(c)) return;
     if (has(st, 'ch7_done')) return c.say('I\'ve got them all up, and I\'ve got them all hats. We\'ve kept a house going through worse. Not MUCH worse. You find her, and you bring her back. She never had her pudding.', 'Mrs. Thimble');
     if (has(st, 'dinner_open')) return c.say('It\'s laid. It\'s hot. She\'s sitting down. If you let it get cold I shall never forgive any of you.', 'Mrs. Thimble');
     if (has(st, 'beat_major')) {
       await c.say('That\'s his list. That\'s the seating. However did you get him to give it up?', 'Mrs. Thimble');
       await c.say('We went after him.', 'Maris');
-      await c.say('Let me see. Forty chairs, and he had put all forty of them at the far end. So that nobody would sit near her. He thought that he was being kind.', 'Mrs. Thimble');
-      await c.say('She takes a pencil from behind one ear. She crosses out thirty-one, and draws eight little circles, and one more, close together, up at the top.');
+      await c.say('Let me see. Sixty chairs, and he had put all sixty of them at the far end. So that nobody would sit near her. He thought that he was being kind.', 'Mrs. Thimble');
+      await c.say('She takes a pencil from behind one ear. She crosses out fifty-one, and draws eight little circles, and one more, close together, up at the top.');
       await c.say('There. THAT\'S a dinner. Go on up, all of you. I\'ll bring the soup.', 'Mrs. Thimble');
       set(st, 'dinner_open');
-      c.refresh();
       await c.say('And if you are going to sit at my table, you\'d better know how it\'s done. Watch my hands.', 'Mrs. Thimble');
-      return teach(c, 'steward', 'Mrs. Thimble');
+      await teach(c, 'steward', 'Mrs. Thimble');
+      // and up they all go
+      await c.fadeOut(400);
+      c.refresh();
+      return c.fadeIn(400);
     }
     if (has(st, 'maze_open')) return c.say('He\'s in the summerhouse, at the back of the maze, with the plan of the table in his waistcoat. He won\'t come out. He says that it isn\'t eight o\'clock.', 'Mrs. Thimble');
     if (has(st, 'met_thimble')) {
@@ -129,7 +175,7 @@ export const CH7: Record<string, Script> = {
   ], 'There\'s a DEW. I put them out and they came in wetter! I stood there and laughed until I had to sit on the basket.'),
   lampboy: (c) => by(c, 'Lamp Boy', [
     ['ch7_done', 'I\'d just lit them. All of them. I\'d JUST lit them.'],
-    ['dinner_open', 'I lit the ones in the dining room! Forty candles! I only set fire to one curtain!'],
+    ['dinner_open', 'I lit the ones in the dining room! Ninety candles! I only set fire to one curtain!'],
   ], 'I\'m the lamp boy. I got the job the day before the noon came. This is my SECOND DAY.'),
   oldmaid: async (c) => {
     if (has(c.st, 'ch7_done')) return c.say('She was a brave little thing. She held up a night all by herself, once, in that nursery, and nobody thought to ask her about it after. I\'ve been sitting here thinking: we should have asked.', 'Old Nurse');
@@ -155,6 +201,7 @@ export const CH7: Record<string, Script> = {
     ['met_thimble', 'He came in through the coal hole! He\'s got the big oven going! He called me "chef"!'],
   ], 'I\'m only the scullery maid. I know how to boil an egg. I know how to boil it for a very long time.'),
   pim7: async (c) => {
+    if (await pimCoffee(c)) return;
     if (has(c.st, 'ch7_done')) return c.say('Seven courses, and she fell asleep after the soup. Best review I\'ve ever had.', 'Pim');
     if (has(c.st, 'dinner_open')) return c.say('OUT. Out of my kitchen! Go and SIT! It\'s going UP!', 'Pim');
     await c.say('It\'s an EVENING meal. Do you understand what that means? I haven\'t cooked an evening meal since we left home. There\'s a whole half of the book that I haven\'t been able to use!', 'Pim');

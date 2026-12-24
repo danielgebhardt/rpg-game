@@ -55,12 +55,12 @@ export const CH4: Record<string, Script> = {
   oda: async (c) => {
     const { st } = c;
     if (await invite(c, 'oda')) return;
-    if (has(st, 'ch4_done')) return c.say('It came in at ten past six, right when your boy said. We all sat on the steps with our feet up and watched it. My mother never saw it from ABOVE in her life.', 'Oda');
+    if (has(st, 'ch4_done')) return c.say('Ten past six, your boy says, when we get one. I\'ve swept the tower steps, all the way up, and I\'ve told everybody which one is theirs. My mother never saw it from ABOVE in her life.', 'Oda');
     if (has(st, 'met_sill')) return c.say('Go and look, then. It\'s north, over the ford. And come back and say it to my face, whichever it is.', 'Oda');
     await c.say('You\'ve come about the tower. You\'ve all got the look. I\'m Oda. That\'s my kiln, and this is my town, and I\'d like you to see it before you say anything.', 'Oda');
     await c.say('It\'s a lovely town.', 'Maris');
     await c.say('It is. Do you know how old the oldest house is? Four hundred days. Before that this was the Reach. The tide came in over it every evening, in the dark, nine miles, faster than a horse.', 'Oda');
-    await c.say('We raked salt between the tides. We slept on stilts. I had two brothers and a husband, and I\'ve a good stretch of flat grey nothing to put flowers on.', 'Oda');
+    await c.say('We raked salt between the tides. We slept on stilts. I had two brothers and a husband, and I\'ve a good stretch of flat gray nothing to put flowers on.', 'Oda');
     await c.say('Then the sun stopped, and the evening didn\'t come, and neither did the water. We waited a week before anybody dared to unpack.', 'Oda');
     await c.say('...', 'Smudge');
     await c.say('My granddaughter is seven. She\'s stopped sleeping with her boots on. So. You\'ve come to put the evening back.', 'Oda');
@@ -83,7 +83,7 @@ export const CH4: Record<string, Script> = {
   jory: async (c) => {
     if (await lookUp(c, 'jory')) return;
     return by(c, 'Jory', [
-      ['ch4_done', 'I ring it! I\'m the one who rings it! Two hours before, then one hour, then like MAD.'],
+      ['ch4_done', 'I\'m going to ring it! I\'m the one who rings it! Two hours before, then one hour, then like MAD. I\'m only allowed to practice with a sock on.'],
       ['met_sill', 'I\'m going to be a tide watcher when I grow up. There isn\'t a tide. It\'s a very easy job.'],
     ], 'If you put your ear on the ground you can hear it. Down under. It isn\'t gone. Nobody believes me.');
   },

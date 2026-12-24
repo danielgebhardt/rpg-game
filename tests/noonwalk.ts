@@ -1,11 +1,12 @@
 /** Walks The Long Noon's maps on paper: where the party can get to, and how. Used by the map tests and the play-through. */
 import type { NoonMap } from '../src/noon/data/maps';
 import { NOON_MAPS } from '../src/noon/data/world';
+import { holds } from '../src/noon/rules/state';
 import { cellAt } from '../src/world/legend';
 
 export interface Place { map: string; x: number; y: number; l: string[]; from?: string }
 const D = [[0, 1], [0, -1], [1, 0], [-1, 0]];
-export const on = (o: { showIf?: string; hideIf?: string }, f: Set<string>) => (!o.showIf || f.has(o.showIf)) && (!o.hideIf || !f.has(o.hideIf));
+export const on = (o: { showIf?: string; hideIf?: string }, f: Set<string>) => (!o.showIf || holds(o.showIf, (x) => f.has(x))) && (!o.hideIf || !holds(o.hideIf, (x) => f.has(x)));
 
 /** What a tile is, remembered: only a gate over it can change that, and walks ask about the same tiles very often. */
 const tiles = new Map<NoonMap, Map<string, { solid: boolean; obj?: string }>>();

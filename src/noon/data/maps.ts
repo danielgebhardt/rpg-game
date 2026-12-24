@@ -186,7 +186,11 @@ export const MAPS1: Record<string, NoonMap> = {
       '#...........#',
       '######X######',
     ],
-    npcs: [{ id: 'baker', x: 3, y: 3, look: 'nw_baker', talk: 'baker' }, { id: 'guest', x: 8, y: 6, look: 'nw_oldman', dir: 'up', talk: 'guest' }],
+    npcs: [
+      // he goes along as the ship's cook, and somebody minds the beds
+      { id: 'baker', x: 3, y: 3, look: 'nw_baker', talk: 'baker', hideIf: 'ch2_start+!ch10_done' }, { id: 'guest', x: 8, y: 6, look: 'nw_oldman', dir: 'up', talk: 'guest', hideIf: 'ch2_start+!ch10_done' },
+      { id: 'guest2', x: 3, y: 3, look: 'nw_oldman', talk: 'guestMinds', showIf: 'ch2_start+!ch10_done' },
+    ],
     warps: [], exit: { to: 'portwyn', tx: 28, ty: 7 }, chests: [], triggers: [],
   },
   headland: {

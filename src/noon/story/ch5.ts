@@ -9,6 +9,17 @@ import type { Ctx, Script } from './ctx';
 const COLORS = ['marigold', 'saffron', 'rosehip'];
 const mixed = (c: Ctx) => COLORS.every((i) => (c.st.inv[i] ?? 0) > 0);
 
+/** What the place is, and who the forty-one are: chapter 5 makes no sense without it. */
+async function thisIsEventide(c: Ctx) {
+  await c.say('You\'re the ones who did the Flats. Everything\'s got a shadow this morning. Mine frightened a patient.', 'Wenna');
+  await c.say('We\'ve come to see what\'s under the tower.', 'Maris');
+  await c.say('It isn\'t a tower here, it\'s a tree. And I am. We are. Forty-one of us, and every one was sent to Eventide because there was nothing else to be done. That\'s what the place was FOR. You came for your last evening. We did them very nicely.', 'Wenna');
+  await c.say('And then there wasn\'t an evening.', 'Smudge');
+  await c.say('And then there wasn\'t an evening. The doctors had all said the same thing: "She\'ll see the sun go down." Well, she can\'t, can she? If it doesn\'t. So nobody went.', 'Wenna');
+  await c.say('We all wrote to her, you know. To say thank you. She came. She sat on the beds. She knows everybody\'s name.', 'Wenna');
+  await c.say('...', 'Maris');
+}
+
 export const CH5: Record<string, Script> = {
   // ------------------------------------------------------------------ the Tall Orchard
   orchardArrive: async (c) => {
@@ -38,9 +49,15 @@ export const CH5: Record<string, Script> = {
     if (await invite(c, 'wenna')) return;
     if (has(st, 'honey_given')) return c.say(has(st, 'ch5_done') ? 'Thirty-eight of them have gone home. HOME. I\'ve had to strip the beds myself, and I\'ve never been so happy to do laundry.' : 'They\'re up and walking about, and they\'re under my feet, and I could sing. Go on up. I won\'t stop you, now.', 'Wenna');
     if (has(st, 'beat_queen')) {
+      // somebody who went to the hive first still hears what this place is
+      if (!has(st, 'met_eventide')) {
+        await thisIsEventide(c);
+        await c.say('I\'d have asked you for a week. There\'s a honey the big bees make, down in the dark of the hive, that\'ll clear the last of the cough. Only I can\'t get... What\'s that all down your front?', 'Wenna');
+        set(st, 'met_eventide');
+      }
       await c.say('You got it. You\'re covered in it. Hold still, that\'s medicine.', 'Wenna');
       await c.say('She goes from bed to bed with a very small spoon. It takes a long time. Nobody makes a joke until the last one is done.');
-      await c.say('It\'s the grey cough. There was never anything the matter with the cure except that it takes a year to work, and they only ever had a night.', 'Wenna');
+      await c.say('It\'s the gray cough. There was never anything the matter with the cure except that it takes a year to work, and they only ever had a night.', 'Wenna');
       await c.say('So it worked. The noon worked.', 'Teo');
       await c.say('It did. I\'ll say so to anyone. She gave me four hundred days that I\'d no right to, and I used every one. And now I\'ve used them. You see?', 'Wenna');
       set(st, 'honey_given');
@@ -52,13 +69,7 @@ export const CH5: Record<string, Script> = {
       return c.say('Go up and do what you came for. I think you\'ll find that she\'s gone ahead of you. She doesn\'t like to be waited for.', 'Wenna');
     }
     if (has(st, 'met_eventide')) return c.say('The hive\'s in the hollow, on the east side. Take the dark honey, from the middle. If it\'s humming, it\'s not honey.', 'Wenna');
-    await c.say('You\'re the ones who did the Flats. Everything\'s got a shadow this morning. Mine frightened a patient.', 'Wenna');
-    await c.say('We\'ve come to see what\'s under the tower.', 'Maris');
-    await c.say('It isn\'t a tower here, it\'s a tree. And I am. We are. Forty-one of us, and every one was sent to Eventide because there was nothing else to be done. That\'s what the place was FOR. You came for your last evening. We did them very nicely.', 'Wenna');
-    await c.say('And then there wasn\'t an evening.', 'Smudge');
-    await c.say('And then there wasn\'t an evening. The doctors had all said the same thing: "She\'ll see the sun go down." Well, she can\'t, can she? If it doesn\'t. So nobody went.', 'Wenna');
-    await c.say('We all wrote to her, you know. To say thank you. She came. She sat on the beds. She knows everybody\'s name.', 'Wenna');
-    await c.say('...', 'Maris');
+    await thisIsEventide(c);
     await c.say('I\'m not asking you to leave it be. I\'m asking for a week. There\'s a honey the big bees make, down in the dark of the hive, that\'ll clear the last of the cough. I can\'t get near it. I\'ve got a bad knee and a sensible nature.', 'Wenna');
     await c.say('We\'ll get it.', 'Juno');
     await c.say('You didn\'t ask what happens if you don\'t.', 'Wenna');
@@ -69,9 +80,16 @@ export const CH5: Record<string, Script> = {
   ilse: async (c) => {
     if (has(c.st, 'colors_quest')) return ilsePaint(c);
     await c.say('She is painting the sun. There is a stack of other paintings leaning on her chair. They are all of the sun, and they are all the same.');
-    await c.say('Four hundred and eleven. I do one a day. I\'ve become very quick at it. There\'s only so much you can say about noon.', 'Ilse');
-    await c.say('You\'ve got a different one today.', 'Smudge');
-    await c.say('I HAVE. It\'s moved! Look, there\'s a SIDE to things! I need a color that I haven\'t needed for a year, and I\'ve let them all dry up. Marigold, and saffron, and rosehips. That\'s how you make an evening.', 'Ilse');
+    if (has(c.st, 'ch10_done')) await c.say('I\'ve seen one, now. I painted it. And look at it! It\'s all wrong round the edges. I\'d let the good colors dry up, and I had to make do.', 'Ilse');
+    else await c.say('Four hundred and eleven. I do one a day. I\'ve become very quick at it. There\'s only so much you can say about noon.', 'Ilse');
+    if (has(c.st, 'ch10_done')) await c.say('There\'s one every day, as long as I\'m here to do them. I want it RIGHT. Marigold, and saffron, and rosehips. That\'s how you make an evening.', 'Ilse');
+    else if (has(c.st, 'ch7_done')) {
+      await c.say('There\'s a different one, at the back.', 'Smudge');
+      await c.say('It MOVED. For a week there was a SIDE to things. Then up it went again. I shall be ready for it the next time. I need a color, and I\'ve let them all dry up. Marigold, and saffron, and rosehips. That\'s how you make an evening.', 'Ilse');
+    } else {
+      await c.say('You\'ve got a different one today.', 'Smudge');
+      await c.say('I HAVE. It\'s moved! Look, there\'s a SIDE to things! I need a color that I haven\'t needed for a year, and I\'ve let them all dry up. Marigold, and saffron, and rosehips. That\'s how you make an evening.', 'Ilse');
+    }
     if (!(await c.ask('You\'re going about the place, aren\'t you? Would you keep an eye out?', 'Ilse'))) return;
     set(c.st, 'colors_quest');
     await ilsePaint(c);
@@ -154,7 +172,7 @@ export const CH5: Record<string, Script> = {
     if ((await c.battle('lanternfly')) !== 'win') return;
     set(c.st, 'beat_fly');
     c.refresh();
-    await c.say('It folds up like a kite, and its lamp goes out, and somewhere above you forty tired birds sit down. The board in Eventide will pay for this.');
+    await c.say('It folds up like a kite, and its lamp goes out, and somewhere above you a great many tired birds sit down. The board in Eventide will pay for this.');
   },
 
   // ------------------------------------------------------------------ the hive

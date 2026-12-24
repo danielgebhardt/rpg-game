@@ -109,6 +109,7 @@ export const PEOPLE: Record<string, Look> = {
   nw_quill: { hair: 0x28202c, clothes: 0x3f8a90, pants: 0x28485a, skin: 0xb08468, accent: 0xf4e8c8 },
   nw_fern: { hair: 0xa8602c, clothes: 0x7aa860, pants: 0x4a6040, skin: 0xf0d0b8, accent: 0xf8f0e0 },
   nw_hale: { hair: 0xe8e8f0, clothes: 0x2a3068, pants: 0x20244a, skin: 0xe0c0a8, accent: 0xe8d070 },
+  nw_moondark: { hair: 0x34345a, clothes: 0x1c1c38, pants: 0x14142a, skin: 0x50508a, accent: 0x9aa4e8 },
   nw_moon: { hair: 0xf4f6ff, clothes: 0xb8c4f0, pants: 0x98a4d8, skin: 0xe4e4f4, accent: 0xffffff },
   // Loft, where everything that blew away has landed, and everybody is wearing some of it
   nw_fettle: { hair: 0xb0a8a0, clothes: 0x4a8a78, pants: 0x7a5a3a, skin: 0xc89068, accent: 0xf0d060, hat: 'bandana', hatColor: 0xd05848 },
@@ -127,6 +128,7 @@ export const PEOPLE: Record<string, Look> = {
   nw_nod: { hair: 0xc8c0d8, clothes: 0x8a90c8, pants: 0x5a5e90, skin: 0xd8a888, accent: 0xffffff },
   nw_wimple: { hair: 0xb86a38, clothes: 0xd8e4f4, pants: 0xd8e4f4, skin: 0xe8b890, accent: 0x6a8ac8 },
   nw_hark: { hair: 0x4a2a20, clothes: 0xc85a48, pants: 0x7a3a38, skin: 0x8a5a40, accent: 0xf4ecd8 },
+  nw_eave: { hair: 0x6a6a90, clothes: 0x44506e, pants: 0x262c44, boots: 0x1a1430, skin: 0x8c86bc, accent: 0xa0c0d8 },
   nw_penumbra: { hair: 0x5a4a78, clothes: 0x3a3058, pants: 0x241c3c, boots: 0x1a1430, skin: 0x8a7ab8, accent: 0xb0a0e0 },
 };
 

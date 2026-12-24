@@ -155,7 +155,10 @@ export function addItem(st: NoonState, id: string, n = 1) {
   st.inv[id] = (st.inv[id] ?? 0) + n;
   if (st.inv[id] <= 0) delete st.inv[id];
 }
-export const has = (st: NoonState, flag: string) => st.flags.includes(flag);
+/** Is this flag set? Also reads `a+b` (both), `!a` (not) and `a+b|c` (either side), for who stands where on a map. */
+export const has = (st: NoonState, flag: string) => holds(flag, (f) => st.flags.includes(f));
+export const holds = (flag: string, on: (f: string) => boolean): boolean => /[+|!]/.test(flag)
+  ? flag.split('|').some((either) => either.split('+').every((f) => (f[0] === '!' ? !on(f.slice(1)) : on(f)))) : on(flag);
 export function set(st: NoonState, flag: string, on = true) {
   if (on && !has(st, flag)) st.flags.push(flag);
   if (!on) st.flags = st.flags.filter((f) => f !== flag);

@@ -113,7 +113,7 @@ export const MAPS4: Record<string, NoonMap> = {
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     npcs: [
-      { id: 'oda', x: 15, y: 7, look: 'nw_oda', dir: 'down', talk: 'oda' },
+      { id: 'oda', x: 15, y: 7, look: 'nw_oda', dir: 'down', talk: 'oda', hideIf: 'beat_glass+!ch4_done|asked_oda+!ch7_done' },
       { id: 'tamsin', x: 29, y: 21, look: 'nw_tamsin', dir: 'down', talk: 'tamsin' },
       { id: 'jory', x: 12, y: 16, look: 'nw_jory', wander: true, talk: 'jory' },
       { id: 'pip4', x: 24, y: 25, look: 'nw_pip', wander: true, talk: 'pip4' },

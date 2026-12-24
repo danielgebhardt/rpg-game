@@ -121,8 +121,8 @@ export const MAPS6: Record<string, NoonMap> = {
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     npcs: [
-      { id: 'tarry', x: 20, y: 16, look: 'nw_tarry', dir: 'down', talk: 'tarry', hideIf: 'stop3' },
-      { id: 'second', x: 35, y: 14, look: 'nw_second', dir: 'down', talk: 'second' },
+      { id: 'tarry', x: 20, y: 16, look: 'nw_tarry', dir: 'down', talk: 'tarry', hideIf: 'stop3|asked_tarry+!ch7_done|beat_sunshade+!ch6_done' },
+      { id: 'second', x: 35, y: 14, look: 'nw_second', dir: 'down', talk: 'second', hideIf: 'stop3+!ch10_done' },
       { id: 'umber', x: 28, y: 19, look: 'nw_umber', dir: 'left', talk: 'umber' },
       { id: 'crier6', x: 10, y: 17, look: 'nw_crier6', wander: true, talk: 'crier6' },
       { id: 'fruit6', x: 13, y: 13, look: 'nw_fruit6', dir: 'right', talk: 'fruit6' },

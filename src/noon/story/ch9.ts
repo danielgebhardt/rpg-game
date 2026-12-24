@@ -1,8 +1,9 @@
 /** Chapter 9. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { aurelOwes } from './ch7';
 import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { sunDown } from './ch10';
-import { by, charm, got } from './ch1';
+import { by, charm, got, pimCoffee } from './ch1';
 import type { Ctx, Script } from './ctx';
 
 const PAIR = ['oddboot', 'oddsock', 'oddglove'];
@@ -11,7 +12,7 @@ const PAIR = ['oddboot', 'oddsock', 'oddglove'];
 export async function riseUp(c: Ctx) {
   const { st } = c;
   if (has(st, 'ch9_start')) {
-    await c.say(has(st, 'ch9_done') ? 'He asked after me? By NAME? ...What did he say, exactly? No. Tell me on the way up.' : 'It\'s a lovely view, isn\'t it? I\'d stopped seeing it.', 'The Moon');
+    await c.say(has(st, 'ch10_done') ? 'We pass on the stairs now, you know. He says "Good evening", and I say "Good morning", and one of these days one of us is going to stop.' : has(st, 'ch9_done') ? 'He asked after me? By NAME? ...What did he say, exactly? No. Tell me on the way up.' : 'It\'s a lovely view, isn\'t it? I\'d stopped seeing it.', 'The Moon');
     if (!(await c.ask('Up to the top?', 'The Moon'))) return;
     return c.warp('cloudroad', 23, 39, 'up');
   }
@@ -48,13 +49,13 @@ export const CH9: Record<string, Script> = {
   skySignA: (c) => c.say('"PALACE, north. GARDENS, east. LOFT, west. DOWN, everywhere else."'),
   skySignB: (c) => c.say('"LOFT. If you have blown away, you are nearly there. Wipe your feet: they are wet."'),
   gardenDoor: (c) => c.say('A gate in the cloud. Beyond it there are gardens, in pieces, with sky between the pieces, and kites tugging at their posts. You\'d want something to hold on with. Somebody in Loft might know.'),
-  aurel9: async (c) => by(c, 'Captain Aurel', [
-    ['ch9_done', 'She said "Hello, Aurel". Just like that. I had a report ready. It was forty pages. I ate a slice of pudding instead.'],
+  aurel9: async (c) => (await aurelOwes(c)) ? undefined : by(c, 'Captain Aurel', [
+    ['ch9_done', 'She said "Hello, Aurel". Just like that. I had a report ready. It was sixty pages. I ate a slice of pudding instead.'],
     ['met_hal9', 'She\'s in there, she\'s well, and she can\'t get past the doormat. I shall sit where she can see the back of my head from the window. It\'s what she\'s used to.'],
     ['beat_cock', 'It has gone quiet. For four hundred days I took that noise for a trumpet. It was a CHICKEN.'],
     ['saw_loft', 'Do you know, I think that my hat is on the roof of that inn. It came off in the spring before last. I\'ve been saluting without it ever since.'],
   ], 'I\'ll follow on. My knees weren\'t issued for this.'),
-  pim9: async (c) => by(c, 'Pim', [
+  pim9: async (c) => (await pimCoffee(c)) ? undefined : by(c, 'Pim', [
     ['ch9_done', 'She had seconds. SECONDS! And the gold one wanted to know what a spoon was for. I\'ve never been so happy in my life.'],
     ['met_hal9', 'She\'s at a table, with nothing on it that you can eat? With ME out here? Go on, then! Get her out! I\'ll keep it cold!'],
     ['saw_loft', 'They\'ve not got an oven. They\'ve got a very warm bit. I\'m making do.'],
@@ -63,6 +64,7 @@ export const CH9: Record<string, Script> = {
   // ------------------------------------------------------------------ Loft
   loftArrive: async (c) => {
     set(c.st, 'saw_loft');
+    c.refresh();
     await c.say('The houses are made of baskets, and the roofs are made of umbrellas. There are hats on all of the hat stands, and all of the hat stands are hats short of a person.');
     await c.say('It\'s everything that ever blew away.', 'Smudge');
     await c.say('That\'s my SCARF. That\'s my scarf from when I was six!', 'Maris');
@@ -220,6 +222,10 @@ export const CH9: Record<string, Script> = {
     await c.say('There are people. They have splendid hats. They turn round to look at you, and between the hat and the collar there isn\'t anything at all.');
     await c.say('It only knows what things look like from ABOVE.', 'Teo');
     await c.say('...It\'s never seen anybody\'s face. Not unless they looked up.', 'Smudge');
+    if (has(c.st, 'met_hal9') || has(c.st, 'beat_like')) return;
+    // the only one here who knows what is upstairs: she isn't to be walked past
+    await c.say('One of them has got a face. She is sitting at the table. She stands up so fast that the chair goes over, and makes no noise.');
+    return CH9.halcyon9(c);
   },
   halcyon9: async (c) => {
     const { st } = c;

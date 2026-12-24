@@ -29,12 +29,21 @@ export const teach = async (c: Ctx, id: CallingId, from: string) => {
 /** Different lines as the chapter goes on: the first whose flag is set speaks. */
 export const by = (c: Ctx, who: string | undefined, lines: [string, string][], otherwise: string) => c.say(lines.find(([f]) => has(c.st, f))?.[1] ?? otherwise, who);
 
+/** Rafe's coffee, from Pim, wherever that is by now. Says whether that was what the visit was about. */
+export async function pimCoffee(c: Ctx): Promise<boolean> {
+  const { st } = c;
+  if (!has(st, 'rafe_asleep') || st.inv.coffee || has(st, 'letter_back')) return false;
+  await c.say('Coffee to wake somebody who\'s been asleep for a year? Give me a minute. Stand back from the pot.', 'Pim');
+  await got(c, 'coffee');
+  return true;
+}
+
 export const CH1: Record<string, Script> = {
   intro: async (c) => {
     await c.say('It has been twenty years since the Long Night. In Port Wyn, people stopped being afraid of the dark a long time ago.');
     await c.say('These days they are mostly just tired of it.');
     await c.fadeIn(900);
-    await c.say('Nine o\'clock. And not so much as a grey bit.', 'Maris');
+    await c.say('Nine o\'clock. And not so much as a gray bit.', 'Maris');
     await c.say('Clock\'s fast.', 'Bram');
     await c.say('All four of them, Grandad?', 'Maris');
     await c.say('They talk to each other. One gets an idea.', 'Bram');
@@ -47,7 +56,7 @@ export const CH1: Record<string, Script> = {
   },
   bram: (c) => by(c, 'Bram', [
     ['smudge', 'Your friend is standing where my shadow goes. No, stay, stay. I wasn\'t using it.'],
-    ['met_tobin', 'Orrin and I shared a boat once. He is the only man I know who apologises to lamps.'],
+    ['met_tobin', 'Orrin and I shared a boat once. He is the only man I know who apologizes to lamps.'],
   ], 'The chapel is up the hill, with the big door. Take the hook. The gulls have been peculiar.'),
   bookshelf: (c) => c.say('"Tides, and How to Be Polite to Them." "The Wreck of the Sensible Decision." A gap where the almanac goes.'),
   mags: (c) => by(c, 'Mags', [
@@ -74,7 +83,7 @@ export const CH1: Record<string, Script> = {
     set(c.st, 'rooster_quest');
   },
   admiral: async (c) => {
-    await c.say('A rooster stands at the edge of the grass, staring at where the sun ought to be.');
+    await c.say(has(c.st, 'ch10_done') ? 'A rooster stands at the edge of the grass, keeping an eye on the sun. He has crowed at it. He would like it to know that he can do it again.' : 'A rooster stands at the edge of the grass, staring at where the sun ought to be.');
     if (!(await c.ask('Pick him up?'))) return;
     set(c.st, 'got_rooster');
     set(c.st, 'rooster_quest');
@@ -95,7 +104,7 @@ export const CH1: Record<string, Script> = {
     const { st } = c;
     if (has(st, 'pinch_done')) return c.say('I went and looked at the spot where he used to sit. It is a very good spot. I may sit in it.', 'Nell');
     if (has(st, 'beat_oldpinch')) {
-      await c.say('You never. Old Pinch? Forty years I have been leaving that crab alone, and he has never once returned the favour.', 'Nell');
+      await c.say('You never. Old Pinch? Thirty years I have been leaving that crab alone, and he has never once returned the favor.', 'Nell');
       set(st, 'pinch_done');
       st.gold += 120;
       c.sfx('chest');
@@ -105,7 +114,7 @@ export const CH1: Record<string, Script> = {
     }
     if (has(st, 'pinch_quest')) return c.say('East beach, and he\'ll be asleep. When that big claw goes up, it comes down on somebody. I\'d take a friend.', 'Nell');
     await c.say('I\'d be out with the pots, but Old Pinch has come up on the east beach. Size of a rowing boat. He had one, once.', 'Nell');
-    await c.say('He used to come up for an hour before dawn and be gone. Now it is before dawn all morning, and he is not leaving.', 'Nell');
+    await c.say(has(st, 'ch1_done') ? 'He used to come up for an hour before dawn and be gone. Then it was before dawn all morning, and he got used to it, and he is not leaving.' : 'He used to come up for an hour before dawn and be gone. Now it is before dawn all morning, and he is not leaving.', 'Nell');
     if (!(await c.ask('Shift him, and there\'s a hundred and twenty gold in it. What do you say?', 'Nell'))) return;
     set(st, 'pinch_quest');
     await c.say('Take a friend. He\'s not polite about numbers, but he can only pinch one of you at a time.', 'Nell');
@@ -159,9 +168,18 @@ export const CH1: Record<string, Script> = {
     await c.shop('portwyn');
   },
   baker: async (c) => {
-    await by(c, 'Pim', [['ch1_done', 'Bread at bread time! I cried in the dough. It\'s saltier, but people like it.']], 'I bake for the morning. I have baked for this one three times.');
+    if (await pimCoffee(c)) return;
+    await by(c, 'Pim', [['ch10_done', 'She had SECONDS. I\'ve written it over the oven. And look, there\'s a morning, and it\'s got bread in it! I\'ll never complain about getting up again. Not until Tuesday.'], ['ch1_done', 'Bread at bread time! I cried in the dough. It\'s saltier, but people like it.']], 'I bake for the morning. I have baked for this one three times.');
     if (!(await c.ask('A bed is 10 gold. Stay a while?', 'Pim'))) return;
     if (c.st.gold < 10) return c.say('Oh, love. Sit by the fire, then. I won\'t tell the book.', 'Pim').then(() => sleep(c));
+    c.st.gold -= 10;
+    await sleep(c);
+  },
+  /** the bed, once Pim has gone to sea */
+  guestMinds: async (c) => {
+    await c.say(has(c.st, 'ch8_done') ? 'I have learned to make bread. I\'d like that made clear to somebody.' : 'I came for one night. I\'ve been left in CHARGE.', 'Guest');
+    if (!(await c.ask('It\'s 10 gold for a bed. It says so on the wall. Stay a while?', 'Guest'))) return;
+    if (c.st.gold < 10) return c.say('Then I shouldn\'t think that it matters. I haven\'t paid, either.', 'Guest').then(() => sleep(c));
     c.st.gold -= 10;
     await sleep(c);
   },
@@ -169,7 +187,7 @@ export const CH1: Record<string, Script> = {
 
   headlandArrive: async (c) => {
     set(c.st, 'saw_headland');
-    await c.say('The lighthouse is lit. It is always lit. But that is not the colour of a lamp.', 'Maris');
+    await c.say('The lighthouse is lit. It is always lit. But that is not the color of a lamp.', 'Maris');
   },
   campfire: async (c) => {
     for (;;) {

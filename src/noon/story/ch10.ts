@@ -1,4 +1,6 @@
 /** Chapter 10, the last. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
+import { chairThanks, halChair } from './chair';
+import { aurelOwes } from './ch7';
 import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { by, got } from './ch1';
@@ -22,7 +24,8 @@ const looking = (c: Ctx) => LOOKERS.filter((l) => has(c.st, `look_${l}`)).length
 export async function lookUp(c: Ctx, who: Looker): Promise<boolean> {
   const { st } = c;
   if (!has(st, 'star_quest') || has(st, `look_${who}`)) return false;
-  await c.say('When it gets dark tonight, would you look up? Just at first. There\'s only going to be one of them, and she\'s nervous.', 'Smudge');
+  await c.say('When it gets dark tonight, would you look up? Just at first. There\'s only one of them, to begin with, and she\'s nervous.', 'Smudge');
+  if (has(st, 'ch10_done')) return lookLate(c, who);
   if (who === 'jory') await c.say('Is there going to be a STAR? I\'ve never seen a star. Tamsin says they\'re like salt. I\'ll look up NOW. I\'ll look up till my neck goes!', 'Jory');
   if (who === 'bedboy') {
     await c.say('I look up all the time. I\'m in bed. It\'s all ceiling. Can they carry me out?', 'Ezra');
@@ -32,11 +35,29 @@ export async function lookUp(c: Ctx, who: Looker): Promise<boolean> {
     await c.say('I gave up on them. Four hundred and forty days I\'ve lain there with a pillow on my face, and I never once thought about the stars. Do you know, I\'d be honored. What\'s her name?', 'Old Man');
     await c.say('Twill.', 'Smudge');
   }
+  return looked(c, who);
+}
+async function looked(c: Ctx, who: Looker): Promise<boolean> {
+  const { st } = c;
   set(st, `look_${who}`);
   c.sfx('chest');
   const n = looking(c);
   await c.say(n === LOOKERS.length ? 'That is three people who will be looking up. Twill, in Dimpsey, would like to know that.' : `${n === 1 ? 'One person' : 'Two people'} will be looking up.`);
   return true;
+}
+
+/** The same favor, once there are nights again. */
+async function lookLate(c: Ctx, who: Looker): Promise<boolean> {
+  if (who === 'jory') await c.say('There was one! Before all the others! I thought that I\'d made it up! I\'ll look for her. I\'ll look for her till my neck goes!', 'Jory');
+  if (who === 'bedboy') {
+    await c.say('They let me stay up for them, now. I always look at the big ones. I never thought about who has to go FIRST.', 'Ezra');
+    await c.say('Nobody does. That\'s what the trouble is.', 'Smudge');
+  }
+  if (who === 'oldgent') {
+    await c.say('I sleep like a stone, these nights. But I could sit up until the first one. Do you know, I\'d be honored. What\'s her name?', 'Old Man');
+    await c.say('Twill.', 'Smudge');
+  }
+  return looked(c, who);
 }
 
 /** On to wherever he is waiting, or to the next place. */
@@ -170,7 +191,7 @@ export const CH10: Record<string, Script> = {
     }
     if (has(st, 'cricket_quest')) return c.say(`${n ? `${n === 1 ? 'One' : 'Two'} of them! I'd know that A flat anywhere.` : 'No sign of them?'} There's one by the water in the hills, there was one who wanted to see the Color Works, and there's one who said he'd just gone round the back.`, 'Maestro Tibb');
     await c.say('He is a very small person with very long legs, in a tail coat, and he is conducting an empty hedge.');
-    await c.say('We are the crickets. We were forty. I have thirty-seven. You can\'t do an evening with thirty-seven, it sounds like a GATE.', 'Maestro Tibb');
+    await c.say('We are the crickets. We were forty. I have thirty-seven. ' + (has(st, 'ch10_done') ? 'We have been doing evenings with thirty-seven. It sounds like a GATE. People are being very nice about it.' : 'You can\'t do an evening with thirty-seven, it sounds like a GATE.'), 'Maestro Tibb');
     if (!(await c.ask('Three of my strings wandered off. They said that nobody was listening. If you should come across them, would you tell them that somebody is?', 'Maestro Tibb'))) return;
     set(st, 'cricket_quest');
     c.refresh();
@@ -194,7 +215,8 @@ export const CH10: Record<string, Script> = {
     await c.say('There is a glow coming from behind the water butt. It goes out when it sees you.');
     await c.say('I\'m not here.', 'Twill');
     await c.say('I do that. It\'s good, isn\'t it?', 'Smudge');
-    await c.say('...I\'m the first one. Every night there\'s got to be a first one, and it\'s me. All of the others come out together. I have to go out there on my OWN, and it\'s not even dark yet, and what if nobody\'s looking?', 'Twill');
+    if (has(st, 'ch10_done')) await c.say('...I\'m the first one. Every night there\'s got to be a first one, and it\'s me. I\'ve done it. I went out there on my OWN, and shut my eyes, and shone. And I don\'t know if there was anybody looking! I didn\'t dare to see!', 'Twill');
+    else await c.say('...I\'m the first one. Every night there\'s got to be a first one, and it\'s me. All of the others come out together. I have to go out there on my OWN, and it\'s not even dark yet, and what if nobody\'s looking?', 'Twill');
     if (!(await c.ask('If I just knew that there\'d be somebody. Two. Three would be a lot. Could you ask?', 'Twill'))) return;
     set(st, 'star_quest');
   },
@@ -328,8 +350,10 @@ export const CH10: Record<string, Script> = {
     await c.say('It is the last mile that is sea. The Noon stands in the bows, holding on to the rail with nothing. Behind you the whole of the sky is on fire, very quietly, and in front there is a line, and over the line there is nothing at all.');
     return c.warp('edge', 9, 14, 'left');
   },
-  aurel10: (c) => by(c, 'Captain Aurel', [['tarry_home', 'He came back. He looked at the straps, and he said, "Third hole". I have been wearing it on the FOURTH.']], 'Eyes front. ...No. Eyes wherever you like. Look at it.'),
+  aurel10: async (c) => (await aurelOwes(c)) ? undefined : by(c, 'Captain Aurel', [
+    ['ch10_done', 'She says "Good night, Aurel", and I say "Good night, ma\'am", and then I go HOME. I have a chair there, and a lamp, and somebody on the wall to talk to.'],['tarry_home', 'He came back. He looked at the straps, and he said, "Third hole". I have been wearing it on the FOURTH.']], 'Eyes front. ...No. Eyes wherever you like. Look at it.'),
   halHome: async (c) => {
+    if (await halChair(c)) return;
     await c.say('I come up at noon, and we have our lunch. Then I go home. I\'ve got a door. I shut it at nine o\'clock, and I leave the curtains open.', 'Halcyon');
     if (await c.ask('There\'s his road, if you\'re going down it. Shall we walk a bit?', 'Halcyon')) return c.warp('westway', 46, 22, 'left');
   },
@@ -345,9 +369,9 @@ export const CH10: Record<string, Script> = {
     await c.say('Two hours after he\'s gone. The young man worked it out. He\'s put a bell up, on your tower. When it rings we all go up and sit on the steps, with something hot.', 'Oda');
     await c.say('On my tower.', 'Halcyon');
     await c.say('It\'s the only high ground for nine miles. I still haven\'t made up my mind if I\'m cross about it. ...There\'s room on the steps, if you\'re ever passing.', 'Oda');
-    await c.say('Teo climbs up to look at the bell, and looks at his watch, and winds it on by one minute, and climbs down. His ears have gone pink. Forty people are clapping.');
+    await c.say('Teo climbs up to look at the bell, and looks at his watch, and winds it on by one minute, and climbs down. His ears have gone pink. The whole of Sill is clapping.');
     await c.say('A very small girl has gone right up to the Noon, and is looking into him with one eye shut.');
-    await c.say('You\'ve got a FACE.', 'Pip');
+    await c.say('You\'ve got a FACE.', 'Bee');
     await c.say('SO HAVE YOU', NOON);
     await c.say('They look at each other for some time, both extremely pleased.');
   },
@@ -392,7 +416,6 @@ export const CH10: Record<string, Script> = {
     await c.say('You always were. I ought to have said so. It\'s only that I missed you so much.', 'Halcyon');
     await c.say('It is a small hug. From some way off you would have said that there was one person there, kneeling, with a very odd shadow.');
     await c.say('I don\'t want to be a nuisance.', 'Tarry');
-    await c.say(`Halcyon has come to the middle of the square, and stopped. There is somebody behind the statue, ${has(c.st, 'chair_done') ? 'sitting in a bronze chair' : 'trying to look like a part of it'}.`);
     await c.say('It\'s only that I\'ve the face for it already. And I\'d have somebody to sit down WITH. I shouldn\'t want to be in the way.', 'Tarry');
     await c.say('Halcyon puts out her hand. She can\'t say anything. She moves her feet apart, a little, to make room.');
     set(c.st, 'tarry_home');
@@ -404,6 +427,8 @@ export const CH10: Record<string, Script> = {
     await c.say('I know. How is it?', 'Maris');
     await c.say('He thinks about it. He holds up his own two hands against the sky, and looks at them.');
     await c.say('Big.', 'Smudge');
+    // she won't be at home to say it
+    if (has(c.st, 'chair_done') && !has(c.st, 'chair_thanks')) return chairThanks(c);
   },
   stopHalfway: async (c) => {
     c.music('noonWalk');
@@ -434,7 +459,7 @@ export const CH10: Record<string, Script> = {
     await c.say('There are notes pushed under the knocker, one on top of another. The one on the top has gone yellow. "Dear Sir, I have left you some soup. Yours, M."');
     await c.say('He reads it. He reads the next one. Then somebody coughs, behind you, out on the water.');
     await c.say('It is only that you never came to the door.', 'The Moon');
-    await c.say('She has come up out of the sea in her good dressing gown. She has done something with her hair. For the first time since there were fish, they are both in the same sky.');
+    await c.say('She has come up out of the sea in her good dressing gown. She has done something with her hair. For the first time since there were fish, they are both in the same sky on purpose.');
     await c.say('GOOD EVENING', NOON);
     await c.say('Good evening.', 'The Moon');
     await c.say('I HEAR YOU ON THE STAIRS. WHEN I AM GOING OUT', NOON);
@@ -516,6 +541,7 @@ export const CH10: Record<string, Script> = {
     c.refresh();
     return ending(c);
   },
+  theNight,
   firstMorning,
   homeAgain,
 };
@@ -565,7 +591,7 @@ async function ending(c: Ctx) {
   await c.say('There is a light on the stairs. It is only a candle. She has got her hand round it, so that it won\'t blow out.');
   await c.say('Hello.', 'Halcyon');
   await c.say('i know you. you were little. you were at a window', NIGHT);
-  await c.say('I was six. My father was out in you. I had a candle, and I was going to stay awake until he came home. And at nine o\'clock I fell asleep, and it went out. And he didn\'t.', 'Halcyon');
+  await c.say('I was nine. My father was out in you. I had a candle, and I was going to stay awake until he came home. And on the very last night I fell asleep, and it went out. And he didn\'t.', 'Halcyon');
   await c.say('Nobody in the room is breathing very much.');
   await c.say('I thought that I\'d done it. I thought so for twenty years. I thought, if I had only stayed up. So when I was grown I got hold of the sun, and I stayed up, and I made everybody else stay up as well.', 'Halcyon');
   await c.say('it was not you. it was not anything that anybody did. i was only very long', NIGHT);
@@ -584,18 +610,30 @@ async function ending(c: Ctx) {
   await c.say('THAT IS HOW IT WORKS', NOON);
   await c.say('He says it slowly, like somebody finding a coat that still fits.');
   await c.say('MOVE UP', NOON);
-  await c.fadeOut(1200);
+  // closing the app from here on comes back to here
+  return c.warp('sunhouse3', 13, 12, 'up', 'theNight');
+}
+
+async function theNight(c: Ctx) {
+  const { st } = c;
+  c.music('noonStars');
+  await c.fadeOut(600);
   await c.say('And it is night.');
   await c.say('It is just an ordinary one. In a town on the Flats a bell rings, and people go up some steps with something hot, and the sea comes in over nine miles of salt, in the dark, faster than a horse. A boy with a stiff neck shouts, "THERE!"');
   await c.say('In a village in the orchard an old woman says, "Well, now that\'s a different sort of blue entirely", and sends somebody indoors for another canvas.');
   await c.say('In Solenne nobody goes to bed at all. They sit out on their steps, and say "good evening" to each other. At eleven a captain says "good night" to a door, and somebody on the other side of it says "good night, Aurel".');
   await c.say('And over all the roofs, from one edge of the world to the other, so big that you couldn\'t see across them, the shadows are out.');
   await c.say('Go on, then! They\'re all up there. That\'s Dwindle, look, that\'s the whole of that HILL. Go on!', 'Maris');
-  await c.say('...You\'ll be all right? Who\'s going to say "mind your head"?', 'Smudge');
-  await c.say('I\'ll say it. I\'ll do your voice.', 'Juno');
+  if (has(st, 'talk:maris-smudge:3')) {
+    await c.say('...You\'ll be all right? Who\'s going to say "mind your head"?', 'Smudge');
+    await c.say('I\'ll say it. I\'ll do your voice.', 'Juno');
+  } else {
+    await c.say('...You\'ll be all right? All of you? Without me?', 'Smudge');
+    await c.say('We\'ll keep your place warm. Not that you\'d notice.', 'Juno');
+  }
   await c.say('He goes up the chimney like smoke. For a moment he is boy-sized against the stars, and then he puts out both of his arms, and there isn\'t an edge to him anywhere.');
   await c.say('It gets to be midnight. Juno makes toast. She makes six slices, and then she makes one very big one, and one with nothing on it, because the night says that it is not sure if it likes things.');
-  await c.say('It is about the time of the third slice that Teo says that he is generally up at midnight, and Juno says yes, she knows, and there isn\'t anything on her list after that. Nobody else hears. The night does. It doesn\'t say anything. It is good at that.');
+  await c.say((has(st, 'talk:juno-teo:3') ? 'It is about the time of the third slice that Teo says that he is generally up at midnight, and Juno says yes, she knows, and there isn\'t anything on her list after that.' : 'It is about the time of the third slice that Teo says that he is generally up at midnight, and Juno says that she isn\'t, as a rule, but that she thinks she could get to like it.') + ' Nobody else hears. The night does. It doesn\'t say anything. It is good at that.');
   await c.say('They tell it stories. They tell it about a lighthouse, and a mouse in the works of a clock. They tell it about the pudding. It asks if there is a story with a morning in it.');
   await c.say('And one by one they all go to sleep. Maris is the last. She only puts her head down for a moment.');
   await c.say('But Halcyon has got the candle. She sits up very straight, with her hand round it, the whole night long. And when at last it goes out it is only because she can see without it.');
