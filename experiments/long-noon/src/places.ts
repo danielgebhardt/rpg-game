@@ -9,6 +9,7 @@ import { fbm, hash2 } from '../../hd2d/src/gfx/noise';
 import type { Skin } from '../../hd2d/src/gfx/skin';
 import type { Mood } from '../../hd2d/src/gfx/stage';
 import type { NoonMap } from '../../../src/noon/data/maps';
+import { pieces } from '../../../src/noon/rules/puzzle';
 import { airOf, DARK, moodOf } from './moods';
 import { ball, puff } from './textures';
 
@@ -176,6 +177,7 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
   const cells = m.rows.map((r, y) => [...r].map((_, x) => cellAt(map, x, y, on)));
   const spans = new Set((m.shadows ?? []).map((s) => `${s.x},${s.y}`));
   const gaps = m.kind === 'cave' || m.kind === 'tower' ? gapsOf(cells) : new Set<string>();
+  const parts = pieces(m, flags);
   const glass = m.skin === 'flats';
   const aloft = m.skin === 'cloud' || m.skin === 'sky';
   // the lamplighter goes round at dusk, once there is one
@@ -191,6 +193,8 @@ function skinFor(m: NoonMap, flags: string[], mood: Mood): Skin {
     ground: { gap: 'n:gap', shade: SPAN.shade, light: SPAN.light, leaf: SPAN.leaf, dye: SPAN.dye, ...look?.ground },
     cells: (x, y) => {
       const c = cells[y][x];
+      const part = parts.get(`${x},${y}`);
+      if (part && !gaps.has(`${x},${y}`)) return { ...c, ...part, ...(part.obj && { obj: `n:${part.obj}` }) };
       if (gaps.has(`${x},${y}`)) return { ...c, base: 'gap', solid: true };
       if (spans.has(`${x},${y}`) && !c.solid) return { ...c, base: m.span ?? 'shade' };
       if (aloft && c.base === 'water') return { ...c, base: 'gap', solid: true };
@@ -426,6 +430,22 @@ export function spans(m: NoonMap, d: Diorama): THREE.Group | undefined {
   const [color, a] = { shade: [0x8060ff, 0.34], light: m.skin === 'moon' ? [0xa8b8ff, 0.5] : [0xffd870, 0.8], leaf: [0xc8f060, 0.2], dye: [0xff9050, 0.5] }[m.span ?? 'shade'] as [number, number];
   for (const s of lit) g.add(pool(s.x + 0.5, 0.05, s.y + 0.5, 1.9, 1.9, color, a));
   return g;
+}
+
+/** Sheets of glass over a drop, each one by itself, so that it can break. */
+export function panes(m: NoonMap) {
+  if (!m.panes) return undefined;
+  const group = new THREE.Group();
+  const all = m.panes.flatMap((p) => p.cells.map(([x, y]) => {
+    const o = new THREE.Group();
+    const g = new Geo();
+    g.box(mat('n:river'), x + 0.5, -0.05, y + 0.5, 0.86, 0.06, 0.86);
+    for (const [dx, dz, w, d] of [[0, -0.44, 0.94, 0.06], [0, 0.44, 0.94, 0.06], [-0.44, 0, 0.06, 0.94], [0.44, 0, 0.06, 0.94]]) g.box(mat('flat', { color: 0xd8fff6, emissive: 0x2c8a84 }), x + 0.5 + dx, -0.05, y + 0.5 + dz, w, 0.075, d);
+    g.build(o);
+    group.add(o);
+    return { p, x, y, o };
+  }));
+  return { group, all };
 }
 
 // ------------------------------------------------------------------ battlegrounds

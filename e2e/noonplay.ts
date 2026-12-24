@@ -4,6 +4,7 @@ import path from 'node:path';
 import { NOON_MAPS } from '../src/noon/data/world';
 import { ITEMS } from '../src/noon/data/items';
 import type { NoonState } from '../src/noon/rules/state';
+import { lampsPath, panesPath, rollsPath } from '../tests/noonsolve';
 import { route, type Place } from '../tests/noonwalk';
 import { phone, serve, sleep } from './lib';
 import { flatHooks } from './noonflat';
@@ -144,7 +145,9 @@ export async function hunt() {
     await sleep(70);
   }
 }
-const LEVERS = new Set(Object.values(NOON_MAPS).flatMap((m) => m.levers ?? []).map((l) => l.flag));
+const ROOMS = (m: (typeof NOON_MAPS)[string]) => [...(m.puzzles ?? []), ...(m.panes ?? []), ...(m.rolls ?? [])].flatMap((p) => ('done' in p ? [p] : []));
+/** what levers and puzzles set: the walk on paper works these out by itself */
+const LEVERS = new Set(Object.values(NOON_MAPS).flatMap((m) => [...(m.levers ?? []).map((l) => l.flag), ...ROOMS(m).map((p) => p.done)]));
 const levers = (f: string[]) => f.filter((q) => LEVERS.has(q)).sort();
 const story = (f: string[]) => f.filter((q) => !LEVERS.has(q));
 
@@ -165,6 +168,49 @@ function crossing(way: Place[], i: number, s: Now): number[] {
   // several levers may turn the same thing: the one beside the party is meant
   const l = NOON_MAPS[at.map].levers?.find((q) => q.flag === flag && Math.abs(q.x - at.x) + Math.abs(q.y - at.y) === 1);
   return l ? [l.x, l.y] : fail(`stood on a way out of ${at.map} and nothing happened`);
+}
+const tapAt = async (x: number, y: number) => {
+  await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
+  await sleep(70);
+  return settle();
+};
+/** Taps a tile until the party stands on it. */
+async function stepTo(x: number, y: number) {
+  for (let n = 0; n < 12; n++) {
+    const s = await tapAt(x, y);
+    if (s.x === x && s.y === y) return;
+  }
+  const s = await look();
+  fail(`stood at ${s.map} ${s.x},${s.y}, not at ${x},${y}`);
+}
+/** Works a whole puzzle out and plays it, the way that a person has to. */
+async function solve(map: string, done: string) {
+  const m = NOON_MAPS[map];
+  const p = ROOMS(m).find((q) => q.done === done)!;
+  const pull = async (f: string) => {
+    const l = m.levers!.find((q) => q.flag === f)!;
+    await walkBeside(map, l.x, l.y, done);
+    await tapAt(l.x, l.y);
+  };
+  if ('order' in p) {
+    // a mistake first: it hushes them all
+    await pull(p.order[1]);
+    if ((await look()).flags.some((f) => p.order.includes(f))) fail(`${done}: a wrong one went on sounding`);
+    for (const f of p.order) await pull(f);
+  } else if ('near' in p) {
+    for (const f of lampsPath(m, p, (await look()).flags.filter((q) => q in p.near).sort())) await pull(f);
+  } else if ('cells' in p) {
+    const { path } = panesPath(p);
+    await stepTo(path[0][0], path[0][1] + 1);
+    for (const [x, y] of path) await stepTo(x, y);
+    await stepTo(path.at(-1)![0], path.at(-1)![1] - 1);
+  } else {
+    for (const { at, apple } of rollsPath(m, p).pushes) {
+      await stepTo(...at);
+      await tapAt(...apple);
+    }
+  }
+  flag(await look(), done);
 }
 const crosses = (way: Place[]) => way.findIndex((p, k) => k > 0 && (p.map !== way[k - 1].map || p.l.join() !== way[k - 1].l.join() || flown(way[k - 1], p)));
 
@@ -193,6 +239,12 @@ export async function go(map: string, x: number, y: number) {
       if (await page.evaluate(([a, b]) => !!(window as any).__rpg.world.floor.personAt(a, b)?.def.wander, [last.x, last.y])) await sleep(200);
       else await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [last.x, last.y]);
     } else {
+      const [at, next] = [way[i - 1], way[i]];
+      const done = next.l.find((f) => !at.l.includes(f) && ROOMS(NOON_MAPS[at.map]).some((p) => p.done === f));
+      if (done) {
+        await solve(at.map, done);
+        continue;
+      }
       const to = crossing(way, i, s);
       await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), to);
     }
@@ -252,14 +304,19 @@ export async function trade(map: string, id: string) {
   }
   return fail(`never done talking to ${id}`);
 }
-/** As `go`, without the tap at the end. */
-export async function walkBeside(map: string, x: number, y: number) {
+/** As `go`, without the tap at the end. `leave`: a puzzle that isn't to be solved on the way. */
+export async function walkBeside(map: string, x: number, y: number, leave?: string) {
   for (let n = 0; n < 60; n++) {
     const s = await settle();
-    const way = route(story(s.flags), { map: s.map, x: s.x, y: s.y, l: levers(s.flags) }, map, x, y);
+    const way = route(story(s.flags), { map: s.map, x: s.x, y: s.y, l: levers(s.flags) }, map, x, y, leave);
     if (way.length === 1) return;
     const i = crosses(way);
     const p = way.at(-1)!;
+    const done = i > 0 && way[i].l.find((f) => !way[i - 1].l.includes(f) && ROOMS(NOON_MAPS[way[i - 1].map]).some((q) => q.done === f));
+    if (done) {
+      await solve(way[i - 1].map, done);
+      continue;
+    }
     await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), i < 0 ? [p.x, p.y] : crossing(way, i, s));
     await sleep(70);
   }

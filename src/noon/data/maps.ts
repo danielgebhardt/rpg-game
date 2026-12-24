@@ -4,6 +4,7 @@
  * flag, and `gates` lay a shadow across a gap, or take it away.
  */
 import type { MapDef, NpcDef } from '../../data/maps';
+import type { Panes, Puzzle, Rolls } from '../rules/puzzle';
 
 export interface FoeSpot {
   id: string;
@@ -20,11 +21,33 @@ export interface FoeSpot {
   flag?: string;
   then?: string;
 }
+export interface Lever {
+  x: number;
+  y: number;
+  flag: string;
+  /** drawn as something other than a lever */
+  as?: 'mirror' | 'chime' | 'comb' | 'bud' | 'rope';
+  /** a bud's petals: what it adds */
+  n?: number;
+  /** a mirror that stands like a \\ until it is turned, not like a / */
+  over?: boolean;
+}
 export interface NoonMap extends Omit<MapDef, 'npcs' | 'battleBg'> {
   npcs: (NpcDef & { look: string })[];
   foes?: FoeSpot[];
   /** several may share a flag: any of them turns it */
-  levers?: { x: number; y: number; flag: string }[];
+  levers?: Lever[];
+  /** what those levers do beyond turning their flag (rules/puzzle.ts) */
+  puzzles?: Puzzle[];
+  /** floors of thin panes, to be crossed in one go */
+  panes?: Panes[];
+  /** rooms of apples and hollows, and where a game that was closed among them goes on */
+  rolls?: Rolls[];
+  wayIn?: [number, number];
+  /** the tiles a beam falls on while their flag is set */
+  lit?: { x: number; y: number; flag: string }[];
+  /** posts and stones with something to read on them; `n`: that many notches, to be seen from afar */
+  notes?: { x: number; y: number; text: string; n?: number }[];
   /**
    * kites on posts, that carry the party over a gap the way the wind blows: to `on` while `flag` is set, to `off` while it
    * isn't, nowhere if there is nothing that way. `axis`: which way it pulls (x: on = east, y: on = south).

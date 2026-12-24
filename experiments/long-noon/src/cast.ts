@@ -1,7 +1,7 @@
 /** Sprite sheets of The Long Noon's people, heroes and foes: who they are built like, and what they carry. */
 import { HERO_IDS, HEROES } from '../../../src/noon/data/heroes';
 import { FOE_ART } from '../../../src/noon/art/foes';
-import { PEOPLE, rooster, sunNear } from '../../../src/noon/art/people';
+import { bigApple, PEOPLE, rooster, sunNear } from '../../../src/noon/art/people';
 import type { CallingId } from '../../../src/noon/data/callings';
 import { CALLINGS } from '../../../src/noon/data/callings';
 import type { PixelCanvas } from '../../../src/engine/pixel';
@@ -158,7 +158,7 @@ for (const id of HERO_IDS) {
 export const fighter = (id: string, calling: CallingId) => anyFighter(`${id}:${CALLINGS[calling].weapon}`);
 
 /** Whoever isn't built like a person: one picture, whichever way they face. */
-const ODD: Record<string, { art: () => PixelCanvas; px: number; lit?: boolean }> = { nw_rooster: { art: () => rooster()[0], px: 58 }, nw_noon: { art: sunNear, px: 46, lit: true } };
+const ODD: Record<string, { art: () => PixelCanvas; px: number; lit?: boolean }> = { nw_rooster: { art: () => rooster()[0], px: 58 }, nw_noon: { art: sunNear, px: 46, lit: true }, nw_apple: { art: bigApple, px: 40 } };
 const odd = new Map<string, Sheet>();
 export function person(look: string): Sheet {
   const o = ODD[look];

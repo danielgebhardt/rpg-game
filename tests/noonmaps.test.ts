@@ -102,23 +102,34 @@ describe('maps', () => {
       steps: [[['beat_aurel'], [at('meridian3', 'engine'), at('meridian3', 'ysolt'), at('meridian2', 'clerk')], []]], end: ['beat_aurel', 'beat_engine'],
     },
     {
-      name: 'chapter 4', from: { map: 'flats', x: 31, y: 38 }, maps: ['flats', 'sill', 'sill_shop', 'sill_kiln', 'glasscave', 'ftower1', 'ftower2', 'ftower3'],
+      name: 'chapter 4', from: { map: 'flats', x: 31, y: 38 }, maps: ['flats', 'sill', 'sill_shop', 'sill_kiln', 'glasscave', 'coolhall'], within: ['flats', 'sill', 'sill_shop', 'sill_kiln', 'glasscave', 'coolhall'],
       steps: [
-        [['ch4_start'], [at('flats', 'dunn'), at('sill', 'oda'), at('sill', 'tamsin'), 'sill_kiln:6,5', 'flats:22,3', at('glasscave', 'undertow')], ['ftower1:16,30']],
-        [['ch4_start', 'met_sill', 'b_devil', 'b_thorn'], [at('flats', 'devil'), at('flats', 'thorn'), at('ftower3', 'burning')], []],
-        [['ch4_start', 'met_sill', 'beat_undertow', 'beat_glass'], ['glasscave:29,5', at('ftower3', 'oda2')], []],
+        [['ch4_start'], [at('flats', 'dunn'), at('sill', 'oda'), at('sill', 'tamsin'), 'sill_kiln:6,5', 'flats:22,3', at('glasscave', 'undertow'), at('coolhall', 'n_coo4')], ['flats:22,2']],
+        [['ch4_start', 'met_sill', 'b_devil', 'b_thorn'], [at('flats', 'devil'), at('flats', 'thorn'), 'flats:22,2'], []],
+        [['ch4_start', 'met_sill', 'beat_undertow', 'beat_glass'], ['glasscave:29,5'], []],
       ],
       end: ['ch4_start', 'met_sill', 'beat_undertow', 'beat_glass'],
     },
+    { name: 'chapter 4, the first mirrors', from: { map: 'ftower1', x: 16, y: 25 }, maps: ['ftower1'], within: ['ftower1'], steps: [[['met_sill'], ['ftower1:16,3'], []]], end: ['met_sill'] },
+    { name: 'chapter 4, the second mirrors', from: { map: 'ftower1b', x: 14, y: 30 }, maps: ['ftower1b'], within: ['ftower1b'], steps: [[['met_sill'], ['ftower1b:14,3'], []]], end: ['met_sill'] },
     {
-      name: 'chapter 5', from: { map: 'orchard', x: 24, y: 41 }, maps: ['orchard', 'eventide', 'ev_ward', 'ev_shop', 'ev_ilse', 'hive', 'trunk1', 'trunk2', 'trunk3'],
+      name: 'chapter 4, the top of the tower', from: { map: 'ftower2', x: 18, y: 31 }, maps: ['ftower2', 'ftower3'], within: ['ftower2', 'ftower3'],
+      steps: [[['met_sill'], [at('ftower3', 'burning')], []], [['met_sill', 'beat_glass'], [at('ftower3', 'oda2')], []]], end: ['met_sill', 'beat_glass'],
+    },
+    {
+      name: 'chapter 5', from: { map: 'orchard', x: 24, y: 41 }, maps: ['orchard', 'eventide', 'ev_ward', 'ev_shop', 'ev_ilse'], within: ['orchard', 'eventide', 'ev_ward', 'ev_shop', 'ev_ilse'],
       steps: [
-        [['ch5_start'], [at('orchard', 'dunn2'), at('eventide', 'wenna'), at('eventide', 'ilse'), at('eventide', 'rowan'), at('hive', 'queen')], ['trunk1:17,32']],
-        [['ch5_start', 'beat_queen', 'honey_given', 'b_magpie', 'b_fly'], [at('orchard', 'magpie'), at('orchard', 'kite'), at('trunk3', 'everbloom')], []],
-        [['ch5_start', 'beat_queen', 'honey_given', 'beat_ever'], [at('trunk3', 'ilse2'), at('trunk3', 'rowan2')], []],
+        [['ch5_start'], [at('orchard', 'dunn2'), at('eventide', 'wenna'), at('eventide', 'ilse'), at('eventide', 'rowan'), 'orchard:39,21', 'orchard:31,30'], ['orchard:22,7']],
+        [['ch5_start', 'beat_queen', 'honey_given', 'b_magpie', 'b_fly'], [at('orchard', 'magpie'), at('orchard', 'kite'), 'orchard:22,7'], []],
         [['ch5_start', 'beat_queen', 'honey_given', 'beat_ever', 'ch5_done'], [at('eventide', 'ilse3')], []],
       ],
       end: ['ch5_start', 'beat_queen', 'honey_given', 'beat_ever'],
+    },
+    { name: 'chapter 5, the hive', from: { map: 'hive', x: 18, y: 32 }, maps: ['hive'], within: ['hive'], steps: [[['ch5_start'], [at('hive', 'queen')], []], [['beat_queen'], [at('hive', 'n_hiv3')], []]], end: ['ch5_start'] },
+    { name: 'chapter 5, the cellar', from: { map: 'cellar5', x: 8, y: 46 }, maps: ['cellar5'], within: ['cellar5'], steps: [[['ch5_start'], [at('cellar5', 'n_cel2')], []]], end: ['ch5_start'] },
+    {
+      name: 'chapter 5, the tree', from: { map: 'trunk1', x: 17, y: 31 }, maps: ['trunk1', 'trunk2', 'trunk3'], within: ['trunk1', 'trunk2', 'trunk3'],
+      steps: [[['honey_given'], [at('trunk3', 'everbloom')], []], [['honey_given', 'beat_ever'], [at('trunk3', 'ilse2'), at('trunk3', 'rowan2')], []]], end: ['honey_given', 'beat_ever'],
     },
     {
       name: 'chapter 6', from: { map: 'under', x: 26, y: 40 }, maps: ['under', 'ennelos', 'en_play', 'en_shop', 'en_school', 'en_lady', 'stillwater'], within: ['under', 'ennelos', 'en_play', 'en_shop', 'en_school', 'en_lady', 'stillwater'],
@@ -236,7 +247,7 @@ describe('maps', () => {
       expect(missing(r, want)).toEqual([]);
     });
   });
-  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['ch4_start', 'met_sill'], { map: 'flats', x: 31, y: 38 }, 3], ['trunk3', ['ch5_start', 'honey_given'], { map: 'orchard', x: 24, y: 41 }, 2], ['nadir3', ['nadir_open'], { map: 'nadir1', x: 19, y: 31 }, 2], ['stair2', ['stair_open'], { map: 'stair1', x: 19, y: 35 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
+  it.each([['light3', ['started', 'met_tobin', 'smudge'], { map: 'pw_home', x: 7, y: 5 }, 2], ['becalm2', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 1], ['becalm3', [...DAY2, 'met_halfway'], { map: 'halfway', x: 16, y: 26 }, 3], ['cistern2', ['ch3_start'], { map: 'cistern1', x: 17, y: 31 }, 1], ['meridian3', ['beat_aurel'], { map: 'meridian1', x: 16, y: 27 }, 1], ['ftower3', ['met_sill'], { map: 'ftower2', x: 18, y: 31 }, 3], ['trunk3', ['honey_given'], { map: 'trunk2', x: 19, y: 32 }, 2], ['nadir3', ['nadir_open'], { map: 'nadir1', x: 19, y: 31 }, 2], ['stair2', ['stair_open'], { map: 'stair1', x: 19, y: 35 }, 2]] as [string, string[], { map: string; x: number; y: number }, number][])('%s is shut until some levers are pulled', (goal, flags, from, n) => {
     const seen = [...explore(flags, from, `${goal}:-1,-1`, CHAPTERS.find((c) => c.maps.includes(goal))!.maps).seen.values()].filter((s) => s.map === goal);
     expect(seen.length).toBeGreaterThan(0);
     expect(Math.min(...seen.map((s) => s.l.length))).toBeGreaterThanOrEqual(n);

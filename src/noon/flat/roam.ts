@@ -18,7 +18,8 @@ import type { FoeSpot, NoonMap } from '../data/maps';
 import { NOON_MAPS } from '../data/world';
 import { FOES, TROOPS } from '../data/foes';
 import { outclassed, pay, playScene, takeChest } from '../playing';
-import { D, Floor, nightX, pull, toward, type P } from '../rules/floor';
+import { comeIn, D, Floor, nightX, pull, toward, type P, type Stander } from '../rules/floor';
+import { applesOf } from '../rules/puzzle';
 import { startBattle, type Battle } from '../rules/battle';
 import { has, set } from '../rules/state';
 import { autosaveNews } from '../save';
@@ -34,14 +35,14 @@ import { rollCredits } from './credits';
 import { bigThings } from './scenery';
 import { Strip } from './strip';
 import { foe, person, picture } from './tex';
-import { FIRST, skinned } from './tiles';
+import { FIRST, sheet, skinned } from './tiles';
 
 const STEP = 165;
 const FRAME: Record<Dir, number> = { down: 0, up: 3, right: 6, left: 6 };
 const MARK = DEPTH_UI - 90;
 
 interface Walker extends P { spr: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image; dir: Dir; stride: number; bias: number; /** hangs in the air */ lofty?: boolean }
-interface Person extends Walker { def: NoonMap['npcs'][number]; home: P; next: number; moving: boolean }
+interface Person extends Walker { def: Stander['def']; home: P; next: number; moving: boolean }
 interface Beast extends Walker { spot: FoeSpot; next: number; moving: boolean; chasing: boolean; stunned: number; gone: boolean; alert?: Phaser.GameObjects.BitmapText }
 
 export interface RoamData { map?: string; x?: number; y?: number; dir?: Dir; then?: string }
@@ -79,6 +80,8 @@ export class RoamScene extends Phaser.Scene {
   /** everything that is drawn from flags, and torn down when they change */
   private props: Phaser.GameObjects.GameObject[] = [];
   private builtFor = '';
+  /** the panes of a floor that breaks */
+  private sheets: { p: NonNullable<NoonMap['panes']>[number]; x: number; y: number; img: Phaser.GameObjects.Image }[] = [];
   private curtain?: Phaser.GameObjects.Rectangle;
   /** counts maps entered: a script begun on another map no longer decides who may move */
   private visit = 0;
@@ -99,6 +102,7 @@ export class RoamScene extends Phaser.Scene {
     this.visit++;
     this.ui = new UI(this);
     this.map = NOON_MAPS[st.map];
+    comeIn(this.map);
     this.cameras.main.setRoundPixels(true);
     this.build();
     this.headStart();
@@ -153,7 +157,7 @@ export class RoamScene extends Phaser.Scene {
     const m = this.map;
     this.objects = undefined as never;
     this.lay();
-    this.people = m.npcs.map((def) => ({ ...this.walker(person(this, def.look), def.x, def.y, def.dir ?? 'down'), def, home: { x: def.x, y: def.y }, next: this.time.now + 1000 + Math.random() * 2500, moving: false }));
+    this.people = [...m.npcs, ...applesOf(m, new Set(st.flags))].map((def) => ({ ...this.walker(person(this, def.look), def.x, def.y, def.dir ?? 'down'), def, home: { x: def.x, y: def.y }, next: this.time.now + 1000 + Math.random() * 2500, moving: false }));
     this.beasts = (m.foes ?? []).map((spot) => {
       const lead = TROOPS[spot.troop][0];
       const w = this.walker(foe(this, lead), spot.x, spot.y, 'down');
@@ -178,7 +182,7 @@ export class RoamScene extends Phaser.Scene {
     const on = (f?: string) => (f && has(noon(), f) ? 1 : 0);
     const m = this.map;
     const big = m.id === 'darkcoast' ? ['beat_lure', 'beat_dark', 'ch8_done'] : m.id === 'avenue' ? ['ch7_done'] : [];
-    const sets = [...big, 'ch10_done', 'stop4', 'hr_evening', 'hr_night', ...(m.gates ?? []).map((g) => g.flag), ...(m.levers ?? []).map((l) => l.flag), ...(m.objects ?? []).map((o) => o.emptyIf), ...m.warps.map((w) => w.showIf)];
+    const sets = [...big, 'ch10_done', 'stop4', 'hr_evening', 'hr_night', ...(m.gates ?? []).map((g) => g.flag), ...(m.levers ?? []).map((l) => l.flag), ...(m.lit ?? []).map((l) => l.flag), ...(m.objects ?? []).map((o) => o.emptyIf), ...m.warps.map((w) => w.showIf)];
     return sets.map(on).join('');
   }
 
@@ -224,6 +228,8 @@ export class RoamScene extends Phaser.Scene {
       if (b.glow) this.lightAt(b.x * T, b.y * T - s.height / 2, b.glow.tint, b.glow.size, b.glow.alpha);
     }
     this.lightUp();
+    this.sheets = (m.panes ?? []).flatMap((p) => p.cells.map(([x, y]) => ({ p, x, y, img: this.keep(this.add.image(x * T, y * T, picture(this, 'noonpane', sheet)).setOrigin(0).setDepth(-8)) })));
+    this.glaze();
     this.exits.forEach((g) => this.markExit(g));
     areas.forEach((a) => a.sign && this.plate(a.sign, a.cells[0], a.dir, areaName(NOON_MAPS[a.to] as unknown as MapDef)));
     for (const d of sideDoors(this.plain, flags)) {
@@ -242,6 +248,15 @@ export class RoamScene extends Phaser.Scene {
       // the line runs on past the map's edges, and is soft for a tile either side
       const g = this.keep(this.add.graphics().setDepth(DEPTH_UI - 101));
       for (let i = 0; i < 6; i++) g.fillStyle(0x0a0c38, 0.1).fillRect(night * T - 12 + i * 5, -2000, 8000, 6000);
+    }
+  }
+
+  /** Shows each pane as it is: whole, broken, or set for good. */
+  private glaze() {
+    for (const { p, x, y, img } of this.sheets) {
+      const is = this.floor.pane(p, x, y);
+      this.cells[y][x].solid = is === 'gone';
+      img.setVisible(is !== 'gone').setTint(is === 'set' ? 0xffe8b0 : 0xffffff);
     }
   }
 
@@ -668,6 +683,21 @@ export class RoamScene extends Phaser.Scene {
   }
 
   private async arrived() {
+    const on = this.trail[0] && this.floor.tread(this.trail[0]);
+    if (on?.is) {
+      if (on.tell) this.ui.toast(on.tell);
+      if (on.back) {
+        this.stop();
+        this.dropJoy();
+        this.cameras.main.shake(200, 0.006);
+        this.trail = [];
+        Object.assign(this.me, on.back);
+        Object.assign(noon(), on.back);
+        this.put(this.me);
+      }
+      if (on.is === 'done' || on.back) this.refresh();
+      this.glaze();
+    }
     const out = this.floor.leaves();
     if (out) {
       this.stop();
@@ -811,6 +841,7 @@ export class RoamScene extends Phaser.Scene {
     if (this.busy || this.ui.busy || this.moving) return;
     const { x, y } = this.floor.ahead();
     const n = this.floor.personAt(x, y);
+    if (n?.def.rolls) return this.shove(n);
     if (n) {
       this.floor.greet(n);
       this.stand(n, 0);
@@ -829,17 +860,34 @@ export class RoamScene extends Phaser.Scene {
     }
     const lever = this.floor.leverAt(x, y);
     if (lever) {
-      pull(lever.flag);
+      const says = lever.as === 'rope' ? this.floor.rewind(lever.flag) : pull(this.map, lever.flag);
+      if (lever.as === 'rope') for (const a of this.people) this.put(a);
       this.cameras.main.shake(120, 0.004);
       this.refresh();
-      return this.run('leverFirst');
+      if (says) this.ui.toast(says);
+      return lever.as ? undefined : this.run('leverFirst');
     }
     const kite = this.floor.rideAt(x, y);
     if (kite) return this.fly(kite);
     const sign = this.signAt(x, y);
     if (sign) return this.tell(`The sign points ${{ up: 'north', down: 'south', left: 'west', right: 'east' }[sign.dir]}: ${NOON_MAPS[sign.to].name}.`);
+    const note = this.floor.noteAt(x, y);
+    if (note) return this.tell(note.text);
     const o = this.floor.thingAt(x, y);
     if (o) return this.run(o.script);
+  }
+
+  /** Pushes an apple, and waits until it has stopped. */
+  private async shove(n: Person) {
+    const go = this.floor.shove(n);
+    if (!go) return sfx('bump');
+    this.busy = true;
+    sfx('run');
+    await new Promise<void>((r) => this.slide(n, go.ms, r));
+    this.busy = false;
+    const says = go.lands();
+    this.refresh();
+    if (says) this.ui.toast(says);
   }
 
   /** Holds on to a kite, and is let go of wherever the wind was going. */

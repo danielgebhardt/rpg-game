@@ -157,6 +157,17 @@ export function rooster(): PixelCanvas[] {
   return Array.from({ length: 9 }, one);
 }
 
+/** An apple from the Tall Orchard: up to a grown person's chest, and heavier than it looks. */
+export function bigApple(): PixelCanvas {
+  const p = new PixelCanvas(18, 20);
+  p.ellipse(8.5, 11.5, 7.6, 7.4, (nx, ny) => { const d = Math.hypot(nx + 0.35, ny + 0.4); return d < 0.35 ? 0xffb090 : d < 0.85 ? 0xe85838 : d < 1.2 ? 0xc83c2c : 0x942424; });
+  p.ellipse(8.5, 5, 3, 1.2, 0x7a2420);
+  p.rect(8, 1, 2, 5, 0x6a4424);
+  p.poly([[10, 3], [14, 0], [16, 2], [12, 4]], 0x7ca838);
+  p.outline(0x3a1010);
+  return p;
+}
+
 /** The sun, come down for a walk: about as tall as a tall person, gold, and a little worried. */
 export function sunNear(): PixelCanvas {
   const p = new PixelCanvas(80, 84);

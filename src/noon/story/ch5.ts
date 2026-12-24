@@ -31,7 +31,7 @@ export const CH5: Record<string, Script> = {
     await c.say('...No. Nothing is.', 'Smudge');
     await c.say('West for Eventide. Wipe your feet. They\'re not well there, and they\'re very nice about it.', 'Griff');
   },
-  orchardSign: (c) => c.say('WEST: EVENTIDE. NORTH: THE GRANDFATHER (A TREE). EAST: BEES. The word BEES has been underlined by several different people.'),
+  orchardSign: (c) => c.say('WEST: EVENTIDE. NORTH: THE GRANDFATHER (A TREE). EAST: BEES. ALSO EAST, BUT QUIETER: THE APPLE CELLAR. The word BEES has been underlined by several different people.'),
   picker: (c) => by(c, 'Apple Picker', [
     ['ch5_done', 'One came down by itself! Thump! I\'d forgotten they did that. I\'d been up there with a SAW.'],
   ], 'One apple feeds all of us for two weeks. It took nine men and a rope. It\'s a bit bland, I\'ll be honest.'),
@@ -163,6 +163,7 @@ export const CH5: Record<string, Script> = {
     set(c.st, 'saw_hive');
     await c.say('It\'s dark, and warm, and the whole floor is humming one low note.');
     await c.say('That\'s a B flat. I\'m sorry. It is, though.', 'Teo');
+    await c.say('Some of the cells in the floor can be lit. Touch one, and the ones next to it change as well.', 'Maris');
     await c.say('They\'re tired. Bees sleep at night. They\'ve been flying for a year because nobody told them to stop.', 'Smudge');
   },
   queenbee: async (c) => {
@@ -188,6 +189,13 @@ export const CH5: Record<string, Script> = {
     set(c.st, 'saw_trunk');
     await c.say('It\'s hollow, and there are stairs in it. Somebody small has been up them lately, with paint on their shoes.');
     await c.say('She\'s EIGHTY-EIGHT.', 'Juno');
+    await c.say('The stairs are broken here. But it\'s still growing. When a bud opens, the sap goes up, and then there\'s a new leaf somewhere.', 'Teo');
+  },
+  cellarArrive: async (c) => {
+    set(c.st, 'saw_cellar');
+    await c.say('Somebody has dug a cellar under the orchard. There are apples in it as high as your chest, and holes in the floor that you could lose a cart in.');
+    await c.say('Did they roll into the holes, or did somebody put them there?', 'Smudge');
+    await c.say('It doesn\'t matter. An apple in a hole is a floor.', 'Juno');
   },
   leavesArrive: async (c) => {
     set(c.st, 'saw_leaves');

@@ -71,6 +71,7 @@ await finish(async () => {
     await shot('05-tower');
     await hunt();
     await to('ftower1', 'n_ftw2');
+    await shot('05-mirrors');
     for (const c of ['n_ftw3', 'n_ftw4']) await to('ftower2', c);
     await shot('06-beams');
     await hunt();
@@ -79,6 +80,9 @@ await finish(async () => {
     await wear({ mirrorcloak: 1800 });
     tell('the beams', await look());
     await camp();
+    // floor by floor, as every state of two floors of mirrors at once takes long to work out
+    await go('ftower1', 16, 3);
+    await go('ftower1b', 14, 3);
     await to('ftower3', 'n_ftw8');
     await shot('07-top');
     s = await to('ftower3', 'burning');
@@ -99,6 +103,11 @@ await finish(async () => {
     flag(s, 'b_thorn');
     flag(await to('flats', 'thorn'), 'beat_thorn');
     flag(await go('sill', 14, 16), 'paid_thorn');
+    // the optional floor, room after room
+    await to('coolhall', 'n_coo1');
+    await shot('09-panes');
+    for (const c of ['n_coo2', 'n_coo3', 'n_coo4']) await to('coolhall', c);
+    await rest('sill', 21, 11);
     for (const n of ['oda', 'jory', 'pip4', 'kilnman', 'tamsin']) await to('sill', n);
     await to('flats', 'raker');
     s = await to('flats', 'dunn');

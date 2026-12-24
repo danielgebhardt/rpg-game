@@ -21,7 +21,8 @@ import { FOES, TROOPS } from '../../../src/noon/data/foes';
 import type { FoeSpot, NoonMap } from '../../../src/noon/data/maps';
 import { NOON_MAPS } from '../../../src/noon/data/world';
 import { outclassed, pay, playScene, takeChest } from '../../../src/noon/playing';
-import { D, Floor, pull, toward, type P } from '../../../src/noon/rules/floor';
+import { comeIn, D, Floor, pull, toward, type P, type Stander } from '../../../src/noon/rules/floor';
+import { applesOf } from '../../../src/noon/rules/puzzle';
 import { startBattle } from '../../../src/noon/rules/battle';
 import { has, set } from '../../../src/noon/rules/state';
 import { autosaveNews } from '../../../src/noon/save';
@@ -34,7 +35,7 @@ import { foeSheet, person, WALK } from './cast';
 import { makeChest, OPEN, type Chest } from './chest';
 import type { DialReq, Result } from './dial';
 import { moodOf } from './moods';
-import { scene, spans, type Ground } from './places';
+import { panes, scene, spans, type Ground } from './places';
 import { Hud } from './ui/hud';
 import { campMenu, fieldMenu, shop } from './ui/menus';
 import { rollCredits } from './ui/credits';
@@ -59,7 +60,7 @@ interface Walker extends P {
   air?: number;
   scale: number;
 }
-interface Person extends Walker { def: NoonMap['npcs'][number]; home: P; next: number }
+interface Person extends Walker { def: Stander['def']; home: P; next: number }
 interface Beast extends Walker { spot: FoeSpot; next: number; chasing: boolean; stunned: number; gone: boolean }
 
 export class Roam {
@@ -73,6 +74,8 @@ export class Roam {
   beasts: Beast[] = [];
   private chests = new Map<string, Chest>();
   private span?: THREE.Group;
+  /** the panes of a floor that breaks */
+  private sheets?: ReturnType<typeof panes>;
   path: P[] = [];
   goal: P | null = null;
   /** where the last tap was meant to lead: a place, or somebody who may walk off meanwhile */
@@ -112,12 +115,13 @@ export class Roam {
     Object.assign(this, { busy: false, path: [], goal: null, aim: null, joy: null, hudOff: 0, trail: [] });
     this.joyUi.hide();
     this.map = NOON_MAPS[st.map];
+    comeIn(this.map);
     this.clear();
     this.halt();
     // the corner map keeps what has been seen in "the" game's save: let that be this one's
     setGame({ seen: (st.seen ??= {}) } as unknown as GameState);
     this.makeScene();
-    for (const def of this.map.npcs) this.people.push({ ...this.walker(person(def.look), def.x, def.y, def.dir ?? 'down'), def, home: { x: def.x, y: def.y }, next: 1000 + Math.random() * 2500 });
+    for (const def of [...this.map.npcs, ...applesOf(this.map, new Set(st.flags))]) this.people.push({ ...this.walker(person(def.look), def.x, def.y, def.dir ?? 'down'), def, home: { x: def.x, y: def.y }, next: 1000 + Math.random() * 2500 });
     for (const spot of this.map.foes ?? []) this.beasts.push(this.beast(spot));
     for (const c of this.map.chests) {
       const q = makeChest(has(st, `chest:${c.id}`));
@@ -154,6 +158,8 @@ export class Roam {
     this.mini.setShown(false);
     this.dio?.dispose();
     if (this.span) discard(this.span);
+    if (this.sheets) discard(this.sheets.group);
+    this.sheets = undefined;
     this.clear();
   }
 
@@ -171,7 +177,7 @@ export class Roam {
     const st = noon();
     // lamps that are lit at dusk
     const hours = this.map.skin === 'dusk' ? ['hr_evening', 'hr_night'] : [];
-    return [this.map.id, ...hours, ...(this.map.gates ?? []).map((g) => g.flag), ...(this.map.levers ?? []).map((l) => l.flag), ...(this.map.objects ?? []).map((o) => o.emptyIf ?? '')].map((f, i) => (i ? (f && has(st, f) ? 1 : 0) : f)).join('');
+    return [this.map.id, ...hours, ...(this.map.gates ?? []).map((g) => g.flag), ...(this.map.levers ?? []).map((l) => l.flag), ...(this.map.lit ?? []).map((l) => l.flag), ...(this.map.objects ?? []).map((o) => o.emptyIf ?? '')].map((f, i) => (i ? (f && has(st, f) ? 1 : 0) : f)).join('');
   }
 
   private makeScene() {
@@ -185,10 +191,24 @@ export class Roam {
     if (this.span) discard(this.span);
     this.span = spans(this.map, this.dio);
     if (this.span) this.stage.scene.add(this.span);
+    if (this.sheets) discard(this.sheets.group);
+    this.sheets = panes(this.map);
+    if (this.sheets) this.stage.scene.add(this.sheets.group);
+    this.glaze();
     this.mini.enter(this.map as never, this.dio.cells);
     this.stage.emitters = this.dio.emitters;
     this.light();
     this.makeCamera();
+  }
+
+  /** Shows each pane as it is: whole, broken, or set for good. */
+  private glaze() {
+    for (const { p, x, y, o } of this.sheets?.all ?? []) {
+      const is = this.floor.pane(p, x, y);
+      this.dio.cells[y][x].solid = is === 'gone';
+      o.visible = is !== 'gone';
+      if (is === 'set') o.position.y = 0;
+    }
   }
 
   private light() {
@@ -583,6 +603,21 @@ export class Roam {
   }
 
   private async arrived() {
+    const on = this.trail[0] && this.floor.tread(this.trail[0]);
+    if (on?.is) {
+      if (on.tell) this.ui.toast(on.tell);
+      if (on.back) {
+        this.stop();
+        this.joy = null;
+        this.joyUi.hide();
+        this.stage.shake(0.12, 260);
+        this.trail = [];
+        Object.assign(this.me, on.back, { px: on.back.x, py: on.back.y });
+        Object.assign(noon(), on.back);
+      }
+      if (on.is === 'done' || on.back) this.refresh();
+      this.glaze();
+    }
     const out = this.floor.leaves();
     if (out) {
       this.stop();
@@ -744,6 +779,7 @@ export class Roam {
   private hide(on: boolean) {
     this.dio.group.visible = !on;
     if (this.span) this.span.visible = !on;
+    if (this.sheets) this.sheets.group.visible = !on;
     this.marker.visible = false;
     for (const w of [this.me, ...this.band, ...this.people, ...this.beasts]) w.spr.visible = !on;
     for (const c of this.chests.values()) c.group.visible = !on;
@@ -755,6 +791,7 @@ export class Roam {
     if (!this.free() || this.me.moving) return;
     const { x, y } = this.floor.ahead();
     const n = this.floor.personAt(x, y);
+    if (n?.def.rolls) return this.shove(n);
     if (n) {
       this.floor.greet(n);
       return this.run(n.def.talk);
@@ -765,17 +802,36 @@ export class Roam {
     if (chest) return this.openChest(chest);
     const lever = this.floor.leverAt(x, y);
     if (lever) {
-      pull(lever.flag);
+      const says = lever.as === 'rope' ? this.floor.rewind(lever.flag) : pull(this.map, lever.flag);
+      if (lever.as === 'rope') for (const a of this.people) Object.assign(a, { px: a.x, py: a.y });
       this.stage.shake(0.08, 180);
       this.refresh();
-      return this.run('leverFirst');
+      if (says) this.ui.toast(says);
+      return lever.as ? undefined : this.run('leverFirst');
     }
     const kite = this.floor.rideAt(x, y);
     if (kite) return this.fly(kite);
     const sign = this.signAt(x, y);
     if (sign) return this.tell(`The sign points ${{ up: 'north', down: 'south', left: 'west', right: 'east' }[sign.dir]}: ${NOON_MAPS[sign.to].name}.`);
+    const note = this.floor.noteAt(x, y);
+    if (note) return this.tell(note.text);
     const o = this.floor.thingAt(x, y);
     if (o) return this.run(o.script);
+  }
+
+  /** Pushes an apple, and waits until it has stopped. */
+  private async shove(n: Person) {
+    const go = this.floor.shove(n);
+    if (!go) return sfx('bump');
+    this.busy = true;
+    const visit = this.visit;
+    sfx('run');
+    await this.slide(n, go.ms);
+    if (visit !== this.visit) return;
+    this.busy = false;
+    const says = go.lands();
+    this.refresh();
+    if (says) this.ui.toast(says);
   }
 
   /** Holds on to a kite, and is let go of wherever the wind was going. */

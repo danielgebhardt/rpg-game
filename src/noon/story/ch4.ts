@@ -19,6 +19,16 @@ const dunnGo = async (c: Ctx) => {
   return c.warp(s.map, s.x, s.y, s.dir);
 };
 
+/** The first sight of light that can be walked on. */
+async function beams(c: Ctx) {
+  set(c.st, 'saw_beams');
+  await c.say('The floor stops. Across the gap goes a beam of light as thick as a cart, and inside it the air has gone hard, and shines.');
+  await c.say('The light bakes it. Take the light off, and it\'s only air again. Turn a mirror, and the bridge goes somewhere else.', 'Teo');
+  await c.say('So it\'s a bridge. It\'s the other way around from all my bridges.', 'Smudge');
+  await c.say('Can you walk on it?', 'Maris');
+  await c.say('I\'m a shadow, standing on some light. One of us ought to be embarrassed.', 'Smudge');
+}
+
 export const CH4: Record<string, Script> = {
   dunnCart: async (c) => {
     if (!has(c.st, 'ch4_start')) {
@@ -40,7 +50,7 @@ export const CH4: Record<string, Script> = {
     await c.say('There isn\'t any shade at all. I\'m going to be very thin out here.', 'Smudge');
     await c.say('Walk behind me. I\'m wide.', 'Juno');
   },
-  flatsSign: (c) => c.say('NORTH: THE TOWER OF LENSES. WEST: SILL, FOR GLASS. SOUTH: DON\'T. Somebody has scratched under it: "HIGH WATER", and a line, well above your head.'),
+  flatsSign: (c) => c.say('NORTH: THE TOWER OF LENSES. WEST: SILL, FOR GLASS. SOUTH: DON\'T. EAST: THE COOLING HALL. Somebody has scratched under it: "HIGH WATER", and a line, well above your head.'),
   raker: (c) => by(c, 'Salt Raker', [
     ['ch4_done', 'I\'ve moved my hut up onto the tower steps. Best view I ever had. I\'ve got NEIGHBORS.'],
   ], 'You always rake toward home. That way, if you heard the water coming, you were already on your way. There hasn\'t been a tide for four hundred days, and I still do it.'),
@@ -181,14 +191,19 @@ export const CH4: Record<string, Script> = {
     await c.say('Maris holds up the smoked glass. The door looks at it, and at them, and opens.');
     await c.say('It\'s hot. It\'s like standing in somebody\'s eye.', 'Teo');
     await c.say('No guards. Nobody\'d dare to come in here, and nobody in Sill would want to.', 'Juno');
+    if (!has(c.st, 'saw_beams')) await beams(c);
   },
-  beamsArrive: async (c) => {
-    set(c.st, 'saw_beams');
-    await c.say('The floor stops. Across the gap goes a beam of light as thick as a cart, and inside it the air has gone hard, and shines.');
-    await c.say('The light bakes it. Take the light off, and it\'s only air again. The levers must turn the mirrors.', 'Teo');
-    await c.say('So it\'s a bridge. It\'s the other way around from all my bridges.', 'Smudge');
-    await c.say('Can you walk on it?', 'Maris');
-    await c.say('I\'m a shadow, standing on some light. One of us ought to be embarrassed.', 'Smudge');
+  beamsArrive: beams,
+  bellsArrive: async (c) => {
+    set(c.st, 'saw_bells');
+    await c.say('It\'s cool down here, and green. Bells made of glass hang between the rocks. One of them is still humming.');
+    await c.say('There are lines worn into the rocks beside them. Every line is at a different height.', 'Teo');
+  },
+  coolArrive: async (c) => {
+    set(c.st, 'saw_cool');
+    await c.say('Sheets of new glass hang over a long drop, side by side. This is where Sill leaves its windows to cool.');
+    await c.say('They\'re very thin. I could cross. I don\'t weigh anything.', 'Smudge');
+    await c.say('The rest of us had better plan our steps before we take the first one.', 'Juno');
   },
   burning: async (c) => {
     if (!has(c.st, 'saw_burning')) {
