@@ -400,5 +400,30 @@ export const NOON_SONGS: Record<string, Song> = {
       drum: 'k:2 h:2 k:2 h:2 s:2 h:2 k:2 h:2 | k:2 h:2 k:2 h:2 s:2 h:2 s:2 s:2',
     },
   },
+  // the great ones, from chapter 6 on: the tune of the title with its teeth out, over a bass that limps
+  noonGreat: {
+    bpm: 148,
+    loop: true,
+    intro: {
+      lead: 'a4:6 bb4:2 c#5:8 | e5:6 d5:2 c#5:8',
+      harm: 'e4:16 | g4:16',
+      bass: 'a2:3 a2:3 a2:2 a2:3 a2:3 a2:2 | a2:3 a2:3 a2:2 a2:2 a2:2 a2:2 a2:2',
+      drum: 'k:8 k:8 | k:4 k:4 s:2 s:2 s:2 s:2',
+    },
+    parts: {
+      lead: 'd5:3 f5:3 a5:2 g#5:4 a5:4 | bb5:3 a5:3 f5:2 d5:8 | g5:3 a5:3 bb5:2 a5:4 g5:4 | e5:6 c#5:2 a4:8 | d5:3 f5:3 a5:2 d6:8 | c6:3 a5:3 f5:2 a5:8 | bb5:3 g5:3 eb5:2 g5:4 bb5:4 | a5:6 g5:2 e5:4 c#5:4 | a4:6 bb4:2 c#5:4 d5:4 | e5:6 d5:2 c#5:4 bb4:4 | a4:4 g4:4 a4:8 | f4:4 e4:4 d4:8 | bb4:2 d5:2 g5:4 f5:2 eb5:2 d5:4 | c5:2 e5:2 bb5:4 a5:2 g5:2 e5:4 | f5:2 a5:2 d6:4 c6:2 bb5:2 a5:4 | a5:4 g5:2 e5:2 c#5:4 a4:4',
+      harm: 'a4:8 f4:8 | f4:8 bb4:8 | d5:8 bb4:8 | a4:8 e4:8 | a4:8 f4:8 | a4:8 c5:8 | g4:8 bb4:8 | e4:8 g4:8 | e4:4 g4:4 e4:4 a4:4 | g4:4 bb4:4 g4:4 e4:4 | c#4:4 e4:4 c#4:4 e4:4 | d4:4 a3:4 f3:4 a3:4 | g4:8 bb4:8 | g4:8 c5:8 | d5:8 f4:8 | c#5:8 e4:8',
+      bass: 'd2:3 d3:3 d2:2 d2:3 d3:3 a2:2 | bb2:3 f3:3 bb2:2 bb2:3 f3:3 bb2:2 | g2:3 d3:3 g2:2 g2:3 d3:3 g2:2 | a2:3 e3:3 a2:2 a2:3 e3:3 c#3:2 | d2:3 d3:3 d2:2 d2:3 d3:3 a2:2 | f2:3 c3:3 f2:2 f2:3 c3:3 f2:2 | eb2:3 bb2:3 eb2:2 eb2:3 bb2:3 g2:2 | a2:3 e3:3 a2:2 a2:3 e3:3 c#3:2 | a2:8 a2:4 d3:4 | c#3:8 a2:4 g2:4 | a2:8 e2:4 a2:4 | d2:8 d3:4 a2:4 | g2:2 g2:2 d3:2 g2:2 g2:2 g2:2 d3:2 g2:2 | c3:2 c3:2 g2:2 c3:2 c3:2 c3:2 g2:2 c3:2 | bb2:2 bb2:2 f3:2 bb2:2 bb2:2 bb2:2 f3:2 bb2:2 | a2:2 a2:2 e3:2 a2:2 a2:2 a2:2 e3:2 a2:2',
+      drum: 'k:3 h:3 k:2 s:3 h:3 h:2 | k:3 h:3 k:2 s:3 k:3 s:2 | k:3 h:3 k:2 s:3 h:3 h:2 | k:3 h:3 k:2 s:3 s:3 s:2 | k:3 h:3 k:2 s:3 h:3 h:2 | k:3 h:3 k:2 s:3 k:3 s:2 | k:3 h:3 k:2 s:3 h:3 h:2 | k:3 h:3 k:2 s:3 s:3 s:2 | k:8 s:8 | k:8 s:4 h:4 | k:8 s:8 | k:8 s:4 k:4 | k:2 h:2 k:2 h:2 s:2 h:2 k:2 h:2 | k:2 h:2 k:2 h:2 s:2 h:2 k:2 h:2 | k:2 h:2 k:2 h:2 s:2 h:2 k:2 h:2 | k:2 h:2 s:2 h:2 s:2 s:2 s:2 s:2',
+    },
+  },
 };
 Object.assign(SONGS, NOON_SONGS);
+
+/** The story's biggest bosses, one at the end of each chapter from 6 on. The very last asks for a song of its own. */
+const GREAT = ['sunshade', 'firstnight', 'darkmoon', 'likeness', 'tidying'];
+
+/** What plays during a battle, the same in both looks. A script that names a song gets it. */
+export function noonBattleSong(troop: string, boss: boolean, asked?: string): string {
+  return asked ?? (GREAT.includes(troop) ? 'noonGreat' : boss ? 'noonBoss' : 'noonBattle');
+}

@@ -58,9 +58,9 @@ await finish(async () => {
     ok(up.includes('Run') && up.includes('Attack') && bottom <= H, 'all six commands are on the screen');
   }
   ok((await win()).still, 'the first fight is over');
-  // a fight can be over in a turn or two, so as many as it takes, up to six
-  for (let i = 0; i < 6 && (i < 2 || (await taught()).length < 3); i++) {
-    await begin('gull1');
+  // how many it takes depends on the light each hero happens to act in
+  for (let i = 0; i < 8 && (i < 2 || (await taught()).length < 3); i++) {
+    await begin('gull1', 'for (const f of b.foes) f.hp = f.mhp = f.hp * 4;');
     await settle();
   }
   const known = await taught();

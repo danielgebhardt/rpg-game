@@ -15,6 +15,7 @@ import { act, canAct, canRun, canUse, canWait, current, duetsLeft, duetsNow, fac
 import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind, type Standing } from '../rules/auto';
 import type { NoonState } from '../rules/state';
 import { lesson } from '../lessons';
+import { noonBattleSong } from '../songs';
 import { autoKept, keepAuto, tick } from '../session';
 import { mix } from '../../engine/pixel';
 import { backdrop, type Ground } from './backdrop';
@@ -109,7 +110,7 @@ export class DialScene extends Phaser.Scene {
     this.ui = new UI(this);
     this.b = c?.b ?? startBattle(d.state, d.troop, Math.random, d.edge);
     this.before = c ? c.before : currentMusic();
-    if (!c) playMusic(d.music ?? (this.b.boss ? 'noonBoss' : 'noonBattle'));
+    if (!c) playMusic(noonBattleSong(d.troop, this.b.boss, d.music));
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
     this.drawn = { w: W, h: H };
