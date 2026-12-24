@@ -76,6 +76,9 @@ await finish(async () => {
     await shot('03-maze');
     await hunt();
     await camp();
+    // a hard one: with enough in the bag to look after everybody
+    await wear();
+    await page.evaluate(() => void Object.assign((window as any).__rpg.noon().inv, { strongtonic: 12, smelling: 6 }));
     flag(await to('maze7', 'majordomo'), 'beat_major');
     s = await to('downstairs', 'thimble');
     flag(s, 'dinner_open');

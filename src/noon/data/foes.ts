@@ -108,7 +108,7 @@ export const FOES: Record<string, Foe> = {
   glasshound: { id: 'glasshound', level: 10, name: 'Glass Hound', hp: 175, atk: 44, mag: 24, def: 26, mdef: 26, spd: 17, weak: ['bolt'], resist: ['light'], moves: ['attack', 'f_pounce', 'f_nip'], xp: 34, gold: 20 },
   mirage: { id: 'mirage', level: 10, name: 'Mirage', hp: 135, atk: 24, mag: 38, def: 18, mdef: 38, spd: 13, weak: ['dark', 'ice'], resist: ['fire'], moves: ['f_glint', 'f_haze', 'attack'], xp: 32, gold: 22 },
   // chapter 1
-  gull: { id: 'gull', level: 1, name: 'Squall Gull', hp: 26, atk: 13, mag: 8, def: 8, mdef: 8, spd: 13, weak: ['bolt'], moves: ['attack', 'f_nip'], xp: 8, gold: 6 },
+  gull: { id: 'gull', level: 1, name: 'Squall Gull', hp: 26, atk: 13, mag: 8, def: 8, mdef: 8, spd: 13, weak: ['bolt'], moves: ['attack', 'f_nip'], xp: 10, gold: 6 },
   pincher: { id: 'pincher', level: 2, name: 'Rock Pincher', hp: 34, atk: 16, mag: 6, def: 22, mdef: 6, spd: 8, weak: ['bolt', 'ice'], moves: ['attack', 'attack', 'f_clamp'], xp: 11, gold: 9 },
   glimmer: { id: 'glimmer', level: 3, name: 'Stray Glimmer', hp: 44, atk: 10, mag: 17, def: 10, mdef: 20, spd: 14, weak: ['dark'], resist: ['light', 'fire'], moves: ['f_glint', 'f_glint', 'attack'], xp: 19, gold: 12 },
   jelly: { id: 'jelly', level: 3, name: 'Cave Jelly', hp: 56, atk: 17, mag: 12, def: 12, mdef: 12, spd: 9, weak: ['fire', 'bolt'], resist: ['ice'], moves: ['attack', 'f_sting'], xp: 20, gold: 13 },
@@ -126,7 +126,7 @@ export const FOES: Record<string, Foe> = {
   },
   // chapter 2
   imp: { id: 'imp', level: 6, name: 'Brine Imp', hp: 78, atk: 28, mag: 28, def: 14, mdef: 18, spd: 16, weak: ['bolt'], resist: ['ice'], moves: ['attack', 'f_splash', 'f_nip'], xp: 32, gold: 18 },
-  ray: { id: 'ray', level: 7, name: 'Kite Ray', hp: 96, atk: 33, mag: 18, def: 16, mdef: 14, spd: 19, weak: ['bolt', 'dark'], moves: ['attack', 'f_nip', 'f_pounce'], xp: 38, gold: 22 },
+  ray: { id: 'ray', level: 7, name: 'Kite Ray', hp: 96, atk: 29, mag: 18, def: 16, mdef: 14, spd: 19, weak: ['bolt', 'dark'], moves: ['attack', 'f_nip', 'f_pounce'], xp: 38, gold: 22 },
   cannon: { id: 'cannon', level: 8, name: 'Loose Cannon', hp: 190, atk: 38, mag: 10, def: 36, mdef: 12, spd: 9, weak: ['ice', 'bolt'], resist: ['fire'], moves: ['f_broadside', 'attack'], xp: 66, gold: 40 },
   owl: { id: 'owl', level: 7, name: 'Lampless Owl', hp: 90, atk: 30, mag: 32, def: 14, mdef: 20, spd: 17, weak: ['light', 'fire'], resist: ['dark'], moves: ['f_gloom', 'attack', 'f_nip'], xp: 38, gold: 22 },
   snail: { id: 'snail', level: 8, name: 'Frost Snail', hp: 130, atk: 28, mag: 32, def: 30, mdef: 20, spd: 8, weak: ['fire'], resist: ['ice'], moves: ['f_splash', 'f_frostbreath', 'attack'], xp: 48, gold: 28 },

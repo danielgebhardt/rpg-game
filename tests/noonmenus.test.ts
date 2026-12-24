@@ -8,7 +8,7 @@ import { SKILLS, skillFacts } from '../src/noon/data/skills';
 import { NOON_MAPS } from '../src/noon/data/world';
 import { HELP_ICONS } from '../src/noon/lessons';
 import { asCalling, bagList, betterFor, buy, callingLines, charmsFor, charmTaken, fits, freeCharms, gearOptions, giveCharm, haveText, healAll, healPreview, wear, wearBest } from '../src/noon/menudata';
-import { aims, battleBlock, commandBlock, controls, iconsOf, shownOf, turnKey } from '../src/noon/orders';
+import { aims, battleBlock, commandBlock, controls, iconsOf, shownOf, turnKey, type Shown } from '../src/noon/orders';
 import { pay } from '../src/noon/playing';
 import { startBattle } from '../src/noon/rules/battle';
 import { heroStats, newGame, newHero, type NoonState } from '../src/noon/rules/state';
@@ -88,7 +88,7 @@ describe('callings', () => {
 describe('Heal all', () => {
   it('costs what it says, and stops when all are well or the MP is gone', () => {
     const st = party();
-    expect(healPreview(st)).toEqual({ mp: 0, why: 'Everyone is well.' });
+    expect(healPreview(st)).toEqual({ mp: 0, why: 'Nobody is badly hurt.' });
     for (const h of st.party) h.hp = Math.ceil(heroStats(h).hp / 3);
     const { mp } = healPreview(st);
     expect(mp).toBeGreaterThan(0);
@@ -222,6 +222,11 @@ describe('words fit their windows on a phone', () => {
     for (const s of Object.values(SKILLS)) fit(s.name, INSIDE - 18 - textWidth('99 MP'));
     for (const p of STOPS) fit(NOON_MAPS[p.map].name, INSIDE - 18 - textWidth('Reward'));
     for (const i of HELP_ICONS) fit(i.name, INSIDE);
+    // every icon that a battle can show is explained
+    const all: Shown = { hp: 1, mp: 0, shield: 0, status: {}, charging: false, guard: false, owed: 0, asleep: false };
+    const icons = [{ charging: true }, { guard: true }, { asleep: true }, ...(['poison', 'sleep', 'slow', 'bound', 'marked', 'atkUp', 'defUp'] as const).map((k) => ({ status: { [k]: 1 } }))].flatMap((s) => iconsOf({ ...all, ...s }));
+    for (const k of icons) expect(HELP_ICONS.map((i) => i.icon)).toContain(k);
+    for (const s of Object.values(SKILLS)) expect(skillFacts(s), s.id).not.toMatch(/- -|chance/);
     for (const { lines } of controls) for (const [what] of lines) fit(what, 105);
   });
   it('every skill tells its details', () => {

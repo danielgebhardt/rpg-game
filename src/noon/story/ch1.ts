@@ -2,6 +2,7 @@
 import { CALLINGS, type CallingId } from '../data/callings';
 import { CHARMS } from '../data/charms';
 import { ITEMS } from '../data/items';
+import { the } from '../menudata';
 import { addItem, has, newHero, rest, set } from '../rules/state';
 import { waitHere } from './ch10';
 import { WAIT_HERE, type Ctx, type Script } from './ctx';
@@ -17,7 +18,7 @@ export const charm = async (c: Ctx, id: string) => {
   const first = !Object.keys(c.st.charms).length;
   c.st.charms[id] = 1;
   c.sfx('chest');
-  await c.say(`Received the ${CHARMS[id].name}. ${CHARMS[id].rule(CHARMS[id].power[0])}`);
+  await c.say(`Received ${the(CHARMS[id].name)}. ${CHARMS[id].rule(CHARMS[id].power[0])}`);
   if (first) await c.say('It is a charm. Each hero can carry one: choose who under Charms in the menu. Sea glass makes a charm stronger, at a campfire.');
 };
 export const teach = async (c: Ctx, id: CallingId, from: string) => {
@@ -72,14 +73,14 @@ export const CH1: Record<string, Script> = {
     if (has(c.st, 'rooster_done')) return c.say('He crowed at breakfast. He crowed at lunch. I think he is catching up.', 'Hobb');
     if (has(c.st, 'got_rooster')) {
       await c.say('Admiral! Where has he been?', 'Hobb');
-      await c.say('On the headland, looking east. He seemed cross about it.', 'Maris');
+      await c.say(has(c.st, 'ch10_done') ? 'On the headland, looking east. He wouldn\'t take his eyes off it.' : 'On the headland, looking east. He seemed cross about it.', 'Maris');
       await c.say('He has pride, that\'s his trouble. He won\'t announce a thing he can\'t see. Here. My wife made this for the roof, but it suits you better.', 'Hobb');
       addItem(c.st, 'rooster', -1);
       set(c.st, 'rooster_done');
       return charm(c, 'tinrooster');
     }
     await c.say('You haven\'t seen a rooster? Big fellow. Answers to Admiral. Doesn\'t answer, more like.', 'Hobb');
-    await c.say('He gave up crowing on Tuesday, and on Wednesday he walked out. North, toward the headland. I found one feather, and it looked disappointed.', 'Hobb');
+    await c.say(has(c.st, 'ch10_done') ? 'He did the whole of the first morning, from the roof of the harbor office. And then he walked out. North, toward the headland. I think that he wants one all to himself. I found one feather, and it looked very pleased.' : 'He gave up crowing on Tuesday, and on Wednesday he walked out. North, toward the headland. I found one feather, and it looked disappointed.', 'Hobb');
     set(c.st, 'rooster_quest');
   },
   admiral: async (c) => {

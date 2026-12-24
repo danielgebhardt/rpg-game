@@ -156,7 +156,7 @@ export const MAPS1: Record<string, NoonMap> = {
     warps: [], exit: { to: 'portwyn', tx: 7, ty: 6 }, chests: [], triggers: [],
   },
   pw_store: {
-    id: 'pw_store', name: 'Harbour Store', kind: 'interior', music: 'noonTown',
+    id: 'pw_store', name: 'Harbor Store', kind: 'interior', music: 'noonTown',
     rows: [
       '############',
       '############',
@@ -243,7 +243,7 @@ export const MAPS1: Record<string, NoonMap> = {
     ],
     foes: [
       { id: 'h1', x: 16, y: 33, troop: 'gull1', roam: 3 }, { id: 'h2', x: 24, y: 30, troop: 'gull1', roam: 3 }, { id: 'h3', x: 13, y: 24, troop: 'gull2', roam: 3 },
-      { id: 'h4', x: 30, y: 21, troop: 'pinch2', roam: 3 }, { id: 'h5', x: 6, y: 23, troop: 'pinch1', roam: 2 }, { id: 'h6', x: 25, y: 14, troop: 'gullpinch', roam: 3 }, { id: 'h7', x: 17, y: 15, troop: 'gull2', roam: 3 },
+      { id: 'h4', x: 30, y: 21, troop: 'pinch2', roam: 3 }, { id: 'h5', x: 8, y: 23, troop: 'pinch1', roam: 2 }, { id: 'h6', x: 25, y: 14, troop: 'gullpinch', roam: 3 }, { id: 'h7', x: 17, y: 15, troop: 'gull2', roam: 3 },
       { id: 'oldpinch', x: 31, y: 18, troop: 'oldpinch', still: 'oldpinch', showIf: 'pinch_quest', hideIf: 'beat_oldpinch' },
     ],
     warps: [
@@ -359,7 +359,7 @@ export const MAPS1: Record<string, NoonMap> = {
       '#################',
     ], [...L2.a, ...L2.c]),
     npcs: [],
-    foes: [{ id: 'l3', x: 8, y: 9, troop: 'lamp1', roam: 2 }, { id: 'l4', x: 4, y: 15, troop: 'wickglim', roam: 2 }, { id: 'l5', x: 13, y: 4, troop: 'wick3', roam: 1 }],
+    foes: [{ id: 'l3', x: 8, y: 9, troop: 'lamp1', roam: 2 }, { id: 'l4', x: 4, y: 15, troop: 'wickglim', roam: 2 }, { id: 'l5', x: 11, y: 5, troop: 'wick3', roam: 1 }],
     warps: [{ x: 14, y: 16, to: 'light1', tx: 8, ty: 3, dir: 'down' }, { x: 13, y: 2, to: 'light3', tx: 7, ty: 13, dir: 'up' }],
     chests: [{ id: 'n_light2', x: 4, y: 2, item: 'keeperspole' }, { id: 'n_light3', x: 6, y: 13, item: 'coolwater', count: 2 }],
     triggers: [],

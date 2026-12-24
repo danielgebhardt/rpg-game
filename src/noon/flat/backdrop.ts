@@ -34,9 +34,9 @@ const IN: Partial<Record<Ground['bg'], { kind: 'cave' | 'tower' | 'interior'; pr
   cave: { kind: 'cave', props: ['rock', 'crystal', 'rock'], glow: 0x60c8ff },
   tower: { kind: 'tower', props: ['pillar', 'lamp', 'pillar'], glow: 0xffd080, windows: 0xfff0c0 },
   moon: { kind: 'tower', props: ['rock', 'crystal', 'rock'], glow: 0xc0d0ff },
-  court: { kind: 'tower', props: ['pillar', 'statue', 'pot', 'pillar'], glow: 0xffe8a0, windows: 0xfff8d8 },
+  court: { kind: 'tower', props: ['pillar', 'pillar', 'pillar'], glow: 0xffe8a0, windows: 0xfff8d8 },
   works: { kind: 'tower', props: ['crate', 'barrel', 'crystal'], glow: 0xffb060, windows: 0xffa060 },
-  home: { kind: 'tower', props: ['shelf', 'pot', 'crate', 'table'], glow: 0xffc870, windows: 0x5a50a0 },
+  home: { kind: 'tower', props: ['shelf', 'crate', 'table'], glow: 0xffc870, windows: 0x5a50a0 },
   stage: { kind: 'interior', props: ['lamp', 'lamp', 'crate'], glow: 0xffc870, floor: 'carpet', curtain: 0xa02c48 },
 };
 

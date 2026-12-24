@@ -28,7 +28,7 @@ const rebuilt = (flag: string, x: number, y: number, w: number) => ['r', 'R', 'h
 
 export const MAPS3: Record<string, NoonMap> = {
   oldharbour: {
-    id: 'oldharbour', name: 'The Old Harbour', kind: 'town', theme: 'coast', camp: true, music: 'noonHome', bg: 'beach',
+    id: 'oldharbour', name: 'The Old Harbor', kind: 'town', theme: 'coast', camp: true, music: 'noonHome', bg: 'beach',
     rows: [
       '#################==#################',
       '#################==#################',
@@ -269,7 +269,7 @@ export const MAPS3: Record<string, NoonMap> = {
       '#################X################',
     ],
     npcs: [{ id: 'lioshade', x: 5, y: 12, look: 'nw_lioshade', talk: 'lioShade', showIf: 'lio_quest', hideIf: 'lio_found' }],
-    foes: [{ id: 'g1', x: 25, y: 24, troop: 'eft2', roam: 2 }, { id: 'g2', x: 8, y: 23, troop: 'ooze2', roam: 2 }, { id: 'g3', x: 8, y: 9, troop: 'eftooze', roam: 3 }, { id: 'g4', x: 18, y: 6, troop: 'wasp2', roam: 2 }, { id: 'g5', x: 28, y: 9, troop: 'ooze2', roam: 2 }],
+    foes: [{ id: 'g1', x: 25, y: 24, troop: 'eft2', roam: 2 }, { id: 'g2', x: 8, y: 23, troop: 'ooze2', roam: 2 }, { id: 'g3', x: 8, y: 9, troop: 'eftooze', roam: 3 }, { id: 'g4', x: 18, y: 6, troop: 'wasp2', roam: 2 }, { id: 'g5', x: 26, y: 10, troop: 'ooze2', roam: 2 }],
     warps: [{ x: 29, y: 6, to: 'cistern2', tx: 24, ty: 29, dir: 'up' }], exit: { to: 'oldharbour', tx: 30, ty: 5 },
     chests: [{ id: 'n_cis1', x: 30, y: 18, item: 'strongtonic', count: 2 }, { id: 'n_cis2', x: 3, y: 5, item: 'seaglass', count: 2 }, { id: 'n_cis3', x: 14, y: 13, gold: 220 }], triggers: [],
     levers: [{ x: 4, y: 26, flag: 'sm1a' }, { x: 29, y: 20, flag: 'sm1b' }, { x: 18, y: 12, flag: 'sm1c' }],
@@ -399,7 +399,7 @@ export const MAPS3: Record<string, NoonMap> = {
       '                                   ',
     ], C3.a),
     npcs: [{ id: 'clerk', x: 8, y: 21, look: 'nw_clerk', talk: 'clerk' }],
-    foes: [{ id: 'j1', x: 6, y: 23, troop: 'jar3', roam: 1 }, { id: 'j2', x: 28, y: 23, troop: 'helmjar', roam: 2 }, { id: 'j3', x: 6, y: 10, troop: 'coglens', roam: 2 }, { id: 'j4', x: 28, y: 9, troop: 'helm3', roam: 2 }, { id: 'j5', x: 18, y: 13, troop: 'jar3', roam: 2 }],
+    foes: [{ id: 'j1', x: 6, y: 23, troop: 'jar3', roam: 1 }, { id: 'j2', x: 28, y: 23, troop: 'helmjar', roam: 2 }, { id: 'j3', x: 6, y: 10, troop: 'coglens', roam: 2 }, { id: 'j4', x: 28, y: 9, troop: 'helm3', roam: 2 }, { id: 'j5', x: 18, y: 15, troop: 'jar3', roam: 2 }],
     warps: [{ x: 18, y: 30, to: 'meridian1', tx: 16, ty: 9, dir: 'down' }, { x: 18, y: 9, to: 'meridian3', tx: 12, ty: 21, dir: 'up' }],
     chests: [{ id: 'n_mer3', x: 9, y: 13, item: 'longhand' }, { id: 'n_mer4', x: 25, y: 13, item: 'seaglass', count: 2 }, { id: 'n_mer5', x: 31, y: 7, item: 'strongtonic', count: 3 }], triggers: [],
     levers: [{ x: 4, y: 22, flag: 'sm3p' }, { x: 30, y: 22, flag: 'sm3q' }, { x: 4, y: 8, flag: 'sm3r' }],

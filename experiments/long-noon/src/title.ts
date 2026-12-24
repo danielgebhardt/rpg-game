@@ -28,6 +28,8 @@ export class TitleView {
   anim = new Anim();
   private dio?: Diorama;
   private folk: Sprite3D[] = [];
+  /** where the menu begins, down the screen */
+  private menuTop = 0;
   constructor(private stage: Stage) {}
 
   open() {
@@ -71,9 +73,14 @@ export class TitleView {
     s.dist = (port ? 7.6 : 17) / 2 / (tan * s.camera.aspect);
     s.pitch = 0.34;
     s.yaw = Math.sin(t / 6000) * 0.05;
-    // the figures stand above the menu
-    s.lift = port ? -0.7 : 0;
-    s.target.set(port ? 10.5 : 6.4, 1.2, 11);
+    // upright, the figures stand right above the menu, however tall it is; on a wide screen they stand to the right of it
+    const menu = document.querySelector<HTMLElement>('#ui .title.noon .title-menu');
+    if (menu) this.menuTop = menu.offsetTop;
+    const feet = this.folk[0].position;
+    const per = s.cssH / (2 * s.dist * tan);
+    const up = (s.cssH / 2 - (this.menuTop - 14)) / per;
+    s.lift = port && this.menuTop ? feet.y - 1.2 - (up + (12.1 - 11) * Math.sin(s.pitch)) / Math.cos(s.pitch) : port ? -0.7 : 0;
+    s.target.set(port ? 10.5 : Math.max(3.7, Math.min(6.4, 8 - (180 * 17) / s.cssW)), 1.2, 11);
     U.uFocus.value.set(10.5, 1, 11.6);
   }
 

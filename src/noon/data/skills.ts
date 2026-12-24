@@ -353,7 +353,9 @@ const NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightni
 
 /** The numbers under a skill's description. */
 /** What a status does, where the name of it doesn't say. */
-const WORDS: Partial<Record<string, string>> = { atkUp: '+30% attack and magic for 3 turns', defUp: '-25% damage taken for 3 turns' };
+const WORDS: Partial<Record<string, string>> = { atkUp: '+30% attack and magic for 3 turns', defUp: '25% less damage taken for 3 turns' };
+/** What a chance is a chance of. */
+const MAY: Partial<Record<string, string>> = { poison: 'to poison', sleep: 'to put to sleep', slow: 'to slow' };
 export function skillFacts(s: Skill): string {
   const out = [WHO[s.target]];
   if (s.pair) out.unshift('Duet');
@@ -365,7 +367,7 @@ export function skillFacts(s: Skill): string {
   if (s.inSun) out.push(`${x(s.inSun)} in the sun`);
   if (s.inShade) out.push(`${x(s.inShade)} in the shade`);
   if (s.status && WORDS[s.status]) out.push(WORDS[s.status]!);
-  if (s.chance && s.chance < 1) out.push(`${Math.round(s.chance * 100)}% chance`);
+  if (s.chance && s.chance < 1) out.push(`${Math.round(s.chance * 100)}% ${MAY[s.status ?? ''] ?? 'chance'}`);
   if (s.time && s.time < 1) out.push('quick');
   if (s.time && s.time > 1) out.push('slow to recover');
   return out.join(' · ').replace(/·/g, '-');

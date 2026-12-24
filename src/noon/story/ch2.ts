@@ -41,7 +41,7 @@ export const CH2: Record<string, Script> = {
         ['ch3_start', 'She\'s riding at anchor, and she likes it here. I put the kettle on at noon. It\'s still noon, so I\'ve put it on again.'],
       ], 'We\'re riding at anchor. That cutter\'s gone, but a rowing boat\'s come alongside. There\'s somebody on deck, trying to look like nobody.');
       if (has(c.st, 'ch3_start')) {
-        const r = await c.choose(['The Old Harbour', 'Halfway', 'Port Wyn', 'Stay aboard'], 'Sail to');
+        const r = await c.choose(['The Old Harbor', 'Halfway', 'Port Wyn', 'Stay aboard'], 'Sail to');
         if (r === 0) return c.warp('oldharbour', 17, 30, 'up');
         if (r === 1) return c.warp('halfway', 16, 26, 'up');
         if (r === 2) return c.warp('portwyn', 22, 26, 'up');
@@ -197,6 +197,7 @@ export const CH2: Record<string, Script> = {
       return charm(c, 'whistle');
     }
     if (has(st, 'letters_quest')) return c.say('Rafe, over by the inn. Curly hair. Horizontal, probably.', 'Ines');
+    if (has(st, 'stop4') && !has(st, 'ch10_done')) await c.say('He slept right through it. The whole SUN went over his feet, and I was holding on to him, and he SNORED.', 'Ines');
     await c.say(has(st, 'ch10_done') ? 'He\'s only over THERE. He sat down, the first night, and shut his eyes for a minute, and he\'s a year behind on it. I could walk across and ask him, now. And I can\'t. So I\'ve written it down.' : 'You can cross the line, can\'t you? I get so sleepy on that side, and Rafe goes all squinty on this one. We\'ve been leaving each other notes.', 'Ines');
     if (!(await c.ask('Would you take him this one? I need an answer to it. It\'s only one question.', 'Ines'))) return;
     set(st, 'letters_quest');
@@ -357,11 +358,11 @@ export const CH2: Record<string, Script> = {
     await c.say('Land! White walls, gold roofs, and not a bit of shade on any of it.', 'Bram');
     c.shake();
     await c.say('A cutter comes alongside with its sails all gold. Somebody in a tall helmet leans over the rail with a list.');
-    await c.say('You are entering the noon of Her Radiance the Empress Halcyon. Do you have anything to declare? Lamps, clocks, umbrellas?', 'Harbour Guard');
+    await c.say('You are entering the noon of Her Radiance the Empress Halcyon. Do you have anything to declare? Lamps, clocks, umbrellas?', 'Harbor Guard');
     await c.say('No.', 'Maris');
-    await c.say('...What is that under the bench?', 'Harbour Guard');
+    await c.say('...What is that under the bench?', 'Harbor Guard');
     await c.say('Nobody says anything. The guard looks at the bench for a long moment, and then, very carefully, writes "nothing" on the list.');
-    await c.say('Then I didn\'t see it. Drop anchor here. Don\'t come ashore until somebody comes for you, and if it isn\'t me who comes, don\'t come ashore.', 'Harbour Guard');
+    await c.say('Then I didn\'t see it. Drop anchor here. Don\'t come ashore until somebody comes for you, and if it isn\'t me who comes, don\'t come ashore.', 'Harbor Guard');
     set(c.st, 'ch2_done');
     c.sfx('inn');
     await c.say('End of chapter 2. Bram, at the wheel, will sail back to Halfway or Port Wyn if anything is left undone.');

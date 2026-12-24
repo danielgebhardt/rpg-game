@@ -222,13 +222,18 @@ export class DialView {
     const top = low ? 62 : 96;
     const foot = low ? s.cssH - 6 : this.dui?.panelTop() || s.cssH * 0.7;
     const byWidth = (port ? 8.5 : 14) / (2 * tan * s.camera.aspect);
-    const byHeight = (7.5 * s.cssH) / (foot - top) / (2 * tan);
+    // on a wide screen the tallest foe has to fit under the strip with the nearest hero still in sight: up and down as the camera sees it
+    const [cos, sin] = [Math.cos(c.pitch), Math.sin(c.pitch)];
+    const head = Math.max(...this.foes.map((v) => v.tall * 1.05 * cos - (v.z - CZ) * sin));
+    const feet = Math.min(...this.heroes.map((v) => -(v.z - CZ) * sin)) - 0.3;
+    const high = port ? 7.5 : Math.max(7.5, head - feet);
+    const byHeight = (high * s.cssH) / (foot - top) / (2 * tan);
     s.dist = Math.max(byWidth, byHeight) * c.zoom * c.nz;
     s.pitch = c.pitch;
     s.yaw = c.yaw + Math.sin(t / 5200) * 0.022;
     s.camera.updateProjectionMatrix();
     const per = s.cssH / (2 * s.dist * tan);
-    s.lift = -(s.cssH / 2 - (top + foot) / 2) / per - (port ? 0 : 1.05);
+    s.lift = -(s.cssH / 2 - (top + foot) / 2) / per - (port ? 0 : 1.05 - Math.max(0, head - high / 2) / cos);
     s.target.set(CX + 0.35 + c.x + c.nx, 1.0, CZ);
     U.uFocus.value.set(CX, 1, CZ);
     this.heroes.forEach((v, i) => {

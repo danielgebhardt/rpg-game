@@ -87,6 +87,10 @@ await finish(async () => {
   await see(/Try again[\s\S]*Autosave[\s\S]*Slot 1[\s\S]*Title screen/, 'a defeat offers Try again, the autosave, the slot and the title');
   await shot('defeat');
   ok((await store(AUTO))!.party.some((h) => h.hp > 1), 'the defeat saved nothing');
+  // the phone is turned and turned back
+  const size = page.viewportSize()!;
+  for (const s of [{ width: size.height, height: size.width }, size]) (await page.setViewportSize(s), await sleep(600));
+  await see(/Try again[\s\S]*Title screen/, 'and still does once the phone has been turned');
   await enter('Try again');
   const now = await look();
   ok(now.gold === 1 && now.party.every((h) => h.hp === 1), 'Try again: as it was right before');

@@ -40,7 +40,10 @@ export class BootScene extends Phaser.Scene {
       applySettings();
       setGame(st);
       this.scene.start('world', {});
-    } else if (resume === 2 || title === 2) void import('../../noon/flat').then((m) => m.openNoon(this, resume === 2));
+    } else if (resume === 2 || title === 2) {
+      // not stored, and no network to fetch it from: the opening screen says so
+      void import('../../noon/flat').then((m) => m.openNoon(this, resume === 2), () => this.scene.start('pick', { failed: true }));
+    }
     else if (title === 1) this.scene.start('title', { open: true });
     // test hook: the first game's checks start at its own title screen
     else this.scene.start((window as unknown as { __noPick?: boolean }).__noPick ? 'title' : 'pick');

@@ -240,7 +240,7 @@ const gearTab: HeroTab = async (p, st, h, tabs, start) => {
   const rows: Row[] = SLOTS.map((k) => ({ label: ITEMS[h.gear[k] ?? '']?.name ?? 'Nothing', right: better.includes(k) ? `${SLOT_NAME[k]} +` : SLOT_NAME[k], rightColor: better.includes(k) ? COLORS.good : COLORS.dim }));
   if (Object.keys(st.charms).length) {
     const free = !h.charm && freeCharms(st).length;
-    rows.push({ label: h.charm ? CHARMS[h.charm].name : 'No charm', right: free ? 'One is free' : 'Charm', rightColor: free ? COLORS.good : COLORS.dim });
+    rows.push({ label: h.charm ? CHARMS[h.charm].name : 'No charm', right: free ? `${free} free` : 'Charm', rightColor: free ? COLORS.good : COLORS.dim });
   }
   rows.push({ label: 'Best gear', right: better.length ? 'Put it on' : 'Wearing it', color: COLORS.gold, rightColor: COLORS.dim, disabled: !better.length });
   const r = await p.choose(rows, { row: p.short ? 18 : 20, start: start[0], tabs, head: statHead(p.ui, h) });
@@ -370,7 +370,8 @@ async function charms(p: P, st: NoonState) {
     const r = await p.list(ids.map((id) => charmRow(st, id, ...byWhom(st, id))), (i) => [charmRule(st, ids[i]), later(st, ids[i]), 'Tap again to choose who carries it.'], { start: at });
     if (r < 0) return;
     at = r;
-    const who = await p.pickHero(CHARMS[ids[r]].name, 'Who carries it?', () => '', (h) => (h.charm === ids[r] ? 'Has it: put away' : h.charm ? CHARMS[h.charm].name : 'No charm'));
+    const has = holder(st, ids[r]);
+    const who = await p.pickHero(CHARMS[ids[r]].name, has ? `${heroName(has)} has it. Who takes it?` : 'Who carries it?', () => '', (h) => (h === has ? 'Has it: put away' : has ? (h.charm ? `Swaps with ${heroName(has)}` : `Leaves ${heroName(has)} none`) : h.charm ? CHARMS[h.charm].name : 'No charm'));
     if (who < 0) continue;
     const h = st.party[who];
     p.ui.toast(giveCharm(st, h, h.charm === ids[r] ? '' : ids[r]), 2200);
@@ -403,7 +404,7 @@ async function mapPage(p: P, st: NoonState): Promise<Stop | undefined> {
   for (let start = Math.max(0, stops.findIndex((t) => t.here)); ; ) {
     p.page('Map & travel');
     const r = await p.list(
-      stops.map((t) => ({ label: t.name, right: t.here ? 'Here' : t.tag, rightColor: t.tag === 'Reward' && !t.here ? COLORS.gold : COLORS.dim })),
+      stops.map((t) => ({ label: t.name, right: t.here ? (t.tag ? `Here, ${t.tag.toLowerCase()}` : 'Here') : t.tag, rightColor: t.tag === 'Reward' ? COLORS.gold : COLORS.dim })),
       (i) => [stops[i].note || stops[i].name, stops[i].here ? 'You are here.' : why, stops[i].here || why ? '' : 'Tap again to travel.'],
       { start },
     );

@@ -910,7 +910,8 @@ export class Roam {
     this.busy = true;
     try {
       const r = await this.covered(() => fieldMenu(this.ui, this.map.name));
-      if (r === 'title') return this.onTitle();
+      // busy until it is gone, so that nothing comes at the party while the picture fades
+      if (r === 'title') return await this.quit();
       if (r) {
         sfx('door');
         return void (await this.warp(r.map, r.x, r.y, r.dir));

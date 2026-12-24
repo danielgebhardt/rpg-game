@@ -55,7 +55,7 @@ export const NOON_SONGS: Record<string, Song> = {
       bass: 'c3:4 g3:4 e3:4 g3:4 | f2:4 c3:4 c3:4 g2:4 | d3:4 a2:4 g2:4 d3:4 | c3:4 g2:4 c3:8 | c3:4 g3:4 eb3:4 g3:4 | f2:4 c3:4 c3:4 g2:4 | d3:4 ab2:4 g2:4 d3:4 | c3:4 g2:4 c3:8',
     },
   },
-  // the Old Harbour: small, in the shade, and glad of it
+  // the Old Harbor: small, in the shade, and glad of it
   noonHome: {
     bpm: 88,
     loop: true,

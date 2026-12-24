@@ -126,6 +126,14 @@ export const TALKS: Talk[] = [
     ['A friend?', M],
     ['Is that what that is? I thought that you had to apply.', J],
     ['Maris laughs so hard that she has to put down her cup. And after a moment Juno, who was quite serious, does too.'],
+  ], [
+    ['I sat down to dinner with the Empress of Solenne, that time. I\'d stood behind that door for four years. I knew what every one of them had for breakfast. I\'d never seen the ROOM.', J],
+    ['What did you think of it?', M],
+    ['I thought that somebody should have been standing next to her. Not in front. Next to.', J],
+    ['So I\'ve been doing it. On my days off. I go up, and we sit on the step. I don\'t know what you\'d call it. A guard who asks people if they\'re all right.', J],
+    ['A friend?', M],
+    ['Is that what that is? I thought that you had to apply.', J],
+    ['Maris laughs so hard that she has to put down her cup. And after a moment Juno, who was quite serious, does too.'],
   ]),
   // ------------------------------------------------------------------ Juno and Teo
   talk(J, T, 1, 'The Changing of the Guard', 'saw_flats', [

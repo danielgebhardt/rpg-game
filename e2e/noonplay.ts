@@ -299,9 +299,9 @@ export async function rest(map: string, x: number, y: number) {
   for (let n = 0; n < 5; n++) {
     await walkBeside(map, x, y);
     await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
-    await until(`window.__rpg.battle.on || ${TOP} === 'choose'`, 'campfire menu');
-    if (!(await look()).dial) break;
-    // something got there first
+    await until(`window.__rpg.battle.on || ${TOP} === 'choose' || ${TOP} === 'say'`, 'campfire menu');
+    if ((await look()).top === 'choose') break;
+    // something got there first, or somebody strolled in front of the fire and was talked to
     await settle();
   }
   await top('choose', 'campfire menu');

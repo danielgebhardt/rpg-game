@@ -164,7 +164,7 @@ export function giveCharm(st: NoonState, h: Hero, id: string): string {
   carry(st, h, id);
   if (from && old) carry(st, from, old);
   if (!id) return old ? `${heroName(h)} puts ${the(CHARMS[old].name)} away.` : '';
-  return `${heroName(h)} carries ${the(CHARMS[id].name)}.${from && old ? ` ${heroName(from)} has ${the(CHARMS[old].name)}.` : ''}`;
+  return `${heroName(h)} carries ${the(CHARMS[id].name)}.${from ? ` ${heroName(from)} has ${old ? the(CHARMS[old].name) : 'none now'}.` : ''}`;
 }
 
 // ------------------------------------------------------------------ callings
@@ -234,7 +234,7 @@ export function healAll(st: NoonState): { casts: number; mp: number } {
 export function healPreview(st: NoonState): { mp: number; why: string } {
   const r = healAll({ ...st, party: st.party.map((h) => ({ ...h })) });
   if (r.casts) return { mp: r.mp, why: '' };
-  return { mp: 0, why: st.party.some((h) => h.hp > 0 && h.hp < heroStats(h).hp * 0.9) ? 'Not enough MP.' : 'Everyone is well.' };
+  return { mp: 0, why: st.party.some((h) => h.hp > 0 && h.hp < heroStats(h).hp * 0.9) ? 'Not enough MP.' : 'Nobody is badly hurt.' };
 }
 
 // ------------------------------------------------------------------ shops

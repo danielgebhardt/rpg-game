@@ -33,8 +33,10 @@ export class PickScene extends Phaser.Scene {
     super('pick');
   }
 
-  create() {
+  /** `failed`: the second game couldn't be fetched on the way here */
+  create(data: { failed?: boolean } = {}) {
     applySettings();
+    this.failed = !!data.failed;
     this.gone = false;
     this.labels = [];
     this.cursors = [];
@@ -65,6 +67,7 @@ export class PickScene extends Phaser.Scene {
     line.fillStyle(0x080818, 1).fillRect(0, mid, W, 1);
     this.add.bitmapText(4, 4, FONT, `v${__APP_VERSION__}`).setTint(0x5a5a7a);
 
+    if (this.failed) this.unloaded();
     this.mark();
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       const l = this.looks.find((q) => q.hit.contains(p.x, p.y));
@@ -82,8 +85,8 @@ export class PickScene extends Phaser.Scene {
     });
 
     // another screen shape: draw it again. Coming back from the second game's page can bring this one back as it was left.
-    const again = () => !this.gone && this.scene.restart();
-    const back = (e: PageTransitionEvent) => e.persisted && this.scene.restart();
+    const again = () => !this.gone && this.scene.restart({ failed: this.failed });
+    const back = (e: PageTransitionEvent) => e.persisted && this.scene.restart({});
     this.scale.on('resize', again);
     window.addEventListener('pageshow', back);
     this.events.once('shutdown', () => {
@@ -120,9 +123,13 @@ export class PickScene extends Phaser.Scene {
       if (this.failed) return window.location.reload();
       this.failed = true;
       this.gone = false;
-      this.labels[1].setText('Couldn\'t load. Try again');
+      this.unloaded();
       sfx('bump');
     }
+  }
+  private unloaded() {
+    this.labels[1].setText('Couldn\'t load. Try again');
+    this.sel = 1;
   }
 
   /** Which look a game opens in: a small button in its half's right-hand corner, by the crystal or the sun. Left out where there's no room. */

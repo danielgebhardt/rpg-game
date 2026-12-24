@@ -203,6 +203,19 @@ describe('maps', () => {
       end: ['stop4', 'house_open', 'beat_tidy'],
     },
   ];
+  it('no foe that walks about waits within three tiles of where a door, a stair or a kite sets the party down', () => {
+    // and where a scene does
+    const lands: Record<string, { x: number; y: number }[]> = { helping: [{ x: 10, y: 13 }] };
+    const land = (map: string, x: number, y: number) => (lands[map] ??= []).push({ x, y });
+    for (const m of Object.values(NOON_MAPS)) {
+      for (const w of [...m.warps, ...(m.exit ? [m.exit] : [])]) land(w.to, w.tx, w.ty);
+      for (const r of m.rides ?? []) for (const p of [r.on, r.off]) if (p) land(m.id, p[0], p[1]);
+    }
+    for (const m of Object.values(NOON_MAPS)) for (const f of m.foes ?? []) {
+      if (f.still) continue;
+      for (const p of lands[m.id] ?? []) expect(Math.abs(p.x - f.x) + Math.abs(p.y - f.y), `${m.id} ${f.id} from ${p.x},${p.y}`).toBeGreaterThan(3);
+    }
+  });
   it('every map belongs to a chapter here', () => {
     expect(CHAPTERS.flatMap((c) => c.maps).sort()).toEqual(Object.keys(NOON_MAPS).sort());
   });

@@ -56,6 +56,6 @@ export async function halChair(c: Ctx): Promise<boolean> {
   await c.say('Mine was holding its hands up for fifteen years, dear. One gets fond of it. If it only had something behind it, so that it could lean.', 'Tarry');
   if (!(await c.ask('A chair. If it was bronze, and it cast a good strong shadow. Would you see if anyone could make one?', 'Halcyon'))) return false;
   set(c.st, 'chair_quest');
-  await c.say('Halla could. In the Old Harbour. She\'d do it just for the noise.', 'Juno');
+  await c.say('Halla could. In the Old Harbor. She\'d do it just for the noise.', 'Juno');
   return true;
 }

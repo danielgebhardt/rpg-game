@@ -74,8 +74,11 @@ async function check(look: string) {
       await page.keyboard.up(k);
       if (walk) say(false, `slowed down while walking (${k})`);
     }
+    // the last step is over, and then the menu is really up
+    await wait('((w) => !(w.player?.moving ?? w.me?.moving ?? w.moving))(__h().world)');
     await sleep(500);
     await page.keyboard.press('x');
+    await wait('__h().world.busy');
     await sleep(2000);
     const menu = await easy(2000);
     say(menu > 0.8, `the menu takes it easy (${Math.round(menu * 100)}%)`);
