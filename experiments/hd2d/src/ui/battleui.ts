@@ -204,7 +204,7 @@ export class BattleUI {
     return b;
   }
 
-  async chooseCommand(heroIdx: number, o: { first: boolean; canBack: boolean; canRun: boolean; hasItems: boolean; hasRepeat: boolean }): Promise<Command> {
+  async chooseCommand(heroIdx: number, o: { first: boolean; canBack: boolean; why: (c: Command) => string; hasRepeat: boolean }): Promise<Command> {
     this.refresh(heroIdx);
     this.foes.hidden = true;
     this.foes.style.display = 'none';
@@ -233,8 +233,8 @@ export class BattleUI {
     try {
       for (;;) {
         const r = await this.ui.choose(
-          cmds.map((c) => ({ label: c[0].toUpperCase() + c.slice(1), icon: ICONS[c as 'attack'], disabled: (c === 'run' && !o.canRun) || (c === 'item' && !o.hasItems) })),
-          { host: this.cmd },
+          cmds.map((c) => ({ label: c[0].toUpperCase() + c.slice(1), icon: ICONS[c as 'attack'], disabled: !!o.why(c) })),
+          { host: this.cmd, refuse: (i) => this.ui.toast(o.why(cmds[i])) },
         );
         if (extra) return extra;
         if (r >= 0) return cmds[r];

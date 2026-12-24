@@ -16,7 +16,7 @@ import { PROJECT_SCENES, withProjects } from './projects';
 import { CH10 } from './scripts10';
 import { REMATCH } from './rematch';
 import type { Memory } from './battle';
-import type { Choice } from '../data/notice';
+import type { Choice, ChoiceOpts } from '../data/notice';
 import { chapterDone } from './chapterend';
 import { chapelRest } from './rest';
 import { attuneScene } from './attunescene';
@@ -30,7 +30,7 @@ export interface Ctx {
   st: GameState;
   say(text: string, who?: string): Promise<void>;
   ask(text: string, who?: string): Promise<boolean>;
-  choose(options: (string | Choice)[], title?: string): Promise<number>;
+  choose(options: (string | Choice)[], title?: string, o?: ChoiceOpts): Promise<number>;
   shop(id: string, who: string): Promise<void>;
   inn(price: number, who: string): Promise<void>;
   /** loseOk: a story fight the party is meant to lose; losing doesn't end the game */

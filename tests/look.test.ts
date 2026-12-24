@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { apart, keepOwn, oldGame, takeOld } from '../experiments/hd2d/src/oldsave';
+import { apart, oldGame, replaced, settleOld, settleReplaced, shelf, takeDown } from '../src/game/oldsave';
 import { autosave, loadGame, loadSettings, newGame, saveGame, setVisiting } from '../src/game/state';
 import { getLook, lookUrl, setLook } from '../src/look';
 
@@ -76,33 +76,39 @@ describe('an old HD-2D game', () => {
     put('ds-hd2d.autosave.v1', { ...game(1, 1), map: 'nowhere' });
     expect(oldGame()).toBeNull();
   });
-  it('is left alone when the shared game is kept', () => {
+  it('is left alone when the shared game is kept, but stays within reach', () => {
     put('dawnshard.save.v1', game(5, 20, 'a'));
     put('ds-hd2d.save.v1', game(7, 30, 'b'));
-    expect(oldGame()?.slot).toBe('manual');
+    expect(oldGame()?.key).toBe('ds-hd2d.save.v1');
     const own = store.get('dawnshard.save.v1');
-    keepOwn();
+    settleOld();
     expect(oldGame()).toBeNull();
     expect(store.get('dawnshard.save.v1')).toBe(own);
-    expect(store.has('ds-hd2d.save.v1')).toBe(true);
+    expect(shelf().map((s) => s.st.gold)).toEqual([7]);
   });
-  // storage may run out at any write: then all is as it was, or the swap is complete with both games kept
-  for (const n of [0, 1, 2, 3, Infinity])
-    it(`never loses a game when taken over (room for ${n} writes)`, () => {
+  // storage may run out: then all is as it was
+  for (const n of [0, Infinity])
+    it(`gets a slot of its own, and nothing else changes (room for ${n} writes)`, () => {
       put('dawnshard.save.v1', game(5, 20, 'a'));
       put('dawnshard.autosave.v1', game(6, 21, 'a'));
       put('ds-hd2d.autosave.v1', game(7, 30, 'b'));
-      const [man, auto, old] = ['dawnshard.save.v1', 'dawnshard.autosave.v1', 'ds-hd2d.autosave.v1'].map((k) => store.get(k));
+      const was = [...store];
       room = n;
-      const done = takeOld('auto');
-      expect(done).toBe(n === Infinity);
-      expect(store.get('ds-hd2d.autosave.v1')).toBe(old);
-      if (done) {
-        expect(loadGame()?.gold).toBe(7);
-        expect([store.get('dawnshard.before-hd2d.save.v1'), store.get('dawnshard.before-hd2d.autosave.v1')]).toEqual([man, auto]);
-      } else {
-        expect([store.get('dawnshard.save.v1'), store.get('dawnshard.autosave.v1')]).toEqual([man, auto]);
-        expect(oldGame()).not.toBeNull();
-      }
+      expect(takeDown(oldGame()!, 'manual2')).toBe(n === Infinity);
+      expect([...store].slice(0, 3)).toEqual(was);
+      expect(loadGame('manual2')?.gold).toBe(n ? 7 : undefined);
+      // and once it is in a slot there is nothing left to ask
+      expect(shelf()).toHaveLength(n ? 0 : 1);
     });
+  it('what it once took the place of is offered back, once', () => {
+    put('dawnshard.save.v1', game(7, 30, 'b'));
+    put('ds-hd2d.save.v1', game(7, 30, 'b'));
+    put('dawnshard.before-hd2d.save.v1', { ...game(5, 20, 'a'), savedAt: 1 });
+    put('dawnshard.before-hd2d.autosave.v1', { ...game(6, 21, 'a'), savedAt: 2 });
+    // the autosave of the same game holds all that its slot does
+    expect(replaced().map((s) => s.st.gold)).toEqual([6]);
+    settleReplaced();
+    expect(replaced()).toEqual([]);
+    expect(shelf().map((s) => s.st.gold)).toEqual([6]);
+  });
 });

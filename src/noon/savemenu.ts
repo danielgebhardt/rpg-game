@@ -1,21 +1,14 @@
 /** The Long Noon's Save page, the list behind Continue and the screen after a defeat, for both looks: each brings its own windows. */
 import { bringIn, sendOut } from '../ui/transfer';
+import { findRoom, guardAutosave, type Autosave, type SaveRow, type SaveWindows } from '../ui/savewindows';
 import type { Parcel } from '../game/transfer';
 import { sfx } from '../game/audio';
 import { NOON_MAPS } from './data/world';
 import type { NoonState } from './rules/state';
-import { autosave, homeSlot, loadGame, MANUAL_SLOTS, readSave, saveGame, savesToOffer, slotBroken, slotName, wouldLose, type ManualSlot, type Saved } from './save';
+import { autoAlone, autosave, homeSlot, keepAutosave, latest, loadGame, MANUAL_SLOTS, readSave, saveGame, savesToOffer, slotBroken, slotName, wouldLose, type ManualSlot, type Saved } from './save';
 import { noon, waysBack } from './session';
 
-/** A line of a list: a save (its name, place, level and seconds played), or something to do. */
-export interface SaveRow { label: string; sub?: string; save?: { place: string; level: number; time: number } }
-export interface SaveWindows {
-  ask: (text: string) => Promise<boolean>;
-  say: (text: string) => Promise<void>;
-  toast: (text: string) => void;
-  /** -1: never mind, unless `must` */
-  pick: (rows: SaveRow[], title: string, start: number, must?: boolean) => Promise<number>;
-}
+export type { SaveRow, SaveWindows };
 export const NOON_PARCEL: Parcel<NoonState> = { mark: 'NOON1.', file: 'long-noon-save.txt', read: readSave };
 
 export const placeName = (map: string) => NOON_MAPS[map]?.name.split(':')[0] ?? '';
@@ -24,6 +17,14 @@ function slotRow(slot: ManualSlot): SaveRow {
   const st = loadGame(slot);
   return st ? rowOf({ slot, st }) : { label: slotName(slot), sub: slotBroken(slot) ? 'can\'t be read' : 'empty' };
 }
+const kept: Autosave = {
+  rows: () => MANUAL_SLOTS.map(slotRow),
+  free: () => MANUAL_SLOTS.findIndex((s) => !loadGame(s) && !slotBroken(s)),
+  name: (n) => slotName(MANUAL_SLOTS[n]),
+  alone: autoAlone,
+  row: () => rowOf({ slot: 'auto', st: loadGame('auto')! }),
+  keep: (n) => keepAutosave(MANUAL_SLOTS[n]),
+};
 
 /** True: back to the title. */
 export async function savesMenu(ui: SaveWindows): Promise<boolean> {
@@ -55,18 +56,14 @@ export async function toTitle(ui: SaveWindows): Promise<boolean> {
 export async function bringInto(ui: SaveWindows): Promise<boolean> {
   const st = await bringIn(NOON_PARCEL);
   if (!st) return false;
-  let slot = MANUAL_SLOTS.find((s) => !loadGame(s) && !slotBroken(s));
-  if (!slot) {
-    const n = await ui.pick(MANUAL_SLOTS.map(slotRow), 'Replace which?', 0);
-    if (n < 0 || !(await ui.ask(`Replace the game in ${slotName(MANUAL_SLOTS[n])}? It can't be brought back.`))) return false;
-    slot = MANUAL_SLOTS[n];
-  }
-  if (!saveGame(st, slot)) {
+  const n = await findRoom(ui, kept);
+  if (n < 0) return false;
+  if (!saveGame(st, MANUAL_SLOTS[n])) {
     await ui.say('It could not be saved on this device.');
     return false;
   }
   sfx('chest');
-  await ui.say(`The game is in ${slotName(slot)} now. Continue opens it.`);
+  await ui.say(`The game is in ${kept.name(n)} now. Continue opens it.`);
   return true;
 }
 
@@ -74,8 +71,10 @@ export async function bringInto(ui: SaveWindows): Promise<boolean> {
 export async function pickSave(ui: SaveWindows): Promise<NoonState | null> {
   const all = savesToOffer();
   const r = all.length > 1 ? await ui.pick(all.map(rowOf), 'Continue from', 0) : 0;
-  return all[r]?.st ?? null;
+  return all[r] ? openSave(ui, all[r]) : null;
 }
+/** The autosave follows the game that is opened: if it is the only copy of another, it can have a slot first. */
+const openSave = async (ui: SaveWindows, s: Saved) => (s.slot === 'auto' || (await guardAutosave(ui, kept)) ? s.st : null);
 
 /** After a defeat. Null: to the title. */
 export async function afterDefeat(ui: SaveWindows): Promise<NoonState | null> {
@@ -84,10 +83,24 @@ export async function afterDefeat(ui: SaveWindows): Promise<NoonState | null> {
     const w = ways[await ui.pick([...ways.map((k) => (k.save ? rowOf(k.save) : { label: 'Try again' })), { label: 'Title screen' }], 'The party has fallen', 0, true)];
     if (!w) return null;
     const st = w.load();
-    if (st) return st;
-    ui.toast('That can\'t be loaded.');
+    if (!st) ui.toast('That can\'t be loaded.');
+    else if (!w.save || (await openSave(ui, w.save))) return st;
   }
 }
 
-/** What New Game asks when there are saves already. */
-export const NEW_GAME = 'Start again from the beginning? Only the autosave will be replaced. Games in slots stay.';
+const broken = () => [...MANUAL_SLOTS, 'auto' as const].filter(slotBroken);
+/** May a new game begin? */
+export async function mayStart(ui: SaveWindows): Promise<boolean> {
+  if (!latest() && !broken().length) return true;
+  const lost = slotBroken('auto') ? ' The autosave can\'t be read, but a copy of it is kept.' : '';
+  return (await ui.ask(`Start again from the beginning? Only the autosave will be replaced. Games in slots stay.${lost}`)) && guardAutosave(ui, kept);
+}
+
+let told = false;
+/** What the title has to say before its menu, once: that a save can't be read. */
+export async function titleNews(ui: SaveWindows) {
+  const bad = broken();
+  if (!bad.length || told) return;
+  told = true;
+  await ui.say(`${bad.map((s) => (s === 'auto' && bad.length < 2 ? 'The autosave' : slotName(s))).join(' and ')} can't be read: the saved game is damaged.${latest() ? '' : ' If you copied it to another device, bring it in from there.'}`);
+}

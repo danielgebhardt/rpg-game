@@ -4,28 +4,43 @@ import { CLASSES } from '../data/classes';
 import { ITEMS, SHOPS, type Item, type ItemKind } from '../data/items';
 import { sfx } from '../game/audio';
 import { game } from '../game/session';
-import { amounts, betterFor, betterForText, changes, isGear, longChanges, sellPrice, shortChanges } from '../game/gear';
+import { amounts, betterFor, betterForText, changes, isGear, longChanges, oldGear, sellPrice, shortChanges, tone, worthAll } from '../game/gear';
 import { addItem, canEquip, equip, healAll, heroStats, type Hero } from '../game/state';
-import { COLORS, DEPTH_UI, ROW, TAB, UI, wrap } from './ui';
+import { COLORS, DEPTH_UI, ROW, TAB, toneColor, UI, wrap } from './ui';
 
 /** A small window with the party's gold, plus an info box; returns updaters and a destroy. */
 function shopChrome(ui: UI) {
   const x = ui.panelX;
   const w = ui.panelW;
-  const goldG = ui.win(x + w - 90, 8, 90, 20);
-  const goldT = ui.text(x + w - 10, 14, '', COLORS.gold).setOrigin(1, 0);
-  // six lines: what it is, a line for each hero who can wear it, and what a tap does
-  const infoY = ui.H - 6 * ROW - 18;
-  const infoG = ui.win(x, infoY, w, 6 * ROW + 12);
-  const infoT = ui.text(x + 9, infoY + 7, '');
-  const objs: Phaser.GameObjects.GameObject[] = [goldG, goldT, infoG, infoT];
-  for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(DEPTH_UI + 3);
-  const gold = () => goldT.setText(`${game().gold} G`);
-  const info = (t: string) => infoT.setText(wrap(t, w - 18)
-      .slice(0, 6)
-      .join('\n'));
-  gold();
-  return { gold, info, top: infoY, destroy: () => objs.forEach((o) => o.destroy()) };
+  const goldG = ui.win(x + w - 90, 8, 90, 20).setDepth(DEPTH_UI + 3);
+  const goldT = ui.text(x + w - 10, 14, '', COLORS.gold, DEPTH_UI + 3).setOrigin(1, 0);
+  // what it is, a line for each hero who can wear it, and what a tap does; messages stand over it, clear of the gold
+  let infoG: Phaser.GameObjects.Graphics | undefined;
+  const infoT = ui.text(x + 9, 0, '', COLORS.text, DEPTH_UI + 4);
+  const lines = (t: string) => wrap(t, w - 18);
+  const chrome = {
+    top: 0,
+    gold: () => goldT.setText(`${game().gold} G`),
+    info: (t: string) => infoT.setText(lines(t).join('\n')),
+    /** Makes the box as tall as the longest of these texts, so that nothing is cut and it doesn't jump about; a list over it keeps three rows. */
+    fit(texts: string[]) {
+      const most = Math.floor((ui.H - 36 - 14 - 3 * 18 - 18) / ROW);
+      const n = Math.max(3, Math.min(most, Math.max(0, ...texts.map((t) => lines(t).length))));
+      chrome.top = ui.foot = ui.H - n * ROW - 18;
+      infoG?.destroy();
+      infoG = ui.win(x, chrome.top, w, n * ROW + 12).setDepth(DEPTH_UI + 3);
+      infoT.setY(chrome.top + 7);
+    },
+    destroy() {
+      ui.foot = 0;
+      ui.toastLow = false;
+      [goldG, goldT, infoG, infoT].forEach((o) => o?.destroy());
+    },
+  };
+  ui.toastLow = true;
+  chrome.gold();
+  chrome.fit([]);
+  return chrome;
 }
 
 /** The tabs of the Sell list. */
@@ -51,9 +66,18 @@ export async function shopFlow(ui: UI, id: string, who: string) {
   const st = game();
   try {
     for (;;) {
-      chrome.info(`${who}: What can I do for you?`);
-      const top = await ui.choose(['Buy', 'Sell', 'Leave'], { x: ui.panelX, y: 8, w: 70, row: 20 });
-      if (top === 0) {
+      const hello = `${who}: What can I do for you?`;
+      chrome.fit([hello]);
+      chrome.info(hello);
+      const jobs = ['Buy', 'Sell', ...(oldGear(st).length ? ['Sell old gear'] : []), 'Leave'];
+      const job = jobs[await ui.choose(jobs, { x: ui.panelX, y: 8, w: jobs.length > 3 ? 102 : 70, row: 20 })];
+      if (job === 'Buy') {
+        const about = (id: string) => {
+          const it = ITEMS[id];
+          const gear = equipInfo(it);
+          return `${it.desc}  (Have ${st.inv[id] ?? 0})${gear ? '\n' + gear : ''}\n${it.price > st.gold ? 'Not enough gold.' : 'Tap again to buy.'}`;
+        };
+        chrome.fit(list.map(about));
         let start = 0;
         const view = { top: 0 };
         for (;;) {
@@ -67,12 +91,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
             start,
             view,
             tapSelects: true,
-            onMove: (i) => {
-              const it = ITEMS[list[i]];
-              const owned = st.inv[it.id] ?? 0;
-              const gear = equipInfo(it);
-              chrome.info(`${it.desc}  (Have ${owned})${gear ? '\n' + gear : ''}\n${it.price > st.gold ? 'Not enough gold.' : 'Tap again to buy.'}`);
-            },
+            onMove: (i) => void chrome.info(about(list[i])),
           });
           if (pick < 0) break;
           start = pick;
@@ -84,7 +103,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
             const slot = it.kind;
             const gains = betterFor(st, it.id);
             const ok = await ui.choose(
-              [...gains.map((h) => ({ label: `Buy for ${CLASSES[h.id].hero}`, right: shortChanges(changes(h, slot, it.id), 1), rightColor: COLORS.good })), { label: gains.length ? 'Buy, keep in bag' : 'Buy' }, { label: 'Cancel' }],
+              [...gains.map((h) => ({ label: `Buy for ${CLASSES[h.id].hero}`, right: shortChanges(changes(h, slot, it.id), 1), rightColor: toneColor(tone(changes(h, slot, it.id))) })), { label: gains.length ? 'Buy, keep in bag' : 'Buy' }, { label: 'Cancel' }],
               { x: ui.panelX + ui.panelW - 160, y: 36, w: 160, title: `${it.name}, ${it.price} G`, row: 20 },
             );
             if (ok < 0 || ok > gains.length) continue;
@@ -93,7 +112,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
             const opts = amounts(Math.min(99, Math.floor(st.gold / it.price)));
             const q = await ui.choose(
               opts.map((n) => ({ label: `x${n}`, right: `${n * it.price}` })),
-              { x: ui.panelX + ui.panelW - 80, y: 36, w: 80, title: 'How many?', row: 20 },
+              { x: ui.panelX + ui.panelW - 110, y: 36, w: 110, title: `${it.name}\nHow many?`, row: 20 },
             );
             if (q < 0) continue;
             qty = opts[q];
@@ -105,7 +124,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           if (onto && isGear(it) && equip(st, onto, it.kind, it.id)) ui.toast(`${CLASSES[onto.id].hero} puts on the ${it.name}.`);
           else ui.toast(`Bought ${it.name}${qty > 1 ? ` x${qty}` : ''}.`);
         }
-      } else if (top === 1) {
+      } else if (job === 'Sell') {
         let tab = -1;
         let start = 0;
         const view = { top: 0 };
@@ -120,6 +139,8 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           const dim = SELL_TABS.map((_, t) => !of(t).length);
           if (tab < 0) tab = dim.indexOf(false);
           const ids = of(tab);
+          const about = (id: string) => `${ITEMS[id].name}: ${ITEMS[id].desc}\n${[betterForText(st, id), st.inv[id] === 1 ? 'Your last one.' : ''].filter(Boolean).join(' ')}\nTap again to sell for ${sellPrice(id)} G.`.replace('\n\n', '\n');
+          chrome.fit(all.map(about));
           const pick = await ui.choose(
             ids.map((i) => ({ label: `${ITEMS[i].name} x${st.inv[i]}`, right: `${sellPrice(i)}` })),
             {
@@ -132,11 +153,7 @@ export async function shopFlow(ui: UI, id: string, who: string) {
               view,
               tabs: { names: SELL_TABS.map((t) => t.name), at: tab, dim },
               tapSelects: true,
-              onMove: (i) => {
-                if (!ids.length) return chrome.info('You have none of these to sell.');
-                const id = ids[i];
-                chrome.info(`${ITEMS[id].name}: ${ITEMS[id].desc}\n${[betterForText(st, id), st.inv[id] === 1 ? 'Your last one.' : ''].filter(Boolean).join(' ')}\nTap again to sell for ${sellPrice(id)} G.`.replace('\n\n', '\n'));
-              },
+              onMove: (i) => void chrome.info(ids.length ? about(ids[i]) : 'You have none of these to sell.'),
             },
           );
           if (pick < 0) break;
@@ -157,12 +174,34 @@ export async function shopFlow(ui: UI, id: string, who: string) {
           sfx('buy');
           chrome.gold();
         }
+      } else if (job) {
+        if (job === 'Leave') break;
+        await sellOld(ui, chrome);
       } else break;
     }
   } finally {
     chrome.destroy();
   }
   await ui.say('Come again!', who);
+}
+
+/** All the gear nobody would wear, in one go: the list first, and one tap to sell it. */
+async function sellOld(ui: UI, chrome: ReturnType<typeof shopChrome>) {
+  const st = game();
+  const ids = oldGear(st);
+  const all = worthAll(st, ids);
+  const text = `Nobody in the party would gain from any of these, and none has a rule of its own.\nTap again to sell them all for ${all} G.`;
+  chrome.fit([text]);
+  chrome.info(text);
+  const r = await ui.choose([{ label: 'Sell all of these', right: `${all} G`, color: COLORS.gold, rightColor: COLORS.gold }, ...ids.map((i) => ({ label: `${ITEMS[i].name} x${st.inv[i]}`, right: `${sellPrice(i) * st.inv[i]}`, disabled: true, plain: true }))], {
+    x: ui.panelX, y: 36, w: ui.panelW, maxRows: Math.floor((chrome.top - 36 - 14) / 18), row: 18, tapSelects: true, preview: true,
+  });
+  if (r !== 0) return;
+  for (const i of ids) addItem(st, i, -st.inv[i]);
+  st.gold += all;
+  sfx('buy');
+  chrome.gold();
+  ui.toast(`Sold for ${all} G.`);
 }
 
 export async function innFlow(ui: UI, price: number, who: string, sleep: () => Promise<void>) {

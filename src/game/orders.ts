@@ -35,6 +35,10 @@ export function battleBag(b: Battle, st: GameState, orders: Orders, who: number)
     });
 }
 
+/** Why a command is grey, or ''. */
+export const commandWhy = (b: Battle, command: string, bag: unknown[]): string =>
+  command === 'run' && !b.canRun ? 'There is no running from this fight.' : command === 'item' && !bag.length ? 'Nothing in the bag to use here.' : '';
+
 /** What an order costs whoever gives it. */
 const costOf = (b: Battle, u: Unit, a: Action | undefined) => (a?.kind === 'skill' ? skillCost(b, battleSkill(b, a.skill), u) : 0);
 

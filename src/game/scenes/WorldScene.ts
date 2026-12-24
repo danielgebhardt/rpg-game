@@ -12,6 +12,7 @@ import { areaExits, areaName, cellAt, exitGroups, fillerFor, roomName, sideDoors
 import { mapBodies } from '../../world/body';
 import { findWalk } from '../../world/path';
 import { openFieldMenu } from '../../ui/fieldmenu';
+import { storyMenu } from '../../ui/pages';
 import { innFlow, shopFlow } from '../../ui/shop';
 import { DEPTH_UI, UI } from '../../ui/ui';
 import { Minimap, type MapMark } from '../../ui/minimap';
@@ -321,6 +322,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     this.buildSteam();
+    this.plates = [];
     this.exitMarks = this.exits.map((g) => this.markExit(g));
     this.areaLabels = areas.map((a) => this.labelArea(a));
     for (const k of m.marks ?? []) {
@@ -500,8 +502,24 @@ export class WorldScene extends Phaser.Scene {
     const w = text.width + 6;
     const x = Math.round(Math.max(1, Math.min(this.map.rows[0].length * T - w - 1, left)));
     text.setPosition(x + 3, y + 1).setTint(0xfff2c8);
-    this.add.rectangle(x, y, w, text.height + 2, 0x2a1c10, 0.8).setOrigin(0).setDepth(DEPTH_MARK + 2);
+    const back = this.add.rectangle(x, y, w, text.height + 2, 0x2a1c10, 0.8).setOrigin(0).setDepth(DEPTH_MARK + 2);
+    this.plates.push({ text, back, x });
     return text;
+  }
+
+  /** A name plate that would run under the small map in the corner stands to the left of it instead. */
+  private clearPlates() {
+    const { worldView: v } = this.cameras.main;
+    const { box } = this.mini;
+    const map = settings().minimap !== false && !this.mini.big;
+    for (const { text, back, x } of this.plates) {
+      const y = back.y - v.y;
+      const under = map && y < box.y + box.h && y + back.height > box.y && x - v.x < box.x + box.w && x - v.x + back.width > box.x - 2;
+      const at = under ? Math.round(box.x - 2 - back.width + v.x) : x;
+      if (back.x === at) continue;
+      back.setX(at);
+      text.setX(at + 3);
+    }
   }
 
   private addClouds(W: number, H: number) {
@@ -960,6 +978,7 @@ export class WorldScene extends Phaser.Scene {
     this.wanderNpcs(time);
     this.syncHud();
     this.mini.update(this.player.x, this.player.y, this.player.dir, () => this.mapMarks(), time);
+    this.clearPlates();
     if (this.busy || this.ui.busy || this.moving) return;
 
     let dir: Dir | null = null;
@@ -1022,6 +1041,8 @@ export class WorldScene extends Phaser.Scene {
   boards: { x: number; y: number; board: string; call: Phaser.GameObjects.Image }[] = [];
   fires: { x: number; y: number; call: Phaser.GameObjects.Image }[] = [];
   areaLabels: Phaser.GameObjects.BitmapText[] = [];
+  /** every name plate on the map, and where it belongs */
+  private plates: { text: Phaser.GameObjects.BitmapText; back: Phaser.GameObjects.Rectangle; x: number }[] = [];
   sideDoorMarks: { x: number; y: number; to: string; arrow: Phaser.GameObjects.Image; label: Phaser.GameObjects.BitmapText }[] = [];
   exitMarks: { glow: Phaser.GameObjects.Image; arrow: Phaser.GameObjects.Image; group: ExitGroup }[] = [];
   private animateTiles() {
@@ -1381,7 +1402,7 @@ export class WorldScene extends Phaser.Scene {
       st: game(),
       say: (t, who) => ui.say(t, who || undefined),
       ask: (t, who) => ui.ask(t, who),
-      choose: (o, title) => ui.choose(o, { title }),
+      choose: (rows, title, o) => storyMenu(ui, rows, title, o),
       shop: (id, who) => this.withoutHud(() => shopFlow(ui, id, who)),
       inn: (price, who) =>
         innFlow(ui, price, who, async () => {

@@ -24,7 +24,7 @@ export const COLORS = {
   /** small print: light enough to read on the window's blue */
   dim: 0xc4cce8,
   /** a row that can't be used now */
-  off: 0x8890b0,
+  off: 0x9aa2c2,
   good: 0x8cf09a,
   bad: 0xff9a86,
   gold: 0xffd860,
@@ -33,6 +33,9 @@ export const COLORS = {
   mp: 0x7ac8ff,
   name: 0xffe8a0,
 };
+
+/** Good news green, bad news red (`tone` in gear.ts). */
+export const toneColor = (t: number) => (t > 0 ? COLORS.good : t < 0 ? COLORS.bad : COLORS.dim);
 
 /** Draws the window frame and gradient into a Graphics object. */
 export function drawWindow(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, alpha = 1) {
@@ -86,6 +89,10 @@ export interface Row {
   right?: string;
   rightColor?: number;
   disabled?: boolean;
+  /** with `disabled`: looks like any other row, there is only nothing to pick */
+  plain?: boolean;
+  /** in a list whose rows are read first: one tap picks this one */
+  once?: boolean;
   color?: number;
   /** a small picture (a texture) in place of the cursor, in a list that is only read */
   icon?: string;
@@ -129,6 +136,8 @@ interface Modal {
 export class UI {
   scene: Phaser.Scene;
   private modals: Modal[] = [];
+  /** the words of the question being answered */
+  private question: Phaser.GameObjects.GameObject[] = [];
   /** letters are appearing in a dialogue window */
   typing = false;
   private objs: Phaser.GameObjects.GameObject[][] = [];
@@ -269,6 +278,11 @@ export class UI {
 
   /** Shows a line of dialogue; resolves when the player taps through it. */
   say(text: string, speaker?: string): Promise<void> {
+    return this.talk(text, speaker).then((objs) => objs.forEach((o) => o.destroy()));
+  }
+
+  /** `say`, but the last page stays on the screen: resolves with what is left of it, for the caller to take down. */
+  private talk(text: string, speaker?: string): Promise<Phaser.GameObjects.GameObject[]> {
     return new Promise((resolve) => {
       const w = this.panelW;
       const x = this.panelX;
@@ -341,8 +355,10 @@ export class UI {
         page++;
         if (page >= pages.length) {
           timer?.remove();
+          this.objs[this.objs.length - 1] = [];
           this.pop();
-          resolve();
+          arrow.destroy();
+          resolve(objs.filter((o) => o !== arrow));
           return;
         }
         startPage();
@@ -358,7 +374,7 @@ export class UI {
    */
   choose(
     rows: (Row | string)[],
-    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** with tapSelects: even the row the cursor starts on takes a tap to read before one to pick */ preview?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined; /** where the list is scrolled to: read when it opens and kept up to date, so a list shown again stays put */ view?: { top: number }; /** a row of tabs on top (left and right move along it): one that is picked resolves as TAB + its number */ tabs?: Tabs; /** drawn over the rows */ head?: Head; /** a page to read: no cursor, the arrows scroll it */ read?: boolean; /** what Q, E, M and a sideways swipe resolve as */ page?: (k: PageKey) => number | undefined } = {},
+    o: { x?: number; y?: number; w?: number; maxRows?: number; cancel?: boolean; title?: string; start?: number; onMove?: (i: number) => void; anchor?: 'bottom'; /** row height */ row?: number; /** a tap on a row only selects it; tapping the selected row picks it (shops: look before you buy) */ tapSelects?: boolean; /** with tapSelects: even the row the cursor starts on takes a tap to read before one to pick */ preview?: boolean; /** a tap outside the menu: return a result to pick it instead of going back (battle Auto/Repeat buttons) */ outside?: (x: number, y: number) => number | undefined; /** where the list is scrolled to: read when it opens and kept up to date, so a list shown again stays put */ view?: { top: number }; /** a row of tabs on top (left and right move along it): one that is picked resolves as TAB + its number */ tabs?: Tabs; /** drawn over the rows */ head?: Head; /** a page to read: no cursor, the arrows scroll it */ read?: boolean; /** a row that can't be picked was: say why */ refuse?: (i: number) => void; /** what Q, E, M and a sideways swipe resolve as */ page?: (k: PageKey) => number | undefined } = {},
   ): Promise<number> {
     const R = o.row ?? TAP_ROW;
     // text and cursor sit in the middle of a taller row
@@ -420,13 +436,14 @@ export class UI {
         if (o.view) o.view.top = scroll;
         for (let i = 0; i < maxRows; i++) {
           const it = items[scroll + i];
-          labels[i].setText(it ? it.label : '').setTint(it?.disabled ? COLORS.off : (it?.color ?? COLORS.text));
+          const off = it?.disabled && !it.plain;
+          labels[i].setText(it ? it.label : '').setTint(off ? COLORS.off : (it?.color ?? COLORS.text));
           if (o.read) {
             labels[i].setX(x + 9 + (it?.indent ?? 0));
             icons[i].setVisible(!!it?.icon);
             if (it?.icon) icons[i].setTexture(it.icon);
           }
-          rights[i].setText(it?.right ?? '').setTint(it?.disabled ? COLORS.off : (it?.rightColor ?? COLORS.text));
+          rights[i].setText(it?.right ?? '').setTint(off ? COLORS.off : (it?.rightColor ?? COLORS.text));
         }
         cursor.setY(top + (sel - scroll) * R + pad + 4);
         cursor.setVisible(items.length > 0 && !o.read);
@@ -442,6 +459,7 @@ export class UI {
         if (!items.length || o.read) return;
         if (items[sel].disabled) {
           sfx('bump');
+          o.refuse?.(sel);
           return;
         }
         sfx('confirm');
@@ -544,7 +562,7 @@ export class UI {
             if (i < 0 || i >= maxRows || o.read) return;
             const idx = scroll + i;
             if (idx >= items.length) return;
-            if (o.tapSelects && (idx !== sel || !read)) {
+            if (o.tapSelects && !items[idx].once && (idx !== sel || !read)) {
               read = true;
               sel = idx;
               sfx('cursor');
@@ -631,12 +649,12 @@ export class UI {
     });
   }
 
-  /** Yes/no question after a line of dialogue. */
+  /** Yes/no question after a line of dialogue, which stays up while it is answered. */
   async ask(text: string, speaker?: string, yes = 'Yes', no = 'No'): Promise<boolean> {
-    const done = this.say(text, speaker);
-    // show the choice once the text is on screen: wait for the dialogue to finish first
-    await done;
+    this.question = await this.talk(text, speaker);
     const r = await this.choose([yes, no], { x: this.panelX + this.panelW - 60, y: this.H - 60, w: 54, anchor: 'bottom' });
+    this.question.forEach((o) => o.destroy());
+    this.question = [];
     return r === 0;
   }
 
@@ -704,5 +722,7 @@ export class UI {
 
   closeAll() {
     while (this.modals.length) this.pop();
+    this.question.forEach((o) => o.destroy());
+    this.question = [];
   }
 }
