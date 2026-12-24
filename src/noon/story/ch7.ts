@@ -1,10 +1,10 @@
 /** Chapter 7. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { MAPS7 } from '../data/maps7';
 import { ITEMS } from '../data/items';
-import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { by, charm, got, teach, pimCoffee } from './ch1';
 import type { Ctx, Script } from './ctx';
+import { board, type Bounty } from './kit';
 import { asked } from './invite';
 
 const WALK = ['walk_a', 'walk_b', 'walk_c'];
@@ -233,28 +233,11 @@ export const CH7: Record<string, Script> = {
   walkerC: walker('walk_c', 'He is standing quite still, with one arm out, and a small bird is asleep on it.', 'Sleepwalker', 'Hold the ladder, Fenn. I\'ve nearly got the moon out.'),
 
   // ------------------------------------------------------------------ the board
-  board7: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (!has(st, b.beat) || has(st, b.paid)) continue;
-      set(st, b.paid);
-      st.gold += b.gold;
-      c.sfx('chest');
-      await c.say(`${b.name}: done! There is an envelope behind the notice, sealed with jam. Received ${b.gold} gold.`);
-      await got(c, 'seaglass', b.glass);
-      if (b.charm) await charm(c, b.charm);
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    if (!open.length) return c.say('The board says: "STAFF OUTING: THE SEASIDE. SEE THE SUN GO DOWN." There are sixty names under it.');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'BELOW STAIRS');
-    const b = open[r];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take)) return;
-    if (!(await c.ask(`${b.gold} gold, sea glass${b.charm ? ' and a charm' : ''}. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board7: (c) => board(c, BOUNTIES, {
+    title: 'BELOW STAIRS',
+    purse: 'There is an envelope behind the notice, sealed with jam.',
+    empty: 'The board says: "STAFF OUTING: THE SEASIDE. SEE THE SUN GO DOWN." There are sixty names under it.',
+  }),
   peacock: async (c) => {
     await c.say('It is standing on the lawn as if the lawn had been put there for it. It turns its head to see who is looking. It seems to like whoever looked last.');
     if (!(await c.ask('Look at it?'))) return;
@@ -461,8 +444,6 @@ export const CH7: Record<string, Script> = {
   },
 };
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
-/** Notices say what a thing does, never what to do about it. */
 const BOUNTIES: Bounty[] = [
   { take: 'b_peacock', beat: 'beat_peacock', paid: 'paid_peacock', name: 'The Imperial Peacock', notice: 'THE IMPERIAL PEACOCK. On the lawn north-east of the avenue. It cannot bear not to be looked at. Whoever did something last, it takes for its audience, and it goes for them. It has had the hat off four gardeners.', gold: 1900, glass: 4 },
   { take: 'b_lion', beat: 'beat_lion', paid: 'paid_lion', name: 'The Hedge Lion', notice: 'THE HEDGE LION. In the south-west garden. It eats anything, once. We have tried it with axes, and it minded. We tried it with axes again, and it didn\'t so much as look round.', gold: 2000, glass: 4, charm: 'placecard' },
