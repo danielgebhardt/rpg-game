@@ -1,5 +1,0 @@
-build/
-build-*/
-game/.godot/
-game/core.js
-game/art.json

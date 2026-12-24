@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MAPS } from '../src/data/maps';
+import { MAPS, type MapDef } from '../src/data/maps';
 import { SKILLS } from '../src/data/skills';
 import { canUseSkill, type Battle, type Unit } from '../src/game/battle';
+import { mapStops } from '../src/game/menudata';
 import { heroSkills, newGame, newHero, setFlag, type GameState } from '../src/game/state';
 import { nightRedirect } from '../src/game/night';
-import { TOWNS, arrival, markVisited, teleportBlock, teleportTowns, townOf } from '../src/game/teleport';
+import { TOWNS, arrival, markVisited, teleportBlock, townOf } from '../src/game/teleport';
 
 function lateGame(): GameState {
   const st = newGame();
@@ -42,15 +43,16 @@ describe('Teleport', () => {
   });
 
   it('offers only towns the party has been to, not the one it is in', () => {
+    const offered = (s: GameState, map: MapDef) => mapStops(s, map).filter((t) => !t.here).map((t) => t.town.id);
     const st = newGame();
-    expect(teleportTowns(st, MAPS.world).map((t) => t.id)).toEqual(['brindle']);
-    expect(teleportTowns(st, MAPS.brindle)).toEqual([]);
+    expect(offered(st, MAPS.world)).toEqual(['brindle']);
+    expect(offered(st, MAPS.brindle)).toEqual([]);
     markVisited(st, MAPS.wyn);
-    expect(teleportTowns(st, MAPS.brindle).map((t) => t.id)).toEqual(['wyn']);
+    expect(offered(st, MAPS.brindle)).toEqual(['wyn']);
     // an older save that never recorded visits still knows the towns from its story flags
     const old = lateGame();
     for (const f of ['met_odile', 'cinder_met', 'met_greyfen']) setFlag(old, f);
-    expect(teleportTowns(old, MAPS.greyfen_inn).map((t) => t.id)).toEqual(['brindle', 'wyn', 'cinder']);
+    expect(offered(old, MAPS.greyfen_inn)).toEqual(['brindle', 'wyn', 'cinder']);
   });
 
   it('lands each town at the world map entrance into it', () => {

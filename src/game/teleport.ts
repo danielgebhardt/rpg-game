@@ -58,12 +58,6 @@ export function teleportBlock(st: GameState, map: MapDef): string {
   return 'Only on the world map and in its towns.';
 }
 
-/** The towns on offer from here: visited ones, minus the town the party is standing in. */
-export function teleportTowns(st: GameState, map: MapDef): TownStop[] {
-  const here = townOf(map);
-  return TOWNS.filter((t) => t.id !== here && visited(st, t));
-}
-
 /** Where the party lands in a town: the spot the world map's way into it leads to. */
 export function arrival(t: TownStop): { to: string; x: number; y: number; dir: Dir } {
   const w = MAPS.world.warps.find((v) => v.to === t.id);

@@ -19,6 +19,7 @@
 - Look experiments: `experiments/<name>/` (own package, dependencies and build) is published at `/rpg-game/experiments/<name>/` by
   `scripts/experiments.ts` in the same workflow; one that fails is left out and never stops the game's deploy. The game's service worker
   ignores that path (not for `GAME_PAGES`, see "Two looks"). They share the game's web origin, so they use their own save keys, never `dawnshard.*`, and never delete `rpg-*` caches.
+  Three looks that weren't picked (full 3D, painted 2D, paper-cut) are kept on the branch `keep/unpicked-looks`, as they were on 2026-12-23. Don't merge or delete it.
 
 ## Code map
 - `src/data/`: classes, skills, items + shops, enemies + troops, maps (ASCII rows + NPCs/warps/chests/triggers).

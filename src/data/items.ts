@@ -142,7 +142,6 @@ const list: Item[] = [
   key('keeperlamp', "Keeper's Lamp", 'A brass lamp of the old Keepers, from the Glass Barrow. Its flame will not drown.'),
   key('minekey', 'Hollow Mine Key', 'An iron key on a leather cord, black with old coal dust.'),
   key('gullbook', 'Black Gull Ledger', 'The Black Gull\'s book of debts. Vex\'s name is on page nine.'),
-  key('letter', "Elder's Letter", 'A letter of passage for Port Wyn.'),
 ];
 
 /** Late armour's cut and a piece's own rule (gifts.ts), told after its numbers. */

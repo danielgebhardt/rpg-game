@@ -193,8 +193,6 @@ definePix('t:leaflitter', () => over(dirt([0x382c1c, 0x4a3c24, 0x5c4c2c, 0x70603
 definePix('leafIvyR', () => leafCluster(48, [0x4a1418, 0x6e1e20, 0x942c26, 0xb8442c, 0xd06838, 0xe09050], 141, 80, 4, 4));
 definePix('t:beam', () => grain([0x3a3230, 0x4e4440, 0x645850, 0x7a6c62, 0x908276], 142, 'x'));
 
-export const LEAN = 0.62;
-
 // ------------------------------------------------------------------ parts
 
 const kc = new THREE.Color();

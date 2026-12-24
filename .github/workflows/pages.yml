@@ -30,9 +30,9 @@ jobs:
         run: npm test
       - name: Build web app
         run: npm run build
-      # experiments/<name>/ -> /experiments/<name>/ (scripts/experiments.ts). A look experiment that fails is left out; the second game
-      # (long-noon) has to build, or nothing is deployed.
-      - name: Add the look experiments
+      # experiments/<name>/ -> /experiments/<name>/ (scripts/experiments.ts). hd2d and long-noon have to build, or nothing
+      # is deployed; any other experiment that fails is left out.
+      - name: Add the HD-2D pages of both games
         timeout-minutes: 10
         run: npx tsx scripts/experiments.ts
       - uses: actions/upload-pages-artifact@v5

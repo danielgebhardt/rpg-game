@@ -7,7 +7,7 @@ import { SKILLS, skillFacts } from '../src/noon/data/skills';
 import { NOON_SONGS, noonBattleSong } from '../src/noon/songs';
 import { act, canAct, current, forecast, shadeAt, skillCost, startBattle, type Battle, type Unit } from '../src/noon/rules/battle';
 import { allOutAct, repeatAct } from '../src/noon/rules/auto';
-import { CHARMS, MAX_RANK } from '../src/noon/data/charms';
+import { CHARMS, RANK_COST } from '../src/noon/data/charms';
 import { carry, gainCp, heroSkills, newHero, setCalling, strengthen } from '../src/noon/rules/state';
 import { choose, many, seeded, trialState } from './noonsim';
 
@@ -255,12 +255,12 @@ describe('charms', () => {
     expect(strengthen(st, 'copperbell')).toBe(false);
     st.inv.seaglass = 9;
     expect([strengthen(st, 'copperbell'), strengthen(st, 'copperbell'), strengthen(st, 'copperbell')]).toEqual([true, true, false]);
-    expect(st.charms.copperbell).toBe(MAX_RANK);
+    expect(st.charms.copperbell).toBe(RANK_COST.length + 1);
     expect(st.inv.seaglass).toBeUndefined();
   });
   it('each says what it does at every rank, and gets better', () => {
     for (const c of Object.values(CHARMS)) {
-      expect(new Set(c.power.map(c.rule)).size).toBe(MAX_RANK);
+      expect(new Set(c.power.map(c.rule)).size).toBe(RANK_COST.length + 1);
       expect([...c.power].sort((a, b) => a - b)).toEqual(c.power);
     }
   });

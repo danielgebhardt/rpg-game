@@ -40,4 +40,3 @@ const list: Charm[] = [
 export const CHARMS: Record<string, Charm> = byId(list);
 /** Sea glass to go from this rank to the next. */
 export const RANK_COST = [3, 6];
-export const MAX_RANK = 3;

@@ -140,17 +140,6 @@ export function statsWith(h: Hero, slot: 'weapon' | 'armor' | 'accessory', itemI
   }
 }
 
-/** Stat changes from putting `itemId` in `slot`, e.g. "DEF 12>15 SPD 9>8"; '' when nothing changes. */
-export function gearDelta(h: Hero, slot: 'weapon' | 'armor' | 'accessory', itemId: string | undefined): string {
-  const a = heroStats(h);
-  const b = statsWith(h, slot, itemId);
-  const keys: (keyof Stats)[] = ['atk', 'def', 'mag', 'spd', 'hp', 'mp'];
-  return keys
-    .filter((k) => a[k] !== b[k])
-    .map((k) => `${k.toUpperCase()} ${a[k]}>${b[k]}`)
-    .join(' ');
-}
-
 /** Class skills by level, then the attuned shard's skills. */
 export const heroSkills = (h: Hero) => {
   const nodes = shardNodes(h);
