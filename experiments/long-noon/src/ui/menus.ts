@@ -5,7 +5,7 @@ import { fmtTime } from '../../../hd2d/src/ui/fieldmenu';
 import { ICONS, type IconName } from '../../../hd2d/src/ui/icons';
 import { bar, stat } from '../../../hd2d/src/ui/screen';
 import { figure, portrait } from '../../../hd2d/src/ui/sprites';
-import { TAB, delay, h, leave, type ChooseOpts, type Info, type Row, type UI } from '../../../hd2d/src/ui/ui';
+import { TAB, delay, h, leave as remove, type ChooseOpts, type Info, type Row, type UI } from '../../../hd2d/src/ui/ui';
 import { CALLINGS, CALLING_IDS, type CallingId } from '../../../../src/noon/data/callings';
 import { CHARMS } from '../../../../src/noon/data/charms';
 import { HEROES, type Stats } from '../../../../src/noon/data/heroes';
@@ -13,17 +13,19 @@ import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../../../../src/noon/
 import { SKILLS, skillFacts, type Skill } from '../../../../src/noon/data/skills';
 import { addItem, carry, equip, has, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
 import { LOOK_NAME, switchLook } from '../../../../src/look';
-import { save } from '../../../../src/noon/save';
+import { autosave } from '../../../../src/noon/save';
+import { savesMenu, toTitle, type SaveRow, type SaveWindows } from '../../../../src/noon/savemenu';
 import { noon } from '../../../../src/noon/session';
 import { questLog } from '../../../../src/noon/story/quests';
 import { WAIT_HERE } from '../../../../src/noon/story/ctx';
+import { castSkill, healBy, itemBlock, itemHelps, skillBlock, skillHelps, useItem } from '../../../../src/noon/useitem';
+import { HELP } from '../../../../src/noon/lessons';
 
 const NAMES: [string, keyof Stats][] = [['HP', 'hp'], ['MP', 'mp'], ['Attack', 'atk'], ['Magic', 'mag'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'spd']];
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 /** "Attack +7, Speed −1" */
 const statLine = (it: Item) => NAMES.filter(([, k]) => it.stats?.[k]).map(([n, k]) => `${n} ${signed(it.stats![k]!)}`).join(', ');
 const changes = (a: Stats, b: Stats) => NAMES.filter(([, k]) => a[k] !== b[k]).map(([n, k]) => `${n} ${signed(b[k] - a[k])}`).join(', ');
-const healBy = (sk: Skill, u: Hero) => Math.round(heroStats(u).mag * sk.power);
 const itemIcon = (it: Item) => ICONS[({ use: 'item', weapon: 'weapon', armor: 'armor', key: 'key' } as Record<string, IconName>)[it.kind]];
 
 /** Full-screen pages: a heading with Back and gold, then whatever the page needs. */
@@ -53,7 +55,7 @@ class Pages {
   }
   close() {
     this.ui.root.classList.remove('paged');
-    void leave(this.el, 150);
+    void remove(this.el, 150);
   }
   /** A page that is one list, described at its foot. */
   list(rows: Row[], info: (i: number) => Info, o: Pick<ChooseOpts, 'start' | 'action' | 'keep' | 'view' | 'tabs'> = {}) {
@@ -101,11 +103,14 @@ function statGrid(now: Stats, was?: Stats) {
   return g;
 }
 
-function saved(ui: UI, st: NoonState) {
-  const ok = save(st, 'manual');
-  sfx(ok ? 'chest' : 'bump');
-  ui.toast(ok ? 'Game saved.' : 'Could not save!');
-}
+export const saveRow = ({ label, sub, save }: SaveRow): Row => (save ? { label, sub: `${save.place}, Lv ${save.level}`, right: fmtTime(save.time) } : { label, sub: sub?.replace(/^./, (c) => c.toUpperCase()) });
+/** The windows of the save lists (savemenu.ts), as this look draws them. */
+export const saveWindows = (ui: UI): SaveWindows => ({
+  ask: (t) => ui.ask(t),
+  say: (t) => ui.say(t),
+  toast: (t) => ui.toast(t),
+  pick: (rows, title, start, must) => ui.choose(rows.map(saveRow), { title, start, cancel: !must }),
+});
 
 export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> {
   const st = noon();
@@ -129,7 +134,7 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
       });
       const opts: [string, IconName][] = [
         ['Items', 'item'], ...(st.party.some((u) => heroSkills(u).includes('heal')) ? ([['Quick Heal', 'heal']] as [string, IconName][]) : []), ['Skills', 'skill'], ['Gear', 'equip'],
-        ...(Object.keys(st.charms).length ? ([['Charms', 'accessory']] as [string, IconName][]) : []), ['Heroes', 'status'], ['Quests', 'quests'], ['Save', 'save'], ['Settings', 'settings'], ['Title', 'run'],
+        ...(Object.keys(st.charms).length ? ([['Charms', 'accessory']] as [string, IconName][]) : []), ['Heroes', 'status'], ['Quests', 'quests'], ['Save', 'save'], ['Settings', 'settings'], ['Help', 'quests'], ['Title', 'run'],
       ];
       const r = await ui.choose(opts.map(([label, i]) => ({ label, icon: ICONS[i] })), { host: p.box('body fit'), cls: 'menu-grid', cols: 2, start });
       if (tapped >= 0) {
@@ -155,10 +160,15 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
           break;
         }
         case 'Quests': await quests(p); break;
-        case 'Save': saved(ui, st); break;
+        case 'Save':
+          if (await savesMenu(saveWindows(ui))) return 'title';
+          break;
         case 'Settings': await options(p); break;
+        case 'Help':
+          for (const l of HELP) await ui.say(l);
+          break;
         case 'Title':
-          if (await ui.ask('Back to the opening screen? Anything since your last save or autosave is lost.')) return 'title';
+          if (await toTitle(saveWindows(ui))) return 'title';
       }
     }
   } finally {
@@ -173,24 +183,16 @@ async function items(p: Pages) {
     const ids = Object.keys(st.inv).sort((a, b) => order.indexOf(ITEMS[a].kind) - order.indexOf(ITEMS[b].kind));
     if (!ids.length) return ui.toast('Your bag is empty.');
     p.page('Items');
-    const why = (it: Item) => (it.kind === 'use' ? '' : it.kind === 'key' ? 'A key item.' : 'Put it on from Gear.');
-    const r = await p.list(ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: ITEMS[i].kind !== 'use' })), (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: [statLine(ITEMS[ids[i]]), why(ITEMS[ids[i]])].filter(Boolean).join('\n') }), { start: Math.min(at, ids.length - 1), action: 'Use' });
+    const why = (it: Item) => itemBlock(st, it);
+    const r = await p.list(ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: !!why(ITEMS[i]) })), (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: [statLine(ITEMS[ids[i]]), why(ITEMS[ids[i]])].filter(Boolean).join('\n') }), { start: Math.min(at, ids.length - 1), action: 'Use' });
     if (r < 0) return;
     at = r;
     const it = ITEMS[ids[r]];
-    const who = await p.hero(it.name, 'Use it on whom?', (u) => (it.revive ? u.hp <= 0 : u.hp > 0));
+    const who = await p.hero(it.name, 'Use it on whom?', (u) => itemHelps(it, u));
     if (who < 0) continue;
     const u = st.party[who];
     const s = heroStats(u);
-    if ((it.hp && u.hp >= s.hp) || (it.mp && u.mp >= s.mp) || it.cure) {
-      sfx('bump');
-      ui.toast('It would be wasted.');
-      continue;
-    }
-    if (it.revive) u.hp = Math.round(s.hp * it.revive);
-    if (it.hp) u.hp = Math.min(s.hp, u.hp + it.hp);
-    if (it.mp) u.mp = Math.min(s.mp, u.mp + it.mp);
-    addItem(st, it.id, -1);
+    useItem(st, it, u);
     sfx('heal');
     ui.toast(`${HEROES[u.id].name}: HP ${u.hp}/${s.hp}, MP ${u.mp}/${s.mp}`);
   }
@@ -203,23 +205,15 @@ async function skills(p: Pages) {
   const u = st.party[who];
   for (let at = 0; ; ) {
     const sk = [...heroSkills(u), ...heroDuets(st, u)].map((id) => SKILLS[id]);
-    const why = (s: Skill) => (!s.field || s.status === 'cure' ? 'Only in battle.' : u.mp < s.mp ? 'Not enough MP.' : '');
+    const why = (s: Skill) => skillBlock(st, u, s);
     p.page(`${HEROES[u.id].name}'s skills`, `MP ${u.mp}/${heroStats(u).mp}`);
     const r = await p.list(sk.map((s) => ({ label: s.name, right: `${s.mp} MP`, disabled: !!why(s) })), (i) => ({ head: sk[i].name, text: sk[i].desc, facts: `${skillFacts(sk[i])}. ${why(sk[i])}` }), { start: at, action: 'Cast' });
     if (r < 0) return;
     at = r;
     const s = sk[r];
-    let to = st.party.filter((x) => x.hp > 0);
-    if (s.target !== 'allies') {
-      const t = await p.hero(s.name, 'Cast it on whom?', (x) => (s.target === 'deadAlly' ? x.hp <= 0 : x.hp > 0));
-      if (t < 0) continue;
-      to = [st.party[t]];
-    }
-    u.mp -= s.mp;
-    for (const x of to) {
-      const m = heroStats(x).hp;
-      x.hp = s.status === 'revive' ? Math.round(m * s.power) : Math.min(m, x.hp + healBy(s, u));
-    }
+    const t = s.target === 'allies' ? undefined : await p.hero(s.name, 'Cast it on whom?', (x) => skillHelps(s, x));
+    if (t !== undefined && t < 0) continue;
+    const to = castSkill(st, u, s, t === undefined ? undefined : st.party[t]);
     sfx('heal');
     ui.toast(to.map((x) => `${HEROES[x.id].name}: HP ${x.hp}/${heroStats(x).hp}`).join('\n'));
   }
@@ -355,7 +349,7 @@ const near = (v = 1) => VIEWS.reduce((b, o, k) => (Math.abs(o[1] - v) < Math.abs
 /** On in the original 2D look, from this very spot. */
 async function toFlat(ui: UI) {
   if (!(await ui.ask('Switch to the original 2D look? The game autosaves and carries on from this spot. 2D uses less battery.'))) return;
-  if (!save(noon(), 'auto')) return ui.toast('Could not save, so nothing was switched.');
+  if (!autosave(noon())) return ui.toast('Could not save, so nothing was switched.');
   switchLook(2, '2d', true);
   // the page is on its way out
   await new Promise(() => {});
@@ -371,24 +365,25 @@ async function options(p: Pages) {
       { label: 'Sound', right: on(c.sound) },
       { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
       { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
+      { label: 'Keep Auto on', sub: 'From one roaming fight to the next', right: on(!!c.keepAuto) },
       { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
       { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
       { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver) },
       { label: 'Look', sub: 'Carry on from here in the original 2D', right: LOOK_NAME.hd2d },
     ], { host: p.box('body fit'), start });
     if (start < 0) return;
-    if (start === 7) {
+    if (start === 8) {
       await toFlat(p.ui);
       continue;
     }
-    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { minimap: c.minimap === false }, { view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }, { saver: !c.saver }][start]);
+    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { keepAuto: !c.keepAuto }, { minimap: c.minimap === false }, { view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }, { saver: !c.saver }][start]);
   }
 }
 
 // ------------------------------------------------------------------ the campfire and the shop
 
-/** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. */
-export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>): Promise<number> {
+/** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. `leave`: to the title, for good. */
+export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>, leave: () => Promise<void>): Promise<number> {
   const st = noon();
   const page = async (f: (p: Pages) => Promise<void>) => {
     const p = new Pages(ui, st);
@@ -408,7 +403,7 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       await dark();
       sfx('inn');
       for (const u of st.party) rest(u);
-      save(st, 'auto');
+      autosave(st);
       await delay(1000);
       await light();
       ui.toast('Everyone is rested.');
@@ -417,7 +412,7 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       if (t >= 0) return t;
     } else if (opts[r] === 'Callings') await callingsMenu(ui, st);
     else if (opts[r] === 'Charms') await page(strengthenMenu);
-    else saved(ui, st);
+    else if (await savesMenu(saveWindows(ui))) await leave();
   }
 }
 

@@ -4,7 +4,7 @@
  */
 import { setOverlay } from '../back';
 import type { GameState } from '../game/state';
-import { packSave, unpackSave } from '../game/transfer';
+import { FIRST_GAME, packSave, unpackSave, type Parcel } from '../game/transfer';
 
 const BOX = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(4,6,20,.72);padding:16px;font:16px/1.4 system-ui,sans-serif;color:#fff';
 const WIN = 'box-sizing:border-box;width:100%;max-width:420px;padding:18px;border:2px solid #e8ecff;border-radius:6px;background:linear-gradient(#3448b8,#10185a)';
@@ -56,8 +56,8 @@ function open<T>(title: string, text: string, build: (o: { win: HTMLElement; but
 
 const FIELD = 'box-sizing:border-box;width:100%;height:110px;padding:8px;border:1px solid #8a96d8;border-radius:5px;background:#080c30;color:#fff;font:13px/1.3 monospace;resize:none';
 
-export async function sendOut(st: GameState): Promise<void> {
-  const code = await packSave({ ...st, savedAt: Date.now() });
+export async function sendOut<T extends object = GameState>(st: T, of = FIRST_GAME as unknown as Parcel<T>): Promise<void> {
+  const code = await packSave({ ...st, savedAt: Date.now() }, of);
   await open<void>('Copy this game', 'Copy the text or save it as a file, then open the game on the other device and choose "Bring in a game".', ({ win, button, note }) => {
     const t = win.appendChild(document.createElement('textarea'));
     t.style.cssText = FIELD;
@@ -76,7 +76,7 @@ export async function sendOut(st: GameState): Promise<void> {
     button('Save as file', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
-      a.download = 'dawnshard-save.txt';
+      a.download = of.file;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
       note('Saved with your downloads.');
@@ -84,8 +84,8 @@ export async function sendOut(st: GameState): Promise<void> {
   }, undefined);
 }
 
-export function bringIn(): Promise<GameState | null> {
-  return open<GameState | null>('Bring in a game', 'Paste the text from the other device, or choose the file you saved there.', ({ win, button, note, close }) => {
+export function bringIn<T = GameState>(of = FIRST_GAME as unknown as Parcel<T>): Promise<T | null> {
+  return open<T | null>('Bring in a game', 'Paste the text from the other device, or choose the file you saved there.', ({ win, button, note, close }) => {
     const t = win.appendChild(document.createElement('textarea'));
     t.style.cssText = FIELD;
     t.setAttribute('aria-label', 'Saved game text');
@@ -94,9 +94,9 @@ export function bringIn(): Promise<GameState | null> {
     f.accept = '.txt,text/plain';
     f.hidden = true;
     const take = async (s: string) => {
-      const st = await unpackSave(s);
+      const st = await unpackSave(s, of);
       if (st) close(st);
-      else note('That isn\'t a complete saved game. Copy all of the text.');
+      else note('That isn\'t a complete saved game of this story. Copy all of the text.');
     };
     f.addEventListener('change', async () => {
       if (f.files?.[0]) await take(await f.files[0].text());

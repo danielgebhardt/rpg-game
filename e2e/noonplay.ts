@@ -84,8 +84,7 @@ export async function settle(ms = 120_000): Promise<Now> {
       // All out plays badly, so it may lose; then it does what a player would, and picks the game up again
       if (++losses > 4) fail('lost too many fights');
       console.log(`lost a fight on ${s.map}, trying again`);
-      for (let i = 0; i < 4 && (await look()).top === 'say'; i++) await key('Enter');
-      await enter('Continue');
+      await enter('Try again');
       continue;
     }
     if (!s.dial && !s.top && s.still && s.zoom !== 1) fail('the map stayed zoomed in');
@@ -344,11 +343,16 @@ export const nurse = () => page.evaluate(() => {
   };
 });
 
-export async function enter(row: 'Continue' | 'New Game') {
+export async function enter(row: 'Continue' | 'New Game' | 'Try again') {
   await until('window.__rpg?.title.on', 'opening screen');
   await sleep(100);
   await top('choose', 'the title menu');
   await press(row);
+  if (row === 'Continue') {
+    // more than one save: the newest is on top
+    await sleep(250);
+    if ((await look()).title && (await look()).top === 'choose') await key('Enter');
+  }
   await until('window.__rpg.world.active', row);
 }
 /** Opens the page with this save in the autosave slot, and continues it. */

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../src/noon/data/skills';
 import { allOutAct } from '../src/noon/rules/auto';
-import { act, canUse, current, duetsNow, forecast, planFor, startBattle, type Unit } from '../src/noon/rules/battle';
+import { act, canUse, current, duetsNow, forecast, startBattle, type Unit } from '../src/noon/rules/battle';
 import { DUETS, duetRank, newGame, newHero } from '../src/noon/rules/state';
 import type { Ctx } from '../src/noon/story/ctx';
 import { playTalk, talkFlag, TALKS, talksFor } from '../src/noon/story/talks';
@@ -73,10 +73,10 @@ describe('duets', () => {
     line(b, u, mate);
     b.heroes.forEach((h) => (h.hp = Math.round(h.mhp / 2)));
     expect(canUse(b, u, sk)).toBe(true);
-    // nobody is slowed by chance, which no strip could foretell
-    b.rand = () => 0.99;
+    // ordinary luck, as the strip has it
+    b.rand = () => 0.5;
     const mp = [u.mp, mate.mp];
-    const strip = forecast(b, 8, planFor(b, u, sk, 0));
+    const strip = forecast(b, 8, { kind: 'skill', skill: id, target: 0 });
     const evs = act(b, { kind: 'skill', skill: id, target: 0 });
     expect(u.mp).toBeLessThan(mp[0]);
     expect(mate.mp).toBeLessThan(mp[1]);

@@ -62,7 +62,9 @@ await finish(async () => {
   await key('x');
   await top('choose', 'the menu');
   await press('Save');
-  await sleep(60);
+  await sleep(100);
+  await press('Slot 1');
+  await sleep(100);
   if (!(await page.evaluate(() => localStorage.getItem('dawnshard2.save.v1')))) fail('Save did nothing');
   await leave();
   tell('leaving town', await look());

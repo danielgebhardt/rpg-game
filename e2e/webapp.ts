@@ -72,6 +72,17 @@ try {
   await page.goto(url);
   await booted();
   console.log('ok: and the first game after it');
+  // somebody who comes in by the second game's own address, and never saw the main page
+  const own = await chromium.launch({ ...(fs.existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const other = await own.newContext({ viewport: { width: 412, height: 915 } });
+  const late = await other.newPage();
+  await late.goto(new URL('experiments/long-noon/', url).href);
+  await late.evaluate(() => navigator.serviceWorker.ready);
+  await other.setOffline(true);
+  await late.reload();
+  await late.waitForFunction(() => (window as any).__rpg?.title?.on, null, { timeout: 20000 });
+  await own.close();
+  console.log('ok: opened first by its own address, it works offline as well');
   if (errors.length) fail(errors.join(' | '));
 } finally {
   await ctx.close();

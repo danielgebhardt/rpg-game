@@ -60,8 +60,8 @@ const yes2d = async () => {
 const switch2d = async () => {
   await key('x');
   await top2d('choose');
-  // Close is above the top row, Title and Settings above that
-  await key('ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter');
+  // Close is above the top row, then Title, Help and Settings
+  await key('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter');
   await sleep(200);
   await key('ArrowUp');
   await shot('settings-2d');

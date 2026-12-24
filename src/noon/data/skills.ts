@@ -1,4 +1,5 @@
 /** The Long Noon: skills and spells. Pure data; rules/battle.ts reads it. */
+import { byId } from './byid';
 export type Element = 'fire' | 'ice' | 'bolt' | 'light' | 'dark';
 export type Target = 'enemy' | 'enemies' | 'ally' | 'allies' | 'self' | 'deadAlly';
 export type Fx = 'slash' | 'fire' | 'ice' | 'bolt' | 'holy' | 'dark' | 'heal' | 'buff' | 'poison' | 'sleep' | 'steal' | 'smoke' | 'meteor' | 'bite';
@@ -100,7 +101,7 @@ const list: Skill[] = [
   { id: 'sunlance', name: 'Sun Lance', mp: 9, target: 'enemy', kind: 'magic', power: 1.65, element: 'light', inSun: 1.4, fx: 'holy', desc: 'A spear of light, far stronger from the sun.' },
   { id: 'zenith', name: 'Zenith', mp: 15, target: 'enemies', kind: 'magic', power: 1.25, element: 'light', inSun: 1.25, shade: -4, time: 1.2, fx: 'holy', desc: 'Light on every foe, and no shade for four turns.' },
   // foes
-  { id: 'f_gulp', name: 'Gulp', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, drain: 0.7, fx: 'bite', desc: '' },
+  { id: 'f_draingulp', name: 'Gulp', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, drain: 0.7, fx: 'bite', desc: '' },
   { id: 'f_suck', name: 'Whirlpool', mp: 0, target: 'enemies', kind: 'magic', power: 0.6, drain: 0.4, fx: 'dark', desc: '' },
   { id: 'f_backwash', name: 'Backwash', mp: 0, target: 'enemies', kind: 'magic', power: 0.95, push: 0.2, fx: 'ice', desc: '' },
   { id: 'f_salute', name: 'Salute', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
@@ -110,7 +111,7 @@ const list: Skill[] = [
   { id: 'f_brightedge', name: 'Bright Edge', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, element: 'light', fx: 'holy', desc: '' },
   { id: 'f_dazzle', name: 'Dazzle', mp: 0, target: 'enemies', kind: 'magic', power: 0.55, element: 'light', status: 'slow', chance: 0.35, fx: 'holy', desc: '' },
   { id: 'f_muster', name: 'Stand Fast', mp: 0, target: 'allies', kind: 'status', power: 0, status: 'atkUp', time: 0.7, fx: 'buff', desc: '' },
-  { id: 'f_sweep', name: 'Parade Sweep', mp: 0, target: 'enemies', kind: 'phys', power: 0.85, fx: 'slash', desc: '' },
+  { id: 'f_parade', name: 'Parade Sweep', mp: 0, target: 'enemies', kind: 'phys', power: 0.85, fx: 'slash', desc: '' },
   { id: 'f_levy', name: 'Time Owed', mp: 0, target: 'enemy', kind: 'phys', power: 0.9, push: 0.7, time: 0.6, fx: 'steal', desc: '' },
   { id: 'f_stamp', name: 'Overdue', mp: 0, target: 'enemy', kind: 'phys', power: 1.6, time: 1.2, fx: 'meteor', desc: '' },
   { id: 'f_coins', name: 'Loose Change', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
@@ -141,7 +142,7 @@ const list: Skill[] = [
   { id: 'f_sidle', name: 'Sidle', mp: 0, target: 'self', kind: 'status', power: 0, status: 'defUp', time: 0.5, fx: 'buff', desc: '' },
   { id: 'f_spray', name: 'Salt Spray', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'smoke', desc: '' },
   { id: 'f_guillotine', name: 'The Big Claw', mp: 0, target: 'enemy', kind: 'phys', power: 2.6, push: 0.3, fx: 'bite', desc: '' },
-  { id: 'f_dust', name: 'Wing Dust', mp: 0, target: 'enemy', kind: 'status', power: 0, status: 'slow', chance: 0.8, time: 0.8, fx: 'sleep', desc: '' },
+  { id: 'f_wingdust', name: 'Wing Dust', mp: 0, target: 'enemy', kind: 'status', power: 0, status: 'slow', chance: 0.8, time: 0.8, fx: 'sleep', desc: '' },
   { id: 'f_dive', name: 'Burning Dive', mp: 0, target: 'enemy', kind: 'phys', power: 1.6, time: 1.2, fx: 'fire', desc: '' },
   { id: 'f_flare', name: 'Lamp Flare', mp: 0, target: 'enemies', kind: 'magic', power: 0.8, element: 'light', shade: -2, fx: 'holy', desc: '' },
   { id: 'f_glint', name: 'Glint', mp: 0, target: 'enemy', kind: 'magic', power: 1.1, element: 'light', fx: 'holy', desc: '' },
@@ -196,7 +197,7 @@ const list: Skill[] = [
   { id: 'f_blackwater', name: 'Black Water', mp: 0, target: 'enemies', kind: 'magic', power: 0.85, element: 'dark', fx: 'dark', desc: '' },
   { id: 'f_falsedawn', name: 'False Dawn', mp: 0, target: 'enemies', kind: 'magic', power: 1, element: 'fire', fx: 'meteor', desc: '' },
   { id: 'f_sweep8', name: 'Sweeping Beam', mp: 0, target: 'enemies', kind: 'magic', power: 0.8, element: 'light', fx: 'holy', desc: '' },
-  { id: 'f_timber', name: 'Falling Timber', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
+  { id: 'f_timber', name: 'Falling Timber', mp: 0, target: 'enemy', kind: 'phys', power: 1.25, fx: 'slash', desc: '' },
   { id: 'f_ontherocks', name: 'On the Rocks', mp: 0, target: 'enemy', kind: 'phys', power: 1.15, push: 0.3, fx: 'slash', desc: '' },
   { id: 'f_boot', name: 'Both Feet', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
   { id: 'f_pestle', name: 'Pestle', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, status: 'slow', chance: 0.4, fx: 'slash', desc: '' },
@@ -212,7 +213,7 @@ const list: Skill[] = [
   { id: 'f_baa', name: 'Counting', mp: 0, target: 'enemies', kind: 'status', power: 0, status: 'sleep', chance: 0.22, fx: 'sleep', desc: '' },
   { id: 'f_flock', name: 'Whole Flock', mp: 0, target: 'enemies', kind: 'phys', power: 0.62, fx: 'slash', desc: '' },
   { id: 'f_insideout', name: 'Inside Out', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'slash', desc: '' },
-  { id: 'f_drip', name: 'Drip', mp: 0, target: 'enemy', kind: 'magic', power: 1.2, element: 'bolt', fx: 'bolt', desc: '' },
+  { id: 'f_raindrip', name: 'Drip', mp: 0, target: 'enemy', kind: 'magic', power: 1.2, element: 'bolt', fx: 'bolt', desc: '' },
   { id: 'f_curtsy', name: 'Deep Curtsy', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'slash', desc: '' },
   { id: 'f_courtesy', name: 'After You', mp: 0, target: 'enemy', kind: 'phys', power: 1.05, push: 0.35, fx: 'slash', desc: '' },
   { id: 'f_fanfare', name: 'Fanfare', mp: 0, target: 'enemies', kind: 'magic', power: 0.7, element: 'light', fx: 'holy', desc: '' },
@@ -248,29 +249,29 @@ const list: Skill[] = [
   { id: 'f_underdoor', name: 'Under the Door', mp: 0, target: 'enemies', kind: 'magic', power: 0.6, element: 'ice', status: 'slow', chance: 0.2, fx: 'ice', desc: '' },
   { id: 'f_ankle', name: 'By the Ankle', mp: 0, target: 'enemy', kind: 'phys', power: 1.35, push: 0.2, fx: 'dark', desc: '' },
   { id: 'f_announce', name: 'Announce', mp: 0, target: 'enemies', kind: 'magic', power: 0.72, element: 'light', fx: 'holy', desc: '' },
-  { id: 'f_cane', name: 'Cane', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, fx: 'slash', desc: '' },
+  { id: 'f_cane', name: 'Cane', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'slash', desc: '' },
   { id: 'f_dismissed', name: 'You May Go', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, push: 0.5, fx: 'slash', desc: '' },
-  { id: 'f_peck', name: 'Peck', mp: 0, target: 'enemy', kind: 'phys', power: 1.45, fx: 'bite', desc: '' },
+  { id: 'f_peck', name: 'Peck', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, fx: 'bite', desc: '' },
   { id: 'f_scream', name: 'Scream', mp: 0, target: 'enemies', kind: 'magic', power: 0.68, status: 'slow', chance: 0.25, fx: 'dark', desc: '' },
-  { id: 'f_spurs', name: 'Spurs', mp: 0, target: 'enemy', kind: 'phys', power: 0.75, hits: 2, fx: 'slash', desc: '' },
+  { id: 'f_spurs', name: 'Spurs', mp: 0, target: 'enemy', kind: 'phys', power: 0.65, hits: 2, fx: 'slash', desc: '' },
   { id: 'f_hundredeyes', name: 'A Hundred Eyes', mp: 0, target: 'enemies', kind: 'magic', power: 0.9, element: 'light', fx: 'holy', desc: '' },
   { id: 'f_mane', name: 'Shake the Mane', mp: 0, target: 'enemies', kind: 'phys', power: 0.72, fx: 'slash', desc: '' },
-  { id: 'f_maul', name: 'Maul', mp: 0, target: 'enemy', kind: 'phys', power: 1.55, time: 1.15, fx: 'bite', desc: '' },
-  { id: 'f_reach', name: 'Reach', mp: 0, target: 'enemy', kind: 'magic', power: 1.45, element: 'dark', fx: 'dark', desc: '' },
+  { id: 'f_maul', name: 'Maul', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, time: 1.15, fx: 'bite', desc: '' },
+  { id: 'f_longreach', name: 'Reach', mp: 0, target: 'enemy', kind: 'magic', power: 1.45, element: 'dark', fx: 'dark', desc: '' },
   { id: 'f_wolfhour', name: 'The Hour of the Wolf', mp: 0, target: 'enemies', kind: 'magic', power: 0.72, element: 'dark', fx: 'dark', desc: '' },
   { id: 'f_nodawn', name: 'No Dawn', mp: 0, target: 'enemies', kind: 'magic', power: 1.7, element: 'dark', fx: 'meteor', desc: '' },
   // chapter 6
   { id: 'f_drip', name: 'Drip', mp: 0, target: 'enemy', kind: 'magic', power: 1.15, element: 'dark', fx: 'dark', drain: 0.5, desc: '' },
   { id: 'f_kick', name: 'Kick', mp: 0, target: 'enemy', kind: 'phys', power: 1.3, push: 0.12, fx: 'slash', desc: '' },
   { id: 'f_spores', name: 'Spores', mp: 0, target: 'enemies', kind: 'magic', power: 0.55, status: 'slow', chance: 0.2, fx: 'poison', desc: '' },
-  { id: 'f_sleeve', name: 'Long Sleeve', mp: 0, target: 'enemy', kind: 'phys', power: 1.1, push: 0.3, fx: 'dark', desc: '' },
+  { id: 'f_longsleeve', name: 'Long Sleeve', mp: 0, target: 'enemy', kind: 'phys', power: 1.1, push: 0.3, fx: 'dark', desc: '' },
   { id: 'f_coldflame', name: 'Cold Flame', mp: 0, target: 'enemy', kind: 'magic', power: 1.35, element: 'ice', fx: 'ice', desc: '' },
   { id: 'f_flicker', name: 'Flicker', mp: 0, target: 'enemies', kind: 'magic', power: 0.65, element: 'dark', fx: 'dark', desc: '' },
   { id: 'f_snuff', name: 'Snuff Out', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, shade: 2, fx: 'smoke', desc: '' },
   { id: 'f_smother', name: 'Smother', mp: 0, target: 'enemies', kind: 'magic', power: 0.75, element: 'dark', shade: 2, fx: 'smoke', desc: '' },
   { id: 'f_wick', name: 'Trim the Wick', mp: 0, target: 'enemy', kind: 'phys', power: 1.2, status: 'slow', chance: 0.6, fx: 'slash', desc: '' },
   { id: 'f_blotch', name: 'Spill', mp: 0, target: 'enemies', kind: 'magic', power: 0.7, element: 'dark', shade: 2, fx: 'dark', desc: '' },
-  { id: 'f_quill', name: 'Quill', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, fx: 'slash', desc: '' },
+  { id: 'f_quill', name: 'Quill', mp: 0, target: 'enemy', kind: 'phys', power: 1.35, fx: 'slash', desc: '' },
   { id: 'f_bow', name: 'Take a Bow', mp: 0, target: 'self', kind: 'status', power: 0, status: 'atkUp', time: 0.6, fx: 'buff', desc: '' },
   { id: 'f_upstage', name: 'Upstage', mp: 0, target: 'enemy', kind: 'phys', power: 1.35, push: 0.35, fx: 'slash', desc: '' },
   { id: 'f_flourish', name: 'Flourish', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
@@ -289,12 +290,13 @@ const list: Skill[] = [
   { id: 'f_snatch', name: 'Snatch', mp: 0, target: 'enemy', kind: 'phys', power: 1.15, push: 0.35, fx: 'steal', desc: '' },
   { id: 'f_feathers', name: 'Feathers', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
   { id: 'f_lamplight', name: 'Lamp Light', mp: 0, target: 'enemies', kind: 'magic', power: 0.75, element: 'light', fx: 'holy', desc: '' },
-  { id: 'f_swoop', name: 'Swoop', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, fx: 'bite', desc: '' },
+  { id: 'f_swoop', name: 'Swoop', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'bite', desc: '' },
   { id: 'f_thorns', name: 'Thorns', mp: 0, target: 'enemies', kind: 'phys', power: 0.7, fx: 'slash', desc: '' },
-  { id: 'f_root', name: 'Root', mp: 0, target: 'enemy', kind: 'phys', power: 1.1, push: 0.45, fx: 'slash', desc: '' },
+  { id: 'f_root', name: 'Root', mp: 0, target: 'enemy', kind: 'phys', power: 1, push: 0.45, fx: 'slash', desc: '' },
   { id: 'f_unfurl', name: 'Unfurl', mp: 0, target: 'self', kind: 'status', power: 0, status: 'defUp', shade: -3, time: 0.6, fx: 'buff', desc: '' },
   { id: 'f_fullbloom', name: 'Full Bloom', mp: 0, target: 'enemies', kind: 'magic', power: 1.5, element: 'light', fx: 'meteor', desc: '' },
   // chapter 4
+  { id: 'f_armsweep', name: 'Brass Arm', mp: 0, target: 'enemies', kind: 'phys', power: 0.75, fx: 'slash', desc: '' },
   { id: 'f_shatter', name: 'Splinters', mp: 0, target: 'enemies', kind: 'phys', power: 0.65, fx: 'slash', desc: '' },
   { id: 'f_whirl', name: 'Whirl', mp: 0, target: 'enemies', kind: 'phys', power: 0.55, push: 0.12, fx: 'smoke', desc: '' },
   { id: 'f_puff', name: 'Hot Breath', mp: 0, target: 'enemy', kind: 'magic', power: 1.2, element: 'fire', fx: 'fire', desc: '' },
@@ -303,7 +305,7 @@ const list: Skill[] = [
   { id: 'f_drag', name: 'Drag Under', mp: 0, target: 'enemy', kind: 'phys', power: 1.25, push: 0.4, fx: 'ice', desc: '' },
   { id: 'f_breaker', name: 'Breaker', mp: 0, target: 'enemies', kind: 'magic', power: 0.75, element: 'ice', fx: 'ice', desc: '' },
   { id: 'f_lowwater', name: 'Low Water', mp: 0, target: 'enemies', kind: 'magic', power: 1, element: 'ice', fx: 'ice', desc: '' },
-  { id: 'f_spines', name: 'Spines', mp: 0, target: 'enemy', kind: 'phys', power: 1.35, fx: 'slash', desc: '' },
+  { id: 'f_spines', name: 'Spines', mp: 0, target: 'enemy', kind: 'phys', power: 1.05, fx: 'slash', desc: '' },
   { id: 'f_curl', name: 'Curl Up', mp: 0, target: 'self', kind: 'status', power: 0, status: 'defUp', time: 0.6, fx: 'buff', desc: '' },
   { id: 'f_focuspoint', name: 'The Burning Point', mp: 0, target: 'enemies', kind: 'magic', power: 1.35, element: 'fire', fx: 'meteor', desc: '' },
   // chapter 10
@@ -326,11 +328,11 @@ const list: Skill[] = [
   { id: 'f_nottired', name: 'NOT TIRED', mp: 0, target: 'enemies', kind: 'magic', power: 1.05, element: 'fire', shade: -2, time: 1.2, fx: 'meteor', desc: '' },
   { id: 'f_duster', name: 'Duster', mp: 0, target: 'enemies', kind: 'phys', power: 0.78, fx: 'smoke', desc: '' },
   { id: 'f_fold', name: 'Fold in Four', mp: 0, target: 'enemy', kind: 'phys', power: 1.5, push: 0.2, fx: 'slash', desc: '' },
-  { id: 'f_lid', name: 'Lid Down', mp: 0, target: 'enemy', kind: 'phys', power: 1.65, time: 1.2, fx: 'bite', desc: '' },
+  { id: 'f_lid', name: 'Lid Down', mp: 0, target: 'enemy', kind: 'phys', power: 1.55, time: 1.2, fx: 'bite', desc: '' },
   { id: 'f_sheets', name: 'Dust Sheets', mp: 0, target: 'enemies', kind: 'magic', power: 0.85, element: 'dark', fx: 'dark', desc: '' },
   { id: 'f_snore', name: 'Snore', mp: 0, target: 'enemies', kind: 'magic', power: 0.42, fx: 'sleep', desc: '' },
   { id: 'f_whoo', name: 'WHO', mp: 0, target: 'enemies', kind: 'magic', power: 0.95, element: 'dark', fx: 'dark', desc: '' },
-  { id: 'f_talons', name: 'Both Feet', mp: 0, target: 'enemy', kind: 'phys', power: 1, hits: 2, fx: 'bite', desc: '' },
+  { id: 'f_talons', name: 'Both Feet', mp: 0, target: 'enemy', kind: 'phys', power: 0.85, hits: 2, fx: 'bite', desc: '' },
   { id: 'f_wingbeat', name: 'Wingbeat', mp: 0, target: 'enemies', kind: 'phys', power: 0.9, fx: 'smoke', desc: '' },
   { id: 'f_bark', name: 'Woof', mp: 0, target: 'enemies', kind: 'magic', power: 0.7, element: 'dark', fx: 'dark', desc: '' },
   { id: 'f_longbite', name: 'Bite', mp: 0, target: 'enemy', kind: 'phys', power: 1.4, fx: 'bite', desc: '' },
@@ -346,7 +348,7 @@ const list: Skill[] = [
   { id: 'f_highnoon', name: 'High Noon', mp: 0, target: 'enemies', kind: 'magic', power: 1.5, element: 'light', fx: 'meteor', desc: '' },
 ];
 
-export const SKILLS: Record<string, Skill> = Object.fromEntries(list.map((s) => [s.id, s]));
+export const SKILLS: Record<string, Skill> = byId(list);
 
 const WHO: Record<Target, string> = { enemy: 'One foe', enemies: 'All foes', ally: 'One ally', allies: 'Whole party', self: 'Yourself', deadAlly: 'One fallen ally' };
 const NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightning', light: 'light', dark: 'dark' };

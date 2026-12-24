@@ -14,19 +14,16 @@ import { TILESET } from '../../game/scenes/BootScene';
 import { DEPTH_UI, UI } from '../../ui/ui';
 import { areaExits, areaName, exitGroups, fillerFor, roomName, sideDoors, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { findPath } from '../../world/path';
-import { HEROES } from '../data/heroes';
-import { ITEMS } from '../data/items';
 import type { FoeSpot, NoonMap } from '../data/maps';
 import { NOON_MAPS } from '../data/world';
-import { FOES, OUTCLASS, TROOPS, troopLevel } from '../data/foes';
-import { SKILLS } from '../data/skills';
-import { rewards, startBattle, type Battle } from '../rules/battle';
-import { addItem, gainCp, gainXp, has, newGame, set } from '../rules/state';
-import { latest, save } from '../save';
-import { noon, setNoon } from '../session';
+import { FOES, TROOPS } from '../data/foes';
+import { outclassed, pay, playScene, takeChest } from '../playing';
+import { startBattle, type Battle } from '../rules/battle';
+import { has, set } from '../rules/state';
+import { autosaveNews } from '../save';
+import { noon, remember, tick } from '../session';
 import { SCRIPTS } from '../story/scripts';
 import type { Ctx } from '../story/ctx';
-import { talkFlag, talksFor } from '../story/talks';
 import type { Ground } from './backdrop';
 import { campMenu, fieldMenu, shop } from './menus';
 import { dress, FILL, LIGHTS, LIGHTS_IN, nightX, washOf } from './places';
@@ -91,7 +88,7 @@ export class RoamScene extends Phaser.Scene {
 
   create(data: RoamData) {
     const st = noon();
-    if (data.map) Object.assign(st, { map: data.map, x: data.x ?? st.x, y: data.y ?? st.y, dir: data.dir ?? st.dir, then: data.then });
+    if (data.map) Object.assign(st, { map: data.map, x: data.x ?? st.x, y: data.y ?? st.y, dir: data.dir ?? st.dir, then: data.then, fought: undefined });
     // Phaser reuses this object on every map change
     Object.assign(this, { busy: false, moving: false, path: [], goal: null, aim: null, joy: null, hudOff: 0, band: [], trail: [], people: [], beasts: [], dark: undefined, tick: 0, props: [], builtFor: '', curtain: undefined });
     this.visit++;
@@ -99,6 +96,7 @@ export class RoamScene extends Phaser.Scene {
     this.map = NOON_MAPS[st.map];
     this.cameras.main.setRoundPixels(true);
     this.build();
+    this.headStart();
     this.hud();
     this.controls();
     const resize = () => {
@@ -107,13 +105,17 @@ export class RoamScene extends Phaser.Scene {
       this.layoutHud();
     };
     const wake = () => {
+      this.dropJoy();
       this.cameras.main.fadeIn(250, 0, 0, 0);
       playMusic(this.map.music);
       this.refresh();
     };
+    const hidden = () => document.hidden && this.scene.isActive() && !this.busy && !this.moving && this.keepGame();
+    document.addEventListener('visibilitychange', hidden);
     this.scale.on('resize', resize);
     this.events.on('wake', wake);
     this.events.once('shutdown', () => {
+      document.removeEventListener('visibilitychange', hidden);
       this.scale.off('resize', resize);
       this.events.off('wake', wake);
     });
@@ -123,7 +125,7 @@ export class RoamScene extends Phaser.Scene {
     if (first) void this.fade(true, 0);
     else {
       this.cameras.main.fadeIn(300, 0, 0, 0);
-      save(st, 'auto');
+      this.keepGame();
     }
     const scene = st.then ?? (first ? 'intro' : this.map.arrive?.find((a) => (!a.unless || !has(st, a.unless)) && (!a.if || has(st, a.if)))?.script);
     if (scene) void this.run(scene);
@@ -457,6 +459,17 @@ export class RoamScene extends Phaser.Scene {
     this.marker.setVisible(false);
   }
 
+  /** Lets go of the joystick. A map that sleeps through a fight never hears the finger lift. */
+  private dropJoy() {
+    this.joy?.ring.destroy();
+    this.joy?.knob.destroy();
+    this.joy = null;
+  }
+  /** Just arrived: foes near the way in give the party a moment before they move. */
+  private headStart() {
+    for (const b of this.beasts) b.stunned = Math.max(b.stunned, this.time.now + 1000);
+  }
+
   private controls() {
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D' }) as Record<string, Phaser.Input.Keyboard.Key>;
@@ -467,11 +480,7 @@ export class RoamScene extends Phaser.Scene {
       if (['z', 'Z', 'Enter', ' '].includes(e.key)) void this.interact();
       if (['x', 'escape', 'm'].includes(e.key.toLowerCase())) void this.menu();
     });
-    const drop = () => {
-      this.joy?.ring.destroy();
-      this.joy?.knob.destroy();
-      this.joy = null;
-    };
+    const drop = () => this.dropJoy();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       unlockAudio();
       if (!free()) return;
@@ -569,7 +578,7 @@ export class RoamScene extends Phaser.Scene {
   // ------------------------------------------------------------------ moving
 
   update(time: number, dt: number) {
-    noon().playtime += Math.min(dt, 1000) / 1000;
+    tick(dt);
     this.tick += dt;
     if (this.tick > 420) {
       this.tick = 0;
@@ -577,7 +586,7 @@ export class RoamScene extends Phaser.Scene {
     }
     this.dark?.setPosition(this.me.spr.x, this.me.spr.y - 8);
     this.syncHud();
-    if (this.busy || this.ui.busy) return;
+    if (this.busy || this.ui.busy) return this.dropJoy();
     this.wander(time);
     this.prowl(time);
     if (this.moving || this.busy) return;
@@ -674,7 +683,8 @@ export class RoamScene extends Phaser.Scene {
     const t = this.map.triggers.find((q) => q.x === x && q.y === y && (!q.unless || !has(st, q.unless)) && (!q.if || has(st, q.if)));
     if (t) {
       this.stop();
-      await this.run(t.script);
+      // Try again puts the party back on the tile it came from
+      await this.run(t.script, this.trail[0]);
     }
   }
 
@@ -704,7 +714,7 @@ export class RoamScene extends Phaser.Scene {
       const dy = this.me.y - b.y;
       const far = Math.abs(dx) + Math.abs(dy);
       const facing = D[b.dir][0] * dx + D[b.dir][1] * dy > 0;
-      const weak = this.outclassed(b.spot.troop);
+      const weak = outclassed(b.spot.troop);
       const sees = !weak && (b.chasing ? far <= 6 : far <= 4 && (facing || far <= 1));
       if (sees && !b.chasing) this.exclaim(b);
       const was = b.chasing;
@@ -753,28 +763,24 @@ export class RoamScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: t.y - 6, duration: 160, yoyo: true, hold: 300, onComplete: () => t.destroy() });
   }
 
-  private outclassed(troop: string) {
-    const p = noon().party;
-    return p.reduce((n, h) => n + h.level, 0) / p.length >= troopLevel(troop) + OUTCLASS;
-  }
-
   /** The party and a foe touch. `edge`: it hadn't noticed. */
   private async meet(b: Beast, edge: boolean) {
     if (this.busy) return;
     this.stop();
     this.busy = true;
     try {
-      if (this.outclassed(b.spot.troop)) {
+      if (outclassed(b.spot.troop)) {
         // far beneath the party: over before it starts, and it still pays
         b.gone = true;
         sfx('hit');
         this.tweens.add({ targets: b.spr, alpha: 0, y: b.spr.y - 14, angle: 40, duration: 300, onComplete: () => b.spr.setVisible(false) });
         b.shadow.setVisible(false);
-        const r = this.pay(startBattle(noon(), b.spot.troop));
+        const r = pay(startBattle(noon(), b.spot.troop));
         this.ui.toast([`${r.xp} XP  ${r.gold} G`, ...r.lines].join('\n'));
         await this.beaten(b);
         return;
       }
+      remember();
       const r = await this.fight(b.spot.troop, { edge });
       if (r === 'win') {
         b.gone = true;
@@ -793,28 +799,11 @@ export class RoamScene extends Phaser.Scene {
     this.refresh();
     const then = b.spot.then;
     noon().then = then;
-    save(noon(), 'auto');
-    if (then) {
-      await SCRIPTS[then](this.ctx());
-      this.over(then);
-    }
+    this.keepGame();
+    if (then) await this.play(then);
   }
 
   // ------------------------------------------------------------------ battles
-
-  /** Hands out what a won battle pays. */
-  private pay(b: Battle) {
-    const st = noon();
-    const { xp, gold, cp } = rewards(b);
-    st.gold += gold;
-    const lines: string[] = [];
-    for (const h of st.party) {
-      const name = HEROES[h.id].name;
-      if (gainXp(h, xp)) lines.push(`${name} is now level ${h.level}!`);
-      for (const s of gainCp(h, cp)) lines.push(`${name} learned ${SKILLS[s].name}!`);
-    }
-    return { xp, gold, cp, lines };
-  }
 
   private battleGround(): Ground {
     const m = this.map;
@@ -837,11 +826,9 @@ export class RoamScene extends Phaser.Scene {
         cam.setZoom(1);
         this.scene.launch('noondial', {
           state: noon(), troop, music: o.music, edge: o.edge, ground: this.battleGround(),
-          pay: (b: Battle) => this.pay(b),
+          pay,
           onDone: (r: 'win' | 'lose' | 'escape') => {
             if (r === 'lose') {
-              // back to the last save, and nothing the story set along the way is kept
-              setNoon(latest() ?? newGame());
               this.scene.stop('noonroam');
               this.scene.start('noontitle', { lost: true });
               return;
@@ -877,13 +864,12 @@ export class RoamScene extends Phaser.Scene {
     if (still) return this.run(still.spot.still!);
     const chest = this.chestAt(x, y);
     if (chest) {
-      if (has(st, `chest:${chest.id}`)) return this.tell('It\'s empty.');
-      set(st, `chest:${chest.id}`);
+      const found = takeChest(chest);
+      if (!found) return this.tell('It\'s empty.');
       this.objects.putTileAt(this.tile('chestOpen'), x, y);
       sfx('chest');
-      if (chest.gold) st.gold += chest.gold;
-      if (chest.item) addItem(st, chest.item, chest.count ?? 1);
-      return this.tell(chest.gold ? `Found ${chest.gold} gold!` : `Found ${(chest.count ?? 1) > 1 ? `${chest.count} x ` : ''}${ITEMS[chest.item!].name}!`);
+      this.keepGame();
+      return this.tell(found);
     }
     const lever = this.leverAt(x, y);
     if (lever) {
@@ -934,6 +920,8 @@ export class RoamScene extends Phaser.Scene {
     }
     Object.assign(noon(), { x: me.x, y: me.y, dir: me.dir });
     this.busy = this.moving = false;
+    this.headStart();
+    this.keepGame();
     const b = this.beastAt(me.x, me.y);
     if (b && !b.spot.still) void this.meet(b, false);
   }
@@ -945,29 +933,28 @@ export class RoamScene extends Phaser.Scene {
     this.busy = false;
   }
 
-  /** A scene that a save would have played again has been seen to its end. */
-  private over(id: string): boolean {
-    if (noon().then !== id) return false;
-    noon().then = undefined;
-    return true;
+  /** Autosave if there is anything new. Says so, once, when the device won't take it. */
+  private keepGame() {
+    if (autosaveNews(noon()) || this.warned) return;
+    this.warned = true;
+    this.ui.toast('Autosave failed: this\ndevice has no room left.', 3000);
   }
+  private warned = false;
 
-  async run(id: string) {
-    const f = SCRIPTS[id];
-    if (!f) return;
+  /** `from`: where Try again puts the party, if not where it stands */
+  async run(id: string, from?: P) {
+    if (!SCRIPTS[id]) return;
     this.busy = true;
     const visit = this.visit;
-    const known = noon().flags.length;
-    const talks = talksFor(noon()).map(talkFlag);
     try {
-      await f(this.ctx());
-      if (visit !== this.visit) return;
-      // whatever the story has just got through needn't be sat through twice
-      if (this.over(id) || noon().flags.length !== known) save(noon(), 'auto');
-      if (id !== 'campfire' && talksFor(noon()).some((t) => !talks.includes(talkFlag(t)))) this.ui.toast('Somebody would like a talk by the campfire.');
+      await this.play(id, from);
     } finally {
       if (visit === this.visit) this.busy = false;
     }
+  }
+  private play(id: string, from?: P) {
+    const visit = this.visit;
+    return playScene(id, this.ctx(), { here: () => visit === this.visit, keep: () => this.keepGame(), from });
   }
 
   /**
@@ -998,7 +985,7 @@ export class RoamScene extends Phaser.Scene {
       ask: (t, who) => ui.ask(t, who),
       choose: (o, title) => ui.choose(o, { title }),
       shop: (id) => this.covered(() => shop(ui, id)),
-      camp: (talks) => this.covered(() => campMenu(ui, talks, () => this.fade(true, 500), () => this.fade(false, 500))),
+      camp: (talks) => this.covered(() => campMenu(ui, talks, () => this.fade(true, 500), () => this.fade(false, 500), () => this.quit())),
       battle: (t, o) => this.fight(t, o),
       refresh: () => this.refresh(),
       warp: (m, x, y, d, then) => this.warp(m, x, y, d, then),
@@ -1014,16 +1001,23 @@ export class RoamScene extends Phaser.Scene {
     };
   }
 
+  /** To the title from the middle of a scene, which stops there. */
+  private quit(): Promise<never> {
+    this.scene.start('noontitle');
+    return new Promise(() => {});
+  }
+
   private async menu() {
     if (this.busy || this.ui.busy || this.moving) return;
     this.stop();
     this.busy = true;
     try {
-      if ((await this.covered(() => fieldMenu(this.ui, this.map.name))) === 'title') this.scene.start('noontitle');
+      if ((await this.covered(() => fieldMenu(this.ui, this.map.name))) === 'title') return void this.scene.start('noontitle');
     } finally {
       this.busy = false;
       this.refresh();
     }
+    if (this.scene.isActive()) this.keepGame();
   }
 
   private water() {
