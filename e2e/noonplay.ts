@@ -180,11 +180,13 @@ export async function go(map: string, x: number, y: number) {
     if (i < 0) {
       const last = way.at(-1)!;
       if (last.x === s.x && last.y === s.y) {
-        const lost = losses;
+        const [lost, fought] = [losses, fights];
         await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
         await sleep(70);
         const now = await settle();
-        if (losses === lost) return now;
+        // a foe that walks about may have got there first: whoever was meant is still waiting
+        const waiting = fights > fought && now.map === map && (await page.evaluate(([a, b]) => (window as any).__rpg.world.beasts.some((q: any) => q.spot.still && q.x === a && q.y === b && q.spr.visible), [x, y]));
+        if (losses === lost && !waiting) return now;
         continue;
       }
       // a tap on someone strolling across that spot would talk to them, and they would never move on
@@ -294,8 +296,14 @@ await page.addInitScript(FLAT ? flatHooks(FAST) : `{
 
 /** Rests at the campfire. */
 export async function rest(map: string, x: number, y: number) {
-  await walkBeside(map, x, y);
-  await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
+  for (let n = 0; n < 5; n++) {
+    await walkBeside(map, x, y);
+    await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [x, y]);
+    await until(`window.__rpg.battle.on || ${TOP} === 'choose'`, 'campfire menu');
+    if (!(await look()).dial) break;
+    // something got there first
+    await settle();
+  }
   await top('choose', 'campfire menu');
   await shot('camp');
   await key('Enter');

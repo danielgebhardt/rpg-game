@@ -151,7 +151,8 @@ await finish(async () => {
   await settle();
 
   // a battle: why not, whom to aim at, how hurt, and the card
-  await r('r.noonScripts.e2eFight = async (c) => void (await c.battle("pack", { loseOk: true })); return void r.world.run("e2eFight");');
+  // no charms: one of them makes a first skill free
+  await r('for (const h of st.party) h.charm = undefined; r.noonScripts.e2eFight = async (c) => void (await c.battle("pack", { loseOk: true })); return void r.world.run("e2eFight");');
   await until('window.__rpg.battle.on && window.__rpg.battle.b && !window.__rpg.battle.b.over', 'the fight');
   await top('choose', 'the commands', 60_000);
   await r('for (const h of b.heroes) { h.mp = 0; h.hp = h.mhp = 999; } for (const f of b.foes) { f.mhp = 1000; f.hp = 1000; f.atk = f.mag = 1; }');
