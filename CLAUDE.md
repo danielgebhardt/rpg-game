@@ -290,7 +290,7 @@
 - A foe's own Dial rules are fields on `Foe` (`data/foes.ts`: `guarded`, `tolls`, `interest`, `flips`, `glare`, `startles`, `basks`, `thieves`, `lofty`, `murky`, `sips`, `copies`, `backward`, `precedence`, `vain`, `fussy`, `lengthens`, `night`, `hangs`, `rouses`, `leaps`, `wanes`, `crows`, `ties`, `grudges`, `scarce`), coded in battle.ts; give each boss a different one.
   Anything that moves a turn must show in `forecast` too.
 - Boss balance is judged by `low` (the party's HP share at its worst moment, about 0.5-0.65) and `falls` in `tests/noonsim.ts`, not by HP at the end, which healing hides.
-  From chapter 3 on most bosses hit 5 to 24% harder than first written, because the owner found first-game bosses with the same sim results a little easy.
+  From chapter 3 on they were retuned when pushes on a boss were limited: they move more often and hit about a fifth less hard. No unannounced blow should take much more than the frailest hero's full HP.
 - The cart between regions: `STOPS` in `story/ch4.ts`. Chapter 6's country has no stop of its own: its way in and out is a person in the orchard (`underDown`, `underUp`). Its tower's two floors (`nadir1`, `nadir2`)
   move each other's bridges (`tests/noonmaps.test.ts` walks both).
 - Chapter 7 sends the party back to people of chapters 4 to 6: `invite(c, who)` (`story/invite.ts`) goes first in their scripts. The big house on its first map is built in `places.ts` (`palace`), not from tiles.
@@ -305,6 +305,8 @@
 - A scene started by `c.warp(..., then)` or by a beaten foe's `then` is kept in the save (`st.then`) until it is over, so closing the app in the middle plays it again on Continue (`playScene`, `e2e/noonresume.ts`).
 - A boss that is set back gives half as much ground each time until it has had a turn (`Unit.shoved`), so none can be kept from moving. XP shrinks by 20% for each level a hero is above a foe beyond the first (`xpFor`), never under 10%.
   Auto (`rules/auto.ts`) follows the first game's: heals under 40%, skills up to `AUTO_MP`, no duets, stops when things go wrong (`autoShouldStop`); setting `keepAuto`, `autoKept` in session.ts. An id used twice in skills, items or charms throws (`byId`).
+- How turns work is taught in the first fights (`lessons.ts`: a line each, flags `taught:<id>`, at most two a battle, never in test battles), and told again under Help. What the menu lets you use, and why not: `useitem.ts`. Foes hold still for the first second on a map (`headStart` in both `roam.ts`).
+  The 2D battle is drawn again when the screen changes shape (`redraw` with a `Carry` in `flat/dial.ts`), as the first game's. Checked by `tests/noonrules.test.ts`, `e2e/noonfirst.ts`.
 - Callings: main (stats + skills) and second (skills), CP per calling, learned skills stay. Each hero has one talent, coded by hero id in battle.ts.
 - Checks: `tests/noonmaps.test.ts` walks every map and lever state on paper (`tests/noonwalk.ts`): nothing out of reach, nobody stuck; `within` limits a walk to some maps, which keeps many levers quick. `tests/noonchN.test.ts` balance per chapter. `e2e/noonchN.ts` (helpers in `e2e/noonplay.ts`) plays
   a chapter from start to last line; from chapter 2 on `--from=<part>` picks up from the last run's save of that part. `tests/noon.test.ts` (sims in `tests/noonsim.ts`: `sharp` reads the strip, `plain` doesn't), `e2e/noon.ts`

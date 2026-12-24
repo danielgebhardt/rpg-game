@@ -13,10 +13,13 @@ import { MAPS7 } from '../src/noon/data/maps7';
 import { MAPS8 } from '../src/noon/data/maps8';
 import { MAPS9 } from '../src/noon/data/maps9';
 import { NOON_MAPS } from '../src/noon/data/world';
+import { ITEMS } from '../src/noon/data/items';
 import { SKILLS } from '../src/noon/data/skills';
+import { lesson } from '../src/noon/lessons';
 import { AUTO_MP, autoAct, autoShouldStop, standing } from '../src/noon/rules/auto';
-import { act, canAct, canUse, canWait, current, forecast, startBattle, xpFor, type Action, type Battle, type Unit } from '../src/noon/rules/battle';
+import { act, canAct, canUse, canWait, current, forecast, inShade, startBattle, xpFor, type Action, type Battle, type Unit } from '../src/noon/rules/battle';
 import { newGame, newHero } from '../src/noon/rules/state';
+import { castSkill, itemBlock, skillBlock, skillHelps, useItem } from '../src/noon/useitem';
 import { seeded } from './noonsim';
 
 const ALL = ['maris', 'smudge', 'teo', 'juno'] as const;
@@ -203,4 +206,53 @@ it('a battle teaches less the further a foe is beneath a hero', () => {
   const b = startBattle(game(), 'wickmoth', seeded(1));
   const { level, xp } = FOES.wickmoth;
   expect([-3, 0, 1, 2, 3, 5, 9].map((d) => xpFor(b, level + d) / xp).map((n) => Math.round(n * 100) / 100)).toEqual([1, 1, 1, 0.8, 0.6, 0.2, 0.1]);
+});
+
+describe('how turns work is taught in the first fights', () => {
+  it('a line at a time, each when it is there to see, and only once', () => {
+    const st = game(5);
+    const told: string[] = [];
+    let fights = 0;
+    for (; fights < 6; fights++) {
+      const b = startBattle(st, 'pack', seeded(fights + 1));
+      let said = 0;
+      for (let i = 0; i < 40 && !b.over; i++) {
+        const u = current(b);
+        const text = u.side === 'hero' && canAct(u) ? lesson(st, b, u, said) : undefined;
+        if (text) {
+          said++;
+          told.push(text);
+          if (text.startsWith('This turn')) expect(text.includes('in the shade')).toBe(inShade(b));
+        }
+        for (const h of b.heroes) h.hp = h.mhp;
+        act(b, u.side === 'hero' ? { kind: 'defend' } : undefined);
+      }
+      expect(said).toBeLessThanOrEqual(2);
+    }
+    expect(told.length).toBe(5);
+    expect(new Set(told).size).toBe(5);
+    expect(told[0]).toContain('strip');
+  });
+});
+
+describe('the menu wastes nothing', () => {
+  it('a healing skill needs somebody hurt, and cures are for battles', () => {
+    const st = game(20);
+    const teo = st.party.find((h) => h.id === 'teo')!;
+    expect(skillBlock(st, teo, SKILLS.heal)).toContain('Nobody');
+    expect(itemBlock(st, ITEMS.strongtonic)).toContain('Nobody');
+    for (const id of ['bitterleaf', 'smelling']) expect(itemBlock(st, ITEMS[id])).toBe('Only in battle.');
+    for (const id of ['purify', 'raise']) expect(skillBlock(st, teo, SKILLS[id])).toBe('Only in battle.');
+    const hurt = st.party[0];
+    hurt.hp = 1;
+    expect(skillBlock(st, teo, SKILLS.heal)).toBe('');
+    expect(skillHelps(SKILLS.heal, teo)).toBe(false);
+    const mp = teo.mp;
+    castSkill(st, teo, SKILLS.heal, hurt);
+    expect([hurt.hp > 1, teo.mp]).toEqual([true, mp - SKILLS.heal.mp]);
+    useItem(st, ITEMS.strongtonic, hurt);
+    expect(st.inv.strongtonic).toBe(1);
+    teo.mp = 0;
+    expect(skillBlock(st, teo, SKILLS.heal)).toBe('Not enough MP.');
+  });
 });

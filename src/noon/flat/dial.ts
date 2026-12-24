@@ -11,16 +11,17 @@ import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { ITEMS } from '../data/items';
 import type { HeroId } from '../data/heroes';
 import { SKILLS, skillFacts, type Skill, type StatusId } from '../data/skills';
-import { act, canAct, canRun, canUse, canWait, current, duetsLeft, duetsNow, faceOf, finish, forecast, inShade, skillCost, startBattle, tryItem, tryOut, type Action, type Battle, type Ev, type Ref, type Side, type Unit } from '../rules/battle';
+import { act, canAct, canRun, canUse, canWait, current, duetsLeft, duetsNow, faceOf, finish, forecast, inShade, skillCost, startBattle, TALL, tryItem, tryOut, type Action, type Battle, type Ev, type Ref, type Side, type Unit } from '../rules/battle';
 import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind, type Standing } from '../rules/auto';
 import type { NoonState } from '../rules/state';
+import { lesson } from '../lessons';
 import { autoKept, keepAuto, tick } from '../session';
 import { mix } from '../../engine/pixel';
 import { backdrop, type Ground } from './backdrop';
 import { burst, fxColor, playFx, wait } from './fx';
 import { common, fighter, foe, person } from './tex';
 
-const CMD_ROW = 19;
+const CMD_ROW = 18;
 const LIST_ROW = 18;
 const SLOT_W = 25;
 const SLOT_H = 30;
@@ -37,8 +38,12 @@ export interface DialData {
   /** hands out what winning pays, and says so in lines (test battles pay nothing) */
   pay?: (b: Battle) => { xp: number; gold: number; lines: string[] };
   onDone: (r: 'win' | 'lose' | 'escape', b: Battle) => void;
+  /** a battle that is being drawn again, because the screen has changed shape */
+  carry?: Carry;
 }
-interface View { spr: Phaser.GameObjects.Image; foot: Phaser.GameObjects.Image; x: number; y: number; scale: number; icons: Phaser.GameObjects.Image[]; /** how tall it has got to be */ size: number; /** how much of a moon is showing */ face?: number }
+/** What a battle drawn again can't read from the battle itself. */
+interface Carry { b: Battle; mode: Mode; last: Record<number, Action>; lastSkill: Record<number, string>; taught: number; before: string | null }
+interface View { spr: Phaser.GameObjects.Image; foot: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; x: number; y: number; scale: number; icons: Phaser.GameObjects.Image[]; /** how tall it has got to be */ size: number; /** how much of a moon is showing */ face?: number }
 interface Shown { hp: number; mp: number; shield: number; status: Partial<Record<StatusId, unknown>>; charging: boolean; guard: boolean; /** hurt that it has put off */ owed: number; asleep: boolean }
 type Mode = null | { kind: AutoKind; /** how the party stood when it was switched on */ from: Standing } | { kind: 'repeat'; done: number[] };
 
@@ -70,6 +75,17 @@ export class DialScene extends Phaser.Scene {
   /** a night with an end to it has come to it */
   private morning = false;
   private skyline!: Phaser.GameObjects.Image;
+  /** lines said about how turns work, in this battle */
+  private taught = 0;
+  /** the music from before the battle */
+  private before: string | null = null;
+  /** the screen this was drawn for */
+  private drawn = { w: 0, h: 0 };
+  /** a move is being asked for, so nothing is lost by drawing it all again */
+  private choosing = false;
+  private redrawing = false;
+  /** just drawn again */
+  private again = false;
 
   constructor() {
     super('noondial');
@@ -78,23 +94,33 @@ export class DialScene extends Phaser.Scene {
   create(d: DialData) {
     // Phaser reuses this object for every battle: start every field afresh
     this.d = d;
-    this.mode = null;
-    this.last = {};
-    this.lastSkill = {};
+    const c = d.carry;
+    this.mode = c?.mode ?? null;
+    this.last = c?.last ?? {};
+    this.lastSkill = c?.lastSkill ?? {};
+    this.taught = c?.taught ?? 0;
+    this.choosing = this.redrawing = false;
+    this.again = !!c;
     this.labelUntil = 0;
     this.morning = false;
     common(this);
     this.rows = [];
     this.buttons = [];
     this.ui = new UI(this);
-    this.b = startBattle(d.state, d.troop, Math.random, d.edge);
-    const before = currentMusic();
-    this.events.once('shutdown', () => playMusic(before));
-    playMusic(d.music ?? (this.b.boss ? 'noonBoss' : 'noonBattle'));
+    this.b = c?.b ?? startBattle(d.state, d.troop, Math.random, d.edge);
+    this.before = c ? c.before : currentMusic();
+    if (!c) playMusic(d.music ?? (this.b.boss ? 'noonBoss' : 'noonBattle'));
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
+    this.drawn = { w: W, h: H };
+    const shape = () => this.choosing && this.redraw();
+    this.scale.on('resize', shape);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', shape);
+      if (!this.redrawing) playMusic(this.before);
+    });
     const panelH = 6 * CMD_ROW + 10;
-    this.panelY = H - panelH - 4;
+    this.panelY = H - panelH - 8;
     this.skyline = backdrop(this, d.ground ?? { bg: 'desert', skin: 'flats' }, W, this.panelY);
     this.place(W);
     this.buildPanel(panelH);
@@ -102,8 +128,20 @@ export class DialScene extends Phaser.Scene {
     this.sync();
     this.arrow = this.add.image(0, 0, 'cursorDown').setDepth(DEPTH_UI - 5).setVisible(false);
     (window as unknown as { __rpg: Record<string, unknown> }).__rpg.battle = this;
-    this.cameras.main.fadeIn(250, 0, 0, 0);
-    void this.run();
+    if (!c) this.cameras.main.fadeIn(250, 0, 0, 0);
+    void (c ? this.fightOn() : this.run());
+  }
+
+  /** Draws the battle anew if the screen has changed shape since. The fight itself goes on where it was. */
+  private redraw() {
+    const { width: w, height: h } = this.scale.gameSize;
+    if (w === this.drawn.w && h === this.drawn.h) return false;
+    this.choosing = false;
+    this.redrawing = true;
+    const { b, mode, last, lastSkill, taught, before } = this;
+    const carry: Carry = { b, mode, last, lastSkill, taught, before };
+    this.scene.restart({ ...this.d, carry });
+    return true;
   }
 
   // ------------------------------------------------------------------ the field
@@ -115,9 +153,9 @@ export class DialScene extends Phaser.Scene {
     const step = Math.min(56, (field - 40) / 4);
     const add = (key: string, x: number, y: number, sc: number, frame?: number): View => {
       const foot = this.add.image(Math.round(x), Math.round(y) - 1, 'glow').setDepth(y - 1).setAlpha(0).setScale(0.9, 0.22);
-      this.add.image(Math.round(x), Math.round(y) - 1, 'shadow').setScale(sc).setAlpha(0.3).setDepth(y - 1);
+      const shadow = this.add.image(Math.round(x), Math.round(y) - 1, 'shadow').setScale(sc).setAlpha(0.3).setDepth(y - 1);
       const spr = this.add.sprite(Math.round(x), Math.round(y), key, frame).setOrigin(0.5, 1).setScale(sc).setDepth(y);
-      return { spr, foot, x: spr.x, y: spr.y, scale: sc, icons: [], size: 1 };
+      return { spr, foot, shadow, x: spr.x, y: spr.y, scale: sc, icons: [], size: 1 };
     };
     const heroes = this.b.heroes.map((h, i) => add(fighter(this, h.id as HeroId, this.d.state.party[i].main), W * 0.8 + (i % 2) * 14 - 7, top + 48 + step * (i + 0.55), scale, h.hp > 0 ? 0 : 4));
     const n = this.b.foes.length;
@@ -128,7 +166,9 @@ export class DialScene extends Phaser.Scene {
       const x = n === 1 ? W * 0.33 : W * (i % 2 ? 0.42 : 0.22);
       const y = n === 1 ? top + field * 0.78 : top + field * (0.45 + (0.48 * i) / Math.max(1, n - 1));
       const v = add(key, x, y, sc);
-      if (f.foe!.stretches) this.stretch(v, 0);
+      v.spr.setVisible(f.hp > 0);
+      v.shadow.setVisible(f.hp > 0);
+      if (f.foe!.stretches) this.stretch(v, (f.size ?? 0) / TALL);
       else this.breathe(v, 700 + i * 90);
       if (f.foe!.lofty) v.spr.setOrigin(0.5, 1 + 8 / v.spr.height);
       if (f.foe!.wanes) v.face = faceOf(f);
@@ -221,7 +261,7 @@ export class DialScene extends Phaser.Scene {
     this.panel();
     if (this.b.dawn !== undefined && this.b.turn >= this.b.dawn && !this.morning) {
       this.morning = true;
-      this.cameras.main.flash(900, 255, 224, 176);
+      if (!this.d.carry) this.cameras.main.flash(900, 255, 224, 176);
       this.skyline.setTint(0xffe8d0);
       this.add.rectangle(0, 0, this.scale.gameSize.width, this.panelY, 0xffa060, 0.24).setOrigin(0).setDepth(-9).setBlendMode(Phaser.BlendModes.ADD);
     }
@@ -380,7 +420,12 @@ export class DialScene extends Phaser.Scene {
     this.message('');
     const kept = autoKept(this.b);
     if (kept) this.setAuto(kept);
+    await this.fightOn();
+  }
+
+  private async fightOn() {
     while (!this.b.over) {
+      if (this.redraw()) return;
       const u = current(this.b);
       const mine = u.side === 'hero' && canAct(u);
       const a = mine ? await this.choose(u) : undefined;
@@ -411,7 +456,16 @@ export class DialScene extends Phaser.Scene {
   private async choose(u: Unit): Promise<Action> {
     this.point(u);
     this.drawStrip();
+    this.choosing = true;
+    // drawn again in the middle of a turn: this one has had its line
+    const tip = this.d.pay && !this.mode && !this.again ? lesson(this.d.state, this.b, u, this.taught) : undefined;
+    this.again = false;
+    if (tip) {
+      this.taught++;
+      await this.ui.say(tip);
+    }
     const a = await this.pick(u);
+    this.choosing = false;
     this.show(this.mode ? ['stop'] : []);
     this.info('');
     this.point(null);

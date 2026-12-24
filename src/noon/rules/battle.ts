@@ -884,7 +884,7 @@ function endTurn(b: Battle, u: Unit, time: number, evs: Ev[]): Ev[] {
 }
 
 /** as tall as anything gets */
-const TALL = 6;
+export const TALL = 6;
 
 // ------------------------------------------------------------------ foes
 

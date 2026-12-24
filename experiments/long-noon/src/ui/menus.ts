@@ -18,13 +18,14 @@ import { savesMenu, toTitle, type SaveRow, type SaveWindows } from '../../../../
 import { noon } from '../../../../src/noon/session';
 import { questLog } from '../../../../src/noon/story/quests';
 import { WAIT_HERE } from '../../../../src/noon/story/ctx';
+import { castSkill, healBy, itemBlock, itemHelps, skillBlock, skillHelps, useItem } from '../../../../src/noon/useitem';
+import { HELP } from '../../../../src/noon/lessons';
 
 const NAMES: [string, keyof Stats][] = [['HP', 'hp'], ['MP', 'mp'], ['Attack', 'atk'], ['Magic', 'mag'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'spd']];
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 /** "Attack +7, Speed −1" */
 const statLine = (it: Item) => NAMES.filter(([, k]) => it.stats?.[k]).map(([n, k]) => `${n} ${signed(it.stats![k]!)}`).join(', ');
 const changes = (a: Stats, b: Stats) => NAMES.filter(([, k]) => a[k] !== b[k]).map(([n, k]) => `${n} ${signed(b[k] - a[k])}`).join(', ');
-const healBy = (sk: Skill, u: Hero) => Math.round(heroStats(u).mag * sk.power);
 const itemIcon = (it: Item) => ICONS[({ use: 'item', weapon: 'weapon', armor: 'armor', key: 'key' } as Record<string, IconName>)[it.kind]];
 
 /** Full-screen pages: a heading with Back and gold, then whatever the page needs. */
@@ -133,7 +134,7 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
       });
       const opts: [string, IconName][] = [
         ['Items', 'item'], ...(st.party.some((u) => heroSkills(u).includes('heal')) ? ([['Quick Heal', 'heal']] as [string, IconName][]) : []), ['Skills', 'skill'], ['Gear', 'equip'],
-        ...(Object.keys(st.charms).length ? ([['Charms', 'accessory']] as [string, IconName][]) : []), ['Heroes', 'status'], ['Quests', 'quests'], ['Save', 'save'], ['Settings', 'settings'], ['Title', 'run'],
+        ...(Object.keys(st.charms).length ? ([['Charms', 'accessory']] as [string, IconName][]) : []), ['Heroes', 'status'], ['Quests', 'quests'], ['Save', 'save'], ['Settings', 'settings'], ['Help', 'quests'], ['Title', 'run'],
       ];
       const r = await ui.choose(opts.map(([label, i]) => ({ label, icon: ICONS[i] })), { host: p.box('body fit'), cls: 'menu-grid', cols: 2, start });
       if (tapped >= 0) {
@@ -163,6 +164,9 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> 
           if (await savesMenu(saveWindows(ui))) return 'title';
           break;
         case 'Settings': await options(p); break;
+        case 'Help':
+          for (const l of HELP) await ui.say(l);
+          break;
         case 'Title':
           if (await toTitle(saveWindows(ui))) return 'title';
       }
@@ -179,24 +183,16 @@ async function items(p: Pages) {
     const ids = Object.keys(st.inv).sort((a, b) => order.indexOf(ITEMS[a].kind) - order.indexOf(ITEMS[b].kind));
     if (!ids.length) return ui.toast('Your bag is empty.');
     p.page('Items');
-    const why = (it: Item) => (it.kind === 'use' ? '' : it.kind === 'key' ? 'A key item.' : 'Put it on from Gear.');
-    const r = await p.list(ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: ITEMS[i].kind !== 'use' })), (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: [statLine(ITEMS[ids[i]]), why(ITEMS[ids[i]])].filter(Boolean).join('\n') }), { start: Math.min(at, ids.length - 1), action: 'Use' });
+    const why = (it: Item) => itemBlock(st, it);
+    const r = await p.list(ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: !!why(ITEMS[i]) })), (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: [statLine(ITEMS[ids[i]]), why(ITEMS[ids[i]])].filter(Boolean).join('\n') }), { start: Math.min(at, ids.length - 1), action: 'Use' });
     if (r < 0) return;
     at = r;
     const it = ITEMS[ids[r]];
-    const who = await p.hero(it.name, 'Use it on whom?', (u) => (it.revive ? u.hp <= 0 : u.hp > 0));
+    const who = await p.hero(it.name, 'Use it on whom?', (u) => itemHelps(it, u));
     if (who < 0) continue;
     const u = st.party[who];
     const s = heroStats(u);
-    if ((it.hp && u.hp >= s.hp) || (it.mp && u.mp >= s.mp) || it.cure) {
-      sfx('bump');
-      ui.toast('It would be wasted.');
-      continue;
-    }
-    if (it.revive) u.hp = Math.round(s.hp * it.revive);
-    if (it.hp) u.hp = Math.min(s.hp, u.hp + it.hp);
-    if (it.mp) u.mp = Math.min(s.mp, u.mp + it.mp);
-    addItem(st, it.id, -1);
+    useItem(st, it, u);
     sfx('heal');
     ui.toast(`${HEROES[u.id].name}: HP ${u.hp}/${s.hp}, MP ${u.mp}/${s.mp}`);
   }
@@ -209,23 +205,15 @@ async function skills(p: Pages) {
   const u = st.party[who];
   for (let at = 0; ; ) {
     const sk = [...heroSkills(u), ...heroDuets(st, u)].map((id) => SKILLS[id]);
-    const why = (s: Skill) => (!s.field || s.status === 'cure' ? 'Only in battle.' : u.mp < s.mp ? 'Not enough MP.' : '');
+    const why = (s: Skill) => skillBlock(st, u, s);
     p.page(`${HEROES[u.id].name}'s skills`, `MP ${u.mp}/${heroStats(u).mp}`);
     const r = await p.list(sk.map((s) => ({ label: s.name, right: `${s.mp} MP`, disabled: !!why(s) })), (i) => ({ head: sk[i].name, text: sk[i].desc, facts: `${skillFacts(sk[i])}. ${why(sk[i])}` }), { start: at, action: 'Cast' });
     if (r < 0) return;
     at = r;
     const s = sk[r];
-    let to = st.party.filter((x) => x.hp > 0);
-    if (s.target !== 'allies') {
-      const t = await p.hero(s.name, 'Cast it on whom?', (x) => (s.target === 'deadAlly' ? x.hp <= 0 : x.hp > 0));
-      if (t < 0) continue;
-      to = [st.party[t]];
-    }
-    u.mp -= s.mp;
-    for (const x of to) {
-      const m = heroStats(x).hp;
-      x.hp = s.status === 'revive' ? Math.round(m * s.power) : Math.min(m, x.hp + healBy(s, u));
-    }
+    const t = s.target === 'allies' ? undefined : await p.hero(s.name, 'Cast it on whom?', (x) => skillHelps(s, x));
+    if (t !== undefined && t < 0) continue;
+    const to = castSkill(st, u, s, t === undefined ? undefined : st.party[t]);
     sfx('heal');
     ui.toast(to.map((x) => `${HEROES[x.id].name}: HP ${x.hp}/${heroStats(x).hp}`).join('\n'));
   }

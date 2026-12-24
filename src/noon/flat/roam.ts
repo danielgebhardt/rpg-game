@@ -96,6 +96,7 @@ export class RoamScene extends Phaser.Scene {
     this.map = NOON_MAPS[st.map];
     this.cameras.main.setRoundPixels(true);
     this.build();
+    this.headStart();
     this.hud();
     this.controls();
     const resize = () => {
@@ -104,6 +105,7 @@ export class RoamScene extends Phaser.Scene {
       this.layoutHud();
     };
     const wake = () => {
+      this.dropJoy();
       this.cameras.main.fadeIn(250, 0, 0, 0);
       playMusic(this.map.music);
       this.refresh();
@@ -457,6 +459,17 @@ export class RoamScene extends Phaser.Scene {
     this.marker.setVisible(false);
   }
 
+  /** Lets go of the joystick. A map that sleeps through a fight never hears the finger lift. */
+  private dropJoy() {
+    this.joy?.ring.destroy();
+    this.joy?.knob.destroy();
+    this.joy = null;
+  }
+  /** Just arrived: foes near the way in give the party a moment before they move. */
+  private headStart() {
+    for (const b of this.beasts) b.stunned = Math.max(b.stunned, this.time.now + 1000);
+  }
+
   private controls() {
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D' }) as Record<string, Phaser.Input.Keyboard.Key>;
@@ -467,11 +480,7 @@ export class RoamScene extends Phaser.Scene {
       if (['z', 'Z', 'Enter', ' '].includes(e.key)) void this.interact();
       if (['x', 'escape', 'm'].includes(e.key.toLowerCase())) void this.menu();
     });
-    const drop = () => {
-      this.joy?.ring.destroy();
-      this.joy?.knob.destroy();
-      this.joy = null;
-    };
+    const drop = () => this.dropJoy();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       unlockAudio();
       if (!free()) return;
@@ -577,7 +586,7 @@ export class RoamScene extends Phaser.Scene {
     }
     this.dark?.setPosition(this.me.spr.x, this.me.spr.y - 8);
     this.syncHud();
-    if (this.busy || this.ui.busy) return;
+    if (this.busy || this.ui.busy) return this.dropJoy();
     this.wander(time);
     this.prowl(time);
     if (this.moving || this.busy) return;
@@ -911,6 +920,7 @@ export class RoamScene extends Phaser.Scene {
     }
     Object.assign(noon(), { x: me.x, y: me.y, dir: me.dir });
     this.busy = this.moving = false;
+    this.headStart();
     this.keepGame();
     const b = this.beastAt(me.x, me.y);
     if (b && !b.spot.still) void this.meet(b, false);

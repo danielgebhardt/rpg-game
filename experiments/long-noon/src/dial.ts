@@ -18,6 +18,7 @@ import { ITEMS } from '../../../src/noon/data/items';
 import { SKILLS } from '../../../src/noon/data/skills';
 import { allOutAct, autoAct, autoShouldStop, repeatAct, standing, type AutoKind, type Standing } from '../../../src/noon/rules/auto';
 import { act, canAct, current, duetsNow, faceOf, finish, startBattle, type Action, type Battle, type Ev, type Ref, type Side, type Unit } from '../../../src/noon/rules/battle';
+import { lesson } from '../../../src/noon/lessons';
 import { autoKept, keepAuto } from '../../../src/noon/session';
 import type { NoonState } from '../../../src/noon/rules/state';
 import { fighter, foeSheet, type Pose } from './cast';
@@ -76,6 +77,8 @@ export class DialView {
   private mode: Mode = null;
   private last: Record<number, Action> = {};
   private lastSkill: Record<number, string> = {};
+  /** lines said about how turns work, in this battle */
+  private taught = 0;
   private active = -1;
   private labelUntil = 0;
   private cam = { x: 0, zoom: 1, pitch: 0.46, yaw: 0, gx: 0, gz: 1, nx: 0, nz: 1 };
@@ -90,7 +93,7 @@ export class DialView {
   async fight(req: DialReq): Promise<Result> {
     const s = this.stage;
     this.anim.clear();
-    Object.assign(this, { mode: null, last: {}, lastSkill: {}, active: -1, labelUntil: 0, morning: false });
+    Object.assign(this, { mode: null, last: {}, lastSkill: {}, taught: 0, active: -1, labelUntil: 0, morning: false });
     const b = (this.b = startBattle(req.state, req.troop, Math.random, req.edge));
     const before = currentMusic();
     playMusic(req.music ?? (b.boss ? 'noonBoss' : 'noonBattle'));
@@ -322,7 +325,7 @@ export class DialView {
     while (!b.over) {
       const u = current(b);
       const mine = u.side === 'hero' && canAct(u);
-      const a = mine ? await this.choose(u) : undefined;
+      const a = mine ? await this.choose(u, req) : undefined;
       if (a && a.kind !== 'wait') this.last[u.idx] = a;
       await this.play(act(b, a));
       this.sync();
@@ -360,9 +363,14 @@ export class DialView {
     this.dui.refresh(i);
   }
 
-  private async choose(u: Unit): Promise<Action> {
+  private async choose(u: Unit, req: DialReq): Promise<Action> {
     this.setActive(u.idx);
     this.dui.strip();
+    const tip = req.pay && !this.mode ? lesson(req.state, this.b, u, this.taught) : undefined;
+    if (tip) {
+      this.taught++;
+      await this.ui.say(tip);
+    }
     const a = await this.pick(u);
     this.setActive(-1);
     return a;
