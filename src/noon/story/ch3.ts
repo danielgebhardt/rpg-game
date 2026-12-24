@@ -1,18 +1,13 @@
 /** Chapter 3. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
-import { notice } from '../../data/notice';
 import { lookUp } from './ch10';
 import { HEROES, type HeroId } from '../data/heroes';
 import { has, newHero, rest, set, type Hero } from '../rules/state';
 import { by, charm, got, teach, pimCoffee } from './ch1';
 import { hallaChair, seatStatue } from './chair';
 import type { Ctx, Script } from './ctx';
+import { board, type Bounty } from './kit';
 import { sailRound } from './ch8';
 
-const pay = async (c: Ctx, gold: number) => {
-  c.st.gold += gold;
-  c.sfx('chest');
-  await c.say(`Received ${gold} gold.`);
-};
 const joins = async (c: Ctx, id: HeroId, gear: Hero['gear']) => {
   if (c.st.party.some((h) => h.id === id)) return;
   const d = HEROES[id];
@@ -264,45 +259,28 @@ export const CH3: Record<string, Script> = {
   },
   board3: async (c) => {
     const { st } = c;
-    for (const b of BOUNTIES) {
-      if (has(st, b.beat) && !has(st, b.paid)) {
-        set(st, b.paid);
-        await c.say(`${b.name}: done! The purse is under the board, in a sock.`);
-        await pay(c, b.gold);
-        await got(c, 'seaglass', b.glass);
-        if (b.charm) await charm(c, b.charm);
-      }
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    const works = [
-      ...(has(st, 'hb_kitchen') ? [] : [{ flag: 'hb_kitchen' as const, name: 'Repairs: the kitchen' }]),
-      ...(has(st, 'hb_clock') ? [] : [{ flag: 'hb_clock' as const, name: 'Repairs: the clock tower' }]),
-    ];
-    if (!open.length && !works.length) return c.say('The board says: "GONE FISHING. BACK AT SIX." Somebody has underlined "six" three times.');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), ...works.map((w) => w.name), 'Leave it'], 'THE OLD HARBOUR');
-    if (r < 0) return;
-    const b = open[r];
-    if (b) {
-      await c.say(b.notice);
-      if (has(st, b.take)) return;
-      if (!(await c.ask(`${b.gold} gold, sea glass${b.charm ? ' and a charm' : ''}. Take it on?`))) return;
-      set(st, b.take);
-      return c.refresh();
-    }
-    const w = works[r - open.length];
-    if (!w) return;
-    if (w.flag === 'hb_kitchen') {
+    const kitchen = async () => {
       const cook = has(st, 'met_thimble') ? 'Deckhand' : 'Pim';
       if (await rebuild(c, 'hb_kitchen', cook, 'Four walls, an oven and a door that shuts, for')) await c.say(cook === 'Pim' ? 'I\'m calling it The Third Helping. Come and eat!' : 'It\'s to be called The Third Helping. He wrote it down for me. I\'m not to change anything.', cook);
-      return;
-    }
-    if (!has(st, 'teo_joined')) return c.say('A tower with no clock in it. Whoever wrote the notice has crossed out "clock" and written "hope".');
-    if (await rebuild(c, 'hb_clock', 'Teo', 'We could put a clock back in the tower. A real one, that strikes. For')) {
-      await c.say('It strikes three. All along the wall people stop, and look up, and count it on their fingers.');
-      await c.say('They\'ll hear it in the city.', 'Teo');
-      await c.say('Good.', 'Juno');
-      await charm(c, 'brasspin');
-    }
+    };
+    const clock = async () => {
+      if (!has(st, 'teo_joined')) return c.say('A tower with no clock in it. Whoever wrote the notice has crossed out "clock" and written "hope".');
+      if (await rebuild(c, 'hb_clock', 'Teo', 'We could put a clock back in the tower. A real one, that strikes. For')) {
+        await c.say('It strikes three. All along the wall people stop, and look up, and count it on their fingers.');
+        await c.say('They\'ll hear it in the city.', 'Teo');
+        await c.say('Good.', 'Juno');
+        await charm(c, 'brasspin');
+      }
+    };
+    await board(c, BOUNTIES, {
+      title: 'THE OLD HARBOUR',
+      purse: 'The purse is under the board, in a sock.',
+      empty: 'The board says: "GONE FISHING. BACK AT SIX." Somebody has underlined "six" three times.',
+      more: [
+        ...(has(st, 'hb_kitchen') ? [] : [{ name: 'Repairs: the kitchen', pick: kitchen }]),
+        ...(has(st, 'hb_clock') ? [] : [{ name: 'Repairs: the clock tower', pick: clock }]),
+      ],
+    });
   },
 
   drain: async (c) => {
@@ -387,8 +365,6 @@ export const CH3: Record<string, Script> = {
   ysoltHome: (c) => c.say('Fourteen of these are slow, and one is a barometer. He\'s done very well. Don\'t tell him.', 'Ysolt'),
 };
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
-/** Notices say what a thing does, never what to do about it. */
 export const BOUNTIES: Bounty[] = [
   { take: 'b_drain', beat: 'beat_drain', paid: 'paid_drain', name: 'The Drain', notice: 'THE DRAIN. In the far tank of the second cistern. We thought it was a drain. It bites, and whatever it takes out of you, it keeps, and looks the better for it.', gold: 450, glass: 3 },
   { take: 'b_taxman', beat: 'beat_taxman', paid: 'paid_taxman', name: 'The Collector', notice: 'THE COLLECTOR. In the yard at the south-east of the city. An engine for taking what is owed. It takes your time as well as your money, and there is interest: the longer it stands there, the more you owe.', gold: 500, glass: 3, charm: 'receipt' },

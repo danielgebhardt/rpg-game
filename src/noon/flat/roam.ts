@@ -14,11 +14,11 @@ import { TILESET } from '../../game/scenes/BootScene';
 import { Minimap, type MapMark } from '../../ui/minimap';
 import { DEPTH_UI, UI } from '../../ui/ui';
 import { areaExits, areaName, exitGroups, fillerFor, roomName, sideDoors, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
-import { findPath } from '../../world/path';
 import type { FoeSpot, NoonMap } from '../data/maps';
 import { NOON_MAPS } from '../data/world';
 import { FOES, TROOPS } from '../data/foes';
 import { outclassed, pay, playScene, takeChest } from '../playing';
+import { D, Floor, nightX, pull, toward, type P } from '../rules/floor';
 import { startBattle } from '../rules/battle';
 import { has, set } from '../rules/state';
 import { autosaveNews } from '../save';
@@ -29,7 +29,7 @@ import { talksFor } from '../story/talks';
 import type { Ctx } from '../story/ctx';
 import type { Ground } from './backdrop';
 import { campMenu, fieldMenu, shop } from './menus';
-import { dress, FILL, LIGHTS, LIGHTS_IN, nightX, washOf } from './places';
+import { dress, FILL, LIGHTS, LIGHTS_IN, washOf } from './places';
 import { rollCredits } from './credits';
 import { bigThings } from './scenery';
 import { Strip } from './strip';
@@ -37,11 +37,8 @@ import { foe, person, picture } from './tex';
 import { FIRST, skinned } from './tiles';
 
 const STEP = 165;
-const D: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const DIRS = Object.keys(D) as Dir[];
 const FRAME: Record<Dir, number> = { down: 0, up: 3, right: 6, left: 6 };
 const MARK = DEPTH_UI - 90;
-type P = { x: number; y: number };
 
 interface Walker extends P { spr: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image; dir: Dir; stride: number; bias: number; /** hangs in the air */ lofty?: boolean }
 interface Person extends Walker { def: NoonMap['npcs'][number]; home: P; next: number; moving: boolean }
@@ -54,16 +51,19 @@ export class RoamScene extends Phaser.Scene {
   map!: NoonMap;
   private cells: Cell[][] = [];
   private objects!: Phaser.Tilemaps.TilemapLayer;
-  private me!: Walker;
-  private band: Walker[] = [];
+  me!: Walker;
+  band: Walker[] = [];
   private trail: (P & { dir: Dir })[] = [];
-  private people: Person[] = [];
+  people: Person[] = [];
   beasts: Beast[] = [];
-  private path: P[] = [];
+  path: P[] = [];
   private goal: P | null = null;
   /** where the last tap was meant to lead: a place, or somebody who may walk off meanwhile */
   private aim: (P & { who?: Person; tries: number }) | null = null;
   private moving = false;
+  floor = new Floor<Person, Beast>(this);
+  cell = (x: number, y: number): Cell | undefined => this.cells[y]?.[x];
+  signAt = (x: number, y: number) => this.signs.get(`${x},${y}`);
   busy = false;
   private marker!: Phaser.GameObjects.Image;
   private menuBtn!: Phaser.GameObjects.Image;
@@ -422,20 +422,6 @@ export class RoamScene extends Phaser.Scene {
     });
   }
 
-  private personAt = (x: number, y: number) => this.people.find((n) => n.spr.visible && n.x === x && n.y === y);
-  private beastAt = (x: number, y: number) => this.beasts.find((b) => b.spr.visible && b.x === x && b.y === y);
-  /** A still foe takes up the tiles either side of it too. */
-  private stillAt = (x: number, y: number) => this.beasts.find((b) => b.spot.still && b.spr.visible && Math.abs(b.x - x) <= 1 && (b.y === y || b.y - 1 === y));
-  private thingAt = (x: number, y: number) => this.map.objects?.find((o) => o.x === x && o.y === y && !(o.emptyIf && has(noon(), o.emptyIf)));
-  private rideAt = (x: number, y: number) => this.map.rides?.find((r) => r.x === x && r.y === y);
-  private leverAt = (x: number, y: number) => this.map.levers?.find((l) => l.x === x && l.y === y);
-  private chestAt = (x: number, y: number) => this.map.chests.find((c) => c.x === x && c.y === y);
-  private warpAt = (x: number, y: number) => this.map.warps.find((w) => w.x === x && w.y === y && (!w.showIf || has(noon(), w.showIf)));
-  private open = (x: number, y: number) => {
-    const c = this.cells[y]?.[x];
-    return !!c && !c.solid && !this.chestAt(x, y) && !this.thingAt(x, y) && !this.stillAt(x, y);
-  };
-  private walkable = (x: number, y: number) => this.open(x, y) && !this.personAt(x, y);
 
   // ------------------------------------------------------------------ screen and controls
 
@@ -549,13 +535,9 @@ export class RoamScene extends Phaser.Scene {
     });
   }
 
-  private usable(x: number, y: number) {
-    return !!(this.personAt(x, y) || this.stillAt(x, y) || this.chestAt(x, y) || this.thingAt(x, y) || this.leverAt(x, y) || this.rideAt(x, y) || this.signs.has(`${x},${y}`));
-  }
-
   private tap(tx: number, ty: number) {
     this.aim = null;
-    if (this.plan(tx, ty)) this.aim = { x: tx, y: ty, who: this.personAt(tx, ty), tries: 0 };
+    if (this.plan(tx, ty)) this.aim = { x: tx, y: ty, who: this.floor.personAt(tx, ty), tries: 0 };
   }
   /** Someone is in the way, or whoever was tapped has walked off: find another way there. */
   private again(): boolean {
@@ -572,42 +554,18 @@ export class RoamScene extends Phaser.Scene {
       void this.interact();
       return false;
     }
-    const use = this.usable(tx, ty);
-    const wall = (d: Dir) => this.cells[ty + D[d][1]]?.[tx + D[d][0]]?.obj === 'counter';
-    let goals: P[] = [{ x: tx, y: ty }];
-    if (use || !this.walkable(tx, ty)) {
-      // up to whatever was tapped; across the counter for a shopkeeper; any side of a big foe
-      const still = this.stillAt(tx, ty);
-      const round = still ? [-1, 0, 1].flatMap((i) => [{ x: still.x + i, y: still.y + 1 }, { x: still.x + i, y: still.y - 2 }]).concat([{ x: still.x - 2, y: still.y }, { x: still.x + 2, y: still.y }]) : DIRS.map((d) => ({ x: tx + D[d][0], y: ty + D[d][1] }));
-      goals = [...round, ...DIRS.filter(wall).map((d) => ({ x: tx + D[d][0] * 2, y: ty + D[d][1] * 2 }))].filter((g) => this.walkable(g.x, g.y) || (g.x === me.x && g.y === me.y));
-    }
-    let best: P[] | null = null;
-    const around = (x: number, y: number) => this.walkable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    // people who wander can be squeezed past, but only when there is no way round them
-    const past = (x: number, y: number) => this.walkable(x, y) || (!!this.personAt(x, y)?.def.wander && this.open(x, y));
-    for (const ok of [around, this.walkable, past]) {
-      for (const g of goals) {
-        const p = findPath(me, g, ok, this.map.rows[0].length, this.map.rows.length, 6000);
-        if (p && (!best || p.length < best.length)) best = p;
-      }
-      if (best) break;
-    }
-    if (!best) {
+    const way = this.floor.way(tx, ty);
+    if (!way) {
       sfx('bump');
       return false;
     }
-    this.path = best;
-    this.goal = use ? { x: tx, y: ty } : null;
-    const end = best.at(-1) ?? me;
-    this.marker.setPosition(end.x * T + 8, end.y * T + 8).setVisible(best.length > 0);
+    this.path = way.path;
+    this.goal = way.goal;
+    const end = way.path.at(-1) ?? me;
+    this.marker.setPosition(end.x * T + 8, end.y * T + 8).setVisible(way.path.length > 0);
     return true;
   }
 
-  private toward(x: number, y: number): Dir {
-    const dx = x - this.me.x;
-    const dy = y - this.me.y;
-    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-  }
 
   // ------------------------------------------------------------------ moving
 
@@ -639,14 +597,14 @@ export class RoamScene extends Phaser.Scene {
       if (who && (who.x !== this.aim!.x || who.y !== this.aim!.y) && !this.again()) return this.stop();
       const n = this.path[0];
       if (!n) return;
-      const block = this.personAt(n.x, n.y);
+      const block = this.floor.personAt(n.x, n.y);
       if (block?.moving) return;
       if (block && !this.again()) return this.stop();
       const next = this.path.shift();
       if (!next) return;
-      const still = this.personAt(next.x, next.y);
+      const still = this.floor.personAt(next.x, next.y);
       if (still) this.swap(still);
-      if (!this.step(this.toward(next.x, next.y))) this.stop();
+      if (!this.step(toward(this.me, next))) this.stop();
       if (!this.path.length) this.marker.setVisible(false);
     } else if (this.goal) {
       const who = this.aim?.who;
@@ -654,7 +612,7 @@ export class RoamScene extends Phaser.Scene {
       if (who && (who.x !== this.aim!.x || who.y !== this.aim!.y) && this.again()) return;
       const g = this.goal;
       this.goal = null;
-      this.me.dir = this.toward(g.x, g.y);
+      this.me.dir = toward(this.me, g);
       this.stand(this.me, 0);
       void this.interact();
     }
@@ -662,7 +620,7 @@ export class RoamScene extends Phaser.Scene {
 
   /** Changes places with somebody who stands in the only way through. */
   private swap(n: Person) {
-    n.dir = this.toward(n.x, n.y);
+    n.dir = toward(this.me, n);
     n.x = this.me.x;
     n.y = this.me.y;
     n.moving = true;
@@ -674,13 +632,13 @@ export class RoamScene extends Phaser.Scene {
     me.dir = dir;
     const x = me.x + D[dir][0];
     const y = me.y + D[dir][1];
-    const b = this.beastAt(x, y);
+    const b = this.floor.beastAt(x, y);
     if (b && !b.spot.still) {
       this.stand(me, 0);
       void this.meet(b, !b.chasing);
       return true;
     }
-    if (!this.walkable(x, y)) {
+    if (!this.floor.walkable(x, y)) {
       this.stand(me, 0);
       return false;
     }
@@ -706,16 +664,13 @@ export class RoamScene extends Phaser.Scene {
   }
 
   private async arrived() {
-    const st = noon();
-    const { x, y, dir } = this.me;
-    const w = this.warpAt(x, y);
-    const out = this.map.rows[y][x] === 'X' && this.map.exit;
-    if (w || out) {
+    const out = this.floor.leaves();
+    if (out) {
       this.stop();
       sfx('door');
-      return w ? this.warp(w.to, w.tx, w.ty, w.dir ?? dir) : this.warp(this.map.exit!.to, this.map.exit!.tx, this.map.exit!.ty, 'down');
+      return this.warp(out.to, out.x, out.y, out.dir);
     }
-    const t = this.map.triggers.find((q) => q.x === x && q.y === y && (!q.unless || !has(st, q.unless)) && (!q.if || has(st, q.if)));
+    const t = this.floor.trigger();
     if (t) {
       this.stop();
       // Try again puts the party back on the tile it came from
@@ -725,70 +680,32 @@ export class RoamScene extends Phaser.Scene {
 
   private wander(time: number) {
     for (const n of this.people) {
-      if (!n.def.wander || !n.spr.visible || n.moving || time < n.next) continue;
-      n.next = time + 1400 + Math.random() * 2600;
-      n.dir = DIRS[Math.floor(Math.random() * 4)];
+      const go = this.floor.stroll(n, time);
+      if (!go) continue;
       this.stand(n, 0);
-      const x = n.x + D[n.dir][0];
-      const y = n.y + D[n.dir][1];
-      if (Math.abs(x - n.home.x) > 2 || Math.abs(y - n.home.y) > 2 || !this.walkable(x, y) || this.crowd(x, y) || this.path.some((p) => p.x === x && p.y === y)) continue;
+      if (!go.to) continue;
       n.moving = true;
-      n.x = x;
-      n.y = y;
+      Object.assign(n, go.to);
       this.slide(n, STEP * 1.4, () => (n.moving = false));
     }
   }
-  private crowd = (x: number, y: number) => [this.me, ...this.band].some((w) => w.x === x && w.y === y);
 
   /** Foes: wander near home, turn and chase when they see the party, give up when it gets away. */
   private prowl(time: number) {
     if ((window as unknown as { __noEnc?: boolean }).__noEnc) return;
     for (const b of this.beasts) {
-      if (b.spot.still || !b.spr.visible || b.moving || time < b.next || time < b.stunned) continue;
-      const dx = this.me.x - b.x;
-      const dy = this.me.y - b.y;
-      const far = Math.abs(dx) + Math.abs(dy);
-      const facing = D[b.dir][0] * dx + D[b.dir][1] * dy > 0;
-      const weak = outclassed(b.spot.troop);
-      const sees = !weak && (b.chasing ? far <= 6 : far <= 4 && (facing || far <= 1));
-      if (sees && !b.chasing) this.exclaim(b);
-      const was = b.chasing;
-      b.chasing = sees;
-      if (sees && !was) {
-        // a moment to see it coming
-        b.next = time + 420;
+      const does = this.floor.prowl(b, time, this.moving);
+      if (!does) continue;
+      if (does === 'sees') {
+        this.exclaim(b);
         continue;
       }
-      let tries: Dir[];
-      if (sees) {
-        const h: Dir = dx > 0 ? 'right' : 'left';
-        const v: Dir = dy > 0 ? 'down' : 'up';
-        tries = Math.abs(dx) > Math.abs(dy) ? [h, ...(dy ? [v] : [])] : [v, ...(dx ? [h] : [])];
-        b.next = time + 60;
-      } else {
-        tries = [DIRS[Math.floor(Math.random() * 4)]];
-        b.next = time + 700 + Math.random() * 1500;
-      }
-      for (const d of tries) {
-        const x = b.x + D[d][0];
-        const y = b.y + D[d][1];
-        b.dir = d;
-        this.stand(b, 0);
-        if (x === this.me.x && y === this.me.y) {
-          if (this.moving) break;
-          if (sees) void this.meet(b, false);
-          return;
-        }
-        const roam = (b.spot.roam ?? 2) + (sees ? 4 : 0);
-        if (Math.abs(x - b.spot.x) > roam || Math.abs(y - b.spot.y) > roam) continue;
-        // never onto a door, a shadow that may vanish, or each other
-        if (!this.walkable(x, y) || this.beastAt(x, y) || this.warpAt(x, y) || this.map.gates?.some((g) => g.x === x && g.y === y) || this.map.rows[y][x] === 'X') continue;
-        b.moving = true;
-        b.x = x;
-        b.y = y;
-        this.slide(b, sees ? 250 : 380, () => (b.moving = false));
-        break;
-      }
+      this.stand(b, 0);
+      if (does === 'meets') return void this.meet(b, false);
+      if (does === 'turns') continue;
+      b.moving = true;
+      Object.assign(b, does.to);
+      this.slide(b, does.ms, () => (b.moving = false));
     }
   }
 
@@ -842,9 +759,8 @@ export class RoamScene extends Phaser.Scene {
 
   private battleGround(): Ground {
     const m = this.map;
-    const line = nightX(m, noon().flags);
-    const night = line !== undefined && this.me.x >= line;
-    return { bg: night ? 'night' : (m.bg ?? (m.sea ? 'sea' : m.kind === 'cave' || m.kind === 'tower' ? m.kind : 'coast')), skin: m.skin, theme: m.theme, wash: night ? undefined : washOf(m, noon().flags) };
+    const bg = this.floor.bg();
+    return { bg, skin: m.skin, theme: m.theme, wash: bg === 'night' ? undefined : washOf(m, noon().flags) };
   }
 
   private fight(troop: string, o: { edge?: boolean; music?: string } = {}): Promise<'win' | 'lose' | 'escape'> {
@@ -881,23 +797,16 @@ export class RoamScene extends Phaser.Scene {
 
   private async interact() {
     if (this.busy || this.ui.busy || this.moving) return;
-    const st = noon();
-    const [dx, dy] = D[this.me.dir];
-    let x = this.me.x + dx;
-    let y = this.me.y + dy;
-    if (this.cells[y]?.[x]?.obj === 'counter') {
-      x += dx;
-      y += dy;
-    }
-    const n = this.personAt(x, y);
+    const { x, y } = this.floor.ahead();
+    const n = this.floor.personAt(x, y);
     if (n) {
-      n.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[this.me.dir] as Dir;
+      this.floor.greet(n);
       this.stand(n, 0);
       return this.run(n.def.talk);
     }
-    const still = this.stillAt(x, y);
+    const still = this.floor.stillAt(x, y);
     if (still) return this.run(still.spot.still!);
-    const chest = this.chestAt(x, y);
+    const chest = this.floor.chestAt(x, y);
     if (chest) {
       const found = takeChest(chest);
       if (!found) return this.tell('It\'s empty.');
@@ -906,19 +815,18 @@ export class RoamScene extends Phaser.Scene {
       this.keepGame();
       return this.tell(found);
     }
-    const lever = this.leverAt(x, y);
+    const lever = this.floor.leverAt(x, y);
     if (lever) {
-      set(st, lever.flag, !has(st, lever.flag));
-      sfx('door');
+      pull(lever.flag);
       this.cameras.main.shake(120, 0.004);
       this.refresh();
       return this.run('leverFirst');
     }
-    const kite = this.rideAt(x, y);
+    const kite = this.floor.rideAt(x, y);
     if (kite) return this.fly(kite);
-    const sign = this.signs.get(`${x},${y}`);
+    const sign = this.signAt(x, y);
     if (sign) return this.tell(`The sign points ${{ up: 'north', down: 'south', left: 'west', right: 'east' }[sign.dir]}: ${NOON_MAPS[sign.to].name}.`);
-    const o = this.thingAt(x, y);
+    const o = this.floor.thingAt(x, y);
     if (o) return this.run(o.script);
   }
 
@@ -928,7 +836,7 @@ export class RoamScene extends Phaser.Scene {
     if (!to) return this.tell('The string goes tight, and hums. There is nothing but sky that way.');
     this.busy = this.moving = true;
     const me = this.me;
-    me.dir = this.toward(to[0], to[1]);
+    me.dir = toward(me, { x: to[0], y: to[1] });
     this.stand(me, 0);
     sfx('run');
     [me.x, me.y] = to;
@@ -957,7 +865,7 @@ export class RoamScene extends Phaser.Scene {
     this.busy = this.moving = false;
     this.headStart();
     this.keepGame();
-    const b = this.beastAt(me.x, me.y);
+    const b = this.floor.beastAt(me.x, me.y);
     if (b && !b.spot.still) void this.meet(b, false);
   }
 

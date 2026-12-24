@@ -1,10 +1,10 @@
 /** Chapter 8. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { aurelOwes } from './ch7';
-import { notice } from '../../data/notice';
-import { addItem, has, rest, set } from '../rules/state';
+import { addItem, has, set } from '../rules/state';
 import { by, charm, got, teach, pimCoffee } from './ch1';
 import { riseUp } from './ch9';
 import type { Ctx, Script } from './ctx';
+import { board, night, type Bounty } from './kit';
 
 const LAMPS = ['lamp_a', 'lamp_b', 'lamp_c'];
 const lamp = (flag: string, where: string) => async (c: Ctx) => {
@@ -214,12 +214,7 @@ export const CH8: Record<string, Script> = {
     const { st } = c;
     await c.say(has(st, 'ch8_done') ? 'There\'s moonlight on my good quilts. I went round and opened every curtain in the place.' : has(st, 'beat_lure') ? 'We\'ve got our two men back. They have had four baths each, and they\'re up in the end room, telling everybody that it was the warmest morning they ever saw. We let them. They\'ll be all right.' : 'Welcome to the Dark Horse. It was called that before, I may say. I get tired of the joke.', 'Bolster');
     if (!(await c.ask('A bed? It\'s always bedtime here. No charge: nobody\'s ever sure which night it is.', 'Bolster'))) return;
-    await c.fadeOut(700);
-    for (const p of st.party) rest(p);
-    c.sfx('inn');
-    c.refresh();
-    await c.fadeIn(700);
-    await c.say('You sleep like stones at the bottom of a well. HP and MP are full again.');
+    await night(c, 'You sleep like stones at the bottom of a well.');
   },
   owlBed: (c) => c.say('The sheets are turned down. There is a card on the pillow: "YOU WILL BE WOKEN FOR THE MORNING. WHENEVER IT IS."'),
   owlDoor: (c) => c.say('A coat, a hat, a scarf, a chair, and a very small chair.'),
@@ -235,28 +230,11 @@ export const CH8: Record<string, Script> = {
   choir8: (c) => c.say('Ssh. We\'re finding our note.', 'The Choir'),
 
   // ------------------------------------------------------------------ the board
-  board8: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (!has(st, b.beat) || has(st, b.paid)) continue;
-      set(st, b.paid);
-      st.gold += b.gold;
-      c.sfx('chest');
-      await c.say(`${b.name}: done! There is a jar of coins under the board, with a candle on it. Received ${b.gold} gold.`);
-      await got(c, 'seaglass', b.glass);
-      if (b.charm) await charm(c, b.charm);
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat) && (!b.after || has(st, b.after)));
-    if (!open.length) return c.say(has(st, 'saw_moon') ? 'The board says: "CHOIR PRACTICE: DAY." Somebody has put a tick.' : 'The board says: "CHOIR PRACTICE: DAY." There is nothing else on it, for now.');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'OWLIGHT');
-    const b = open[r];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take)) return;
-    if (!(await c.ask(`${b.gold} gold, sea glass${b.charm ? ' and a charm' : ''}. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board8: (c) => board(c, BOUNTIES, {
+    title: 'OWLIGHT',
+    purse: 'There is a jar of coins under the board, with a candle on it.',
+    empty: has(c.st, 'saw_moon') ? 'The board says: "CHOIR PRACTICE: DAY." Somebody has put a tick.' : 'The board says: "CHOIR PRACTICE: DAY." There is nothing else on it, for now.',
+  }),
   wrecklight: async (c) => {
     await c.say('It is a lighthouse. It has got up. It stands in the sand on two legs of old ships\' timber, and swings its light round, slowly, over the bones of everything that ever steered by it.');
     if (!(await c.ask('Walk into the light?'))) return;
@@ -432,8 +410,6 @@ export const CH8: Record<string, Script> = {
   },
 };
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string; after?: string }
-/** Notices say what a thing does, never what to do about it. */
 export const BOUNTIES: Bounty[] = [
   { take: 'b_wreck', beat: 'beat_wreck', paid: 'paid_wreck', name: 'The Wrecklight', notice: 'THE WRECKLIGHT. On the sands, east of the scrub and south of the road. It used to call ships in on to the rocks. If the light finds it, it wakes right up, and does whatever it was doing twice. In the shade it is as slow as any other building.', gold: 2200, glass: 4 },
   { take: 'b_hare', beat: 'beat_hare', paid: 'paid_hare', name: 'The Hare', notice: 'THE HARE. Aboard the Moon, on the Quiet Side, in the south-east. Professor Hale has watched her for thirty years through a telescope. She counts everybody\'s steps but her own. On three, she jumps.', gold: 2300, glass: 4, charm: 'haresfoot', after: 'saw_moon' },

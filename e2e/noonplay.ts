@@ -188,7 +188,7 @@ export async function go(map: string, x: number, y: number) {
         continue;
       }
       // a tap on someone strolling across that spot would talk to them, and they would never move on
-      if (await page.evaluate(([a, b]) => !!(window as any).__rpg.world.personAt(a, b)?.def.wander, [last.x, last.y])) await sleep(200);
+      if (await page.evaluate(([a, b]) => !!(window as any).__rpg.world.floor.personAt(a, b)?.def.wander, [last.x, last.y])) await sleep(200);
       else await page.evaluate(([a, b]) => (window as any).__rpg.world.tap(a, b), [last.x, last.y]);
     } else {
       const to = crossing(way, i, s);

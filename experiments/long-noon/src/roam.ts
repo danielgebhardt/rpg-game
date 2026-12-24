@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { playMusic, sfx, unlockAudio } from '../../hd2d/core/game/audio';
 import { setGame, settings, updateSettings } from '../../hd2d/core/game/session';
 import type { GameState } from '../../hd2d/core/game/state';
-import { findPath } from '../../hd2d/core/world/path';
 import { Anim, inOut, linear, outQuad } from '../../hd2d/src/anim';
 import { pool } from '../../hd2d/src/gfx/air';
 import { discard, type Diorama } from '../../hd2d/src/gfx/diorama';
@@ -22,6 +21,7 @@ import { FOES, TROOPS } from '../../../src/noon/data/foes';
 import type { FoeSpot, NoonMap } from '../../../src/noon/data/maps';
 import { NOON_MAPS } from '../../../src/noon/data/world';
 import { outclassed, pay, playScene, takeChest } from '../../../src/noon/playing';
+import { D, Floor, pull, toward, type P } from '../../../src/noon/rules/floor';
 import { startBattle } from '../../../src/noon/rules/battle';
 import { has, set } from '../../../src/noon/rules/state';
 import { autosaveNews } from '../../../src/noon/save';
@@ -40,10 +40,7 @@ import { campMenu, fieldMenu, shop } from './ui/menus';
 import { rollCredits } from './ui/credits';
 
 const STEP = 175;
-const D: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const DIRS = Object.keys(D) as Dir[];
 const CYCLE = [2, 3, 4, 5];
-type P = { x: number; y: number };
 
 interface Walker extends P {
   spr: Sprite3D;
@@ -70,7 +67,7 @@ export class Roam {
   map!: NoonMap;
   dio!: Diorama;
   me!: Walker;
-  private band: Walker[] = [];
+  band: Walker[] = [];
   private trail: (P & { dir: Dir })[] = [];
   people: Person[] = [];
   beasts: Beast[] = [];
@@ -280,23 +277,9 @@ export class Roam {
 
   // ------------------------------------------------------------------ what is where
 
-  private cell = (x: number, y: number) => this.dio.cells[y]?.[x];
-  private personAt = (x: number, y: number) => this.people.find((n) => n.spr.visible && n.x === x && n.y === y);
-  private beastAt = (x: number, y: number) => this.beasts.find((b) => b.spr.visible && b.x === x && b.y === y);
-  /** A still foe takes up the tiles either side of it too. */
-  private stillAt = (x: number, y: number) => this.beasts.find((b) => b.spot.still && b.spr.visible && Math.abs(b.x - x) <= 1 && (b.y === y || b.y - 1 === y));
-  private thingAt = (x: number, y: number) => this.map.objects?.find((o) => o.x === x && o.y === y && !(o.emptyIf && has(noon(), o.emptyIf)));
-  private leverAt = (x: number, y: number) => this.map.levers?.find((l) => l.x === x && l.y === y);
-  private rideAt = (x: number, y: number) => this.map.rides?.find((r) => r.x === x && r.y === y);
-  private chestAt = (x: number, y: number) => this.map.chests.find((c) => c.x === x && c.y === y);
-  private warpAt = (x: number, y: number) => this.map.warps.find((w) => w.x === x && w.y === y && (!w.showIf || has(noon(), w.showIf)));
-  private open = (x: number, y: number) => {
-    const c = this.cell(x, y);
-    return !!c && !c.solid && !this.chestAt(x, y) && !this.thingAt(x, y) && !this.stillAt(x, y);
-  };
-  private walkable = (x: number, y: number) => this.open(x, y) && !this.personAt(x, y);
-  private crowd = (x: number, y: number) => [this.me, ...this.band].some((w) => w.x === x && w.y === y);
-  private usable = (x: number, y: number) => !!(this.personAt(x, y) || this.stillAt(x, y) || this.chestAt(x, y) || this.thingAt(x, y) || this.leverAt(x, y) || this.rideAt(x, y) || this.dio.signs.has(`${x},${y}`));
+  floor = new Floor<Person, Beast>(this);
+  cell = (x: number, y: number) => this.dio.cells[y]?.[x];
+  signAt = (x: number, y: number) => this.dio.signs.get(`${x},${y}`);
 
   // ------------------------------------------------------------------ input
 
@@ -402,7 +385,7 @@ export class Roam {
 
   tap(tx: number, ty: number) {
     this.aim = null;
-    if (this.plan(tx, ty)) this.aim = { x: tx, y: ty, who: this.personAt(tx, ty), tries: 0 };
+    if (this.plan(tx, ty)) this.aim = { x: tx, y: ty, who: this.floor.personAt(tx, ty), tries: 0 };
   }
   /** Someone is in the way, or whoever was tapped has walked off: find another way there. */
   private again(): boolean {
@@ -419,43 +402,19 @@ export class Roam {
       void this.interact();
       return false;
     }
-    const use = this.usable(tx, ty);
-    const wall = (d: Dir) => this.cell(tx + D[d][0], ty + D[d][1])?.obj === 'counter';
-    let goals: P[] = [{ x: tx, y: ty }];
-    if (use || !this.walkable(tx, ty)) {
-      // up to whatever was tapped; across the counter for a shopkeeper; any side of a big foe
-      const still = this.stillAt(tx, ty);
-      const round = still ? [-1, 0, 1].flatMap((i) => [{ x: still.x + i, y: still.y + 1 }, { x: still.x + i, y: still.y - 2 }]).concat([{ x: still.x - 2, y: still.y }, { x: still.x + 2, y: still.y }]) : DIRS.map((d) => ({ x: tx + D[d][0], y: ty + D[d][1] }));
-      goals = [...round, ...DIRS.filter(wall).map((d) => ({ x: tx + D[d][0] * 2, y: ty + D[d][1] * 2 }))].filter((g) => this.walkable(g.x, g.y) || (g.x === me.x && g.y === me.y));
-    }
-    let best: P[] | null = null;
-    const around = (x: number, y: number) => this.walkable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
-    // people who wander can be squeezed past, but only when there is no way round them
-    const past = (x: number, y: number) => this.walkable(x, y) || (!!this.personAt(x, y)?.def.wander && this.open(x, y));
-    for (const ok of [around, this.walkable, past]) {
-      for (const g of goals) {
-        const p = findPath(me, g, ok, this.map.rows[0].length, this.map.rows.length, 6000);
-        if (p && (!best || p.length < best.length)) best = p;
-      }
-      if (best) break;
-    }
-    if (!best) {
+    const way = this.floor.way(tx, ty);
+    if (!way) {
       sfx('bump');
       return false;
     }
-    this.path = best;
-    this.goal = use ? { x: tx, y: ty } : null;
-    const end = best.at(-1) ?? me;
+    this.path = way.path;
+    this.goal = way.goal;
+    const end = way.path.at(-1) ?? me;
     this.marker.position.set(end.x + 0.5, this.dio.height(end.x + 0.5, end.y + 0.5) + 0.06, end.y + 0.6);
-    this.marker.visible = best.length > 0;
+    this.marker.visible = way.path.length > 0;
     return true;
   }
 
-  private toward(x: number, y: number): Dir {
-    const dx = x - this.me.x;
-    const dy = y - this.me.y;
-    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-  }
 
   // ------------------------------------------------------------------ camera
 
@@ -544,14 +503,14 @@ export class Roam {
       if (who && (who.x !== this.aim!.x || who.y !== this.aim!.y) && !this.again()) return this.stop();
       const n = this.path[0];
       if (!n) return;
-      const block = this.personAt(n.x, n.y);
+      const block = this.floor.personAt(n.x, n.y);
       if (block?.moving) return;
       if (block && !this.again()) return this.stop();
       const next = this.path.shift();
       if (!next) return;
-      const still = this.personAt(next.x, next.y);
+      const still = this.floor.personAt(next.x, next.y);
       if (still) this.swap(still);
-      if (!this.step(this.toward(next.x, next.y))) this.stop();
+      if (!this.step(toward(this.me, next))) this.stop();
       if (!this.path.length) this.marker.visible = false;
     } else if (this.goal) {
       const who = this.aim?.who;
@@ -559,7 +518,7 @@ export class Roam {
       if (who && (who.x !== this.aim!.x || who.y !== this.aim!.y) && this.again()) return;
       const to = this.goal;
       this.goal = null;
-      this.me.dir = this.toward(to.x, to.y);
+      this.me.dir = toward(this.me, to);
       void this.interact();
     }
   }
@@ -581,7 +540,7 @@ export class Roam {
 
   /** Changes places with somebody who stands in the only way through. */
   private swap(n: Person) {
-    n.dir = this.toward(n.x, n.y);
+    n.dir = toward(this.me, n);
     n.x = this.me.x;
     n.y = this.me.y;
     void this.slide(n, STEP);
@@ -592,12 +551,12 @@ export class Roam {
     me.dir = dir;
     const x = me.x + D[dir][0];
     const y = me.y + D[dir][1];
-    const b = this.beastAt(x, y);
+    const b = this.floor.beastAt(x, y);
     if (b && !b.spot.still) {
       void this.meet(b, !b.chasing);
       return true;
     }
-    if (!this.walkable(x, y)) return false;
+    if (!this.floor.walkable(x, y)) return false;
     this.trail.unshift({ x: me.x, y: me.y, dir });
     this.trail.length = Math.min(4, this.trail.length);
     me.x = x;
@@ -620,16 +579,13 @@ export class Roam {
   }
 
   private async arrived() {
-    const st = noon();
-    const { x, y, dir } = this.me;
-    const w = this.warpAt(x, y);
-    const out = this.map.rows[y][x] === 'X' && this.map.exit;
-    if (w || out) {
+    const out = this.floor.leaves();
+    if (out) {
       this.stop();
       sfx('door');
-      return w ? this.warp(w.to, w.tx, w.ty, w.dir ?? dir) : this.warp(this.map.exit!.to, this.map.exit!.tx, this.map.exit!.ty, 'down');
+      return this.warp(out.to, out.x, out.y, out.dir);
     }
-    const t = this.map.triggers.find((q) => q.x === x && q.y === y && (!q.unless || !has(st, q.unless)) && (!q.if || has(st, q.if)));
+    const t = this.floor.trigger();
     if (t) {
       this.stop();
       // Try again puts the party back on the tile it came from
@@ -638,16 +594,10 @@ export class Roam {
   }
 
   private wander() {
-    const now = this.anim.now;
     for (const n of this.people) {
-      if (!n.def.wander || !n.spr.visible || n.moving || now < n.next) continue;
-      n.next = now + 1400 + Math.random() * 2600;
-      n.dir = DIRS[Math.floor(Math.random() * 4)];
-      const x = n.x + D[n.dir][0];
-      const y = n.y + D[n.dir][1];
-      if (Math.abs(x - n.home.x) > 2 || Math.abs(y - n.home.y) > 2 || !this.walkable(x, y) || this.crowd(x, y) || this.path.some((p) => p.x === x && p.y === y)) continue;
-      n.x = x;
-      n.y = y;
+      const go = this.floor.stroll(n, this.anim.now);
+      if (!go?.to) continue;
+      Object.assign(n, go.to);
       void this.slide(n, STEP * 1.5);
     }
   }
@@ -655,49 +605,14 @@ export class Roam {
   /** Foes: wander near home, turn and chase when they see the party, give up when it gets away. */
   private prowl() {
     if ((window as unknown as { __noEnc?: boolean }).__noEnc) return;
-    const now = this.anim.now;
     for (const b of this.beasts) {
-      if (b.spot.still || !b.spr.visible || b.moving || now < b.next || now < b.stunned) continue;
-      const dx = this.me.x - b.x;
-      const dy = this.me.y - b.y;
-      const far = Math.abs(dx) + Math.abs(dy);
-      const facing = D[b.dir][0] * dx + D[b.dir][1] * dy > 0;
-      const sees = !outclassed(b.spot.troop) && (b.chasing ? far <= 6 : far <= 4 && (facing || far <= 1));
-      const was = b.chasing;
-      b.chasing = sees;
-      if (sees && !was) {
-        // a moment to see it coming
-        this.exclaim(b);
-        b.next = now + 420;
-        continue;
-      }
-      let tries: Dir[];
-      if (sees) {
-        const h: Dir = dx > 0 ? 'right' : 'left';
-        const v: Dir = dy > 0 ? 'down' : 'up';
-        tries = Math.abs(dx) > Math.abs(dy) ? [h, ...(dy ? [v] : [])] : [v, ...(dx ? [h] : [])];
-        b.next = now + 60;
-      } else {
-        tries = [DIRS[Math.floor(Math.random() * 4)]];
-        b.next = now + 700 + Math.random() * 1500;
-      }
-      for (const d of tries) {
-        const x = b.x + D[d][0];
-        const y = b.y + D[d][1];
-        b.dir = d;
-        if (x === this.me.x && y === this.me.y) {
-          if (this.me.moving) break;
-          if (sees) void this.meet(b, false);
-          return;
-        }
-        const roam = (b.spot.roam ?? 2) + (sees ? 4 : 0);
-        if (Math.abs(x - b.spot.x) > roam || Math.abs(y - b.spot.y) > roam) continue;
-        // never onto a door, a shadow that may vanish, or each other
-        if (!this.walkable(x, y) || this.beastAt(x, y) || this.warpAt(x, y) || this.map.gates?.some((g) => g.x === x && g.y === y) || this.map.rows[y][x] === 'X') continue;
-        b.x = x;
-        b.y = y;
-        void this.slide(b, sees ? 260 : 390);
-        break;
+      const does = this.floor.prowl(b, this.anim.now, this.me.moving);
+      if (!does || does === 'turns') continue;
+      if (does === 'sees') this.exclaim(b);
+      else if (does === 'meets') return void this.meet(b, false);
+      else {
+        Object.assign(b, does.to);
+        void this.slide(b, does.ms);
       }
     }
   }
@@ -761,8 +676,7 @@ export class Roam {
   // ------------------------------------------------------------------ battles
 
   private ground(): Ground {
-    const m = this.map;
-    return { bg: m.night && this.me.x >= m.night.x ? 'night' : (m.bg ?? (m.sea ? 'sea' : m.kind === 'cave' || m.kind === 'tower' ? m.kind : 'coast')), skin: m.skin, theme: m.theme };
+    return { bg: this.floor.bg(), skin: this.map.skin, theme: this.map.theme };
   }
 
   private async fight(troop: string, o: { edge?: boolean; music?: string } = {}): Promise<Result> {
@@ -821,36 +735,28 @@ export class Roam {
 
   private async interact() {
     if (!this.free() || this.me.moving) return;
-    const st = noon();
-    const [dx, dy] = D[this.me.dir];
-    let x = this.me.x + dx;
-    let y = this.me.y + dy;
-    if (this.cell(x, y)?.obj === 'counter') {
-      x += dx;
-      y += dy;
-    }
-    const n = this.personAt(x, y);
+    const { x, y } = this.floor.ahead();
+    const n = this.floor.personAt(x, y);
     if (n) {
-      n.dir = ({ up: 'down', down: 'up', left: 'right', right: 'left' } as const)[this.me.dir];
+      this.floor.greet(n);
       return this.run(n.def.talk);
     }
-    const still = this.stillAt(x, y);
+    const still = this.floor.stillAt(x, y);
     if (still) return this.run(still.spot.still!);
-    const chest = this.chestAt(x, y);
+    const chest = this.floor.chestAt(x, y);
     if (chest) return this.openChest(chest);
-    const lever = this.leverAt(x, y);
+    const lever = this.floor.leverAt(x, y);
     if (lever) {
-      set(st, lever.flag, !has(st, lever.flag));
-      sfx('door');
+      pull(lever.flag);
       this.stage.shake(0.08, 180);
       this.refresh();
       return this.run('leverFirst');
     }
-    const kite = this.rideAt(x, y);
+    const kite = this.floor.rideAt(x, y);
     if (kite) return this.fly(kite);
-    const sign = this.dio.signs.get(`${x},${y}`);
+    const sign = this.signAt(x, y);
     if (sign) return this.tell(`The sign points ${{ up: 'north', down: 'south', left: 'west', right: 'east' }[sign.dir]}: ${NOON_MAPS[sign.to].name}.`);
-    const o = this.thingAt(x, y);
+    const o = this.floor.thingAt(x, y);
     if (o) return this.run(o.script);
   }
 
@@ -862,7 +768,7 @@ export class Roam {
     const visit = this.visit;
     const me = this.me;
     const [x0, y0] = [me.px, me.py];
-    me.dir = this.toward(to[0], to[1]);
+    me.dir = toward(me, { x: to[0], y: to[1] });
     sfx('run');
     [me.x, me.y] = to;
     me.moving = true;
@@ -882,7 +788,7 @@ export class Roam {
     this.busy = false;
     this.headStart();
     this.keepGame();
-    const b = this.beastAt(me.x, me.y);
+    const b = this.floor.beastAt(me.x, me.y);
     if (b && !b.spot.still) void this.meet(b, false);
   }
 

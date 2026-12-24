@@ -1,10 +1,10 @@
 /** Chapter 5. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
-import { notice } from '../../data/notice';
 import { lookUp } from './ch10';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
 import { invite } from './invite';
 import type { Ctx, Script } from './ctx';
+import { board, type Bounty } from './kit';
 
 const COLORS = ['marigold', 'saffron', 'rosehip'];
 const mixed = (c: Ctx) => COLORS.every((i) => (c.st.inv[i] ?? 0) > 0);
@@ -136,28 +136,11 @@ export const CH5: Record<string, Script> = {
   },
 
   // ------------------------------------------------------------------ the board
-  board5: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (!has(st, b.beat) || has(st, b.paid)) continue;
-      set(st, b.paid);
-      st.gold += b.gold;
-      c.sfx('chest');
-      await c.say(`${b.name}: done! The money has been knitted into a sock. Received ${b.gold} gold.`);
-      await got(c, 'seaglass', b.glass);
-      if (b.charm) await charm(c, b.charm);
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    if (!open.length) return c.say('The board says: "CARDS TONIGHT." Someone has crossed out "tonight" and written "after lunch". Someone else has crossed that out and written "TONIGHT".');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'EVENTIDE');
-    const b = open[r];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take)) return;
-    if (!(await c.ask(`${b.gold} gold, sea glass${b.charm ? ' and a charm' : ''}. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board5: (c) => board(c, BOUNTIES, {
+    title: 'EVENTIDE',
+    purse: 'The money has been knitted into a sock.',
+    empty: 'The board says: "CARDS TONIGHT." Someone has crossed out "tonight" and written "after lunch". Someone else has crossed that out and written "TONIGHT".',
+  }),
   magpie: async (c) => {
     await c.say('A magpie as tall as a door looks at your buttons, one at a time. It has a great many things in its nest, and all of them used to be somebody\'s.');
     if (!(await c.ask('Ask for them back?'))) return;
@@ -271,8 +254,6 @@ async function ilsePaint(c: Ctx) {
   return got(c, 'seaglass', 3);
 }
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
-/** Notices say what a thing does, never what to do about it. */
 export const BOUNTIES: Bounty[] = [
   { take: 'b_magpie', beat: 'beat_magpie', paid: 'paid_magpie', name: 'The Magpie', notice: 'THE MAGPIE. South-west corner of the orchard. Takes anything that you aren\'t using. Took my hat, took my chair, and when I stood there wondering what to do next, it took that too.', gold: 1000, glass: 3, charm: 'magpiering' },
   { take: 'b_fly', beat: 'beat_fly', paid: 'paid_fly', name: 'The Lantern Fly', notice: 'THE LANTERN FLY. North-east corner of the orchard. It keeps the birds awake. In the sun it\'s up out of anybody\'s reach. It only ever comes down where it\'s cool.', gold: 1100, glass: 4 },

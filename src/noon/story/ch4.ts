@@ -1,10 +1,10 @@
 /** Chapter 4. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
-import { notice } from '../../data/notice';
 import { lookUp } from './ch10';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got } from './ch1';
 import { invite } from './invite';
 import type { Ctx, Script } from './ctx';
+import { board, type Bounty } from './kit';
 
 /** Where the salt cart goes, and what has to have happened first. */
 const STOPS = [
@@ -152,28 +152,11 @@ export const CH4: Record<string, Script> = {
   },
 
   // ------------------------------------------------------------------ the board
-  board4: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (!has(st, b.beat) || has(st, b.paid)) continue;
-      set(st, b.paid);
-      st.gold += b.gold;
-      c.sfx('chest');
-      await c.say(`${b.name}: done! There's a jar on a string behind the board. Received ${b.gold} gold.`);
-      await got(c, 'seaglass', b.glass);
-      if (b.charm) await charm(c, b.charm);
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    if (!open.length) return c.say('The board says: "WANTED: MORE WALL. WE HAVE RUN OUT OF PLACES TO PUT WINDOWS."');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'SILL');
-    const b = open[r];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take)) return;
-    if (!(await c.ask(`${b.gold} gold, sea glass${b.charm ? ' and a charm' : ''}. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board4: (c) => board(c, BOUNTIES, {
+    title: 'SILL',
+    purse: 'There\'s a jar on a string behind the board.',
+    empty: 'The board says: "WANTED: MORE WALL. WE HAVE RUN OUT OF PLACES TO PUT WINDOWS."',
+  }),
   dustdevil: async (c) => {
     await c.say('A pillar of salt and splinters is spinning on the spot. It\'s in no hurry at all. Yet.');
     if (!(await c.ask('Pick a fight with the weather?'))) return;
@@ -261,8 +244,6 @@ export const CH4: Record<string, Script> = {
   },
 };
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
-/** Notices say what a thing does, never what to do about it. */
 export const BOUNTIES: Bounty[] = [
   { take: 'b_devil', beat: 'beat_devil', paid: 'paid_devil', name: 'The Dust Devil', notice: 'THE DUST DEVIL. On the flats, away to the south-west. Throw a stone at it and it comes round quicker. Throw another and it comes round quicker still. We have stopped throwing stones.', gold: 800, glass: 3 },
   { take: 'b_thorn', beat: 'beat_thorn', paid: 'paid_thorn', name: 'Old Thornglass', notice: 'OLD THORNGLASS. North of the ford, in the far west. It never seems to do much. But everyone who has gone out and hit it, in broad daylight, has come home with sunburn.', gold: 900, glass: 3, charm: 'glasseye' },

@@ -1,4 +1,5 @@
 /** The light of every map: which way the sun stands goes by how far the story has got. SPOILERS. */
+import { nightX } from '../../../src/noon/rules/floor';
 import { DAY, type Mood } from '../../hd2d/src/gfx/stage';
 import type { Weather } from '../../hd2d/src/gfx/air';
 import type { NoonMap } from '../../../src/noon/data/maps';
@@ -35,7 +36,7 @@ const MOONLIT: Partial<Mood> = { sun: 0xc0d0ff, sunPower: 2.3, sunFrom: [0.35, 0
 const MORNING: Partial<Mood> = { sun: 0xffe4b0, sunPower: 3.4, sunFrom: [0.7, 0.62, 0.36], sky: 0xa8ccff, ground: 0x988a68, fog: 0xf0dcc4, back: 0xb8d0e0, ambient: 1.05, cloud: 0.4, lights: 0xfff4dc, shadows: 0xe0e0ff };
 const SUNRISE: Partial<Mood> = { sun: 0xffa870, sunPower: 4, sunFrom: [0.93, 0.26, 0.24], sky: 0xa898d8, ground: 0xa07868, fog: 0xffc8a0, back: 0xf0a890, ambient: 1.3, bloom: 0.9, shadows: 0xdcd4ff, lights: 0xffe8d0, cloud: 0.2, exposure: 1.12 };
 export function moodOf(m: NoonMap, flags: string[]): Mood {
-  return { ...lightOf(m, flags), nightX: ['stop4', 'ch10_done'].some((f) => flags.includes(f)) ? undefined : m.night?.x };
+  return { ...lightOf(m, flags), nightX: nightX(m, flags) };
 }
 function lightOf(m: NoonMap, flags: string[]): Mood {
   const has = (f: string) => flags.includes(f);

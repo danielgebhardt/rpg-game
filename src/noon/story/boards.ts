@@ -10,9 +10,10 @@ import { BOUNTIES as B7 } from './ch7';
 import { BOUNTIES as B8 } from './ch8';
 import { BOUNTIES as B9 } from './ch9';
 import { BOUNTIES as B10 } from './ch10';
+import type { Bounty } from './kit';
 
 /** Each board by its script. A new one needs a line here. */
-export const BOARDS: Record<string, { take: string; beat: string; paid: string; after?: string }[]> = {
+export const BOARDS: Record<string, Bounty[]> = {
   board2: B2, board3: B3, board4: B4, board5: B5, board6: B6, board7: B7, board8: B8, board9: B9, board10: B10,
 };
 

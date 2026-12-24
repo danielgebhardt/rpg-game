@@ -1,9 +1,9 @@
 /** Chapter 6. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
-import { notice } from '../../data/notice';
 import { has, rest, set } from '../rules/state';
 import { by, charm, got, teach } from './ch1';
 import { invite } from './invite';
 import type { Ctx, Script } from './ctx';
+import { board, type Bounty } from './kit';
 
 const VOTES = ['vote_a', 'vote_b', 'vote_c'];
 const votes = (c: Ctx) => VOTES.filter((v) => has(c.st, v)).length;
@@ -262,28 +262,11 @@ export const CH6: Record<string, Script> = {
   },
 
   // ------------------------------------------------------------------ the board
-  board6: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (!has(st, b.beat) || has(st, b.paid)) continue;
-      set(st, b.paid);
-      st.gold += b.gold;
-      c.sfx('chest');
-      await c.say(`${b.name}: done! There is a hat under the board, and the hat is full. Received ${b.gold} gold.`);
-      await got(c, 'seaglass', b.glass);
-      if (b.charm) await charm(c, b.charm);
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    if (!open.length) return c.say('The board says: "LOST: one glove. FOUND: the shadow of one glove." Somebody has drawn an arrow between them.');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'ENNELOS');
-    const b = open[r];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take)) return;
-    if (!(await c.ask(`${b.gold} gold, sea glass${b.charm ? ' and a charm' : ''}. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board6: (c) => board(c, BOUNTIES, {
+    title: 'ENNELOS',
+    purse: 'There is a hat under the board, and the hat is full.',
+    empty: 'The board says: "LOST: one glove. FOUND: the shadow of one glove." Somebody has drawn an arrow between them.',
+  }),
   player6: async (c) => {
     const { st } = c;
     if (has(st, 'beat_play')) {
@@ -411,8 +394,6 @@ async function moot(c: Ctx) {
   c.refresh();
 }
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
-/** Notices say what a thing does, never what to do about it. */
 export const BOUNTIES: Bounty[] = [
   { take: 'b_play', beat: 'beat_play', paid: 'paid_play', name: 'The Understudy', notice: 'THE UNDERSTUDY. On the stage of the Playhouse. It watches, and then it does what you did. Our tenor sang at it, and it sang back. Our swordsman drew his sword. Our nurse bandaged it, out of pity, and it has been in the best of health ever since.', gold: 1400, glass: 4 },
   { take: 'b_ink', beat: 'beat_ink', paid: 'paid_ink', name: 'The Inkwell', notice: 'THE INKWELL. In the east hall of the Still Water. It drinks whatever is standing in the dark. Three spell casters have gone in after it. They came out quite well, but they can\'t remember any spells.', gold: 1500, glass: 4, charm: 'inkwell' },
