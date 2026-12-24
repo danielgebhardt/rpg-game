@@ -4,7 +4,7 @@ import { battleFrames, characterFrames } from '../../art/chars';
 import { PixelCanvas } from '../../engine/pixel';
 import { addSheet, addTexture } from '../../engine/textures';
 import { FOE_ART } from '../art/foes';
-import { PEOPLE, rooster, sunNear } from '../art/people';
+import { bigApple, PEOPLE, rooster, sunNear } from '../art/people';
 import { CALLINGS, type CallingId } from '../data/callings';
 import { HEROES, type HeroId } from '../data/heroes';
 import { noonTiles } from './tiles';
@@ -30,6 +30,7 @@ export function person(s: Phaser.Scene, look: string): string {
   return once(s, `nn_${look}`, () => {
     const key = `nn_${look}`;
     if (look === 'nw_rooster') addSheet(s, key, rooster());
+    else if (look === 'nw_apple') addTexture(s, key, bigApple());
     else if (look === 'nw_noon') addTexture(s, key, sunNear());
     else addSheet(s, key, characterFrames(PEOPLE[look] ?? HEROES[look as HeroId].look));
   });

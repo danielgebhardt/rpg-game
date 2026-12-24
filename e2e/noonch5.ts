@@ -102,6 +102,10 @@ await finish(async () => {
     flag(s, 'b_fly');
     flag(await to('orchard', 'kite'), 'beat_fly');
     flag(await go('eventide', 30, 12), 'paid_fly');
+    // the optional floor, room after room
+    await to('cellar5', 'n_cel1');
+    await shot('09-apples');
+    for (const c of ['n_cel3', 'n_cel2']) await to('cellar5', c);
     for (const n of ['wenna', 'rowan', 'bedboy', 'reader']) await to('eventide', n);
     s = await to('orchard', 'dunn2');
     if (s.map === 'orchard') fail('the cart did not go');

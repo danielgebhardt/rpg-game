@@ -347,6 +347,55 @@ function shoreLamp(c: Ctx3, a: At, lit: boolean) {
   c.glow(a.x, y + 2, a.z + 0.1, 3.4, 0xffb050, 0.6);
   c.emit({ x: a.x, y: y + 2, z: a.z + 0.3, color: 0xffb050, power: 18, range: 11, flicker: 0.1 });
 }
+function turner(c: Ctx3, a: At, way: 1 | -1) {
+  const y = c.h(a.x, a.z);
+  const gilt = W('metal', { color: 0xe8b840 });
+  c.g.lathe(W('metal', { color: 0x5a6a80 }), a.x, y, a.z, [[0.46, 0], [0.46, 0.1], [0.36, 0.14], [0.1, 0.16], [0.08, 0.3], [0, 0.3]], 16);
+  c.g.push(a.x, y + 0.26, a.z, (way * Math.PI) / 4);
+  c.g.box(gilt, 0, 0, 0, 1.06, 0.92, 0.1);
+  c.g.box(mat('flat', { color: 0xe8fbff, emissive: 0x5a98a8 }), 0, 0.07, 0, 0.92, 0.78, 0.13);
+  c.g.pop();
+  c.glow(a.x, y + 0.75, a.z + 0.2, 1.5, 0xd0f4ff, 0.3);
+}
+function chime(c: Ctx3, a: At, on: boolean) {
+  const y = c.h(a.x, a.z);
+  for (const s of [-1, 1]) c.g.box(W('timber'), a.x + s * 0.4, y, a.z, 0.1, 1.5, 0.1);
+  c.g.box(W('timberH'), a.x, y + 1.44, a.z, 1, 0.1, 0.12);
+  c.g.lathe(mat('flat', { color: on ? 0xd8fff4 : 0x6aa8b0, emissive: on ? 0x58e0d0 : 0x10343c }), a.x, y + 0.6, a.z + 0.02, [[0.32, 0], [0.26, 0.16], [0.2, 0.5], [0.08, 0.7], [0.04, 0.86], [0, 0.86]], 14);
+  c.glow(a.x, y + 0.9, a.z + 0.2, on ? 2.6 : 1.1, 0x80f0e0, on ? 0.55 : 0.2);
+}
+function comb(c: Ctx3, a: At, on: boolean) {
+  const y = c.h(a.x, a.z);
+  c.g.lathe(W('flat', { color: 0xb87828 }), a.x, y, a.z, [[0.5, 0], [0.5, 0.42], [0.38, 0.46], [0.38, 0.34]], 6);
+  c.g.lathe(mat('flat', { color: on ? 0xfff0a0 : 0x4a2c10, emissive: on ? 0xffa820 : 0x000000 }), a.x, y + 0.2, a.z, [[0.38, 0], [0.38, on ? 0.24 : 0.1], [0, on ? 0.34 : 0.1]], 6);
+  if (on) c.glow(a.x, y + 0.6, a.z + 0.1, 2.4, 0xffc040, 0.55);
+}
+function bud(c: Ctx3, a: At, n: number, on: boolean) {
+  const y = c.h(a.x, a.z);
+  const green = mat('flat', { color: 0x5a8a30 });
+  limb(c.g, green, [a.x, y, a.z], [a.x, y + 0.5, a.z], 0.09, 0.06, 7);
+  const petal = mat('flat', { color: on ? 0xffb8d0 : 0xb05a80, emissive: on ? 0x902850 : 0x000000 });
+  // as many petals as it lets the sap up by, spread when it is open
+  for (let i = 0; i < n; i++) {
+    const at = (i / n) * Math.PI * 2 + Math.PI / 2;
+    const r = on ? 0.36 : 0.2;
+    c.g.rock(petal, a.x + Math.cos(at) * r, y + (on ? 0.62 : 0.72), a.z + Math.sin(at) * r, 0.17, on ? 0.08 : 0.26, 0.17, i + 3, 2);
+  }
+  c.g.rock(mat('flat', { color: 0xffe070, emissive: on ? 0xc08010 : 0x000000 }), a.x, y + 0.62, a.z, 0.13, 0.12, 0.13, 9, 2);
+  if (on) c.glow(a.x, y + 0.7, a.z + 0.1, 2, 0xffa0c8, 0.4);
+}
+/** Notches, to be counted from across a gap: rows of three. */
+function post(c: Ctx3, a: At, n: number) {
+  const y = c.h(a.x, a.z);
+  c.g.box(W('timber'), a.x, y, a.z, 0.8, 1.3, 0.24);
+  const cut = mat('flat', { color: 0xfff0a8, emissive: 0xe0a030 });
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 3);
+    const wide = Math.min(3, n - row * 3);
+    c.g.box(cut, a.x + ((i % 3) - (wide - 1) / 2) * 0.22, y + 1.02 - row * 0.32, a.z + 0.13, 0.13, 0.2, 0.04);
+  }
+}
+
 const props: Record<string, Prop> = {
   /** clipped to a ball, in a pot */
   'n:topiary': (c, a) => {
@@ -512,6 +561,40 @@ const props: Record<string, Prop> = {
       c.g.lathe(m, x, y + h, z, [[r * 1.9, 0], [r * 1.85, 0.03], [r, 0.05], [r * 0.95, tall], [0, tall + 0.04]], 10);
       c.g.lathe(W('linen', { color: 0x2c2430 }), x, y + h + 0.05, z, [[r * 1.04, 0], [r * 1.02, 0.06]], 10);
     }
+  },
+  // ---------------------------------------------------------------- the pieces of puzzles (rules/puzzle.ts)
+  /** a mirror on a turntable, standing like a / or like a \ as seen from above */
+  'n:turnerA': (c, a) => turner(c, a, 1),
+  'n:turnerB': (c, a) => turner(c, a, -1),
+  /** where a beam comes in: a slit in the wall */
+  'n:slit': (c, a) => {
+    const lit = mat('flat', { color: 0xfff4c0, emissive: 0xffd870 });
+    c.g.box(lit, a.x, 0.1, a.z, 1.06, 0.9, 0.5);
+    c.g.box(W('metal', { color: 0xe8b840 }), a.x, 0.04, a.z, 1.1, 0.08, 0.7);
+    c.g.box(W('metal', { color: 0xe8b840 }), a.x, 1, a.z, 1.1, 0.1, 0.7);
+    c.glow(a.x, 0.6, a.z, 2.6, 0xffe080, 0.6);
+  },
+  /** a glass bell on a hook */
+  'n:chime': (c, a) => chime(c, a, false),
+  'n:chimeOn': (c, a) => chime(c, a, true),
+  /** a cell of comb, dark or full of light */
+  'n:comb': (c, a) => comb(c, a, false),
+  'n:combOn': (c, a) => comb(c, a, true),
+  ...Object.fromEntries([1, 2, 3, 5].flatMap((n) => [[`n:bud${n}`, (c: Ctx3, a: At) => bud(c, a, n, false)], [`n:bud${n}On`, (c: Ctx3, a: At) => bud(c, a, n, true)]])),
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`n:post${n}`, (c: Ctx3, a: At) => post(c, a, n)])),
+  /** a rope over a pulley */
+  'n:rope': (c, a) => {
+    const y = c.h(a.x, a.z);
+    for (const s of [-1, 1]) c.g.box(W('timber'), a.x + s * 0.34, y, a.z, 0.12, 1.5, 0.12);
+    c.g.box(W('timberH'), a.x, y + 1.42, a.z, 0.9, 0.12, 0.16);
+    limb(c.g, W('linen', { color: 0xe8c880 }), [a.x + 0.05, y + 1.44, a.z + 0.1], [a.x + 0.08, y + 0.4, a.z + 0.16], 0.05, 0.05, 6);
+    c.g.lathe(W('linen', { color: 0xd84838 }), a.x + 0.08, y + 0.22, a.z + 0.16, [[0.06, 0], [0.13, 0.1], [0.05, 0.24]], 8);
+  },
+  /** a stone with something written on it */
+  'n:tablet': (c, a) => {
+    const y = c.h(a.x, a.z);
+    c.g.box(W('n:limewash', { color: 0xd8d0b8 }), a.x, y, a.z, 0.74, 0.92, 0.24);
+    for (let i = 0; i < 4; i++) c.g.box(mat('flat', { color: 0x4a4038 }), a.x - (i % 2) * 0.05, y + 0.72 - i * 0.15, a.z + 0.13, 0.5 - (i % 2) * 0.1, 0.05, 0.02);
   },
   /** a gong in a gilt frame */
   'n:gong': (c, a) => {

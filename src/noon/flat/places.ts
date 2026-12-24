@@ -2,6 +2,7 @@
 import type { MapDef } from '../../data/maps';
 import { cellAt, type Cell } from '../../world/legend';
 import type { NoonMap } from '../data/maps';
+import { pieces } from '../rules/puzzle';
 
 /** Gaps in a floor: open dark, unlike the solid nothing behind a wall. Whatever empty tiles join up with a place to stand. */
 function gapsOf(cells: Cell[][]) {
@@ -33,8 +34,11 @@ export function dress(m: NoonMap, flags: string[]): Cell[][] {
   // everything that the wind has hold of points the way that it is blowing
   const blows = (flag: string, axis: 'x' | 'y') => (axis === 'x' ? 'WE' : 'NS')[on.has(flag) ? 1 : 0];
   const axes = Object.fromEntries((m.rides ?? []).map((r) => [r.flag, r.axis]));
+  const parts = pieces(m, flags);
   const at = (l: { x: number; y: number }[] | undefined, x: number, y: number) => l?.findIndex((q) => q.x === x && q.y === y) ?? -1;
   return cells.map((r, y) => r.map((c, x) => {
+    const part = parts.get(`${x},${y}`);
+    if (part && !gaps.has(`${x},${y}`)) return { ...c, ...part };
     if (gaps.has(`${x},${y}`)) return { ...c, base: 'gap', solid: true };
     if (spans.has(`${x},${y}`) && !c.solid) return { ...c, base: m.span ?? 'shade' };
     if (aloft && c.base === 'water') return { ...c, base: 'gap', solid: true };
@@ -68,7 +72,7 @@ export const FILL: Partial<Record<NonNullable<NoonMap['skin']>, { base: string; 
 
 /** Things that give light, and its colour. */
 export const LIGHTS: Record<string, { tint: number; size: number }> = {
-  crystal: { tint: 0x60c8ff, size: 1.6 }, lamp: { tint: 0xffa040, size: 1.1 }, torch: { tint: 0xffa040, size: 1.1 }, campfire: { tint: 0xffa040, size: 1.3 }, biglamp: { tint: 0xfff0c0, size: 3 }, lampLit: { tint: 0xffb050, size: 1.4 },
+  crystal: { tint: 0x60c8ff, size: 1.6 }, lamp: { tint: 0xffa040, size: 1.1 }, torch: { tint: 0xffa040, size: 1.1 }, campfire: { tint: 0xffa040, size: 1.3 }, biglamp: { tint: 0xfff0c0, size: 3 }, slit: { tint: 0xffe080, size: 1.6 }, chimeOn: { tint: 0x80f0e0, size: 1.5 }, combOn: { tint: 0xffb838, size: 1.5 }, lampLit: { tint: 0xffb050, size: 1.4 },
 };
 /** The same, where a skin's own version gives another light, or none. */
 export const LIGHTS_IN: Partial<Record<NonNullable<NoonMap['skin']>, Record<string, { tint: number; size: number } | null>>> = {

@@ -4,7 +4,8 @@ import { settings } from '../game/session';
 import { NOON_MAPS } from './data/world';
 import { allSaves, latestOwn, loadGame, readSave, type Saved } from './save';
 import { alone, type AutoKind } from './rules/auto';
-import { footing } from '../world/ground';
+import { canLeave, footing } from '../world/ground';
+import { afresh, settle, strange } from './rules/puzzle';
 import type { Battle } from './rules/battle';
 import { newGame, type NoonState } from './rules/state';
 import { SCRIPTS } from './story/scripts';
@@ -14,8 +15,12 @@ export const noon = () => state;
 /** Begins or goes on with a game. A place or a scene that no longer exists is put right here. */
 export function setNoon(st: NoonState) {
   if (st.then && !Object.hasOwn(SCRIPTS, st.then)) st.then = st.fought = undefined;
-  // off the map, or a place that is gone: home, rather than nowhere
+  // off a map that has changed shape, or behind a puzzle that wasn't there yet: outside its door. A place that is gone: home, rather than nowhere
+  const m = NOON_MAPS[st.map];
+  const out = m?.exit;
+  if (out && m.puzzles && (!m.rows[st.y]?.[st.x] || strange(m, st.flags) || (m.puzzles.some((p) => 'done' in p) && !canLeave(m, st.x, st.y, settle(m, st.flags))))) Object.assign(st, { map: out.to, x: out.tx, y: out.ty });
   if (!NOON_MAPS[st.map]?.rows[st.y]?.[st.x]) Object.assign(st, { map: 'pw_home', x: 7, y: 5, dir: 'down' as Dir, then: undefined, fought: undefined });
+  Object.assign(st, afresh(NOON_MAPS[st.map], st));
   // the map may have been redrawn since
   Object.assign(st, footing(NOON_MAPS[st.map], st.x, st.y, st.flags));
   state = st;

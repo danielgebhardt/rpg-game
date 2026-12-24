@@ -1,6 +1,7 @@
 /** Walks The Long Noon's maps on paper: where the party can get to, and how. Used by the map tests and the play-through. */
 import type { NoonMap } from '../src/noon/data/maps';
 import { NOON_MAPS } from '../src/noon/data/world';
+import { paneAt, settle } from '../src/noon/rules/puzzle';
 import { holds } from '../src/noon/rules/state';
 import { cellAt } from '../src/world/legend';
 
@@ -24,6 +25,7 @@ function tile(m: NoonMap, x: number, y: number, f: Set<string>) {
 export function stand(m: NoonMap, x: number, y: number, f: Set<string>) {
   if (!m.rows[y]?.[x] || tile(m, x, y, f).solid) return false;
   if (m.chests.some((c) => c.x === x && c.y === y)) return false;
+  if (m.notes?.some((n) => n.x === x && n.y === y)) return false;
   if (m.objects?.some((o) => o.x === x && o.y === y && !(o.emptyIf && f.has(o.emptyIf)))) return false;
   if (m.npcs.some((n) => n.x === x && n.y === y && !n.wander && on(n, f))) return false;
   return !m.foes?.some((b) => b.still && on(b, f) && Math.abs(b.x - x) <= 1 && (b.y === y || b.y - 1 === y));
@@ -32,8 +34,23 @@ export function stand(m: NoonMap, x: number, y: number, f: Set<string>) {
 /** Scripts that walk the party back a few steps, and where to. */
 const TURNS_BACK: Record<string, { x: number; y: number }> = { notYet: { x: 22, y: 3 }, notYet2: { x: 6, y: 14 }, notYet3: { x: 30, y: 7 } };
 
-/** Every place the party can get to with these story flags, pulling levers as it likes, on these maps only (each lever anywhere doubles the walk). */
-export function explore(story: string[], from: { map: string; x: number; y: number; l?: string[] } = { map: 'pw_home', x: 7, y: 5 }, until?: string, within?: string[]) {
+/**
+ * What using this tile, or standing on it, does to the levers' flags. A puzzle with one answer (bells, lamps, panes, apples) counts
+ * as solved once it is touched: that it can be solved is shown by itself, in noonpuzzles.test.ts, and trying every state of it here would take for ever.
+ */
+function use(m: NoonMap, story: string[], l: string[], x: number, y: number): string[] | undefined {
+  const lever = m.levers?.find((q) => q.x === x && q.y === y);
+  const add = (f: string) => (l.includes(f) || story.includes(f) ? undefined : [...l, f].sort());
+  const room = m.panes?.find((p) => p.cells.some(([a, b]) => a === x && b === y)) ?? m.rolls?.find((r) => r.apples.some(([a, b]) => a === x && b === y));
+  if (room) return add(room.done);
+  if (!lever || lever.as === 'rope') return undefined;
+  const p = m.puzzles?.find((q) => (q.kind === 'order' && q.order.includes(lever.flag)) || (q.kind === 'lamps' && lever.flag in q.near));
+  if (p && 'done' in p) return add(p.done);
+  return l.includes(lever.flag) ? l.filter((q) => q !== lever.flag) : [...l, lever.flag].sort();
+}
+
+/** Every place the party can get to with these story flags, pulling levers as it likes, on these maps only (each lever anywhere doubles the walk). `leave`: a puzzle that stays as it is. */
+export function explore(story: string[], from: { map: string; x: number; y: number; l?: string[] } = { map: 'pw_home', x: 7, y: 5 }, until?: string, within?: string[], leave?: string) {
   const key = (m: string, x: number, y: number, l: string[]) => `${m},${x},${y},${l.join('+')}`;
   const seen = new Map<string, Place>();
   const back = new Map<string, string[]>();
@@ -44,10 +61,19 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
   const first: Place = { ...from, l: from.l ?? [] };
   const start = key(first.map, first.x, first.y, first.l);
   seen.set(start, first);
+  const known = new Map<string, Set<string>>();
+  /** the flags on a map with these levers pulled */
+  const flagsOn = (m: NoonMap, l: string[]) => {
+    if (!m.puzzles && !m.panes && !m.rolls) return new Set([...story, ...l]);
+    const k = `${m.id}:${l.join('+')}`;
+    let f = known.get(k);
+    if (!f) known.set(k, (f = new Set(settle(m, [...story, ...l]))));
+    return f;
+  };
   for (const [k, s] of seen) {
     if (until && touched.has(until)) break;
     const m = NOON_MAPS[s.map];
-    const f = new Set([...story, ...s.l]);
+    const f = flagsOn(m, s.l);
     const go = (map: string, x: number, y: number, l: string[]) => {
       const n = key(map, x, y, l);
       if (!seen.has(n)) seen.set(n, { map, x, y, l, from: k });
@@ -79,7 +105,8 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
     for (const [dx, dy] of D) {
       let x = s.x + dx;
       let y = s.y + dy;
-      if (stand(m, x, y, f)) go(s.map, x, y, s.l);
+      // (panes are crossed by solving their room, never by a walk over a few of them)
+      if (stand(m, x, y, f) && !paneAt(m, f, x, y)) go(s.map, x, y, s.l);
       if (m.rows[y]?.[x] && tile(m, x, y, f).obj === 'counter') {
         x += dx;
         y += dy;
@@ -88,23 +115,28 @@ export function explore(story: string[], from: { map: string; x: number; y: numb
       const kite = m.rides?.find((r) => r.x === x && r.y === y);
       const land = kite && (f.has(kite.flag) ? kite.on : kite.off);
       if (land) go(s.map, land[0], land[1], s.l);
-      const lever = m.levers?.find((l) => l.x === x && l.y === y);
-      if (!lever) continue;
-      const l = s.l.includes(lever.flag) ? s.l.filter((q) => q !== lever.flag) : [...s.l, lever.flag].sort();
-      if (!stand(m, s.x, s.y, new Set([...story, ...l]))) crushed.push(k);
+      const l = use(m, story, s.l, x, y);
+      if (!l || (leave && l.includes(leave) && !s.l.includes(leave))) continue;
+      if (!stand(m, s.x, s.y, flagsOn(m, l))) crushed.push(k);
       go(s.map, s.x, s.y, l);
     }
   }
   // which of those places can still get back to the start
+  // (what is solved stays solved)
+  const solved = new Set(Object.values(NOON_MAPS).flatMap((m) => [...(m.puzzles ?? []), ...(m.panes ?? []), ...(m.rolls ?? [])].flatMap((p) => ('done' in p ? p.done : []))));
   const home = new Set([start, ...away]);
+  for (const [k, s] of seen) if (s.map === first.map && s.x === first.x && s.y === first.y && s.l.every((f) => first.l.includes(f) || solved.has(f))) home.add(k);
   for (const k of home) for (const p of back.get(k) ?? []) home.add(p);
   return { seen, touched, crushed, stuck: [...seen.keys()].filter((k) => !home.has(k)) };
 }
 
 /** The steps to stand beside something: each place on the way, levers pulled as needed. */
-export function route(story: string[], from: Place, map: string, x: number, y: number): Place[] {
-  const r = explore(story, from, `${map}:${x},${y}`);
-  let k = r.touched.get(`${map}:${x},${y}`);
+export function route(story: string[], from: Place, map: string, x: number, y: number, leave?: string): Place[] {
+  const to = `${map}:${x},${y}`;
+  // on the map that the party is on, if it can: a walk over the floors beside it as well takes in every state of their levers
+  let r = explore(story, from, to, from.map === map ? [map] : undefined, leave);
+  if (!r.touched.has(to)) r = explore(story, from, to, undefined, leave);
+  let k = r.touched.get(to);
   if (!k) throw new Error(`no way to ${map} ${x},${y}`);
   const out: Place[] = [];
   for (; k; k = r.seen.get(k)!.from) out.unshift(r.seen.get(k)!);

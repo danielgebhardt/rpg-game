@@ -150,6 +150,55 @@ const vane = ([dx, dy]: [number, number]): Draw => (p) => {
   p.poly([[hx, hy], [x + dx * 3 + dy * 4, y + dy * 1 + dx * 4], [x + dx * 3 - dy * 4, y + dy * 1 - dx * 4]], 0xffe088);
   p.outline(0x2c2c48);
 };
+/** A mirror on a turntable, seen from above: like a /, or `over` like a \. */
+const turner = (over: boolean): Draw => (p) => {
+  p.ellipse(7.5, 8.5, 7, 6.5, 0x5a6a80);
+  p.ellipse(7.5, 8.5, 5.4, 5, 0x3c4a60);
+  const [a, b] = over ? [2, 13] : [13, 2];
+  for (const [d, c] of [[-1, 0xe8b840], [0, 0xffffff], [1, 0xb8ecf8], [2, 0xe8b840]] as const) p.line(a, 2 + d, b, 13 + d, c, 1);
+  p.outline(0x14101e);
+};
+const glassbell = (on: boolean): Draw => (p) => {
+  p.rect(1, 1, 2, 15, 0x6a5038); p.rect(13, 1, 2, 15, 0x6a5038); p.rect(0, 0, 16, 2, 0x86684a);
+  p.poly([[6, 3], [9, 3], [11, 8], [13, 12], [3, 12], [5, 8]], (x) => (x < 7 ? 0xffffff : on ? 0x90fff0 : 0x5a98a0));
+  p.rect(7, 12, 2, 2, on ? 0xffffff : 0x3a6a74);
+  p.outline(0x1c2c34);
+};
+const comb = (on: boolean): Draw => (p) => {
+  p.poly([[4, 1], [11, 1], [15, 8], [11, 15], [4, 15], [0, 8]], 0xb87828);
+  p.poly([[5, 3], [10, 3], [13, 8], [10, 13], [5, 13], [2, 8]], on ? 0xffc840 : 0x40240c);
+  if (on) p.ellipse(7.5, 7, 3, 2.6, 0xfff8c8);
+  p.outline(0x2a1808);
+};
+/** As many petals as it lets the sap up by. */
+const bud = (n: number, on: boolean): Draw => (p) => {
+  p.rect(7, 9, 2, 7, 0x5a8a30);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const r = on ? 4.6 : 3.2;
+    p.ellipse(7.5 + Math.cos(a) * r, 6.5 + Math.sin(a) * r, on ? 2.4 : 1.7, on ? 2.4 : 1.7, on ? 0xffb8d0 : 0x9a4870);
+  }
+  p.ellipse(7.5, 6.5, 2, 2, on ? 0xffe070 : 0x6a9a38);
+  p.outline(0x2c1424);
+};
+/** Notches, in rows of three. */
+const post = (n: number): Draw => (p) => {
+  p.rect(1, 1, 14, 15, 0x7a5430); p.rect(1, 1, 14, 1, 0xa88050); p.rect(1, 14, 14, 2, 0x553618);
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 3);
+    const wide = Math.min(3, n - row * 3);
+    p.rect(Math.round(7 + ((i % 3) - (wide - 1) / 2) * 4), 3 + row * 4, 2, 3, 0xfff0a8);
+  }
+  p.outline(0x2a1808);
+};
+/** One sheet of glass over a drop (drawn by itself, not a tile). */
+export const sheet = () => {
+  const p = new PixelCanvas(T, T);
+  p.rect(1, 1, 14, 14, 0x78c8c8);
+  p.rect(1, 1, 14, 1, 0xe8fffa); p.rect(1, 1, 1, 14, 0xe8fffa); p.rect(1, 14, 14, 1, 0x3c8490); p.rect(14, 1, 1, 14, 0x3c8490);
+  p.line(4, 10, 10, 4, 0xc8f4f0); p.line(6, 11, 11, 6, 0xa8e4e0);
+  return p;
+};
 const DEEP: RGB = 0x05050c;
 const stars: Draw = (p) => { speck(0x080a1c, 71, [[0x10122c, 40], [0x1a1a40, 18]])(p); p.px(3, 4, 0xffffff); p.px(12, 9, 0xffe8b0); p.px(8, 14, 0x8890e0); };
 /** the world, from as high up as there is */
@@ -174,6 +223,13 @@ const SKINS: Record<Skin | 'all', Record<string, Draw>> = {
     mast: (p) => { p.rect(5, 0, 6, T, 0x8a6440); p.rect(5, 0, 2, T, 0xb08458); p.rect(10, 0, 1, T, 0x5a3e28); p.rect(4, 11, 8, 2, 0x5a6070); p.outline(0x2a1a14); },
     none: () => {},
     river: (p) => { speck(0x4a98a4, 27, [[0x5cb0b8, 26], [0x3c8494, 22]])(p); for (const [a, b, c, d] of [[0, 4, 5, 0], [3, 12, 11, 4], [9, 15, 15, 9]]) p.line(a, b, c, d, 0xb8f0ec); },
+    // the pieces of puzzles (rules/puzzle.ts)
+    turnerA: turner(false), turnerB: turner(true), slit: (p) => { p.rect(1, 4, 14, 9, 0xe8b840); p.rect(2, 5, 12, 7, 0xfff4c0); p.rect(3, 7, 10, 3, 0xffffff); },
+    chime: glassbell(false), chimeOn: glassbell(true), comb: comb(false), combOn: comb(true),
+    rope: (p) => { p.rect(2, 1, 2, 15, 0x86684a); p.rect(12, 1, 2, 15, 0x86684a); p.rect(1, 0, 14, 2, 0xa8784a); p.rect(7, 2, 2, 9, 0xe8c880); p.ellipse(7.5, 12, 1.8, 2.2, 0xd84838); p.outline(0x2a1a14); },
+    tablet: (p) => { p.poly([[2, 15], [2, 4], [5, 1], [10, 1], [13, 4], [13, 15]], 0xd8d0b8); for (const [y, w] of [[5, 7], [7, 8], [9, 6], [11, 7]]) p.rect(4, y, w, 1, 0x6a5c50); p.outline(0x2c2630); },
+    ...Object.fromEntries([1, 2, 3, 5].flatMap((n) => [[`bud${n}`, bud(n, false)], [`bud${n}On`, bud(n, true)]])),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`post${n}`, post(n)])),
     ...Object.fromEntries(Object.entries(WIND).flatMap(([k, d]) => [[`kite${k}`, kite(d)], [`vane${k}`, vane(d)]])),
   },
 

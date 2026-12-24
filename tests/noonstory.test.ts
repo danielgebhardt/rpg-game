@@ -66,7 +66,7 @@ async function play(script: string, st: NoonState, map = '', yes = true) {
 }
 const shown = (st: NoonState, n: { showIf?: string; hideIf?: string }) => (!n.showIf || has(st, n.showIf)) && (!n.hideIf || !has(st, n.hideIf));
 /** Places the party can't have been to before: nobody can be met there twice. */
-const OPENS: [RegExp, string][] = [[/^helping/, 'ch2_start'], [/^(halfway|hw_|strand|becalm|coldside)/, 'landed'], [/^(oldharbour|solenne|sol_|cistern|meridian)/, 'ch3_start'], [/^(flats|sill|ftower|glasscave)/, 'ch4_start'], [/^(orchard|eventide|ev_|hive|trunk)/, 'ch5_start'],
+const OPENS: [RegExp, string][] = [[/^helping/, 'ch2_start'], [/^(halfway|hw_|strand|becalm|coldside)/, 'landed'], [/^(oldharbour|solenne|sol_|cistern|meridian)/, 'ch3_start'], [/^(flats|sill|ftower|glasscave|coolhall)/, 'ch4_start'], [/^(orchard|eventide|ev_|hive|trunk|cellar5)/, 'ch5_start'],
   [/^(under|ennelos|en_|stillwater|nadir)/, 'ch6_start'], [/^(avenue|down|dn_|maze)/, 'ch7_start'], [/^(hall7|dream)/, 'dinner_open'], [/^(darkcoast|ow|stair\d|moon)/, 'ch8_start'], [/^(cloud|loft|lf_|garden|noon)/, 'ch9_start'], [/^(westway|dimpsey|dm_|works)/, 'ch10_start'], [/^(edge|sunhouse)/, 'saw_edge']];
 const people = (st: NoonState) => Object.values(NOON_MAPS).filter((m) => OPENS.every(([r, f]) => !r.test(m.id) || has(st, f)))
   .flatMap((m) => m.npcs.filter((n) => shown(st, n)).map((n) => ({ ...n, map: m.id })));

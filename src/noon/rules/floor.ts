@@ -6,6 +6,7 @@ import { findPath } from '../../world/path';
 import type { FoeSpot, NoonMap } from '../data/maps';
 import { outclassed } from '../playing';
 import { noon } from '../session';
+import { cracked, filled, paneAt, roll, settle, tread, turn, type Rolls } from './puzzle';
 import { has, set } from './state';
 
 export type P = { x: number; y: number };
@@ -15,7 +16,8 @@ const BEHIND: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right:
 
 export interface Mover extends P { dir: Dir }
 interface Shown extends Mover { spr: { visible: boolean }; moving: boolean; next: number }
-export interface Stander extends Shown { def: NoonMap['npcs'][number]; home: P }
+/** `rolls`: no person, but an apple of that room. `hideIf` is then the hollow it lies in. */
+export interface Stander extends Shown { def: NoonMap['npcs'][number] & { rolls?: Rolls }; home: P }
 export interface Prowler extends Shown { spot: FoeSpot; chasing: boolean; stunned: number }
 
 /** What a look has to know for its map to be walked on. */
@@ -50,14 +52,15 @@ export class Floor<N extends Stander, B extends Prowler> {
   thingAt = (x: number, y: number) => this.w.map.objects?.find((o) => o.x === x && o.y === y && !(o.emptyIf && has(noon(), o.emptyIf)));
   rideAt = (x: number, y: number) => this.w.map.rides?.find((r) => r.x === x && r.y === y);
   leverAt = (x: number, y: number) => this.w.map.levers?.find((l) => l.x === x && l.y === y);
+  noteAt = (x: number, y: number) => this.w.map.notes?.find((n) => n.x === x && n.y === y);
   chestAt = (x: number, y: number) => this.w.map.chests.find((c) => c.x === x && c.y === y);
   warpAt = (x: number, y: number) => this.w.map.warps.find((w) => w.x === x && w.y === y && (!w.showIf || has(noon(), w.showIf)));
   open = (x: number, y: number) => {
     const c = this.w.cell(x, y);
-    return !!c && !c.solid && !this.chestAt(x, y) && !this.thingAt(x, y) && !this.stillAt(x, y);
+    return !!c && !c.solid && !this.chestAt(x, y) && !this.thingAt(x, y) && !this.noteAt(x, y) && !this.stillAt(x, y);
   };
   walkable = (x: number, y: number) => this.open(x, y) && !this.personAt(x, y);
-  usable = (x: number, y: number) => !!(this.personAt(x, y) || this.stillAt(x, y) || this.chestAt(x, y) || this.thingAt(x, y) || this.leverAt(x, y) || this.rideAt(x, y) || this.w.signAt(x, y));
+  usable = (x: number, y: number) => !!(this.personAt(x, y) || this.stillAt(x, y) || this.chestAt(x, y) || this.thingAt(x, y) || this.leverAt(x, y) || this.rideAt(x, y) || this.noteAt(x, y) || this.w.signAt(x, y));
 
   /** The tile the party looks at: over the counter, if there is one. */
   ahead(): P {
@@ -82,13 +85,22 @@ export class Floor<N extends Stander, B extends Prowler> {
     const around = (x: number, y: number) => this.walkable(x, y) && ((x === tx && y === ty) || !this.warpAt(x, y));
     // people who wander can be squeezed past, but only when there is no way round them
     const past = (x: number, y: number) => this.walkable(x, y) || (!!this.personAt(x, y)?.def.wander && this.open(x, y));
-    for (const ok of [around, this.walkable, past]) {
+    // a pane bears one step: only straight ahead, or the one that was tapped, never a way of the walk's own choosing
+    const thin = (x: number, y: number) => {
+      if (!map.panes || !paneAt(map, { has: (f) => has(noon(), f) }, x, y) || (x === tx && y === ty)) return false;
+      const between = (a: number, b: number, c: number) => (a - b) * (c - b) <= 0;
+      return !((me.x === tx && x === tx && between(me.y, y, ty)) || (me.y === ty && y === ty && between(me.x, x, tx)));
+    };
+    // an apple is pushed from the side that the party has chosen: walk there first, then tap it
+    const apple = !!this.personAt(tx, ty)?.def.rolls;
+    for (const may of [around, this.walkable, past]) {
+      const ok = (x: number, y: number) => may(x, y) && !thin(x, y);
       let best: P[] | null = null;
       for (const g of goals) {
         const p = findPath(me, g, ok, map.rows[0].length, map.rows.length, 6000);
         if (p && (!best || p.length < best.length)) best = p;
       }
-      if (best) return { path: best, goal: use ? { x: tx, y: ty } : null };
+      if (best) return { path: best, goal: use && !(apple && best.length) ? { x: tx, y: ty } : null };
     }
     return null;
   }
@@ -163,15 +175,73 @@ export class Floor<N extends Stander, B extends Prowler> {
     if (line !== undefined && this.w.me.x >= line) return 'night';
     return m.bg ?? (m.sea ? 'sea' : m.kind === 'cave' || m.kind === 'tower' ? m.kind : 'coast');
   }
+  /** A step from one tile to the next, over panes. Where the party is put back, if it had nowhere left to go. */
+  tread(from: P): { is?: 'cracks' | 'done' | 'fall' | 'mended'; tell?: string; back?: P } {
+    const { map, me } = this.w;
+    if (!map.panes) return {};
+    const st = noon();
+    const r = tread(map, st.flags, [from.x, from.y], [me.x, me.y], this.walkable);
+    st.flags = r.flags;
+    if (r.is) sfx(({ cracks: 'step', done: 'chest', fall: 'hit', mended: 'door' } as const)[r.is]);
+    const tell = { cracks: undefined, done: 'Every pane has been walked on. The floor sets hard.', fall: 'There is no pane left to step on. Back to the start.', mended: 'Some panes were missed. New ones slide into place.' };
+    return { is: r.is, tell: r.is && tell[r.is], back: r.is === 'fall' ? { x: r.room!.start[0], y: r.room!.start[1] } : undefined };
+  }
+  /** How a pane looks just now, by its room's flags. */
+  pane(p: NonNullable<NoonMap['panes']>[number], x: number, y: number): 'whole' | 'gone' | 'set' {
+    const on = { has: (f: string) => has(noon(), f) };
+    return on.has(p.done) ? 'set' : cracked(p, on, x, y) ? 'gone' : 'whole';
+  }
+  /** Pushes an apple the way the party faces. False when it won't move. `lands`: call once it has come to rest. */
+  shove(n: N): { ms: number; lands: () => string | undefined } | false {
+    const st = noon();
+    const r = n.def.rolls!;
+    const { map, me } = this.w;
+    const free = (x: number, y: number) => (map.rows[y]?.[x] === '.' || map.rows[y]?.[x] === ' ') && this.walkable(x, y);
+    const { to: [x, y], into } = roll(r, { has: (f) => has(st, f) }, [n.x, n.y], D[me.dir], free);
+    const far = Math.abs(x - n.x) + Math.abs(y - n.y);
+    if (!far) return false;
+    Object.assign(n, { x, y });
+    return {
+      ms: 90 + far * 85,
+      lands: () => {
+        sfx(into ? 'chest' : 'hit');
+        if (!into) return undefined;
+        set(st, into);
+        n.def.hideIf = into;
+        if (!filled(r, { has: (f) => has(st, f) })) return undefined;
+        set(st, r.done);
+        return 'The way across is full.';
+      },
+    };
+  }
+  /** The rope of a room of apples: all of them back where they were. */
+  rewind(flag: string): string {
+    const st = noon();
+    const r = this.w.map.rolls!.find((q) => q.reset === flag)!;
+    if (has(st, r.done)) return 'Nothing is left to put back.';
+    for (const [x, y] of r.hollows) set(st, `${r.done}_${x}_${y}`, false);
+    for (const n of this.w.people) if (n.def.rolls === r) {
+      Object.assign(n, n.home);
+      n.def.hideIf = undefined;
+    }
+    sfx('door');
+    return 'The apples are hauled back to where they were.';
+  }
   /** Turns whoever is spoken to towards the party. */
   greet(n: N) {
     n.dir = BEHIND[this.w.me.dir];
   }
 }
 
-/** A pull on a lever. */
-export function pull(flag: string) {
+/** A pull on a lever, or on whatever else a puzzle has. What to say about it, if anything. */
+export function pull(m: NoonMap, flag: string): string | undefined {
   const st = noon();
-  set(st, flag, !has(st, flag));
-  sfx('door');
+  const r = turn(m, st.flags, flag);
+  st.flags = r.flags;
+  sfx(r.is === 'done' ? 'chest' : r.is === 'wrong' ? 'bump' : 'door');
+  return r.is === 'wrong' ? 'All of them go quiet.' : r.tell;
+}
+/** The party has come onto a map: its puzzles stand as its levers say. */
+export function comeIn(m: NoonMap) {
+  if (m.puzzles || m.panes || m.rolls) noon().flags = settle(m, noon().flags);
 }
