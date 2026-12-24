@@ -99,15 +99,36 @@ await finish(async () => {
   for (let i = 0; i < 20 && !(await look()).dial; i++) await key('Enter');
   await until('window.__rpg.battle.on', 'the fight again');
   await page.evaluate(() => { for (const f of (window as any).__rpg.battle.b.foes) f.hp = 1; });
+  let card: NoonState | undefined;
   for (let i = 0; i < 400 && (await look()).dial; i++) {
     const s = await look();
+    if (s.over === 'win' && s.top === 'say') card ??= (await store(AUTO))!;
     if (s.top === 'say') await key('Enter');
     else if (s.top === 'choose') await press('All out');
     await sleep(40);
   }
   await top('say', 'the line after the fight');
   const mid = (await store(AUTO))!;
+  ok(card?.then === 'e2eBoss' && card.fought?.[0] === 'oldpinch' && card.gold > 1, 'and saved while the results are still up');
   ok(mid.then === 'e2eBoss' && mid.fought?.[0] === 'oldpinch' && mid.gold < 1000, 'the win is saved at once');
+
+  // the menu button in the middle of a walk: the party finishes its step, stops, and the menu opens
+  await settle();
+  const far = await page.evaluate(() => {
+    const w = (window as any).__rpg.world;
+    let best = { x: 0, y: 0, n: 0 };
+    w.map.rows.forEach((r: string, y: number) => [...r].forEach((_, x) => {
+      const n = w.floor.walkable(x, y) && !w.floor.personAt(x, y) ? (w.floor.way(x, y)?.path.length ?? 0) : 0;
+      if (n > best.n) best = { x, y, n };
+    }));
+    w.tap(best.x, best.y);
+    return best;
+  });
+  await sleep(150);
+  ok(far.n > 4 && !(await look()).still, 'the party is on its way');
+  await page.evaluate(() => void (window as any).__rpg.world.menu());
+  await top('choose', 'the menu, asked for in the middle of a step');
+  await key('Escape');
 
   // Back closes the menu and stays in the game
   await settle();

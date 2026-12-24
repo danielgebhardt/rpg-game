@@ -19,7 +19,7 @@ import { NOON_MAPS } from '../data/world';
 import { FOES, TROOPS } from '../data/foes';
 import { outclassed, pay, playScene, takeChest } from '../playing';
 import { D, Floor, nightX, pull, toward, type P } from '../rules/floor';
-import { startBattle } from '../rules/battle';
+import { startBattle, type Battle } from '../rules/battle';
 import { has, set } from '../rules/state';
 import { autosaveNews } from '../save';
 import { noon, remember, tick } from '../session';
@@ -579,10 +579,14 @@ export class RoamScene extends Phaser.Scene {
     this.dark?.setPosition(this.me.spr.x, this.me.spr.y - 8);
     this.syncHud();
     this.mini.update(this.me.x, this.me.y, this.me.dir, () => this.mapMarks(), time);
-    if (this.busy || this.ui.busy) return this.dropJoy();
+    if (this.busy || this.ui.busy) {
+      this.wantMenu = false;
+      return this.dropJoy();
+    }
     this.wander(time);
     this.prowl(time);
     if (this.moving || this.busy) return;
+    if (this.wantMenu) return void this.menu();
     const k = this.keys;
     let dir: Dir | null = this.joy?.on ? this.joy.dir : null;
     if (k.up.isDown || k.w.isDown) dir = 'up';
@@ -733,7 +737,7 @@ export class RoamScene extends Phaser.Scene {
         return;
       }
       remember();
-      const r = await this.fight(b.spot.troop, { edge });
+      const r = await this.fight(b.spot.troop, { edge, won: () => this.fell(b) });
       if (r === 'win') {
         b.gone = true;
         await this.beaten(b);
@@ -746,13 +750,16 @@ export class RoamScene extends Phaser.Scene {
     }
   }
 
-  private async beaten(b: Beast) {
+  /** A foe on the map is beaten: that is saved at once, with the scene that comes next. */
+  private fell(b: Beast) {
     if (b.spot.flag) set(noon(), b.spot.flag);
-    this.refresh();
-    const then = b.spot.then;
-    noon().then = then;
+    noon().then = b.spot.then;
     this.keepGame();
-    if (then) await this.play(then);
+  }
+  private async beaten(b: Beast) {
+    this.fell(b);
+    this.refresh();
+    if (b.spot.then) await this.play(b.spot.then);
   }
 
   // ------------------------------------------------------------------ battles
@@ -763,7 +770,8 @@ export class RoamScene extends Phaser.Scene {
     return { bg, skin: m.skin, theme: m.theme, wash: bg === 'night' ? undefined : washOf(m, noon().flags) };
   }
 
-  private fight(troop: string, o: { edge?: boolean; music?: string } = {}): Promise<'win' | 'lose' | 'escape'> {
+  /** `won`: called once the win is paid out, before the card */
+  private fight(troop: string, o: { edge?: boolean; music?: string; won?: () => void } = {}): Promise<'win' | 'lose' | 'escape'> {
     return new Promise((resolve) => {
       sfx('encounter');
       const cam = this.cameras.main;
@@ -777,7 +785,11 @@ export class RoamScene extends Phaser.Scene {
         cam.setZoom(1);
         this.scene.launch('noondial', {
           state: noon(), troop, music: o.music, edge: o.edge, ground: this.battleGround(),
-          pay,
+          pay: (b: Battle) => {
+            const p = pay(b);
+            o.won?.();
+            return p;
+          },
           onDone: (r: 'win' | 'lose' | 'escape') => {
             if (r === 'lose') {
               this.scene.stop('noonroam');
@@ -950,9 +962,13 @@ export class RoamScene extends Phaser.Scene {
     return new Promise(() => {});
   }
 
+  /** the menu was asked for in the middle of a step: it opens when the step is done */
+  private wantMenu = false;
   private async menu() {
-    if (this.busy || this.ui.busy || this.moving) return;
+    if (this.busy || this.ui.busy) return;
     this.stop();
+    this.wantMenu = this.moving;
+    if (this.wantMenu) return;
     this.busy = true;
     try {
       const r = await this.covered(() => fieldMenu(this.ui, this.map.name));

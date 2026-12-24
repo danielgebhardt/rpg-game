@@ -106,6 +106,14 @@ describe('Auto', () => {
     b.heroes[1].hp = 0;
     expect(autoShouldStop(b, from)).toBe(true);
   });
+  it('stops for one hero alone who is badly hurt', () => {
+    const st = party();
+    st.party = st.party.slice(0, 1);
+    const b = start(st);
+    const from = standing(b);
+    b.heroes[0].hp = Math.floor(b.heroes[0].mhp * 0.3);
+    expect(autoShouldStop(b, from)).toBe(true);
+  });
   it('stays on only with the setting, and never against a boss or where there is no way out', () => {
     const st = party();
     keepAuto('allout');

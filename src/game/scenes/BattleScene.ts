@@ -41,6 +41,8 @@ interface BattleData {
   tide?: number;
   onDone: (r: 'win' | 'lose' | 'escape') => void;
   onError?: (e: unknown) => void;
+  /** the win has been paid out, and can be saved: the card comes after */
+  won?: () => void;
   /** a story fight meant to be lost: no game-over music, everyone gets back up */
   loseOk?: boolean;
   /** a story fight with no way out */
@@ -1597,8 +1599,12 @@ export class BattleScene extends Phaser.Scene {
     const st = game();
     syncHeroes(this.b);
     const r = this.b.over!;
+    // fainted heroes get back up with 1 HP after a won or fled battle
+    const up = () => st.party.forEach((h) => (h.hp = Math.max(1, h.hp)));
     if (r === 'win' && this.data0.onward) {
       takeStolen(this.b).forEach((d) => addItem(st, d, 1));
+      up();
+      this.data0.won?.();
       await this.wait(900);
     } else if (r === 'win') {
       playMusic('victory');
@@ -1610,6 +1616,8 @@ export class BattleScene extends Phaser.Scene {
       });
       const rw = rewards(this.b);
       const won = winResults(st, { ...rw, drops: [...rw.drops, ...takeStolen(this.b)] });
+      up();
+      this.data0.won?.();
       await this.wait(450);
       if (anyLevel(won)) sfx('levelup');
       await showResults(this.ui, won);
@@ -1622,8 +1630,7 @@ export class BattleScene extends Phaser.Scene {
     } else {
       takeStolen(this.b).forEach((d) => addItem(st, d, 1));
     }
-    // fainted heroes get back up with 1 HP after a won or fled battle
-    if (r !== 'lose' || this.data0.loseOk) for (const h of st.party) if (h.hp <= 0) h.hp = 1;
+    if (r !== 'lose' || this.data0.loseOk) up();
     this.cameras.main.fadeOut(300, 0, 0, 0);
     await this.wait(320);
     if (r !== 'lose' && this.prevMusic) playMusic(this.prevMusic);

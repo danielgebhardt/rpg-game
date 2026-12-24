@@ -193,8 +193,13 @@ export function autoOrders(b: Battle, st: GameState, mode: AutoMode): Orders {
 /** How the party stood when Auto was switched on. */
 export interface Standing { fallen: number; low: number }
 export const standing = (b: Battle): Standing => ({ fallen: b.heroes.filter((h) => h.hp <= 0).length, low: b.heroes.filter((h) => h.hp > 0 && h.hp < h.mhp * LOW).length });
+/** With only one hero on their feet nobody else can fall first: how they stand. Undefined with more. */
+export const alone = (b: Battle): Standing | undefined => {
+  const now = standing(b);
+  return b.heroes.length - now.fallen === 1 ? now : undefined;
+};
 /** Things have gone wrong since: Auto stops, and the player chooses again. */
 export function autoShouldStop(b: Battle, from: Standing): boolean {
   const now = standing(b);
-  return now.fallen > from.fallen || (now.low >= 2 && now.low > from.low);
+  return now.fallen > from.fallen || (now.low >= (alone(b) ? 1 : 2) && now.low > from.low);
 }

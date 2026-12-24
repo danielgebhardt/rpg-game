@@ -11,7 +11,7 @@ export interface Ctx {
   shop: (id: string) => Promise<void>;
   /** the campfire menu: rest, callings, save; and, if that is what was picked, which of these talks to have */
   camp: (talks: { name: string; title: string }[]) => Promise<number>;
-  battle: (troop: string, o?: { music?: string }) => Promise<'win' | 'lose' | 'escape'>;
+  battle: (troop: string, o?: { music?: string; /** called once a win is paid out, before the card */ won?: () => void }) => Promise<'win' | 'lose' | 'escape'>;
   /** redraws who and what is on the map after flags changed */
   refresh: () => void;
   warp: (map: string, x: number, y: number, dir: Dir, then?: string) => Promise<void>;
