@@ -1,10 +1,10 @@
 /** Chapter 10, the last. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { chairThanks, halChair } from './chair';
 import { aurelOwes } from './ch7';
-import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { by, got } from './ch1';
 import type { Ctx, Script } from './ctx';
+import { board, night, type Bounty } from './kit';
 
 const NOON = 'The Noon';
 const NIGHT = 'The Long Night';
@@ -232,9 +232,9 @@ export const CH10: Record<string, Script> = {
     const { st } = c;
     await c.say(has(st, 'ch10_done') ? 'Every bed\'s taken, every night, and there\'s not a sound. I walk up and down with a candle and I LISTEN to it.' : 'The Forty Winks. We\'re up to about eleven. It\'s the light. You can have the room with the good curtains.', 'Mrs. Nod');
     if (!(await c.ask('A bed is 40 gold. One for each.', 'Mrs. Nod'))) return;
-    if (st.gold < 40) return c.say('Have it on me, then, dears. I\'ll only be lying awake.', 'Mrs. Nod').then(() => sleep10(c));
+    if (st.gold < 40) return c.say('Have it on me, then, dears. I\'ll only be lying awake.', 'Mrs. Nod').then(() => night(c, 'You sleep like people who have walked a long way.'));
     st.gold -= 40;
-    return sleep10(c);
+    return night(c, 'You sleep like people who have walked a long way.');
   },
   wimple: (c) => by(c, 'Wimple', [
     ['ch10_done', 'My mum called me in! I was RIGHT over by the wall. And I said five more minutes, and she said all right. And then I was just tired, so I went.'],
@@ -245,25 +245,11 @@ export const CH10: Record<string, Script> = {
     ['colors_on', 'Ahem. Mi, mi, mi. IN YOU COME! ...A bit sharp. IN YOU COME!'],
   ], 'I call people in. "In you come, it\'s getting dark." I can\'t say it if it isn\'t true. I\'ve tried. It just sounds like shouting.'),
   dimWell: (c) => c.say('There is a star in it, at the bottom. It says "Ssh, I\'m hiding", and goes out.'),
-  board10: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (!has(st, b.beat) || has(st, b.paid)) continue;
-      set(st, b.paid);
-      st.gold += b.gold;
-      c.sfx('chest');
-      await c.say(`${b.name}: done! An envelope is pinned to the board, with your names on it, and a drawing of all four of you. Received ${b.gold} gold.`);
-      await got(c, 'seaglass', b.glass);
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    if (!open.length) return c.say(has(st, 'ch10_done') ? 'The board says: "TONIGHT: EVENING. DOORS OPEN AT SUNSET. NO CHARGE."' : 'The board says: "TONIGHT:", and then there is a space, and in the space somebody has written "please".');
-    const b = open[await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'DIMPSEY')];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take) || !(await c.ask(`${b.gold} gold and sea glass. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board10: (c) => board(c, BOUNTIES, {
+    title: 'DIMPSEY',
+    purse: 'An envelope is pinned to the board, with your names on it, and a drawing of all four of you.',
+    empty: has(c.st, 'ch10_done') ? 'The board says: "TONIGHT: EVENING. DOORS OPEN AT SUNSET. NO CHARGE."' : 'The board says: "TONIGHT:", and then there is a space, and in the space somebody has written "please".',
+  }),
   nightowl: async (c) => {
     await c.say('It is as big as a barn, and it is asleep on a branch that is not. It was meant to be up at dusk. There is an alarm clock on the grass under it. It has been stopped by something heavy.');
     await c.say('Every time it snores, the trees lean.');
@@ -560,15 +546,6 @@ export async function waitHere(c: Ctx) {
   await c.say(['It comes up. It just comes up, by itself, and nobody has to do anything.', 'It is noon. It won\'t last.', 'It is evening. All over the hills somebody is being called in.', 'It is quite dark, and nothing is wrong.'][r]);
 }
 
-async function sleep10(c: Ctx) {
-  await c.fadeOut(700);
-  for (const p of c.st.party) rest(p);
-  c.sfx('inn');
-  c.refresh();
-  await c.fadeIn(700);
-  await c.say('You sleep like people who have walked a long way. HP and MP are full again.');
-}
-
 async function cricket(c: Ctx, flag: string, line: string, who: string) {
   await c.say(line, who);
   if (!has(c.st, 'cricket_quest')) return c.say('It goes back to looking as if it hadn\'t said anything.');
@@ -705,8 +682,6 @@ async function homeAgain(c: Ctx) {
   await c.say('The End. The days go round again now: at any campfire you can wait for morning, noon, evening or night. Boards may still have something on them, and people have things to say. His road from the hills comes out at his own front door, if you left anything in there.');
 }
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number }
-/** Notices say what a thing does, never what to do about it. */
 const BOUNTIES: Bounty[] = [
   { take: 'b_owl', beat: 'beat_owl', paid: 'paid_owl', name: 'The Overslept Owl', notice: 'THE OVERSLEPT OWL. In the wood at the west end of the hills, south of the road. It was due up at dusk, and there hasn\'t been one. It can sleep through one bang, or two. A great deal of noise all at once gets it up, and then it is up, and it is not at its best. It never stays up long.', gold: 3200, glass: 5 },
   { take: 'b_dog', beat: 'beat_dog', paid: 'paid_dog', name: 'The Long Dog', notice: 'THE LONG DOG. On the hillside in the south-east. It is only ever as long as the light makes it. At midday you could step over it. We have not had a midday for a while, and it now reaches the pond.', gold: 3300, glass: 5 },

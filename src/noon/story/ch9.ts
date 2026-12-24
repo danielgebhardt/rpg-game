@@ -1,10 +1,10 @@
 /** Chapter 9. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
 import { aurelOwes } from './ch7';
-import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { sunDown } from './ch10';
 import { by, charm, got, pimCoffee } from './ch1';
 import type { Ctx, Script } from './ctx';
+import { board, night, type Bounty } from './kit';
 
 const PAIR = ['oddboot', 'oddsock', 'oddglove'];
 
@@ -119,12 +119,7 @@ export const CH9: Record<string, Script> = {
     const { st } = c;
     await c.say(has(st, 'ch9_done') ? 'It went a shade darker, for an hour, and they all lay down where they stood. I went round with blankets. I\'ve waited thirty years to go round with blankets.' : 'Welcome to the Soft Landing. Every bed\'s a cloud. Every floor\'s a cloud as well, so do try to be sure which one you are on.', 'Zephyrine');
     if (!(await c.ask('A bed? No charge. You can\'t hang on to money up here: it goes straight through.', 'Zephyrine'))) return;
-    await c.fadeOut(700);
-    for (const p of st.party) rest(p);
-    c.sfx('inn');
-    c.refresh();
-    await c.fadeIn(700);
-    await c.say('You sleep without touching the sides. HP and MP are full again.');
+    await night(c, 'You sleep without touching the sides.');
   },
   corrie: async (c) => by(c, 'Corrie', [
     ['ch9_done', 'If it does go down, what\'ll the wind do? I\'ve never flown one at night. You\'d have to put a lamp on it. ...I\'m going to put a lamp on it.'],
@@ -143,28 +138,11 @@ export const CH9: Record<string, Script> = {
     return c.say(has(st, 'met_hal9') ? 'Is it nice in there? Does it have a slide?' : 'Kenneth thinks that the sun\'s a balloon that nobody held on to.', 'Posy');
   },
   loftWell: (c) => c.say('It isn\'t a well. It\'s a hole. A very long way down somebody very small is hanging out a sheet.'),
-  board9: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (!has(st, b.beat) || has(st, b.paid)) continue;
-      set(st, b.paid);
-      st.gold += b.gold;
-      c.sfx('chest');
-      await c.say(`${b.name}: done! There is a hat hanging from the board, full of coins. Received ${b.gold} gold.`);
-      await got(c, 'seaglass', b.glass);
-      if (b.charm) await charm(c, b.charm);
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    if (!open.length) return c.say('The board says: "FOUND: ONE SHEET, VERY GOOD. ASK FETTLE." It has been up there for some time. Nobody has liked to tell him.');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'LOFT');
-    const b = open[r];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take)) return;
-    if (!(await c.ask(`${b.gold} gold, sea glass${b.charm ? ' and a charm' : ''}. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board9: (c) => board(c, BOUNTIES, {
+    title: 'LOFT',
+    purse: 'There is a hat hanging from the board, full of coins.',
+    empty: 'The board says: "FOUND: ONE SHEET, VERY GOOD. ASK FETTLE." It has been up there for some time. Nobody has liked to tell him.',
+  }),
   bigkite: async (c) => {
     await c.say('It is red, and as big as a mainsail, and it has a long tail of rags with a knot in it for every year. The string hangs down to the cloud and lies there in loops. There isn\'t a hand on the end.');
     if (!(await c.ask('Pick up the string?'))) return;
@@ -332,8 +310,6 @@ async function finale(c: Ctx) {
   return c.warp('cloudroad', 23, 9, 'down', 'ch9After');
 }
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
-/** Notices say what a thing does, never what to do about it. */
 const BOUNTIES: Bounty[] = [
   { take: 'b_kite', beat: 'beat_kite', paid: 'paid_kite', name: 'The Kite', notice: 'THE KITE. On the clouds to the south-east. Somebody let go of it, and it has never got over that. It ties people together, two at a time, so that whatever happens to one of them happens to them both. The two Miss Fipps came home untied. They say that they did nothing special: they have always walked in step.', gold: 2700, glass: 4, charm: 'kitestring' },
   { take: 'b_thunder', beat: 'beat_thunder', paid: 'paid_thunder', name: 'The Thunderhead', notice: 'THE THUNDERHEAD. On the clouds to the south-west. It keeps a list. Whoever has done it the most harm is at the top, and it won\'t so much as look at anybody else until it has had its say.', gold: 2800, glass: 5 },

@@ -127,5 +127,3 @@ export function washOf(m: NoonMap, flags: string[]): Wash {
   // before the sun is put right, morning only gets as far as a red line
   return has('smudge') ? [0x6a3040, 0.22] : [NIGHT, 0.42];
 }
-/** Where it is always night, unless it no longer is. */
-export const nightX = (m: NoonMap, flags: string[]) => (['stop4', 'ch10_done'].some((f) => flags.includes(f)) ? undefined : m.night?.x);

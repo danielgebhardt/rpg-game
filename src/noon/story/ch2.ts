@@ -1,14 +1,9 @@
 /** Chapter 2. SPOILERS: the owner is playing this without knowing the story; don't quote it to them. */
-import { notice } from '../../data/notice';
 import { addItem, has, rest, set } from '../rules/state';
 import { by, charm, got, sleep, teach, pimCoffee } from './ch1';
 import type { Ctx, Script } from './ctx';
+import { board, pay, type Bounty } from './kit';
 
-const pay = async (c: Ctx, gold: number) => {
-  c.st.gold += gold;
-  c.sfx('chest');
-  await c.say(`Received ${gold} gold.`);
-};
 
 export const CH2: Record<string, Script> = {
   // ------------------------------------------------------------------ the crossing
@@ -224,27 +219,11 @@ export const CH2: Record<string, Script> = {
     set(st, 'rafe_asleep');
     await c.say('He\'s not waking up for a letter. He might for coffee. The sort Pim makes.', 'Maris');
   },
-  board2: async (c) => {
-    const { st } = c;
-    for (const b of BOUNTIES) {
-      if (has(st, b.beat) && !has(st, b.paid)) {
-        set(st, b.paid);
-        await c.say(`${b.name}: done! The purse is in the box under the board.`);
-        await pay(c, b.gold);
-        await got(c, 'seaglass', b.glass);
-      }
-    }
-    const open = BOUNTIES.filter((b) => !has(st, b.beat));
-    if (!open.length) return c.say('The board is empty. Someone has pinned up a drawing of a cat.');
-    const r = await c.choose([...open.map((b) => notice(b.name, has(st, b.take) ? 'Taken' : 'New')), 'Leave it'], 'WANTED');
-    const b = open[r];
-    if (!b) return;
-    await c.say(b.notice);
-    if (has(st, b.take)) return;
-    if (!(await c.ask(`${b.gold} gold and sea glass. Take it on?`))) return;
-    set(st, b.take);
-    c.refresh();
-  },
+  board2: (c) => board(c, BOUNTIES, {
+    title: 'WANTED',
+    purse: 'The purse is in the box under the board.',
+    empty: 'The board is empty. Someone has pinned up a drawing of a cat.',
+  }),
 
   // ------------------------------------------------------------------ outside
   strandArrive: async (c) => {
@@ -406,8 +385,6 @@ async function pim(c: Ctx) {
   await c.say(has(st, 'storm') ? 'Not in my GALLEY!' : 'Porridge. I made it at dawn. I made it at the other dawn as well, there were two.', 'Pim');
 }
 
-interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number }
-/** Notices say what a thing does, never what to do about it. */
 const BOUNTIES: Bounty[] = [
   { take: 'b_bosun', beat: 'beat_bosun', paid: 'paid_bosun', name: 'The Bosun', notice: 'THE BOSUN. An anchor, on the north beach of the Strand, day side. Gives orders. Swords bounce off it. When it swings itself up over your head, it is not showing off.', gold: 250, glass: 2 },
   { take: 'b_eel', beat: 'beat_mooneel', paid: 'paid_eel', name: 'The Moon-Eel', notice: 'THE MOON-EEL. In the first cave of the Cold Side, west. It bites before you have finished deciding, and then it bites again. Do not lend it anything metal.', gold: 280, glass: 2 },

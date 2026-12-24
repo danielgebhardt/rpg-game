@@ -289,6 +289,8 @@
   import maps: the opening screen loads it). The Save page, Continue's list and the list after a defeat are one file for both looks (`savemenu.ts`; each look brings its windows, `saveWindows`).
   Both `roam.ts` save through `keepGame` after chests, scripts, menus, fights, rides and when the app is hidden. `st.born` tells two games apart.
 - Battle music: `noonBattleSong` (`src/noon/songs.ts`, both looks): `noonBoss`, or `noonGreat` for the biggest story boss of each chapter from 6 on (`GREAT`); a song named by the script wins. Checked by `e2e/noonmusic.ts`.
+- `rules/floor.ts` (`Floor`, both looks): what stands where, where a tapped walk leads (`way`), how people stroll and foes prowl, doors, triggers, which battleground. The two `roam.ts` only draw what it decides.
+  `story/kit.ts`: `board` (every notice board), `pay`, `night` (a bed). Checked by `tests/noonfloor.test.ts`.
 - What walking about does in both looks alike is in `playing.ts`: `playScene`, `pay`, `takeChest`, `outclassed`. A battle won inside a scene is saved at once with `st.then` and `st.fought`; Continue plays the
   scene again without a word up to that battle, so nothing with a lasting effect may stand before a `c.battle` unless a flag or a check guards it. Checked by `tests/noonsaves.test.ts`, `e2e/noonsaves.ts`.
 - Charms (`data/charms.ts`, the owner's pick): about 20 in the whole game, one per hero, each a rule and never a stat boost, from side quests and bosses, never shops; ranks cost sea glass
