@@ -12,7 +12,8 @@ import { Stage } from './gfx/stage';
 import { World } from './world';
 import { BattleView } from './battle';
 import { TitleView } from './title';
-import { saveRow } from './ui/saves';
+import { rowOf, takeBack } from '../core/ui/saveflow';
+import { saveRow, saveWindows } from './ui/saves';
 import { titleMenu } from './ui/titleui';
 import { UI } from './ui/ui';
 import { warmed, warmMap } from './warm';
@@ -60,11 +61,8 @@ async function start() {
   title.close();
   playing = true;
   if (c.kind === 'load') {
-    const st = loadGame(c.slot);
-    if (st) {
-      setGame(st);
-      return world.enter();
-    }
+    setGame(c.st);
+    return world.enter();
   }
   if (c.kind === 'chapter' && c.n > 1) {
     const s = chapterStart(c.n);
@@ -82,9 +80,10 @@ async function over(broken = false) {
   world.leaveStage();
   ui.closeAll();
   const ways = waysBack();
-  const r = await ui.gameOver([...ways.map((w) => (w.info ? saveRow(w.info) : { label: 'Try again' })), { label: 'Title screen' }], broken);
-  const st = ways[r]?.load();
-  if (!st) return start();
+  const r = await ui.gameOver([...ways.map((w) => (w.info ? saveRow(rowOf(w.info)) : { label: 'Try again' })), { label: 'Title screen' }], broken);
+  if (!ways[r]) return start();
+  const st = await takeBack(saveWindows(ui), ways[r]);
+  if (!st) return over(broken);
   if (ways[r].kind === 'save') setVisiting(false);
   setGame(st);
   await world.enter();

@@ -2,16 +2,16 @@
 import { CLASSES } from '../../core/data/classes';
 import { MAPS } from '../../core/data/maps';
 import { playMusic, unlockAudio } from '../../core/game/audio';
-import { hasSave, latestSave, savesToOffer, type SaveInfo, type Slot } from '../../core/game/state';
+import { hasSave, latestSave, type GameState, type SaveInfo } from '../../core/game/state';
 import { LOOK_NAME, switchLook } from '../../core/look';
-import { keepOwn, oldGame, takeOld } from '../oldsave';
+import { bringInto, mayStart, pickSave, settleOld, titleNews } from '../../core/ui/saveflow';
 import { CHAPTERS } from '../chapters';
 import { fmtTime } from './fieldmenu';
-import { bringInto, saveRow } from './saves';
+import { saveWindows } from './saves';
 import { figure } from './sprites';
 import { h, leave, type UI } from './ui';
 
-export type TitleChoice = { kind: 'new' } | { kind: 'load'; slot: Slot } | { kind: 'chapter'; n: number };
+export type TitleChoice = { kind: 'new' } | { kind: 'load'; st: GameState } | { kind: 'chapter'; n: number };
 
 export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
   const t = ui.root.appendChild(h('div', 'title'));
@@ -19,7 +19,9 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
   try {
     // it opens from the game's own title or opening screen, so the menu is up at once; the first touch starts the music
     playMusic('title');
-    await settleOld(ui);
+    const win = saveWindows(ui);
+    await settleOld(win);
+    await titleNews(win);
     for (;;) {
       const save = hasSave();
       const menu = t.appendChild(h('div', 'title-menu'));
@@ -36,8 +38,8 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
         return new Promise(() => {});
       }
       if (r === 0) {
-        if (save && !(await ui.ask('Start a new game? Your saved games stay. The autosave will be replaced.'))) continue;
-        return { kind: 'new' };
+        if (await mayStart(win)) return { kind: 'new' };
+        continue;
       }
       if (r === 2) {
         const n = await ui.choose(CHAPTERS.map((c, i) => ({ label: `${i + 1}. ${c.name}`, ...(i >= 8 ? { sub: i === 8 ? 'It tells the story: finish chapter 8 yourself first' : 'The end of the story: finish chapter 9 first' } : {}), right: c.level ? `Lv ${c.level}` : 'Lv 1' })), { title: 'Start at chapter' });
@@ -51,30 +53,15 @@ export async function titleMenu(ui: UI, version: string): Promise<TitleChoice> {
         return new Promise(() => {});
       }
       if (!save) {
-        await bringInto(ui);
+        await bringInto(win);
         continue;
       }
-      const slot = await pickSlot(ui);
-      if (slot) return { kind: 'load', slot };
+      const st = await pickSave(win);
+      if (st) return { kind: 'load', st };
     }
   } finally {
     void leave(t, 400);
   }
-}
-
-/** A game played only in HD-2D, from when it kept saves of its own: which one to go on with. Both stay on the device. */
-async function settleOld(ui: UI) {
-  const old = oldGame();
-  if (!old) return;
-  const own = latestSave();
-  if (own) {
-    const row = (label: string, i: SaveInfo) => ({ label, sub: `${MAPS[i.map]?.name ?? ''}, Lv ${i.level}`, right: fmtTime(i.playtime) });
-    await ui.say('Both looks now share one saved game. You also have an older one that was played only in HD-2D. Pick the one to go on with. The other is kept on this device as a backup.');
-    const r = await ui.choose([row('Main game', own), row('HD-2D game', old), { label: 'Decide later' }], { title: 'Go on with' });
-    if (r === 0) keepOwn();
-    if (r !== 1) return;
-  }
-  if (!takeOld(old.slot)) await ui.say('That could not be saved, so nothing was changed.');
 }
 
 /** The party, where they are and the play time. */
@@ -88,11 +75,4 @@ function saveCard(info: SaveInfo) {
   const w = c.appendChild(h('div', 'where'));
   w.append(h('span', '', MAPS[info.map]?.name ?? ''), h('span', '', fmtTime(info.playtime)));
   return c;
-}
-
-/** Continue: the one save there is, or a pick from all that are worth offering, the newest first. */
-async function pickSlot(ui: UI): Promise<Slot | null> {
-  const all = savesToOffer();
-  if (all.length < 2) return all[0]?.slot ?? null;
-  return all[await ui.choose(all.map(saveRow), { title: 'Continue from' })]?.slot ?? null;
 }
