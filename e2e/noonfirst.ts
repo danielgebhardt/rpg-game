@@ -1,7 +1,7 @@
 /**
  * The first fights of The Long Noon, in the look asked for (`--2d` for the 2D one): turns, sun and shade are explained while playing, Auto heals
  * and stops in danger, all six commands are on the screen, a battle survives the screen being turned, a finger lifted during a fight
- * doesn't leave the party walking (2D), and the menu wastes nothing. `--shots` saves pictures.
+ * doesn't leave the party walking (2D), the menu wastes nothing, and the "!" over a foe ends with its fight. `--shots` saves pictures.
  * Needs `npm run build` and `npx tsx scripts/experiments.ts long-noon`.
  */
 import { sleep } from './lib';
@@ -128,4 +128,36 @@ await finish(async () => {
   await shot('help');
   if (!/The strip.*Wait/s.test(await words())) fail('Help says nothing about turns');
   ok(true, 'Help tells it all again');
+
+  // a foe catches sight of the party and the fight begins at once: the "!" over it doesn't outlive the fight
+  await key('Escape');
+  await sleep(150);
+  await key('Escape');
+  await settle();
+  const prey = (id: string) => NOON_MAPS[id]?.foes?.some((f) => !f.still && !f.then && !f.flag);
+  const way = Object.values(NOON_MAPS).flatMap((m) => m.warps).find((w) => prey(w.to))!;
+  await page.evaluate(([map, x, y]) => {
+    const r = (window as any).__rpg;
+    Object.assign(r.noon(), { map, x, y });
+    // no foe is far beneath the party here
+    for (const h of r.noon().party) h.level = 2;
+    void r.world.enter();
+  }, [way.to, way.tx, way.ty] as [string, number, number]);
+  await until(`window.__rpg.world.map.id === '${way.to}' && window.__rpg.world.beasts.length`, 'a map with foes');
+  await settle();
+  const marks = () => r(FLAT ? 'return r.game.scene.keys.noonroam.children.list.filter((o) => o.type === "BitmapText" && o.text === "!" && o.tintTopLeft === 0xff5040).length;'
+    : 'return document.querySelectorAll("#ui .exclaim").length;');
+  const seen = await page.evaluate(() => {
+    const w = (window as any).__rpg.world;
+    const foe = w.beasts.find((q: any) => !q.spot.still && !q.spot.then && !q.spot.flag);
+    foe.chasing = true;
+    w.exclaim(foe);
+    void w.meet(foe, false);
+    return foe.spot.troop as string;
+  });
+  ok((await marks()) === 1, `a "!" over a foe that has seen the party (${seen})`);
+  await until('window.__rpg.battle.on && window.__rpg.battle.b && !window.__rpg.battle.b.over', 'the fight with it');
+  await win();
+  await sleep(300);
+  ok((await marks()) === 0, 'the "!" is gone after the fight');
 });
