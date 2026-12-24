@@ -15,6 +15,8 @@ const GOLDEN: Partial<Mood> = { sun: 0xffa858, sunPower: 3.5, sunFrom: [-0.86, 0
 
 /** the Undershade: light with no sun in it, coming up off the ground as much as down */
 const DUSK = mood({ sun: 0x90a8ff, sunPower: 1.9, sunFrom: [0.4, 0.82, 0.42], sky: 0x6a80d8, ground: 0x4a3a78, ambient: 1.35, fog: 0x3a3a78, back: 0x282a5c, fogNear: 7, fogFar: 40, saturation: 1.1, shadows: 0xd4dcff, lights: 0xf4ecff, bloom: 0.95, vignette: 0.46, cloud: 0.12, wind: 0.35, lantern: 3, exposure: 1.12 });
+/** for places among trees and houses, where a sun as low as that leaves everything in the shade */
+const OVER_TREES: Partial<Mood> = { sunFrom: [-0.72, 0.6, 0.36], ambient: 1.15 };
 const SUNSET: Partial<Mood> = { sun: 0xff7848, sunPower: 4.2, sunFrom: [-0.95, 0.2, 0.24], sky: 0x8a78c8, ground: 0x9a6658, fog: 0xe08a70, back: 0xb86a70, ambient: 1.25, bloom: 0.85, shadows: 0xd8ccff, lights: 0xffe0cc, cloud: 0.45, lantern: 1.5, exposure: 1.2 };
 
 /** the last rim of it */
@@ -45,7 +47,7 @@ function lightOf(m: NoonMap, flags: string[]): Mood {
   }
   if (m.id === 'darkcoast' && has('first_morning')) return mood({ ...NOON, ...SUNRISE });
   // the walk down: lower at every stop
-  if (m.kind === 'town' && has('stop1') && !m.night && ['west', 'dusk', 'sill', 'eventide', 'solenne', 'flats', 'orchard'].some((s) => s === m.skin || s === m.id)) return mood({ ...NOON, ...(m.id === 'sill' || m.id === 'flats' ? GOLDEN : m.id === 'solenne' ? { ...SUNSET, sunFrom: [-0.93, 0.26, 0.26] } : SUNSET) });
+  if (m.kind === 'town' && has('stop1') && !m.night && ['west', 'dusk', 'sill', 'eventide', 'solenne', 'flats', 'orchard'].some((s) => s === m.skin || s === m.id)) return mood({ ...NOON, ...(m.id === 'sill' || m.id === 'flats' ? GOLDEN : m.id === 'solenne' ? { ...SUNSET, sunFrom: [-0.93, 0.26, 0.26] } : m.id === 'orchard' ? { ...SUNSET, ...OVER_TREES, ambient: 1.35 } : SUNSET) });
   if (m.id === 'halfway' && has('stop4')) return mood({ ...NOON, ...SUNSET, sun: 0xff5a40, sunFrom: [-0.96, 0.17, 0.2] });
   if (m.skin === 'west' || m.skin === 'dusk') return mood({ ...NOON, ...THREE_OCLOCK, ...(has('colors_on') && { ...GOLDEN, sunFrom: [-0.82, 0.44, 0.36], fog: 0xf4bc84, ground: 0x9a6c48, ambient: 1.05 }), lantern: 0 });
   if (m.skin === 'edge') return mood({ ...NOON, ...RIM, sun: 0xff8a70, sunPower: 2.8, sunFrom: [-0.96, 0.22, 0.24], ambient: 1.2, fogNear: 12, fogFar: 56, lantern: 5 });
@@ -78,7 +80,8 @@ function lightOf(m: NoonMap, flags: string[]): Mood {
   if (m.skin === 'cloud' || m.skin === 'sky') return mood({ ...NOON, sun: has('ch9_done') ? 0xffd8b0 : 0xfff6e0, sunPower: 3, sunFrom: [-0.2, 0.94, 0.28], sky: 0xa0c8ff, ground: 0xb0b8d8, ambient: 1.05, fog: has('ch9_done') ? 0xf0d0c0 : 0xb8d8f0, back: has('ch9_done') ? 0xe8b8a8 : 0x90c4ec, fogNear: 14, fogFar: 52, cloud: 0, bloom: 0.55, exposure: 0.92, wind: 1.3, vignette: 0.3 });
   if (m.kind === 'tower') return m.skin === 'palace' ? mood({ ...HALL, sun: 0xfff0c0, sky: 0xffe0a8, ground: 0x9a7838, ambient: 1.25, sunPower: 2.8, fog: 0x4a3818, back: 0x241a0c, lantern: 0, bloom: 0.7 }) : m.skin === 'flats' ? mood({ ...HALL, sun: 0xe8fff0, sky: 0x88d8d0, ground: 0x3a6a70, fog: 0x1c4850, back: 0x0c2428, sunPower: 2.4 }) : HALL;
   if (m.id === 'oldharbour') return { ...NOON, sun: 0xc8d4ff, sunPower: 1.7, sky: 0x7a98e0, ground: 0x4a5878, ambient: 1.05, fog: 0x8aa0c8, back: 0x7090b8, cloud: 0.1 };
-  const day = has('ch7_done') ? { ...NOON, ...GLARE } : m.id === 'avenue' && has('beat_firstnight') ? { ...NOON, ...RIM } : has('thread_3') ? { ...NOON, ...SUNSET } : has('thread_2') ? { ...NOON, ...GOLDEN } : has('thread_1') ? { ...NOON, ...THREE_OCLOCK } : has('ch1_done') ? NOON : { ...NOON, ...(has('smudge') ? REDLINE : DARK) };
+  // the afternoon goes on everywhere at once, not only along the road (the sun stands higher than there, or these trees would make it night)
+  const day = has('stop1') ? { ...NOON, ...GOLDEN, ...OVER_TREES } : has('ch10_start') ? { ...NOON, ...THREE_OCLOCK } : has('ch7_done') ? { ...NOON, ...GLARE } : m.id === 'avenue' && has('beat_firstnight') ? { ...NOON, ...RIM } : has('thread_3') ? { ...NOON, ...SUNSET } : has('thread_2') ? { ...NOON, ...GOLDEN } : has('thread_1') ? { ...NOON, ...THREE_OCLOCK } : has('ch1_done') ? NOON : { ...NOON, ...(has('smudge') ? REDLINE : DARK) };
   if (m.skin === 'gold' && !has('thread_1')) return { ...day, sun: 0xfff0b8, sunPower: 4, fog: 0xffecc0, back: 0xe8d8a8, exposure: 1.04, bloom: 0.8 };
   if (m.skin === 'flats') return { ...day, fog: has('thread_2') ? day.fog : 0xd8ece8, bloom: 0.78 };
   if (m.skin === 'orchard') return { ...day, ...(has('thread_2') ? {} : { fog: 0xe8d088, back: 0xc8b470 }), cloud: 0.7 };

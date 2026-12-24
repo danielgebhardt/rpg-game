@@ -4,6 +4,9 @@
  */
 import type { MapDef, MapKind, Theme, Warp } from '../data/maps';
 
+/** What the tiles of a map go by: all of it but the ground its battles are fought on, which the second game picks its own way. */
+type Plan = Omit<MapDef, 'battleBg'>;
+
 export interface Cell {
   base: string;
   obj?: string;
@@ -211,7 +214,7 @@ export function fillerFor(kind: MapKind, theme?: Theme): { base: string; obj?: s
   return null;
 }
 
-export function cellAt(map: MapDef, x: number, y: number, flags: Set<string>): Cell {
+export function cellAt(map: Plan, x: number, y: number, flags: Set<string>): Cell {
   const row = map.rows[y];
   if (row === undefined || x < 0 || x >= row.length) return { base: 'void', solid: true, enc: 0 };
   let ch = row[x];
@@ -242,7 +245,7 @@ export interface ExitGroup {
  * the same way form one group. Towns and the world map have none (their roads run off the edge); a town's
  * ways into a neighbouring area are `areaExits`.
  */
-export function exitGroups(map: MapDef, flags: Set<string>): ExitGroup[] {
+export function exitGroups(map: Plan, flags: Set<string>): ExitGroup[] {
   if (!map.exit || map.kind === 'world' || map.kind === 'town') return [];
   const H = map.rows.length;
   const W = map.rows[0].length;
@@ -291,7 +294,7 @@ const SIGN_SPOTS = 'TPGdbf[';
  * The edges of a town or outdoor map that lead into another area (warps on edge tiles), so they can be marked
  * and signposted. House doors aren't on the edge, and the plain road out to the world map is `exit`, not a warp.
  */
-export function areaExits(map: MapDef, flags: Set<string>): AreaExit[] {
+export function areaExits(map: Plan, flags: Set<string>): AreaExit[] {
   if (map.kind !== 'town') return [];
   const H = map.rows.length;
   const W = map.rows[0].length;
@@ -346,7 +349,7 @@ export interface SideDoor {
  * Doors in the walls of dark dungeon floors (not stairs), once nothing bars the way up to them. The gloom swallows
  * a doorway, so these are lit, marked with an arrow and named.
  */
-export function sideDoors(map: MapDef, flags: Set<string>): SideDoor[] {
+export function sideDoors(map: Plan, flags: Set<string>): SideDoor[] {
   if (!map.dark || map.kind === 'world' || map.kind === 'town' || map.kind === 'interior') return [];
   return map.warps
     .filter((w) => (!w.showIf || flags.has(w.showIf)) && /^(arch|door)$/.test(cellAt(map, w.x, w.y, flags).obj ?? '') && !cellAt(map, w.x, w.y + 1, flags).solid)
@@ -354,7 +357,7 @@ export function sideDoors(map: MapDef, flags: Set<string>): SideDoor[] {
 }
 
 /** What a side room is called on its door: its own name without the dungeon's ("Duskhold: The Lamp Store"). */
-export const roomName = (map: MapDef) => map.name.replace(/^.*: /, '').replace(/^The /, '');
+export const roomName = (map: Plan) => map.name.replace(/^.*: /, '').replace(/^The /, '');
 
 /** What a signpost calls a map: its name without the floor or time of day ("Siegeworks: Outer Yard"). */
-export const areaName = (map: MapDef) => (map.kind === 'world' ? 'World map' : map.name.split(/[:,]/)[0]);
+export const areaName = (map: Plan) => (map.kind === 'world' ? 'World map' : map.name.split(/[:,]/)[0]);

@@ -23,7 +23,7 @@ const over = (flag: string, cells: Cells, not = false) => bridge(flag, cells, no
 
 export const MAPS2: Record<string, NoonMap> = {
   helping: {
-    id: 'helping', name: 'The Second Helping', kind: 'interior', sea: true, music: 'noonSea', battleBg: 'field',
+    id: 'helping', name: 'The Second Helping', kind: 'interior', sea: true, music: 'noonSea',
     rows: [
       '~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~',
@@ -64,7 +64,7 @@ export const MAPS2: Record<string, NoonMap> = {
     objects: [{ x: 9, y: 2, script: 'sight' }, { x: 10, y: 2, script: 'sight' }],
   },
   halfway: {
-    id: 'halfway', name: 'Halfway', kind: 'town', music: 'noonHalf', battleBg: 'field', night: { x: 17, w: 17 },
+    id: 'halfway', name: 'Halfway', kind: 'town', music: 'noonHalf', night: { x: 17, w: 17 },
     rows: [
       'TTTTTTTTTTTTTTTT==TTTTTTTTTTTTTTTT',
       'T...............==...............T',
@@ -119,7 +119,7 @@ export const MAPS2: Record<string, NoonMap> = {
     objects: [{ x: 20, y: 14, script: 'board2' }, { x: 13, y: 12, script: 'halfWell' }],
   },
   hw_hall: {
-    id: 'hw_hall', name: 'The Long Table', kind: 'interior', music: 'noonHalf', battleBg: 'field',
+    id: 'hw_hall', name: 'The Long Table', kind: 'interior', music: 'noonHalf',
     rows: [
       '#############',
       '#############',
@@ -139,7 +139,7 @@ export const MAPS2: Record<string, NoonMap> = {
     objects: [{ x: 2, y: 2, script: 'hallShelf' }],
   },
   hw_store: {
-    id: 'hw_store', name: 'Day Store', kind: 'interior', music: 'noonHalf', battleBg: 'field',
+    id: 'hw_store', name: 'Day Store', kind: 'interior', music: 'noonHalf',
     rows: [
       '############',
       '############',
@@ -155,7 +155,7 @@ export const MAPS2: Record<string, NoonMap> = {
     warps: [], exit: { to: 'halfway', tx: 7, ty: 7 }, chests: [], triggers: [],
   },
   hw_inn: {
-    id: 'hw_inn', name: 'The Night Inn', kind: 'interior', music: 'noonHalf', battleBg: 'field',
+    id: 'hw_inn', name: 'The Night Inn', kind: 'interior', music: 'noonHalf',
     rows: [
       '###############',
       '###############',
@@ -169,11 +169,11 @@ export const MAPS2: Record<string, NoonMap> = {
       '#.............#',
       '#######X#######',
     ],
-    npcs: [{ id: 'innkeeper2', x: 7, y: 5, look: 'nw_innkeep', talk: 'nightInn' }, { id: 'snorer', x: 3, y: 5, look: 'nw_oldman', talk: 'snorer' }],
+    npcs: [{ id: 'innkeeper2', x: 7, y: 5, look: 'nw_innkeep', talk: 'nightInn' }, { id: 'snorer', x: 3, y: 5, look: 'nw_snorer', talk: 'snorer' }],
     warps: [], exit: { to: 'halfway', tx: 26, ty: 7 }, chests: [{ id: 'n_inn2', x: 13, y: 8, item: 'smelling' }], triggers: [],
   },
   hw_vex: {
-    id: 'hw_vex', name: 'Marine Insurance', kind: 'interior', music: 'noonHalf', battleBg: 'field',
+    id: 'hw_vex', name: 'Marine Insurance', kind: 'interior', music: 'noonHalf',
     rows: [
       '###########',
       '###########',
@@ -190,7 +190,7 @@ export const MAPS2: Record<string, NoonMap> = {
     objects: [{ x: 8, y: 2, script: 'vexClock' }],
   },
   strand: {
-    id: 'strand', name: 'The Strand', kind: 'town', bg: 'beach', wild: true, camp: true, music: 'noonWild', battleBg: 'field', night: { x: 23, w: 21 },
+    id: 'strand', name: 'The Strand', kind: 'town', bg: 'beach', wild: true, camp: true, music: 'noonWild', night: { x: 23, w: 21 },
     rows: [
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
@@ -243,7 +243,7 @@ export const MAPS2: Record<string, NoonMap> = {
     arrive: [{ script: 'strandArrive', unless: 'saw_strand' }],
   },
   becalm1: {
-    id: 'becalm1', name: 'The Becalmed', kind: 'interior', sea: true, music: 'noonStill', battleBg: 'field',
+    id: 'becalm1', name: 'The Becalmed', kind: 'interior', sea: true, music: 'noonStill',
     rows: open([
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
@@ -292,7 +292,7 @@ export const MAPS2: Record<string, NoonMap> = {
     arrive: [{ script: 'becalmArrive', unless: 'saw_becalm' }],
   },
   becalm2: {
-    id: 'becalm2', name: 'The Becalmed: Inner Ring', kind: 'interior', sea: true, music: 'noonStill', battleBg: 'field',
+    id: 'becalm2', name: 'The Becalmed: Inner Ring', kind: 'interior', sea: true, music: 'noonStill',
     rows: open([
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
@@ -342,7 +342,7 @@ export const MAPS2: Record<string, NoonMap> = {
     shadows: at(Object.values(B2).flat()),
   },
   becalm3: {
-    id: 'becalm3', name: 'The Flagship', kind: 'interior', sea: true, music: 'noonStill', battleBg: 'field',
+    id: 'becalm3', name: 'The Flagship', kind: 'interior', sea: true, music: 'noonStill',
     rows: [
       '~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~.....~~~~~~~~',
@@ -377,7 +377,7 @@ export const MAPS2: Record<string, NoonMap> = {
     chests: [{ id: 'n_bec8', x: 14, y: 21, item: 'seaglass', count: 2 }], triggers: [],
   },
   coldside1: {
-    id: 'coldside1', name: 'The Cold Side', kind: 'cave', dark: true, music: 'noonDeep', battleBg: 'cave',
+    id: 'coldside1', name: 'The Cold Side', kind: 'cave', dark: true, music: 'noonDeep',
     rows: [
       '################################',
       '################################',
@@ -418,7 +418,7 @@ export const MAPS2: Record<string, NoonMap> = {
     arrive: [{ script: 'coldArrive', unless: 'saw_cold' }],
   },
   coldside2: {
-    id: 'coldside2', name: 'The Cold Side: Where Shadows Go', kind: 'cave', dark: true, music: 'noonDeep', battleBg: 'cave',
+    id: 'coldside2', name: 'The Cold Side: Where Shadows Go', kind: 'cave', dark: true, music: 'noonDeep',
     rows: [
       '##############################',
       '##############################',

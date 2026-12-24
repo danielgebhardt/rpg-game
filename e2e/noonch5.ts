@@ -24,7 +24,7 @@ const part = async (name: string, run: () => Promise<void>) => {
   if (name !== PARTS[0]) fs.writeFileSync(slot(name), JSON.stringify(await page.evaluate(() => (window as any).__rpg.noon())));
   await run();
 };
-const camp = () => rest('eventide', 20, 12);
+const camp = () => rest('eventide', 30, 17);
 
 await finish(async () => {
   await continueFrom(from ? JSON.parse(fs.readFileSync(slot(PARTS[from]), 'utf8')) : st);
@@ -48,7 +48,7 @@ await finish(async () => {
     await to('ev_ward', 'nurse');
     await shot('03-ward');
     await go('ev_ilse', 1, 5);
-    flag(await go('eventide', 15, 16), 'b_magpie');
+    flag(await go('eventide', 30, 12), 'b_magpie');
     await camp();
     await to('orchard', 'n_orc2');
     await hunt();
@@ -97,11 +97,11 @@ await finish(async () => {
     await camp();
     flag(await to('orchard', 'magpie'), 'beat_magpie');
     await camp();
-    s = await go('eventide', 15, 16);
+    s = await go('eventide', 30, 12);
     flag(s, 'paid_magpie');
     flag(s, 'b_fly');
     flag(await to('orchard', 'kite'), 'beat_fly');
-    flag(await go('eventide', 15, 16), 'paid_fly');
+    flag(await go('eventide', 30, 12), 'paid_fly');
     for (const n of ['wenna', 'rowan', 'bedboy', 'reader']) await to('eventide', n);
     s = await to('orchard', 'dunn2');
     if (s.map === 'orchard') fail('the cart did not go');

@@ -30,13 +30,14 @@ const OUT: Partial<Record<Ground['bg'], Outdoors>> = {
 /** under the ground, where it only looks like outdoors */
 const BELOW: Outdoors = { sky: [0x0c0a24, 0x342c68], hang: 'stars', hills: 0x2a2458, floor: 'grass', props: ['tree', 'bush', 'rock', 'tree'] };
 /** inside: what stands along the wall, and the light in there */
-const IN: Partial<Record<Ground['bg'], { kind: 'cave' | 'tower'; props: string[]; glow: RGB; windows?: RGB }>> = {
+const IN: Partial<Record<Ground['bg'], { kind: 'cave' | 'tower' | 'interior'; props: string[]; glow: RGB; windows?: RGB; floor?: string; /** cloth hanging all along the back */ curtain?: RGB }>> = {
   cave: { kind: 'cave', props: ['rock', 'crystal', 'rock'], glow: 0x60c8ff },
   tower: { kind: 'tower', props: ['pillar', 'lamp', 'pillar'], glow: 0xffd080, windows: 0xfff0c0 },
   moon: { kind: 'tower', props: ['rock', 'crystal', 'rock'], glow: 0xc0d0ff },
   court: { kind: 'tower', props: ['pillar', 'statue', 'pot', 'pillar'], glow: 0xffe8a0, windows: 0xfff8d8 },
   works: { kind: 'tower', props: ['crate', 'barrel', 'crystal'], glow: 0xffb060, windows: 0xffa060 },
   home: { kind: 'tower', props: ['shelf', 'pot', 'crate', 'table'], glow: 0xffc870, windows: 0x5a50a0 },
+  stage: { kind: 'interior', props: ['lamp', 'lamp', 'crate'], glow: 0xffc870, floor: 'carpet', curtain: 0xa02c48 },
 };
 
 /** A tile as a picture: this skin's, or the shared one. */
@@ -150,7 +151,7 @@ export function paint(g: Ground, W: number, H: number): PixelCanvas {
     const [topName, faceName] = [0, 1].map((y) => cellAt(bit, 0, y, new Set()).base);
     const face = tile(g.skin, faceName) ?? tile(g.skin, 'towerFace')!;
     const above = tile(g.skin, topName) ?? face;
-    const floor = tile(g.skin, 'stone') ?? tile(undefined, 'stone')!;
+    const floor = tile(g.skin, n.floor ?? 'stone') ?? tile(undefined, 'stone')!;
     if (g.bg === 'moon') {
       band(0, mid, 0x060818, 0x20264e);
       for (let i = 0; i < 80; i++) p.px(Math.floor(r() * W), Math.floor(r() * mid), mix(0x20264e, 0xffffff, 0.3 + r() * 0.7));
@@ -163,6 +164,20 @@ export function paint(g: Ground, W: number, H: number): PixelCanvas {
         const c = (row > 3 ? above : face).get((x >> 1) % T, T - 1 - (((mid - 1 - y) >> 1) % T)) ?? 0x101018;
         const dark = Math.min(0.82, 0.18 + (Math.floor(((mid - y) / mid) * 8) / 8) * 0.7);
         p.px(x, y, darken(c, dark));
+      }
+      if (n.curtain) {
+        const c = n.curtain;
+        // folds, wider at the foot, and a scalloped edge along the top
+        for (let x = 0; x < W; x++) for (let y = Math.round(mid - 104); y < mid; y++) {
+          const fold = Math.sin(x * 0.42 + Math.sin(x * 0.09) * 2);
+          p.px(x, y, fold > 0.55 ? lighten(c, 0.16) : fold < -0.4 ? darken(c, 0.42) : darken(c, 0.12));
+        }
+        p.rect(0, mid - 5, W, 2, 0xe0b048);
+        for (let x = 0; x < W; x++) {
+          const h = 16 + Math.round(Math.abs(Math.sin((x * Math.PI) / 36)) * 8);
+          p.rect(x, mid - 104, 1, h, darken(c, 0.28));
+          p.rect(x, mid - 104 + h, 1, 2, 0xe0b048);
+        }
       }
       if (n.windows) for (const k of [0.18, 0.52, 0.86]) {
         const x = Math.round(W * k);
