@@ -4,7 +4,7 @@ import { FOE_ART } from '../src/noon/art/foes';
 import { CALLINGS, CALLING_IDS } from '../src/noon/data/callings';
 import { FOES, TROOPS } from '../src/noon/data/foes';
 import { SKILLS, skillFacts } from '../src/noon/data/skills';
-import { NOON_SONGS } from '../src/noon/songs';
+import { NOON_SONGS, noonBattleSong } from '../src/noon/songs';
 import { act, canAct, current, forecast, shadeAt, skillCost, startBattle, type Battle, type Unit } from '../src/noon/rules/battle';
 import { allOutAct, repeatAct } from '../src/noon/rules/auto';
 import { CHARMS, MAX_RANK } from '../src/noon/data/charms';
@@ -184,8 +184,16 @@ describe('data', () => {
   });
   it('every bar of music is 16 steps', () => {
     for (const [name, s] of Object.entries(NOON_SONGS))
-      for (const [part, notes] of Object.entries(s.parts))
+      for (const [part, notes] of [...Object.entries(s.parts), ...Object.entries(s.intro ?? {})])
         for (const bar of notes!.split('|')) expect(bar.trim().split(/\s+/).reduce((n, x) => n + Number(x.split(':')[1]), 0), `${name} ${part}: ${bar}`).toBe(16);
+  });
+  it('the biggest story bosses have a tune of their own, and a scene can ask for another', () => {
+    const boss = (t: string) => TROOPS[t].some((id) => FOES[id].boss);
+    const heard = new Set(Object.keys(TROOPS).map((t) => noonBattleSong(t, boss(t))));
+    expect([...heard].sort()).toEqual(['noonBattle', 'noonBoss', 'noonGreat']);
+    for (const t of Object.keys(TROOPS)) if (noonBattleSong(t, boss(t)) === 'noonGreat') expect(boss(t), t).toBe(true);
+    for (const id of heard) expect(NOON_SONGS[id], id).toBeTruthy();
+    expect(noonBattleSong('sunshade', true, 'noonLast')).toBe('noonLast');
   });
 });
 

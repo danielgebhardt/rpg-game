@@ -8,6 +8,7 @@ import { latest } from '../save';
 import { noon, setNoon } from '../session';
 import { SCRIPTS } from '../story/scripts';
 import '../songs';
+import { currentMusic } from '../../game/audio';
 import { DialScene } from './dial';
 import { RoamScene } from './roam';
 import { common } from './tex';
@@ -21,7 +22,7 @@ export function openNoon(from: Phaser.Scene, resume = false) {
     all.add('noonroam', RoamScene);
     all.add('noondial', DialScene);
     // test hooks: the running save, and a way to put another in its place
-    Object.assign((window as unknown as { __rpg: Record<string, unknown> }).__rpg, { noon, setNoon, noonScripts: SCRIPTS });
+    Object.assign((window as unknown as { __rpg: Record<string, unknown> }).__rpg, { noon, setNoon, noonScripts: SCRIPTS, currentMusic });
   }
   common(from);
   applySettings();
