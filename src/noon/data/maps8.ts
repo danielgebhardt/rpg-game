@@ -26,7 +26,7 @@ const tide: Cells = [[43,33],[44,33],[45,33],[41,34],[42,34],[43,34],[44,34],[45
 
 export const MAPS8: Record<string, NoonMap> = {
   darkcoast: {
-    id: 'darkcoast', name: 'The Dark Coast', kind: 'town', skin: 'shore', camp: true, music: 'noonCoast', battleBg: 'field', bg: 'shore',
+    id: 'darkcoast', name: 'The Dark Coast', kind: 'town', skin: 'shore', camp: true, music: 'noonCoast', bg: 'shore',
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~~~~~~~~~~~~~~~~~~~~',
       'T#############################~~~~~~~~~~~~~~~~~~~~~~',
@@ -116,7 +116,7 @@ export const MAPS8: Record<string, NoonMap> = {
     arrive: [{ script: 'coastArrive', unless: 'saw_coast' }, { script: 'firstMorning', if: 'first_morning', unless: 'ch10_done' }],
   },
   owlight: {
-    id: 'owlight', name: 'Owlight', kind: 'town', skin: 'shore', camp: true, music: 'noonOwlight', battleBg: 'field', bg: 'night',
+    id: 'owlight', name: 'Owlight', kind: 'town', skin: 'shore', camp: true, music: 'noonOwlight', bg: 'night',
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'T....................................T',
@@ -168,7 +168,7 @@ export const MAPS8: Record<string, NoonMap> = {
     arrive: [{ script: 'owlArrive', unless: 'saw_owl' }],
   },
   ow_hall: {
-    id: 'ow_hall', name: 'The Morning Hall', kind: 'interior', music: 'noonOwlight', battleBg: 'field',
+    id: 'ow_hall', name: 'The Morning Hall', kind: 'interior', music: 'noonOwlight',
     rows: [
       '###################',
       '###################',
@@ -187,7 +187,7 @@ export const MAPS8: Record<string, NoonMap> = {
     npcs: [{ id: 'ebba', x: 9, y: 5, look: 'nw_ebba', dir: 'down', talk: 'ebba' }], warps: [], exit: { to: 'owlight', tx: 18, ty: 5 }, chests: [{ id: 'n_owl3', x: 17, y: 3, item: 'seaglass', count: 2 }], triggers: [],
   },
   ow_shop: {
-    id: 'ow_shop', name: 'Quill\'s Oil and Tackle', kind: 'interior', music: 'noonOwlight', battleBg: 'field',
+    id: 'ow_shop', name: 'Quill\'s Oil and Tackle', kind: 'interior', music: 'noonOwlight',
     rows: [
       '#############',
       '#############',
@@ -202,7 +202,7 @@ export const MAPS8: Record<string, NoonMap> = {
     npcs: [{ id: 'quill', x: 5, y: 3, look: 'nw_quill', talk: 'store8' }], warps: [], exit: { to: 'owlight', tx: 28, ty: 13 }, chests: [], triggers: [],
   },
   ow_inn: {
-    id: 'ow_inn', name: 'The Dark Horse', kind: 'interior', music: 'noonOwlight', battleBg: 'field',
+    id: 'ow_inn', name: 'The Dark Horse', kind: 'interior', music: 'noonOwlight',
     rows: [
       '###############',
       '###############',
@@ -220,7 +220,7 @@ export const MAPS8: Record<string, NoonMap> = {
     objects: [{ x: 2, y: 3, script: 'owlBed' }, { x: 5, y: 3, script: 'owlBed' }, { x: 9, y: 3, script: 'owlBed' }, { x: 12, y: 3, script: 'owlBed' }],
   },
   stair1: {
-    id: 'stair1', name: 'The Drowned Stair', kind: 'cave', skin: 'tide', music: 'noonTidal', battleBg: 'cave',
+    id: 'stair1', name: 'The Drowned Stair', kind: 'cave', skin: 'tide', music: 'noonTidal',
     rows: [
       '#######################################',
       '#######################################',
@@ -269,7 +269,7 @@ export const MAPS8: Record<string, NoonMap> = {
     arrive: [{ script: 'stairArrive', unless: 'saw_stair' }],
   },
   stair2: {
-    id: 'stair2', name: 'The Drowned Stair: The Deep End', kind: 'cave', skin: 'tide', music: 'noonTidal', battleBg: 'cave',
+    id: 'stair2', name: 'The Drowned Stair: The Deep End', kind: 'cave', skin: 'tide', music: 'noonTidal',
     rows: [
       '#######################################',
       '#######################################',
@@ -316,7 +316,7 @@ export const MAPS8: Record<string, NoonMap> = {
     gates: [...drain('ts8s', S.FJ), ...drain('ts8s', S.FG, true), ...drain('ts8u', S.GH), ...drain('ts8u', S.JK2, true), ...drain('ts8t', S.JK1)],
   },
   moon1: {
-    id: 'moon1', name: 'Aboard the Moon', kind: 'tower', skin: 'moon', bg: 'moon', music: 'noonMoon', battleBg: 'cave',
+    id: 'moon1', name: 'Aboard the Moon', kind: 'tower', skin: 'moon', bg: 'moon', music: 'noonMoon',
     rows: [
       '                                         ',
       '                                         ',
@@ -374,7 +374,7 @@ export const MAPS8: Record<string, NoonMap> = {
     arrive: [{ script: 'moonArrive', unless: 'saw_moon' }],
   },
   moon2: {
-    id: 'moon2', name: 'The Quiet Side', kind: 'tower', skin: 'moon', bg: 'moon', music: 'noonMoon', battleBg: 'cave',
+    id: 'moon2', name: 'The Quiet Side', kind: 'tower', skin: 'moon', bg: 'moon', music: 'noonMoon',
     rows: [
       '                                         ',
       '                                         ',
@@ -422,7 +422,7 @@ export const MAPS8: Record<string, NoonMap> = {
     arrive: [{ script: 'moon2Arrive', unless: 'saw_moon2' }],
   },
   moon3: {
-    id: 'moon3', name: 'The Winding Room', kind: 'tower', skin: 'moon', bg: 'moon', music: 'noonMoon', battleBg: 'cave',
+    id: 'moon3', name: 'The Winding Room', kind: 'tower', skin: 'moon', bg: 'moon', music: 'noonMoon',
     rows: [
       '                           ',
       '                           ',

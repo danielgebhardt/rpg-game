@@ -20,7 +20,7 @@ export interface FoeSpot {
   flag?: string;
   then?: string;
 }
-export interface NoonMap extends Omit<MapDef, 'npcs'> {
+export interface NoonMap extends Omit<MapDef, 'npcs' | 'battleBg'> {
   npcs: (NpcDef & { look: string })[];
   foes?: FoeSpot[];
   /** several may share a flag: any of them turns it */
@@ -35,7 +35,7 @@ export interface NoonMap extends Omit<MapDef, 'npcs'> {
   /** what its `shadows` are, when they aren't shadows */
   span?: 'light' | 'leaf' | 'dye';
   /** the backdrop of its battles, when its kind doesn't say enough */
-  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'sea' | 'beach' | 'night' | 'moon' | 'shore' | 'cloud' | 'court' | 'west' | 'works' | 'home';
+  bg?: 'desert' | 'coast' | 'cave' | 'tower' | 'stage' | 'sea' | 'beach' | 'night' | 'moon' | 'shore' | 'cloud' | 'court' | 'west' | 'works' | 'home';
   /** how its tiles are drawn (art/tiles.ts) */
   skin?: 'gold' | 'flats' | 'orchard' | 'under' | 'palace' | 'garden' | 'maze' | 'dream' | 'shore' | 'tide' | 'moon' | 'cloud' | 'sky' | 'court' | 'west' | 'dusk' | 'works' | 'edge' | 'home';
   /** ships and rafts: open water all round */
@@ -60,7 +60,7 @@ export function open(rows: string[], cells: [number, number][]) {
 
 export const MAPS1: Record<string, NoonMap> = {
   portwyn: {
-    id: 'portwyn', name: 'Port Wyn', kind: 'town', music: 'noonTown', battleBg: 'field',
+    id: 'portwyn', name: 'Port Wyn', kind: 'town', music: 'noonTown',
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTT==TTTTTTTTTT',
       'T.....................==.........T',
@@ -117,7 +117,7 @@ export const MAPS1: Record<string, NoonMap> = {
     arrive: [{ script: 'homeAgain', if: 'first_morning', unless: 'ch10_done' }],
   },
   pw_home: {
-    id: 'pw_home', name: 'Bram\'s house', kind: 'interior', music: 'noonTown', battleBg: 'field',
+    id: 'pw_home', name: 'Bram\'s house', kind: 'interior', music: 'noonTown',
     rows: [
       '###########',
       '###########',
@@ -136,7 +136,7 @@ export const MAPS1: Record<string, NoonMap> = {
     objects: [{ x: 2, y: 2, script: 'bookshelf' }, { x: 3, y: 2, script: 'bookshelf' }],
   },
   pw_chapel: {
-    id: 'pw_chapel', name: 'Port Wyn Chapel', kind: 'interior', music: 'noonTown', battleBg: 'field',
+    id: 'pw_chapel', name: 'Port Wyn Chapel', kind: 'interior', music: 'noonTown',
     rows: [
       '#############',
       '#############',
@@ -156,7 +156,7 @@ export const MAPS1: Record<string, NoonMap> = {
     warps: [], exit: { to: 'portwyn', tx: 7, ty: 6 }, chests: [], triggers: [],
   },
   pw_store: {
-    id: 'pw_store', name: 'Harbour Store', kind: 'interior', music: 'noonTown', battleBg: 'field',
+    id: 'pw_store', name: 'Harbour Store', kind: 'interior', music: 'noonTown',
     rows: [
       '############',
       '############',
@@ -172,7 +172,7 @@ export const MAPS1: Record<string, NoonMap> = {
     warps: [], exit: { to: 'portwyn', tx: 17, ty: 7 }, chests: [], triggers: [],
   },
   pw_inn: {
-    id: 'pw_inn', name: 'The Second Breakfast', kind: 'interior', music: 'noonTown', battleBg: 'field',
+    id: 'pw_inn', name: 'The Second Breakfast', kind: 'interior', music: 'noonTown',
     rows: [
       '#############',
       '#############',
@@ -194,7 +194,7 @@ export const MAPS1: Record<string, NoonMap> = {
     warps: [], exit: { to: 'portwyn', tx: 28, ty: 7 }, chests: [], triggers: [],
   },
   headland: {
-    id: 'headland', name: 'The Headland', kind: 'town', wild: true, camp: true, music: 'noonWild', battleBg: 'field',
+    id: 'headland', name: 'The Headland', kind: 'town', wild: true, camp: true, music: 'noonWild',
     rows: [
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
@@ -257,7 +257,7 @@ export const MAPS1: Record<string, NoonMap> = {
     arrive: [{ script: 'headlandArrive', unless: 'saw_headland' }],
   },
   tidestair: {
-    id: 'tidestair', name: 'The Tidestair', kind: 'cave', dark: true, music: 'noonDeep', battleBg: 'cave',
+    id: 'tidestair', name: 'The Tidestair', kind: 'cave', dark: true, music: 'noonDeep',
     rows: [
       '##############################',
       '##############################',
@@ -302,7 +302,7 @@ export const MAPS1: Record<string, NoonMap> = {
     objects: [{ x: 8, y: 6, script: 'pool', emptyIf: 'smudge' }],
   },
   light1: {
-    id: 'light1', name: 'Lighthouse: The Store Rooms', kind: 'tower', music: 'noonDeep', battleBg: 'tower',
+    id: 'light1', name: 'Lighthouse: The Store Rooms', kind: 'tower', music: 'noonDeep',
     rows: open([
       '#################',
       '#################',
@@ -336,7 +336,7 @@ export const MAPS1: Record<string, NoonMap> = {
     objects: [{ x: 8, y: 17, script: 'unbar', emptyIf: 'light_open' }, { x: 5, y: 2, script: 'log1' }, { x: 11, y: 2, script: 'log1' }],
   },
   light2: {
-    id: 'light2', name: 'Lighthouse: The Keeper\'s Rooms', kind: 'tower', music: 'noonDeep', battleBg: 'tower',
+    id: 'light2', name: 'Lighthouse: The Keeper\'s Rooms', kind: 'tower', music: 'noonDeep',
     rows: open([
       '#################',
       '#################',
@@ -369,7 +369,7 @@ export const MAPS1: Record<string, NoonMap> = {
     objects: [{ x: 4, y: 13, script: 'log2' }, { x: 11, y: 2, script: 'log2' }],
   },
   light3: {
-    id: 'light3', name: 'Lighthouse: The Lamp', kind: 'tower', music: 'noonDeep', battleBg: 'tower',
+    id: 'light3', name: 'Lighthouse: The Lamp', kind: 'tower', music: 'noonDeep',
     rows: [
       '###############',
       '###############',

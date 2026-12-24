@@ -16,7 +16,7 @@ const spans = (keys: string[]) => ({ gates: keys.flatMap((k) => bridge(`sm6${k}`
 
 export const MAPS6: Record<string, NoonMap> = {
   under: {
-    id: 'under', name: 'The Undershade', kind: 'town', skin: 'under', camp: true, music: 'noonUnder', battleBg: 'field', bg: 'coast',
+    id: 'under', name: 'The Undershade', kind: 'town', skin: 'under', camp: true, music: 'noonUnder', bg: 'coast',
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'TTTTTTTTTTTTTTTTTT##############TTTTTTTTTTTTTTTTTT',
@@ -85,7 +85,7 @@ export const MAPS6: Record<string, NoonMap> = {
     arrive: [{ script: 'underArrive', unless: 'saw_under' }],
   },
   ennelos: {
-    id: 'ennelos', name: 'Ennelos', kind: 'town', skin: 'under', camp: true, music: 'noonEnnelos', battleBg: 'field', bg: 'coast',
+    id: 'ennelos', name: 'Ennelos', kind: 'town', skin: 'under', camp: true, music: 'noonEnnelos', bg: 'coast',
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
       'T......................................T',
@@ -142,7 +142,7 @@ export const MAPS6: Record<string, NoonMap> = {
     arrive: [{ script: 'ennelosArrive', unless: 'saw_ennelos' }],
   },
   en_play: {
-    id: 'en_play', name: 'The Playhouse', kind: 'interior', skin: 'under', music: 'noonEnnelos', battleBg: 'field',
+    id: 'en_play', name: 'The Playhouse', kind: 'interior', skin: 'under', bg: 'stage', music: 'noonEnnelos',
     rows: [
       '###################',
       '###################',
@@ -162,7 +162,7 @@ export const MAPS6: Record<string, NoonMap> = {
     foes: [{ id: 'understudy', x: 9, y: 4, troop: 'understudy', still: 'understudy', showIf: 'b_play', hideIf: 'beat_play' }],
   },
   en_shop: {
-    id: 'en_shop', name: 'Half Price', kind: 'interior', skin: 'under', music: 'noonEnnelos', battleBg: 'field',
+    id: 'en_shop', name: 'Half Price', kind: 'interior', skin: 'under', music: 'noonEnnelos',
     rows: [
       '############',
       '############',
@@ -177,7 +177,7 @@ export const MAPS6: Record<string, NoonMap> = {
     npcs: [{ id: 'keeper7', x: 5, y: 3, look: 'nw_keeper7', talk: 'store6' }], warps: [], exit: { to: 'ennelos', tx: 7, ty: 7 }, chests: [], triggers: [],
   },
   en_school: {
-    id: 'en_school', name: 'The School', kind: 'interior', skin: 'under', music: 'noonEnnelos', battleBg: 'field',
+    id: 'en_school', name: 'The School', kind: 'interior', skin: 'under', music: 'noonEnnelos',
     rows: [
       '#############',
       '#############',
@@ -193,7 +193,7 @@ export const MAPS6: Record<string, NoonMap> = {
     npcs: [], warps: [], exit: { to: 'ennelos', tx: 26, ty: 25 }, chests: [{ id: 'n_sch1', x: 11, y: 8, item: 'coolwater', count: 2 }], triggers: [], objects: [{ x: 5, y: 4, script: 'schoolbook' }],
   },
   en_lady: {
-    id: 'en_lady', name: 'The Lady\'s Other House', kind: 'interior', skin: 'under', music: 'noonEnnelos', battleBg: 'field',
+    id: 'en_lady', name: 'The Lady\'s Other House', kind: 'interior', skin: 'under', music: 'noonEnnelos',
     rows: [
       '###########',
       '###########',
@@ -208,7 +208,7 @@ export const MAPS6: Record<string, NoonMap> = {
     npcs: [{ id: 'lady6', x: 4, y: 6, look: 'nw_lady6', wander: true, talk: 'lady6' }], warps: [], exit: { to: 'ennelos', tx: 32, ty: 7 }, chests: [], triggers: [],
   },
   stillwater: {
-    id: 'stillwater', name: 'The Still Water', kind: 'cave', skin: 'under', music: 'noonDeep', battleBg: 'cave',
+    id: 'stillwater', name: 'The Still Water', kind: 'cave', skin: 'under', music: 'noonDeep',
     rows: [
       '########################################',
       '########################################',
@@ -258,7 +258,7 @@ export const MAPS6: Record<string, NoonMap> = {
     arrive: [{ script: 'stillArrive', unless: 'saw_still' }],
   },
   nadir1: {
-    id: 'nadir1', name: 'The Nadir', kind: 'tower', skin: 'under', music: 'noonNadir', battleBg: 'cave',
+    id: 'nadir1', name: 'The Nadir', kind: 'tower', skin: 'under', music: 'noonNadir',
     rows: [
       '                                       ',
       '                                       ',
@@ -308,7 +308,7 @@ export const MAPS6: Record<string, NoonMap> = {
     arrive: [{ script: 'nadirArrive', unless: 'saw_nadir' }],
   },
   nadir2: {
-    id: 'nadir2', name: 'The Nadir: The Other Way Up', kind: 'tower', skin: 'under', music: 'noonNadir', battleBg: 'cave',
+    id: 'nadir2', name: 'The Nadir: The Other Way Up', kind: 'tower', skin: 'under', music: 'noonNadir',
     rows: [
       '                                       ',
       '                                       ',
@@ -356,7 +356,7 @@ export const MAPS6: Record<string, NoonMap> = {
     arrive: [{ script: 'mirrorArrive', unless: 'saw_mirror' }],
   },
   nadir3: {
-    id: 'nadir3', name: 'The Nadir: The Bottom', kind: 'tower', skin: 'under', music: 'noonNadir', battleBg: 'cave',
+    id: 'nadir3', name: 'The Nadir: The Bottom', kind: 'tower', skin: 'under', music: 'noonNadir',
     rows: [
       '#############################',
       '#############################',

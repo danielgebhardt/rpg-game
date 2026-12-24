@@ -433,6 +433,7 @@ export function spans(m: NoonMap, d: Diorama): THREE.Group | undefined {
 export interface Ground { bg: NonNullable<NoonMap['bg']>; skin?: Look; theme?: NoonMap['theme'] }
 type Deco = [number, number, string];
 interface Field { kind: NoonMap['kind']; theme?: NoonMap['theme']; edge: string; back?: string; rough?: [string, number][]; deco: Deco[]; dark?: boolean; sea?: boolean }
+// nothing tall stands around (12, 5): it is right behind the first of the heroes, and looks like one more of them
 const FIELDS: Record<Ground['bg'], Field> = {
   desert: { kind: 'town', edge: 'T', rough: [[',', 0.2]], deco: [[5, 5, 'q'], [8, 4, 'T'], [14, 5, 'b'], [16, 8, 'q'], [4, 8, 'b']] },
   coast: { kind: 'town', edge: 'T', rough: [[',', 0.35], ['*', 0.14]], deco: [[5, 5, 'b'], [15, 5, 'b'], [6, 4, 'T'], [14, 4, 'q'], [4, 9, 'b'], [16, 8, 'q'], [10, 4, 'b']] },
@@ -441,13 +442,14 @@ const FIELDS: Record<Ground['bg'], Field> = {
   shore: { kind: 'town', edge: 'q', back: '~', rough: [[':', 1]], deco: [[5, 7, 'q'], [15, 6, 'k'], [16, 8, 'q'], [4, 10, 'q'], [14, 5, 'l']] },
   sea: { kind: 'interior', edge: '~', deco: [[6, 6, 'I'], [15, 6, 'k'], [14, 6, 'B'], [5, 9, 'B']], sea: true },
   cloud: { kind: 'town', edge: 'q', back: '~', rough: [[',', 0.3]], deco: [[5, 7, 'q'], [15, 6, 'b'], [16, 8, 'q'], [4, 10, 'q']] },
-  court: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'Q'], [12, 5, 'Q'], [4, 10, 'I'], [16, 10, 'I']] },
+  court: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'Q'], [4, 8, 'Q'], [4, 10, 'I'], [16, 10, 'I']] },
   west: { kind: 'town', edge: 'T', rough: [[',', 0.35], ['*', 0.14]], deco: [[5, 5, 'b'], [15, 5, 'b'], [6, 4, 'T'], [14, 4, 'b'], [4, 9, 'b'], [16, 8, 'q']] },
-  works: { kind: 'tower', edge: '#', deco: [[5, 6, 'k'], [15, 6, 'k'], [8, 5, 'B'], [12, 5, 'B'], [4, 10, 'k'], [16, 10, 'k']] },
-  home: { kind: 'tower', edge: '#', deco: [[5, 6, 's'], [15, 6, 's'], [8, 5, 'p'], [12, 5, 'p'], [4, 10, 'k'], [16, 10, 't']] },
+  works: { kind: 'tower', edge: '#', deco: [[5, 6, 'k'], [15, 6, 'k'], [8, 5, 'B'], [4, 8, 'B'], [4, 10, 'k'], [16, 10, 'k']] },
+  home: { kind: 'tower', edge: '#', deco: [[5, 6, 's'], [15, 6, 's'], [8, 5, 'p'], [4, 8, 'p'], [4, 10, 'k'], [16, 10, 't']] },
   cave: { kind: 'cave', edge: '#', deco: [[5, 5, 'q'], [15, 5, 'q'], [4, 9, 'q'], [16, 10, 'q'], [8, 5, 'K']] },
   moon: { kind: 'tower', edge: ' ', deco: [[5, 7, 'q'], [16, 7, 'q'], [4, 11, 'q']] },
-  tower: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'l'], [12, 5, 'l'], [4, 10, 'I'], [16, 10, 'I']] },
+  tower: { kind: 'tower', edge: '#', deco: [[5, 6, 'I'], [15, 6, 'I'], [8, 5, 'l'], [4, 8, 'l'], [4, 10, 'I'], [16, 10, 'I']] },
+  stage: { kind: 'interior', edge: '#', rough: [['C', 1]], deco: [[5, 5, 'l'], [15, 5, 'l'], [7, 4, 'W'], [9, 4, 'W'], [11, 4, 'W'], [13, 4, 'W'], [4, 9, 'k'], [16, 9, 'l']] },
 };
 const W = 21;
 const H = 19;
