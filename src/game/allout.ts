@@ -1,13 +1,13 @@
 /**
  * All out (battle button): every hero spends whatever MP it takes to do the most damage this round. Pure, like
- * battle.ts. It only attacks: no healing, no guarding, no items, and it doesn't read a boss's stance or wind-up.
+ * battle.ts. It only attacks: no healing, no guarding, no items, no Dawn Arts (those are the player's to call), and it doesn't
+ * read a boss's stance or wind-up.
  * Damage past a foe's last HP counts for nothing, so the party spreads its blows and doesn't burn a big spell on
  * something a plain attack will finish; between equal plans the cheaper one wins.
  */
-import { heroArts } from '../data/bonds';
 import { SKILLS, type Skill } from '../data/skills';
-import { armFor, artFree, artPartner, battleSkill, canAct, canUseSkill, magicDamage, mulOn, physDamage, skillCost, skillTide, TIDE, TIDE_PHASE, type Action, type Battle, type Unit } from './battle';
-import { heroSkills, type GameState } from './state';
+import { AFTERGLOW, armFor, canAct, canUseSkill, magicDamage, mulOn, physDamage, skillCost, skillTide, TIDE, TIDE_PHASE, type Action, type Battle, type Unit } from './battle';
+import { heroSkills } from './state';
 
 /** One thing a hero could do: what it costs and an average roll's damage to each foe (by index). */
 interface Option {
@@ -30,7 +30,7 @@ const average = (b: Battle): Battle => ({ ...b, rand: () => 0.5 });
 
 function hit(b: Battle, u: Unit, t: Unit, sk: Pick<Skill, 'kind' | 'power' | 'element' | 'hits' | 'mul' | 'vsPoison' | 'tide' | 'pair'>) {
   const mul = mulOn(sk, t);
-  if (sk.kind === 'magic') return magicDamage(b, armFor(u, sk), t, sk.power, sk.element).amount * mul;
+  if (sk.kind === 'magic') return magicDamage(b, armFor(u, sk), t, sk.power, sk.element).amount * mul * (u.perks?.includes('afterglow') ? 1 + AFTERGLOW : 1);
   const r = physDamage(b, u, t, sk.power, sk.element);
   return r.miss ? 0 : r.amount * (sk.hits ?? 1) * mul;
 }
@@ -48,6 +48,8 @@ function aim(b: Battle, u: Unit, sk: Skill, mp: number): Option[] {
   return sk.target === 'enemies' ? [on(live, live[0].idx)] : live.map((t) => on([t], t.idx));
 }
 
+const isBlow = (a: Action) => a.kind !== 'skill' || SKILLS[a.skill].kind === 'phys';
+
 function soloOptions(b: Battle, u: Unit, maxMp: number): Option[] {
   const attacks = b.enemies
     .filter((e) => e.hp > 0)
@@ -59,40 +61,33 @@ function soloOptions(b: Battle, u: Unit, maxMp: number): Option[] {
   const skills = heroSkills(u.hero!)
     .map((id) => SKILLS[id])
     .filter((s) => attackSkill(s) && !s.tide && !s.pair && canUseSkill(b, u, s) && skillCost(b, s, u) <= maxMp);
-  return [...attacks, ...skills.flatMap((s) => aim(b, u, s, skillCost(b, s, u)))];
+  const all = [...attacks, ...skills.flatMap((s) => aim(b, u, s, skillCost(b, s, u)))];
+  if (maxMp === Infinity) return all;
+  // Auto looks where it strikes: no spell into a mirror, no blow into raised blades, unless there is nothing else
+  const safe = all.filter((o) => !o.dmg.some((d, i) => d > 0 && b.enemies[i].stance === (isBlow(o.action) ? 'blades' : 'mirror')));
+  return safe.length ? safe : all;
 }
 
 interface Art {
   by: Unit;
-  partner?: Unit;
-  /** the partner's own turn stays free, with this much less MP */
-  lends?: number;
   tide: 'dawn' | 'dusk';
   option: Option;
 }
 
-/** Will the Tide still be where a Shard Art or Dawn Art needs it when this hero's turn comes? */
+/** Will the Tide still be where a Shard Art needs it when this hero's turn comes? */
 function tideHolds(b: Battle, u: Unit, tide: 'dawn' | 'dusk') {
   const before = (o: Unit) => o !== u && canAct(o) && o.spd * 1.2 > u.spd * 0.8;
   if (tide === 'dawn') return b.tide - b.enemies.filter(before).reduce((s, e) => s + Math.max(-TIDE.enemyAttack, -(e.enemy?.tide ?? 0)), 0) >= TIDE_PHASE;
   return b.tide + b.heroes.filter(before).length * TIDE.attunedAttack <= -TIDE_PHASE;
 }
 
-/** Shard Arts and Dawn Arts that can be used now. Each spends the whole Tide, so a round has room for one. */
-function artOptions(b: Battle, st: GameState, actors: Unit[]): Art[] {
+/** Shard Arts that can be used now. Each spends the whole Tide, so a round has room for one. */
+function artOptions(b: Battle, actors: Unit[]): Art[] {
   return actors.flatMap((u) =>
-    [...heroSkills(u.hero!), ...heroArts(st, u.id)]
-      .map((id) => battleSkill(b, id))
-      .filter((s) => attackSkill(s) && !!s.tide && canUseSkill(b, u, s) && tideHolds(b, u, s.tide))
-      .flatMap((s) => {
-        const partner = artPartner(b, u, s);
-        const cost = skillCost(b, s, u);
-        // a pair strikes with the better of their two arms, as in runRound
-        const c: Unit = partner
-          ? { ...u, atk: Math.max(u.atk, partner.atk), mag: Math.max(u.mag, partner.mag), status: { ...u.status, atkUp: u.status.atkUp || partner.status.atkUp } }
-          : u;
-        return aim(b, c, s, partner ? cost * 2 : cost).map((option) => ({ by: u, partner, ...(partner && artFree(b, s) ? { lends: cost } : {}), tide: s.tide!, option }));
-      }),
+    heroSkills(u.hero!)
+      .map((id) => SKILLS[id])
+      .filter((s) => attackSkill(s) && !!s.tide && !s.pair && canUseSkill(b, u, s) && tideHolds(b, u, s.tide))
+      .flatMap((s) => aim(b, u, s, skillCost(b, s, u)).map((option) => ({ by: u, tide: s.tide!, option }))),
   );
 }
 
@@ -114,9 +109,9 @@ const land = (o: Option, left: number[]) => left.map((hp, i) => Math.max(0, hp -
 
 /**
  * Everyone's action for an all-out round (undefined for heroes who can't act). Auto uses it too, with orders `given` already and
- * a limit on what an attack may cost; with a limit there are no Shard Arts or Dawn Arts.
+ * a limit on what an attack may cost; with a limit there are no Shard Arts, and nobody strikes a mirror with a spell or raised blades with a blow.
  */
-export function allOutActs(battle: Battle, st: GameState, o: { given?: (Action | undefined)[]; maxMp?: number } = {}): (Action | undefined)[] {
+export function allOutActs(battle: Battle, o: { given?: (Action | undefined)[]; maxMp?: number } = {}): (Action | undefined)[] {
   const b = average(battle);
   const given = b.heroes.map((u) => o.given?.[u.idx]);
   const actors = b.heroes.filter((u) => canAct(u) && !given[u.idx]);
@@ -125,13 +120,12 @@ export function allOutActs(battle: Battle, st: GameState, o: { given?: (Action |
   const solo = new Map(actors.map((u) => [u, soloOptions(b, u, o.maxMp ?? Infinity)]));
 
   let best: { value: number; acts: (Action | undefined)[] } | null = null;
-  for (const art of [undefined, ...(o.maxMp === undefined ? artOptions(b, st, actors) : [])]) {
+  for (const art of [undefined, ...(o.maxMp === undefined ? artOptions(b, actors) : [])]) {
     const start = [...given];
     let value0 = 0;
     let left0 = hp;
     if (art) {
       start[art.by.idx] = art.option.action;
-      if (art.partner && art.lends === undefined) start[art.partner.idx] = { kind: 'assist', by: art.by.idx };
       value0 = worth(b, art.option, hp);
       left0 = land(art.option, hp);
     }
@@ -146,7 +140,7 @@ export function allOutActs(battle: Battle, st: GameState, o: { given?: (Action |
         let pick: Option | undefined;
         let v = -Infinity;
         for (const o of solo.get(u)!) {
-          if (!keeps(o) || (art?.lends !== undefined && u === art.partner && o.mp > u.mp - art.lends)) continue;
+          if (!keeps(o)) continue;
           const w = worth(b, o, left);
           if (w > v) [pick, v] = [o, w];
         }

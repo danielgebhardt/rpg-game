@@ -11,7 +11,7 @@ import { bagList, BAG_TABS, betterSlots, freeShards, gearOptions, healKnown, hea
 import { FOE_ICONS, HERO_ICONS, iconMet, lessons } from '../../core/data/help';
 import { cellAt } from '../../core/world/legend';
 import { questLog, questTag, type QuestEntry } from '../../core/game/quests';
-import { betterFor, betterForText, changes, DODGE_TEXT, isGear, longChanges, shortChanges, type Slot } from '../../core/game/gear';
+import { betterFor, betterForText, changes, DODGE_TEXT, hasRule, isGear, longChanges, shortChanges, TWICE, wornRule, type Slot } from '../../core/game/gear';
 import { CONTROLS } from '../../core/game/keys';
 import { castInField, itemBlock, itemNoNeed, skillNoNeed, seedText, skillWasted, useItem } from '../../core/game/useitem';
 import { quickHeal, quickHealMessage } from '../../core/game/quickheal';
@@ -270,7 +270,7 @@ async function slotPage(s: Screen, who: number, sl: Slot): Promise<number> {
         const change = o.id === now ? '' : delta(longChanges(changes(m, sl, o.id))) || 'No change.';
         const other = o.from && o.from !== m ? leftWith(m, sl, o.from) : undefined;
         const swap = owner(o) ? `${owner(o)} gets ${other ? `the ${ITEMS[other].name}` : 'nothing'} in return.` : '';
-        return { head: o.id ? ITEMS[o.id].name : rows[i].label, text: o.id ? ITEMS[o.id].desc : now ? `Back in the bag goes the ${ITEMS[now].name}.` : 'Nothing in this slot.', facts: [change, swap].filter(Boolean).join('\n') };
+        return { head: o.id ? ITEMS[o.id].name : rows[i].label, text: o.id ? ITEMS[o.id].desc : now ? `Back in the bag goes the ${ITEMS[now].name}.` : 'Nothing in this slot.', facts: [change, swap, o.id !== now && hasRule(m, sl, o.id) ? TWICE : ''].filter(Boolean).join('\n') };
       },
     });
     if (r >= HERO) {
@@ -434,7 +434,8 @@ function shardCard(id: string, page: 1 | 2, preview?: string) {
   const holder = shardHolder(st, id);
   const who = preview ?? holder?.id;
   const nodes = two ? tier2For(id, who) : nodesFor(id, who);
-  const heart = !!who && !!allHeroes(st).find((m) => m.id === who)?.heart;
+  const bearer = allHeroes(st).find((m) => m.id === who);
+  const heart = !!bearer?.heart;
   const full = nodesOpen(id, sp) + (st.party[0].tier2 ? tier2Open(id, sp) : 0);
   const open = two ? tier2Open(id, sp) : nodesOpen(id, sp);
   const card = h('div');
@@ -453,7 +454,7 @@ function shardCard(id: string, page: 1 | 2, preview?: string) {
     const e = card.appendChild(h('div', `node${got ? ' got' : ''}${own ? ' own' : ''}`));
     e.append(h('b', '', n.name));
     if (own) e.append(h('em', '', `${CLASSES[who!].hero}'s own`));
-    e.append(h('span', '', mine && !heart ? `${CLASSES[who!]?.hero ?? 'Its bearer'}'s own quest opens this` : n.desc));
+    e.append(h('span', '', mine && !heart ? `${CLASSES[who!]?.hero ?? 'Its bearer'}'s own quest opens this` : wornRule(bearer, n.perk) ? `${n.desc} (has it from the ${wornRule(bearer, n.perk)})` : n.desc));
   });
   return card;
 }

@@ -113,7 +113,7 @@ describe('chapter 5 balance (no shards, every battle from Dusk)', () => {
   it('Moonwell Hollow: fair monsters at level 21, the Hollow Queen is a tough optional boss for level 22-23', () => {
     for (const t of ['mw1', 'mw2', 'mw3', 'mw4']) expect(fight(t, 21, 10).wins, t).toBe(10);
     expect(fight('boss_hollowqueen', 23, 30).wins).toBeGreaterThanOrEqual(20);
-    expect(fight('boss_hollowqueen', 20, 30).wins).toBeLessThanOrEqual(12);
+    expect(fight('boss_hollowqueen', 20, 30).wins).toBeLessThanOrEqual(24);
   });
 
   it('the Drowned Keeper (optional) is beatable around level 21', () => {

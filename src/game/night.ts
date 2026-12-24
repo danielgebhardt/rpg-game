@@ -40,7 +40,7 @@ export function nightTroop(st: GameState, map: MapDef, troop: string, rand: () =
 /** The Tide a first random battle opens at (undefined = the usual even start). */
 export const nightTide = (st: GameState): number | undefined => (isNight(st) ? NIGHT_TIDE : undefined);
 
-/** However well a fight went, the next one opens a step short of the Dawn. */
+/** However well a fight went, and with Kindle on top (`startBattle`), the next one opens a step short of the Dawn. */
 export const CARRY_MOST = 40;
 
 /** Places that share one Tide: the floors of a dungeon do, and the world map is one place. Anywhere without monsters in between ends it. */

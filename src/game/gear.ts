@@ -3,8 +3,10 @@
  * by the shops and the gear lists of both looks, so they always agree. Pure.
  */
 import { CLASSES, type Stats } from '../data/classes';
+import { SMALL } from '../data/gifts';
 import { ITEMS, type Item } from '../data/items';
-import { allHeroes, canEquip, heroStats, statsWith, type GameState, type Hero } from './state';
+import type { Perk } from '../data/shards';
+import { allHeroes, canEquip, heroStats, shardNodes, statsWith, type GameState, type Hero } from './state';
 
 export type Slot = 'weapon' | 'armor' | 'accessory';
 export type StatKey = keyof Stats;
@@ -42,12 +44,29 @@ export function changes(h: Hero, slot: Slot, id: string | undefined): Change[] {
 /** What a rule of its own and a point of `cut` are worth beside DEF +1. */
 const RULE = 10;
 const CUT = 150;
-const extra = (id?: string) => (ITEMS[id ?? '']?.perk ? RULE : 0) + (ITEMS[id ?? '']?.cut ?? 0) * CUT;
+const SMALL_RULE = 3;
+const ruleWorth = (p?: Perk) => (!p ? 0 : SMALL.has(p) ? SMALL_RULE : RULE);
+// a rule the hero already has from elsewhere adds nothing
+const extra = (h: Hero, slot: Slot, id?: string) => (hasRule(h, slot, id) ? 0 : ruleWorth(ITEMS[id ?? '']?.perk)) + (ITEMS[id ?? '']?.cut ?? 0) * CUT;
+
+/** Does the hero have this piece's rule already, from their shard or from what they wear in another slot? The same rule twice does nothing more. */
+export function hasRule(h: Hero, slot: Slot, id: string | undefined): boolean {
+  const perk = ITEMS[id ?? '']?.perk;
+  if (!perk) return false;
+  return shardNodes(h).some((n) => n.perk === perk) || (Object.keys(h.equip) as Slot[]).some((s) => s !== slot && ITEMS[h.equip[s] ?? '']?.perk === perk);
+}
+/** Whose gear already gives a hero what a shard's node would: the name of the piece, or ''. */
+export const wornRule = (h: Hero | undefined, perk: Perk | undefined): string => {
+  const id = perk && Object.values(h?.equip ?? {}).find((i) => ITEMS[i ?? '']?.perk === perk);
+  return id ? ITEMS[id].name : '';
+};
+/** The words for it, on the gear page and on a shard's card. */
+export const TWICE = 'Already has this rule: twice does no more.';
 
 /** All stats and rules taken together. */
 function sum(h: Hero, slot: Slot, id: string | undefined): number {
   const w = worthOf(h.id);
-  return changes(h, slot, id).reduce((n, c) => n + (c.to - c.from) * w[c.stat], 0) + extra(id) - extra(h.equip[slot]);
+  return changes(h, slot, id).reduce((n, c) => n + (c.to - c.from) * w[c.stat], 0) + extra(h, slot, id) - extra(h, slot, h.equip[slot]);
 }
 
 /** The stat a hero lives by: what Tobin heals with, what Vex hits with. */
@@ -112,13 +131,13 @@ export function sellPrice(id: string): number {
 
 /**
  * Spare gear that nobody would put on, for selling in one go: whoever can wear it has better, with those who are away or not met yet
- * counted too, and it has no rule of its own.
+ * counted too, and it has no rule of its own (a small one of the late smiths' is weighed, not kept).
  */
 export function oldGear(st: GameState): string[] {
   const all = allHeroes(st);
   return Object.keys(st.inv).filter((id) => {
     const it = ITEMS[id];
-    if (!(st.inv[id] > 0) || !isGear(it) || it.perk || !sellPrice(id)) return false;
+    if (!(st.inv[id] > 0) || !isGear(it) || (it.perk && !SMALL.has(it.perk)) || !sellPrice(id)) return false;
     const who = Object.keys(CLASSES).filter((h) => canEquip(h, id));
     return who.length > 0 && who.every((w) => {
       const h = all.find((x) => x.id === w);

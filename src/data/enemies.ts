@@ -149,7 +149,7 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
     e({ id: 'wisp', name: 'Will-o-Wisp', art: 'wisp', tint: 0x8ad8ff, hp: 60, atk: 12, def: 20, mag: 18, spd: 16, xp: 42, gold: 24, weak: ['holy'], resist: ['bolt'], moves: [['chill', 2], ['spark', 1]], steal: 'ether' }),
     e({ id: 'harpy', name: 'Harpy', art: 'harpy', tint: 0xc87a4a, hp: 82, atk: 22, def: 10, mag: 14, spd: 17, xp: 50, gold: 32, weak: ['bolt'], moves: [['attack', 2], ['gust', 1]], steal: 'plume' }),
     e({ id: 'rustknight', name: 'Rust Knight', art: 'knight', tint: 0xa06a4a, hp: 140, atk: 28, def: 22, mag: 2, spd: 6, xp: 67, gold: 50, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['chain', 0.08], steal: 'tonic' }),
-    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1680, atk: 30, def: 15, mag: 22, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
+    e({ id: 'stormwing', name: 'Stormwing', art: 'griffin', tint: 0x5a7ad8, hp: 1500, atk: 30, def: 15, mag: 22, spd: 18, xp: 600, gold: 600, weak: ['ice'], resist: ['bolt'], moves: [['attack', 3], ['gust', 2], ['tempest', 1]], boss: true, steal: 'charm' }),
     // Windspire Tower (more variety)
     e({ id: 'stormsprite', name: 'Storm Sprite', art: 'pixie', tint: 0x7ab0ff, hp: 70, atk: 12, def: 10, mag: 20, spd: 19, xp: 50, gold: 30, weak: ['ice'], resist: ['bolt'], moves: [['attack', 1], ['spark', 1], ['gust', 1]], steal: 'ether' }),
     e({ id: 'hollowarmor', name: 'Hollow Armor', art: 'knight', tint: 0x8a8aa0, hp: 150, atk: 27, def: 24, mag: 2, spd: 5, xp: 70, gold: 46, weak: ['bolt'], moves: [['attack', 2], ['tackle', 1]], drop: ['tonic', 0.15], steal: 'tonic' }),

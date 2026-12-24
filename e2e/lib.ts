@@ -47,7 +47,8 @@ export async function toCss(page: Page, x: number, y: number) {
     ([x, y]) => {
       const g = (window as any).__rpg.game;
       const z = g.scale.zoom;
-      return { x: x * z, y: y * z };
+      const at = g.canvas.getBoundingClientRect();
+      return { x: at.left + x * z, y: at.top + y * z };
     },
     [x, y],
   );

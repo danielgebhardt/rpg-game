@@ -209,7 +209,9 @@ try {
   await key('z', 700); // Continue
   const asked = await ev(() => (window as any).__rpg.title.ui.top === 'choose');
   await key('ArrowUp', 300); // Saved game
-  await key('z', 1500);
+  await key('z', 700);
+  // the newer autosave is in no slot, so it may have one first (saves.ts checks what each answer does)
+  for (let i = 0; i < 12 && !(await ev(() => (window as any).__rpg.game.scene.isActive('world'))); i++) await key('z', 500);
   await page.waitForFunction(() => (window as any).__rpg.game.scene.isActive('world'), null, { timeout: 10000 });
   ok(asked && (await ev(() => (window as any).__rpg.world.ctx().st.map)) === 'brindle', 'with a newer autosave, Continue asks which and loads the saved game when picked', `asked ${asked}`);
   if (errors.length) fail(errors.join('; '));

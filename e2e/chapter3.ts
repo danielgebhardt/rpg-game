@@ -74,6 +74,10 @@ try {
     s.inv.tonic = 5;
     s.party.length = 0;
     for (const id of ['kael', 'lyra', 'tobin', 'vex']) s.party.push(r.newHero(id, 30));
+    // what Cinder Hamlet sells: without any gear Pyreclaw now and then won
+    for (const [i, gear] of [['runeblade', 'plate', 'amulet'], ['moonstaff', 'sagerobe', 'charm'], ['holymace', 'sagerobe', 'heartstone'], ['fang', 'shadowgarb', 'bracer']].entries())
+      s.party[i].equip = { weapon: gear[0], armor: gear[1], accessory: gear[2] };
+    r.healAll(s);
     s.party[0].attuned = { id: 'shard1', sp: 600 };
     s.party[3].attuned = { id: 'shard2', sp: 200 };
   });
@@ -145,7 +149,7 @@ try {
   for (let i = 0; i < 60 && !(await ev(() => (window as any).__rpg.game.scene.isActive('battle') && !!(window as any).__rpg.battle?.b)); i++) await key('z', 250); // its opening line
   await sleep(1500);
   await shot('c3-08-smolder');
-  // this party has no gear and only attacks, which Smolder's healing outlasts: tests/chapter3.test.ts plays the fight in full
+  // this party only attacks, which Smolder's healing outlasts: tests/chapter3.test.ts plays the fight in full
   await ev(() => (window as any).__rpg.battle.b.enemies.forEach((e: any) => (e.hp = Math.min(e.hp, 700))));
   await settle(800);
   ok(await has('bounty_slain:smolder'), 'Old Smolder was hunted down', 'Smolder not beaten');

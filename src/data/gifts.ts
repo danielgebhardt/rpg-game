@@ -4,6 +4,28 @@
  */
 import type { Perk } from './shards';
 
+/** The small rules, about a tenth each: for gear that is sold, so that it is a choice beside what the same chapter's chests hold. */
+const SMALL_TEXT = {
+  finisher: 'Blows do 10% more to a hurt foe.',
+  kindling: 'Spells do 10% more to a foe that isn\'t hurt.',
+  mender: 'Heals restore 10% more.',
+  venomous: 'Blows do 15% more to a poisoned foe.',
+  harvest: 'Restores 4 MP when a foe falls.',
+  together: 'Blows do 8% more while all four stand.',
+  mercy: 'Heals restore 20% more to an ally below a third.',
+  ambush: 'Blows do 15% more in the first two rounds.',
+  lamplit: 'Blows, spells and heals are 10% stronger at Dusk.',
+  steadfast: 'Takes 10% less below half HP.',
+  shieldwork: 'Takes 15% less while defending.',
+  absorb: 'Restores 2 MP when hit.',
+  allweather: 'Takes 10% less from fire, ice and lightning.',
+  duskproof: 'Takes 10% less at Dusk.',
+  wary: 'Takes 10% less in the first two rounds.',
+  welcome: 'Heals restore 10% more to its wearer.',
+} satisfies Partial<Record<Perk, string>>;
+const small = (perk: keyof typeof SMALL_TEXT) => ({ perk, text: SMALL_TEXT[perk] });
+export const SMALL: ReadonlySet<Perk | undefined> = new Set(Object.keys(SMALL_TEXT) as Perk[]);
+
 export const GIFTS: Record<string, { perk: Perk; text: string }> = {
   keeperband: { perk: 'lastStand', text: 'Once a battle, a blow that would fell its wearer leaves them at 1 HP.' },
   ironheart: { perk: 'braced', text: 'The first blow of a battle is halved.' },
@@ -34,7 +56,34 @@ export const GIFTS: Record<string, { perk: Perk; text: string }> = {
   dawnleather: { perk: 'retort', text: 'Sometimes strikes back when attacked.' },
   // after the end
   dawnsword: { perk: 'everlight', text: 'While its bearer stands, the Tide never sinks to the Dusk.' },
-  starrod: { perk: 'spellEdge', text: 'Spells can be critical hits too.' },
+  starrod: { perk: 'afterglow', text: 'Attack spells land a second time, for a fifth of the damage.' },
+  // sold by the smiths of chapters 8 to 10
+  // Candlemere
+  valeblade: small('finisher'),
+  tallowstaff: small('kindling'),
+  bellmace: small('mender'),
+  wickknife: small('venomous'),
+  stewardplate: small('shieldwork'),
+  vesperrobe: small('absorb'),
+  ridingleather: small('steadfast'),
+  candlecharm: small('harvest'),
+  // Lastlight
+  allyblade: small('together'),
+  watchstaff: small('harvest'),
+  campmace: small('mercy'),
+  scoutknife: small('ambush'),
+  allyplate: small('steadfast'),
+  watchrobe: small('duskproof'),
+  scoutcoat: small('wary'),
+  // Brindle, the last evening
+  vigilblade: small('lamplit'),
+  lampstaff: small('lamplit'),
+  watchmace: small('lamplit'),
+  thresholdknife: small('venomous'),
+  vigilplate: small('duskproof'),
+  vigilrobe: small('allweather'),
+  vigilcoat: small('steadfast'),
+  brindlecharm: small('welcome'),
 };
 
 /** Late armour takes a share off every hit, blow or spell: DEF alone hardly shows against what foes deal from chapter 7 on. */

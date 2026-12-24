@@ -10,7 +10,7 @@ import { SKILLS, type Skill } from '../data/skills';
 import { skillFacts } from '../data/skillinfo';
 import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
-import { betterFor, betterForText, changes, DODGE_TEXT, isGear, longChanges, shortChanges, tone, type Slot } from '../game/gear';
+import { betterFor, betterForText, changes, DODGE_TEXT, hasRule, isGear, longChanges, shortChanges, tone, TWICE, wornRule, type Slot } from '../game/gear';
 import { CONTROLS } from '../game/keys';
 import { bagList, BAG_TABS, betterSlots, freeShards, gearOptions, healKnown, healPreview, heroBonds, heroNote, heroStrengths, leftWith, mapStops, nextStep, partySpot, rewards, shardLine, SLOT_NAME, SLOTS, traveller, travelBlock, wear, wearBest, type GearOption } from '../game/menudata';
 import { quickHeal, quickHealMessage } from '../game/quickheal';
@@ -295,7 +295,7 @@ async function slotPage(p: Pages, who: number, sl: Slot): Promise<number> {
       if (o.id === now) return [head, now ? 'Wearing it now.' : ''];
       const other = owner(o) ? leftWith(m, sl, o.from!) : undefined;
       const swap = owner(o) ? ` ${owner(o)} is wearing it, and gets ${other ? `the ${ITEMS[other].name}` : 'nothing'} in return.` : '';
-      return [head, `${longChanges(changes(m, sl, o.id)) || 'No change.'}${swap}`, `Tap again to ${!o.id ? 'take it off' : owner(o) ? 'swap' : 'equip'}.`];
+      return [head, `${longChanges(changes(m, sl, o.id)) || 'No change.'}${swap}${hasRule(m, sl, o.id) ? ` ${TWICE}` : ''}`, `Tap again to ${!o.id ? 'take it off' : owner(o) ? 'swap' : 'equip'}.`];
     });
     if (r >= HERO) {
       // the same slot, on somebody else
@@ -476,14 +476,15 @@ function shardCard(ui: UI, id: string, page: 1 | 2, at: { y: number; room: numbe
   const holder = shardHolder(st, id);
   const who = forHero ?? holder?.id;
   const nodes = two ? tier2For(id, who) : nodesFor(id, who);
-  const heart = !!who && !!allHeroes(st).find((h) => h.id === who)?.heart;
+  const bearer = allHeroes(st).find((h) => h.id === who);
+  const heart = !!bearer?.heart;
   const full = nodesOpen(id, sp) + (st.party[0].tier2 ? tier2Open(id, sp) : 0);
   const open = two ? tier2Open(id, sp) : nodesOpen(id, sp);
   const w = ui.panelW;
   const x = ui.panelX;
   const blurb = wrap(def.blurb, w - 16);
   // the last node of tier 2 is the hero's own: it opens with their quest, not with Shard Points
-  const desc = nodes.map((n, i) => wrap(two && i === 5 && !heart ? `${CLASSES[who ?? '']?.hero ?? 'Its bearer'}'s own quest opens this` : n.desc, w - 28));
+  const desc = nodes.map((n, i) => wrap(two && i === 5 && !heart ? `${CLASSES[who ?? '']?.hero ?? 'Its bearer'}'s own quest opens this` : wornRule(bearer, n.perk) ? `${n.desc} (has it from the ${wornRule(bearer, n.perk)})` : n.desc, w - 28));
   const lines = nodes.length + desc.reduce((n, d) => n + d.length, 0) + blurb.length + 2;
   const h = lines * ROW + 12 + 7;
   // under the bar where it fits over the list; on a short screen it takes the whole height

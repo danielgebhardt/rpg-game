@@ -39,6 +39,7 @@ export class TitleScene extends Phaser.Scene {
   /** `open`: picked on the opening screen, so that tap counts as the one to start */
   create(data: { open?: boolean } = {}) {
     this.ui = new UI(this);
+    this.ui.redraws = () => this.still;
     applySettings();
     const W = this.scale.gameSize.width;
     const H = this.scale.gameSize.height;
@@ -86,7 +87,11 @@ export class TitleScene extends Phaser.Scene {
 
     const tap = this.add.bitmapText(Math.round(W / 2), Math.round(H * 0.7), FONT, 'Tap to start').setOrigin(0.5, 0);
     this.tweens.add({ targets: tap, alpha: 0.2, yoyo: true, repeat: -1, duration: 700 });
+    let begun = false;
     const start = () => {
+      // a tap and then the first key would open the menu twice, one over the other
+      if (begun) return;
+      begun = true;
       this.opened = true;
       this.still = false;
       unlockAudio();

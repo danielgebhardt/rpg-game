@@ -128,7 +128,7 @@ describe('people', () => {
       const flags = ORDER.slice(0, i);
       // the flags that begin a chapter come with the end of the one before it
       const ch = (n: number) => flags.includes(`chapter${n}_done`);
-      if (ch(4)) flags.push('ch5_start', 'long_night');
+      if (flags.includes('ch5_start')) flags.push('long_night');
       for (const n of [5, 6, 7, 8, 9]) if (ch(n)) flags.push(`ch${n + 1}_start`);
       const late = flags.includes('beat_wyrm') ? ['long_night_over'] : [];
       states.push({ name: `${ORDER[i - 1]} + ${side.length}`, st: withFlags(...flags, ...late, ...side) });

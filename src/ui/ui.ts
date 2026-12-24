@@ -219,6 +219,12 @@ export class UI {
   get busy() {
     return this.modals.length > 0;
   }
+  /** Would the scene draw itself again now if the screen changed shape, windows and all? */
+  redraws = () => false;
+  /** An open window that a new screen shape would leave outside the picture (main.ts waits for it to close). */
+  get holdsShape() {
+    return this.busy && !this.redraws();
+  }
   /** The kind of the window on top, if any. */
   get top() {
     return this.modals[this.modals.length - 1]?.kind;
@@ -383,7 +389,9 @@ export class UI {
       const items: Row[] = rows.map((r) => (typeof r === 'string' ? { label: r } : r));
       const title = o.title ? o.title.split('\n') : [];
       const titleH = (title.length ? title.length * ROW + 2 : 0) + (o.head?.h ?? 0);
-      const room = tabsH(o.tabs) + titleH + 18 + (o.y ?? 0);
+      // the list's own frame, and some air around one that is put in the middle
+      const frame = titleH + (o.y === undefined ? 18 : 10);
+      const room = tabsH(o.tabs) + frame + (o.y ?? 0);
       // never taller than the screen
       const maxRows = Math.max(1, Math.min(o.maxRows ?? 10, items.length || 1, Math.floor((this.H - (o.anchor === 'bottom' ? titleH + 18 : room)) / R)));
       const contentW = Math.max(...items.map((r) => textWidth(r.label) + (r.right ? textWidth(r.right) + 12 : 0)), ...title.map((t) => textWidth(t) - 10), 40);

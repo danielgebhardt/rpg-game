@@ -5,6 +5,7 @@
 import { bondRank, PAIRS } from '../data/bonds';
 import { boardCalls, bountiesOn, bountyStatus } from '../data/bounties';
 import { CLASSES } from '../data/classes';
+import { SMALL } from '../data/gifts';
 import { ITEMS } from '../data/items';
 import { MAPS, type MapDef } from '../data/maps';
 import { SHARDS } from '../data/shards';
@@ -61,9 +62,10 @@ export function wear(st: GameState, h: Hero, slot: Slot, o: GearOption) {
   if (other && swap) equip(st, other, slot, swap);
 }
 
-/** The piece in the bag that would help a hero most in a slot, if any would. An accessory with a rule of its own was picked for it, so nothing is put in its place. */
+/** The piece in the bag that would help a hero most in a slot, if any would. An accessory with a rule of its own (not a small one) was picked for it, so nothing is put in its place. */
 export function bestInBag(st: GameState, h: Hero, slot: Slot): string | undefined {
-  if (slot === 'accessory' && ITEMS[h.equip.accessory ?? '']?.perk) return undefined;
+  const worn = ITEMS[h.equip.accessory ?? '']?.perk;
+  if (slot === 'accessory' && worn && !SMALL.has(worn)) return undefined;
   let best: string | undefined;
   let most = ENOUGH;
   for (const id of Object.keys(st.inv)) {

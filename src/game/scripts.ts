@@ -15,7 +15,7 @@ import { CH9 } from './scripts9';
 import { PROJECT_SCENES, withProjects } from './projects';
 import { CH10 } from './scripts10';
 import { REMATCH } from './rematch';
-import type { Memory } from './battle';
+import type { Battle, Memory } from './battle';
 import type { Choice, ChoiceOpts } from '../data/notice';
 import { chapterDone } from './chapterend';
 import { chapelRest } from './rest';
@@ -33,7 +33,7 @@ export interface Ctx {
   shop(id: string, who: string): Promise<void>;
   inn(price: number, who: string): Promise<void>;
   /** loseOk: a story fight the party is meant to lose; losing doesn't end the game */
-  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number; loseOk?: boolean; /** the last battle: towns that light their lamps as it goes on */ lights?: string[]; /** the story goes straight on after a win: no fanfare */ onward?: boolean; /** a random fight on this map (its id) */ roam?: string; /** a boss met again after the end, this much stronger */ memory?: Memory; /** the map whose backdrop to fight on, if not this one */ at?: string }): Promise<'win' | 'lose' | 'escape'>;
+  battle(troop: string, opts?: { music?: string; noRun?: boolean; tide?: number; loseOk?: boolean; /** the last battle: towns that light their lamps as it goes on */ lights?: string[]; /** the story goes straight on after a win: no fanfare */ onward?: boolean; /** a random fight on this map (its id) */ roam?: string; /** a fight the story means to be lost: over after this many rounds, with this line */ ends?: Battle['ends']; /** a boss met again after the end, this much stronger */ memory?: Memory; /** the map whose backdrop to fight on, if not this one */ at?: string }): Promise<'win' | 'lose' | 'escape'>;
   refresh(): void;
   fadeOut(ms?: number): Promise<void>;
   fadeIn(ms?: number): Promise<void>;

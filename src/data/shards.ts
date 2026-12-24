@@ -18,7 +18,10 @@ export type Perk =
   | 'mastery' | 'oathkeeper' | 'firstSpark' | 'courage' | 'secondCut'
   // rules that come with a piece of gear (Item.perk; GIFTS in gifts.ts says what each does)
   | 'lastStand' | 'braced' | 'pure' | 'wakeful' | 'keenEdge' | 'raiser' | 'breather' | 'apothecary' | 'spellEdge' | 'slowTide' | 'thrift' | 'warcry' | 'lightfinger'
-  | 'dawnEdge' | 'wardbell' | 'opener' | 'bulwark' | 'frugal' | 'retort' | 'everlight';
+  | 'dawnEdge' | 'wardbell' | 'opener' | 'bulwark' | 'frugal' | 'retort' | 'everlight' | 'afterglow'
+  // the small ones (SMALL in gifts.ts), played out in smallrules.ts
+  | 'finisher' | 'kindling' | 'mender' | 'venomous' | 'harvest' | 'together' | 'mercy' | 'ambush' | 'lamplit'
+  | 'steadfast' | 'shieldwork' | 'absorb' | 'allweather' | 'duskproof' | 'wary' | 'welcome';
 
 export interface ShardNode {
   /** SP needed to open this node */

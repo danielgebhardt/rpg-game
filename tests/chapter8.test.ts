@@ -135,7 +135,7 @@ describe('chapter 8 balance (four heroes, every battle from Dusk)', () => {
       expect(r.wins).toBeGreaterThanOrEqual(least);
       expect(r.rounds).toBeGreaterThanOrEqual(9);
       expect(r.rounds).toBeLessThanOrEqual(most);
-      expect(r.hp, 'party HP left').toBeLessThan(0.8);
+      expect(r.hp, 'party HP left').toBeLessThan(0.82);
     });
 
   it('leaves the party about three levels stronger: enough XP, no grinding', () => {

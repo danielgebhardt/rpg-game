@@ -47,6 +47,27 @@ async function look(hd: boolean) {
   await until(hd ? 'hd?.world.active && !hd.world.busy' : `r?.game?.scene.isActive('world') && !r.world.busy`);
   await sleep(800);
 
+  // steering by finger into a battle: afterwards nobody walks on without one
+  if (!hd) {
+    const at = () => on('[r.world.player.x, r.world.player.y].join()');
+    await p.mouse.move(200, 400);
+    await p.mouse.down();
+    await p.mouse.move(200, 480, { steps: 6 });
+    await sleep(500);
+    await on(`void r.world.battle('t1')`);
+    await until(asking);
+    await p.mouse.up();
+    const rows = await on(`bs.children.list.filter((o) => o.type === 'BitmapText' && o.visible).map((o) => o.text)`);
+    say(['Attack', 'Skill', 'Item', 'Defend', 'Run'].every((c) => rows.includes(c)), 'all five commands are on the screen');
+    await on('(bs.b.over = "escape", bs.b.enemies.forEach((e) => { e.hp = 1; }), 1)');
+    await key('q');
+    for (let i = 0; i < 100 && (await on(fighting)); i++) (await sleep(200), await p.keyboard.press('z'));
+    await sleep(700);
+    const a = await at();
+    await sleep(1200);
+    say((await at()) === a, 'the party stands still after a battle met while steering');
+  }
+
   // three foes: Kael attacks, Lyra attacks, Back twice, then everyone defends
   await start('t2', '{ noRun: true }');
   await on('(bs.b.enemies.forEach((e) => { e.hp = e.mhp = 4000; e.atk = 1; e.mag = 1; }), 1)');
@@ -101,10 +122,22 @@ async function look(hd: boolean) {
     await sleep(1500);
     await until(asking);
     await key('x');
+    // turned while a round is played: the next one is asked for, not played again with the same orders
+    const before = await on('bs.b.round');
+    await key('r');
+    await sleep(200);
+    await p.setViewportSize({ width: 800, height: 600 });
+    await until(`${asking} && bs.b.round > ${before} && bs.drawn.w === bs.scale.gameSize.width`);
+    await sleep(1500);
+    say((await on('bs.b.round')) === before + 1 && (await active()) === 0, 'a turn in the middle of a round plays it once');
+    await p.setViewportSize({ width: 400, height: 800 });
+    await sleep(1500);
+    await until(asking);
   }
+  const r0 = await on('bs.b.round');
   // R repeats, Q starts Auto, which stays on for the next random fight
   await key('r');
-  await until(`${asking} && bs.b.round === 2`);
+  await until(`${asking} && bs.b.round === ${r0} + 1`);
   await sleep(600);
   say(true, 'R repeats the round');
   await shot('round');

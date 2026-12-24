@@ -10,7 +10,8 @@ import type { Perk } from '../data/shards';
 import { PAIRS, skillFor } from '../data/bonds';
 import { shiftTint, SKILLS, type Element, type Fx, type Skill } from '../data/skills';
 import { mechAction, mechEcho, mechAfterTurn, mechRoundEnd, mechSoak, mechState, mechStunned, mechSwap, type MechState } from './bossmech';
-import { keepTide, openingTide } from './night';
+import { CARRY_MOST, keepTide, openingTide } from './night';
+import { ABSORB, edge, guard, HARVEST, mend } from './smallrules';
 import { addItem, heroAffinities, heroPerks, heroStats, type GameState, type Hero } from './state';
 
 export interface Status {
@@ -173,6 +174,8 @@ export interface Battle {
   roam?: string;
   /** the last battle: towns that have still to light their lamps (bossmech.ts `LIGHTS`) */
   lights?: string[];
+  /** a fight the story means to be lost: it is over after this many rounds, with this line */
+  ends?: { after: number; text: string };
 }
 
 // ------------------------------------------------------------------ the Dawn Tide
@@ -335,11 +338,13 @@ function remembered(us: Unit[], m: Memory): Unit[] {
   }));
 }
 
-export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[]; noRun?: boolean; roam?: string; memory?: Memory } = {}): Battle {
+export function startBattle(st: GameState, troop: string, rand: () => number = Math.random, opts: { tide?: number; lights?: string[]; noRun?: boolean; roam?: string; memory?: Memory; ends?: Battle['ends'] } = {}): Battle {
   const enemies = opts.memory ? remembered(enemyUnits(troop), opts.memory) : enemyUnits(troop);
   const boss = enemies.some((e) => e.enemy?.boss);
   const kindle = st.party.filter((h) => h.hp > 0 && heroPerks(h).includes('kindle')).length * TIDE.kindle;
-  const tide = Math.max(lowTide(st.party.map(heroUnit)), Math.min(100, (opts.tide ?? (opts.roam !== undefined ? openingTide(st, opts.roam) : 0)) + kindle));
+  // a random fight has to earn its Dawn, whatever was carried over and kindled before it
+  const from = opts.tide ?? (opts.roam !== undefined ? openingTide(st, opts.roam) : 0);
+  const tide = Math.max(lowTide(st.party.map(heroUnit)), Math.min(opts.roam !== undefined && opts.tide === undefined ? CARRY_MOST : 100, from + kindle));
   const guardian = st.party.some((h) => h.hp > 0 && heroPerks(h).includes('guardianWind'));
   // (two of a kind say it once)
   const opening = [...new Set(enemies.flatMap((e) => (e.hp > 0 ? [...(e.shell && e.shellDef ? [e.shellDef.text] : []), ...(e.stance && e.stanceDef ? [e.stanceDef[e.stance]!] : []), ...(e.shift ? [e.shift.cycle[0].text] : [])] : [])))];
@@ -349,7 +354,7 @@ export function startBattle(st: GameState, troop: string, rand: () => number = M
     if (bell) h.status.defUp = 4;
     if (hasPerk(h, 'warcry')) h.status.atkUp = 4;
   }
-  return { heroes, enemies, boss, canRun: !boss && !opts.noRun, stolen: [], over: null, rand, round: 0, tide, guardian, opening, arts: Object.fromEntries(PAIRS.map((p) => [p.art, skillFor(st, p.art)])), ...(opts.lights ? { lights: [...opts.lights] } : {}), ...(opts.roam !== undefined ? { roam: opts.roam } : {}) };
+  return { heroes, enemies, boss, canRun: !boss && !opts.noRun, stolen: [], over: null, rand, round: 0, tide, guardian, opening, arts: Object.fromEntries(PAIRS.map((p) => [p.art, skillFor(st, p.art)])), ...(opts.lights ? { lights: [...opts.lights] } : {}), ...(opts.roam !== undefined ? { roam: opts.roam } : {}), ...(opts.ends ? { ends: opts.ends } : {}) };
 }
 
 /** A skill as it works in this battle: a Dawn Art has its pair's Bond behind it. */
@@ -420,7 +425,7 @@ export function physDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Elem
   let d = (eff(a, 'atk') * power - def / 3) * (0.88 + b.rand() * 0.12);
   // Shatter (Frost Shard on Vex): critical hits deal double instead of 1.6x
   if (crit) d *= hasPerk(a, 'shatter') ? 2 : 1.6;
-  d *= guardMul(t);
+  d *= guardMul(t) * guard(b, t, el) * edge(b, a, t, 'phys');
   const e = elementMul(t, el, a);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.5;
@@ -432,7 +437,7 @@ export function magicDamage(b: Battle, a: Unit, t: Unit, power: number, el?: Ele
   const e = elementMul(t, el, a);
   d *= e.mul * tideMul(b, a, el);
   if (t.defending) d *= 0.7;
-  d *= guardMul(t);
+  d *= guardMul(t) * guard(b, t, el) * edge(b, a, t, 'magic');
   const crit = hasPerk(a, 'spellEdge') && b.rand() < SPELL_CRIT;
   if (crit) d *= 1.5;
   return { amount: Math.max(1, Math.round(d)), weak: e.weak, resist: e.resist, ...(crit ? { crit } : {}) };
@@ -445,8 +450,8 @@ export const armFor = (u: Unit, sk: Pick<Skill, 'tide' | 'pair' | 'kind'>): Unit
 /** What a skill's damage is multiplied by on this foe: the Bond behind a Dawn Art, a poisoned foe for Twin Fang. */
 export const mulOn = (sk: Pick<Skill, 'mul' | 'vsPoison'>, t: Unit) => (sk.mul ?? 1) * (t.status.poison ? (sk.vsPoison ?? 1) : 1);
 
-/** Returns the damage that got through. */
-function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extract<Ev, { t: 'dmg' }>> = {}): number {
+/** Returns the damage that got through. `blow`: false for poison and doom, which gear that softens a blow does nothing about. */
+function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extract<Ev, { t: 'dmg' }>> = {}, blow = true): number {
   const through = mechSoak(b, t, amount, evs);
   if (through <= 0) {
     // a barrier took it: the number shows, the HP stays
@@ -454,13 +459,14 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
     return 0;
   }
   amount = through;
-  if (t.side === 'hero' && once(t, 'braced')) amount = Math.max(1, Math.round(amount / 2));
+  if (blow && t.side === 'hero' && once(t, 'braced')) amount = Math.max(1, Math.round(amount / 2));
   // the Keeper's Band: one blow a battle that would have felled its wearer leaves them standing
   const saved = t.side === 'hero' && amount >= t.hp && t.hp > 1 && once(t, 'lastStand');
   if (saved) amount = t.hp - 1;
   t.hp = Math.max(0, t.hp - amount);
   evs.push({ t: 'dmg', side: t.side, idx: t.idx, amount, hp: t.hp, ...extra });
   if (saved) evs.push({ t: 'msg', text: `${t.name} refuses to fall!` });
+  if (blow && t.hp > 0 && hasPerk(t, 'absorb')) gainMp(t, ABSORB, evs);
   if (t.status.sleep && b.rand() < 0.5) {
     t.status.sleep = 0;
     evs.push({ t: 'status', side: t.side, idx: t.idx, status: 'sleep', on: false });
@@ -483,6 +489,7 @@ function hurt(b: Battle, t: Unit, amount: number, evs: Ev[], extra: Partial<Extr
       return amount;
     }
     shiftTide(b, t.side === 'enemy' ? TIDE.enemyDown : TIDE.heroDown, evs);
+    if (t.side === 'enemy') for (const h of b.heroes) if (alive(h) && hasPerk(h, 'harvest')) gainMp(h, HARVEST, evs);
     // one of a pair: it gets back up unless the other falls too
     if (t.enemy?.twin && b.enemies.some((e) => e !== t && e.enemy?.twin && alive(e))) t.downFor = t.enemy.twin.after;
     t.charging = false;
@@ -732,6 +739,11 @@ function retort(b: Battle, u: Unit, t: Unit, evs: Ev[]) {
   else strike(b, t, u, r.amount, undefined, evs, r);
 }
 
+/** The most of its caster's HP that an ordinary foe's mirror throws back of one spell. */
+export const MIRROR_MOST = 0.5;
+/** What the second landing of a spell is worth (the Star Rod). */
+export const AFTERGLOW = 0.2;
+
 /** What Steal's own cut is worth beside a plain attack. */
 const STEAL_CUT = 0.7;
 
@@ -752,6 +764,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
     evs.push({ t: 'fail', text: 'But nothing happened.' });
     return;
   }
+  let thrown = 0;
   for (const t of targets) {
     // Dawnforged Plate: what is thrown at everyone hurts its wearer less
     const mul = mulOn(sk, t) * (u.side === 'enemy' && sk.target === 'enemies' && hasPerk(t, 'bulwark') ? 0.75 : 1);
@@ -773,10 +786,18 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       if (t.stance === 'mirror') {
         // the mirror throws the spell back at whoever cast it
         evs.push({ t: 'msg', text: 'The spell is thrown back!' });
-        if (alive(u)) hurt(b, caster(b, u), Math.max(1, Math.round(r.amount * mul * 0.7)), evs);
+        const back = caster(b, u);
+        if (!alive(back)) continue;
+        // an ordinary foe's mirror never fells anyone from full health: half of it at most for one spell, however many mirrors there are
+        const most = t.enemy?.boss ? Infinity : Math.floor(back.mhp * MIRROR_MOST) - thrown;
+        const amount = Math.min(most, Math.max(1, Math.round(r.amount * mul * 0.7)));
+        thrown += amount;
+        if (amount > 0) hurt(b, back, amount, evs);
         continue;
       }
       const dealt = strike(b, u, t, r.amount * mul * (covered ? COVER : 1), sk.element, evs, r);
+      // the Star Rod: every attack spell lands again, more softly
+      if (u.side === 'hero' && hasPerk(u, 'afterglow') && alive(t) && dealt) strike(b, u, t, r.amount * mul * AFTERGLOW, sk.element, evs, { weak: r.weak, resist: r.resist });
       if (sk.id === 'drain' && alive(u) && dealt) heal(u, Math.round(dealt / 2), evs);
       if (LIFETAPS.has(sk.id) && dealt) {
         const weakest = reachable(friendsOf(b, u)).sort((x, y) => x.hp / x.mhp - y.hp / y.mhp)[0];
@@ -784,7 +805,7 @@ function applySkill(b: Battle, u: Unit, sk: Skill, chosen: number, evs: Ev[]) {
       }
       if (sk.status && alive(t)) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
     } else if (sk.kind === 'heal') {
-      heal(t, Math.round(healPower(b, u, sk.power) * mul), evs);
+      heal(t, Math.round(healPower(b, u, sk.power) * mul * mend(b, u, t)), evs);
       if (sk.status) tryStatus(b, t, sk.status, sk.chance ?? 1, evs);
       // Courage (Tobin's own gift): his heals wash away poison, sleep and doom too
       if (hasPerk(u, 'courage') && sk.status !== 'cure' && (t.status.poison || t.status.sleep || t.status.doom)) tryStatus(b, t, 'cure', 1, evs);
@@ -1152,7 +1173,7 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
       if (u.status.poison) {
         const d = Math.max(1, Math.round(u.mhp / (u.enemy?.boss ? 40 : 12)));
         evs.push({ t: 'msg', text: `${u.name} is hurt by poison.` });
-        hurt(b, u, d, evs);
+        hurt(b, u, d, evs, {}, false);
         if (u.status.poisonLeft !== undefined && --u.status.poisonLeft <= 0) {
           u.status.poison = false;
           u.status.poisonLeft = undefined;
@@ -1165,9 +1186,11 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
         if (u.status.doom > 0) evs.push({ t: 'msg', text: `${u.name}'s doom: ${u.status.doom}.` });
         else {
           evs.push({ t: 'msg', text: `Doom takes ${u.name}.` });
-          hurt(b, u, u.hp, evs);
+          hurt(b, u, u.hp, evs, {}, false);
         }
       }
+      // whoever just fell to them gets nothing back
+      if (!alive(u)) continue;
       if (hasPerk(u, 'moonMind')) gainMp(u, 2, evs);
       // Wellspring (Tide Shard on Tobin): 3 MP a round; Undercurrent (Tide Shard on Kael): 5% of max HP a round
       if (hasPerk(u, 'wellspring')) gainMp(u, 3, evs);
@@ -1190,6 +1213,11 @@ export function runRound(b: Battle, st: GameState, actions: (Action | undefined)
     });
     for (const u of reeling) u.reeling = false;
     checkOver(b);
+    if (!b.over && b.ends && b.round >= b.ends.after) {
+      // a fight the story means to be lost doesn't drag on
+      evs.push({ t: 'msg', text: b.ends.text, long: true });
+      b.over = 'lose';
+    }
     if (!b.over) bossUpkeep(b, evs);
   }
   syncHeroes(b);
