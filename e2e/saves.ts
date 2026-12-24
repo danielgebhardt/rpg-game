@@ -71,6 +71,12 @@ async function open(browser: Browser, hd: boolean, saves: Record<string, unknown
       console.log('   on screen:', (await t.text()).slice(0, 300));
       return false;
     },
+    /** press on through what is said until this shows */
+    past: async (re: RegExp) => {
+      for (let i = 0; i < 60 && !re.test(await t.text()); i++) (await p.keyboard.press('z'), await sleep(300));
+      if (!re.test(await t.text())) throw new Error(`never saw ${re}: ${(await t.text()).slice(0, 300)}`);
+      await sleep(400);
+    },
     /** put the cursor `n` rows down and press */
     nth: async (n: number) => {
       for (let i = 0; i < n; i++) (await p.keyboard.press('ArrowDown'), await sleep(90));
@@ -151,8 +157,11 @@ const parts: Record<string, (b: Browser, hd: boolean, say: (c: unknown, m: strin
     await lose();
     await sleep(700);
     await t.nth(2);
+    await t.past(/Keep it in Slot 2/);
+    say(true, 'the slot would replace the autosave, which is in no slot: it asks');
+    await t.nth(1);
     await t.calm();
-    say((await t.st()).gold === 11, 'or on from the slot');
+    say((await t.st()).gold === 11 && !(await t.store('dawnshard.save2.v1')), 'or on from the slot');
     say(!t.errors.length, `no page errors ${t.errors.slice(0, 2)}`);
     await t.done();
   },
@@ -185,6 +194,52 @@ const parts: Record<string, (b: Browser, hd: boolean, say: (c: unknown, m: strin
     say(await t.see(/Settings/), 'the menu button works in the middle of a step');
     say(!t.errors.length, `no page errors ${t.errors.slice(0, 2)}`);
     await t.done();
+  },
+  /** the title: an autosave that is the only copy of a game is not lost to Continue or to a new game */
+  async alone(b, hd, say) {
+    const mine = { [MAN]: town({ gold: 11, savedAt: 1, born: 1 }), [AUTO]: town({ gold: 22, born: 2, savedAt: 9 }) };
+    const t = await open(b, hd, mine, false);
+    await t.past(/New Game/);
+    await t.nth(0); // Continue
+    await t.see(/Continue from/);
+    await t.nth(1);
+    await t.past(/Keep it in Slot 2/);
+    await t.shot('alone');
+    await t.nth(0);
+    await t.calm();
+    const two = await t.store('dawnshard.save2.v1');
+    say((await t.st()).gold === 11 && two?.gold === 22 && two.slot === 'manual2', 'Continue from a slot keeps the autosave in the next one');
+    say(!t.errors.length, `no page errors ${t.errors.slice(0, 2)}`);
+    await t.done();
+    const n = await open(b, hd, mine, false);
+    await n.past(/New Game/);
+    await n.key('ArrowUp');
+    await n.key('z');
+    await n.past(/Yes/);
+    await n.nth(0);
+    await n.past(/Keep it in Slot 2/);
+    await n.nth(0);
+    await sleep(1500);
+    say((await n.store('dawnshard.save2.v1'))?.gold === 22, 'and so does a new game');
+    await n.done();
+  },
+  /** the title: a save that can't be read, and games an old HD-2D save took the place of */
+  async found(b, hd, say) {
+    const t = await open(b, hd, { [AUTO]: 'half a save' }, false);
+    if (!hd) await t.see(/Tap to start/), await t.key('z');
+    say(await t.see(/can't be read/), 'a damaged save is spoken of');
+    await t.shot('damaged');
+    await t.past(/New Game/);
+    say(/Bring in a game/.test(await t.text()), 'and the menu comes after it');
+    await t.done();
+    const r = await open(b, hd, { [MAN]: town({ gold: 11, savedAt: 5 }), 'dawnshard.before-hd2d.save.v1': at(9, { gold: 77, savedAt: 2 }) }, false);
+    await r.past(/Yes/);
+    await r.shot('replaced');
+    await r.nth(0);
+    await r.past(/New Game/);
+    say((await r.store('dawnshard.save2.v1'))?.gold === 77 && (await r.store(MAN))?.gold === 11, 'a game that was replaced goes back into an empty slot');
+    say(!r.errors.length, `no page errors ${r.errors.slice(0, 2)}`);
+    await r.done();
   },
   /** a scene with a fault in it */
   async fault(b, hd, say) {

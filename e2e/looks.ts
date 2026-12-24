@@ -179,13 +179,10 @@ parts.old = async () => {
     for (let i = 0; i < 40 && !(await r.count()); i++) (await sleep(300), (await r.count()) || (await p.keyboard.press('z')));
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'looks-old.png') });
     await r.evaluate((e) => (e as HTMLElement).click());
-    await p.locator('.title-menu .row').first().waitFor({ timeout: 30000 });
-    const now = JSON.parse((await store(p, MAN))!);
-    if (pick === 'Main game') ok(JSON.stringify(now) === saves[MAN] && (await store(p, AUTO)) === saves[AUTO], 'keeping the main game changes neither save');
-    else {
-      ok(now.gold === 4321, 'the HD-2D game became the saved game');
-      ok((await store(p, 'dawnshard.before-hd2d.save.v1')) === saves[MAN] && (await store(p, 'dawnshard.before-hd2d.autosave.v1')) === saves[AUTO], 'the main game was copied aside, byte for byte');
-    }
+    for (let i = 0; i < 60 && !(await p.locator('.title-menu .row').count()); i++) (await p.keyboard.press('z'), await sleep(250));
+    ok((await store(p, MAN)) === saves[MAN] && (await store(p, AUTO)) === saves[AUTO], `${pick}: neither save of the main game changed`);
+    const two = JSON.parse((await store(p, 'dawnshard.save2.v1')) ?? 'null');
+    ok(pick === 'Main game' ? !two : two?.gold === 4321, `${pick}: slot 2 ${pick === 'Main game' ? 'stays empty' : 'holds the HD-2D game'}`);
     ok((await store(p, 'ds-hd2d.save.v1')) === saves['ds-hd2d.save.v1'], 'the old HD-2D save is still there');
     await p.reload();
     await p.waitForFunction(() => (window as any).__hd);
