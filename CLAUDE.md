@@ -49,7 +49,7 @@
   and a script name is used once in the whole game. `chapterDone(c, n)` (`chapterend.ts`) shows the end card of a chapter.
 - Bounty boards are drawn big and lit with a "!" while there is a notice to take or a reward to claim (`buildBoards` in WorldScene; prop `bountyboard` in HD-2D,
   also on its corner map). A new board's script needs a line in `BOARD_SCRIPTS` (`src/data/bounties.ts`). The list's status words are coloured tags on the right
-  (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
+  (`notice` in `src/data/notice.ts`, a `Choice` for `c.choose`; the second game's boards use it too). A notice is read beside the list (`ChoiceOpts`: `info`, `action`, `start`; both looks' `storyMenu`) and taken with one more tap. Checked by `tests/boards.test.ts`, `e2e/boards.ts`.
 - Saving (`state.ts`): three slots of the player's (`MANUAL_SLOTS`, keys `dawnshard.save.v1`, `save2.v1`, `save3.v1`; `st.slot` = the one a game belongs to) and one autosave (`dawnshard.autosave.v1`),
   written on every map change and, if anything is new (`autosaveNews`), after scenes, fights, chests, the menu and when the app is hidden; never while a script runs. `readSave` checks and repairs whatever is loaded.
   A won battle is saved at once, before its results (`won` of `c.battle` and of random fights). In a scene that had changed nothing yet, the save says so (`st.then`, `st.fought`; `resumable` in `src/game/resume.ts`, wrapped round every
@@ -61,15 +61,16 @@
 - After a defeat, or an error in a script or battle (`trouble`), the party can try again from `remember()` (session.ts: the state before the scene or fight) or load a save (`waysBack`). In a script, `c.battle` lost without `loseOk` ends the game.
 - The phone's Back button: `src/back.ts` (presses Escape while a game is played). A page that replaces itself calls `letGo` first. Play time counts through `tick`, never by the raw gap between frames.
   All of this is checked by `tests/saves.test.ts` and `e2e/saves.ts` (both looks). `window.__rpg.scripts` / `__hd.scripts` let a check add a script of its own.
-- Menus of both looks share their rules, so they always agree: `src/game/gear.ts` (what a piece of gear changes, what matters to that hero first; who gains; sell prices, also for found gear;
+- Menus of both looks share their rules, so they always agree: `src/game/gear.ts` (what a piece of gear changes, what matters to that hero first; who gains, and that a weapon or armor which costs a hero the number they live by, `lifeOf`, is never better; `tone`: green or red; `oldGear`: what nobody would wear, sold in one go; sell prices;
   amounts), `src/game/useitem.ts` (who needs an item or a healing spell, and why not; nothing is wasted), `src/game/keys.ts` (`menuKey`: WASD, any case; `CONTROLS`, the Controls page) and
   `settingRows()` in `session.ts` (volumes, text and battle speed, screen shake = `calm`, party bar). A new common setting is one row there. Tested in `tests/menus.test.ts` (also that names fit a phone's windows).
 - The field menu goes by hero: the first page has the next story step (`mainStory`), a card per hero and a grid (Heal all, Map & travel, Items, Shards, Quests, Save, Settings, Help); a hero's page has Gear, Skills and Status tabs.
   What it knows is pure and shared (`src/game/menudata.ts`: better gear, what others wear, `wearBest`, heal cost, bag tabs, `mapStops`; `src/data/help.ts`: Help's icons and lessons, shown once met). It is drawn twice:
   2D in `src/ui/fieldmenu.ts` on `Pages` (`src/ui/pages.ts`), HD-2D in `experiments/hd2d/src/ui/fieldmenu.ts` on `Screen`. Every list of a page goes through the page's own `choose`/`list`/`tiles`, so that the close button and M can end them all.
-  A new status icon or lesson needs an entry in `help.ts` (never how to beat a boss). Checked by `tests/menudata.test.ts`, `e2e/menus.ts` (`--shots`, `--size=360x640`), HD-2D's `tools/sideshots.ts` (pictures; `W=360 H=640`).
+  A new status icon or lesson needs an entry in `help.ts` (never how to beat a boss); a foe's icon (`FOE_ICONS`) is explained from the first time a battle shows it (`sawIcons`, flag `icon:<name>`).
+  On a low, wide screen HD-2D puts things side by side (the `max-height: 560px` rules in its `style.css`, for both games); an arrow at the foot of a list says it goes on (`goesOn`). Checked by `tests/menudata.test.ts`, `e2e/menus.ts` (`--shots`, `--size=360x640`), HD-2D's `tools/sideshots.ts` (pictures; `W=360 H=640`).
 - 2D lists (`UI.choose`): rows of 16 px or more (`TAP_ROW`), 18 to 20 where there is room. `COLORS.dim` is for details to read, `COLORS.off` for what can't be picked. Toasts show one at a time, at the foot of the
-  screen while the field menu is open (`toastLow`). A row that can't be picked should say why. In e2e use `tapRow(page, 'Equip')` (lib.ts), never row positions.
+  screen while the field menu is open (`toastLow`). A row that can't be picked should say why (`choose`'s `refuse`); `plain` = it can't be picked, but isn't grey (a skill for battles only). `ask` keeps its question on the screen. In e2e use `tapRow(page, 'Equip')` (lib.ts), never row positions.
 - Skill help: `desc` in `src/data/skills.ts` plus a details line from `src/data/skillinfo.ts` (`skillFacts`: target, ATK/MAG,
   element, Tide lean, Dawn Art partner). Battle skill/item lists and the field Skills list are tap-to-read, tap-again-to-use
   (`tapSelects`); checked by `tests/skillinfo.test.ts`, `e2e/skillhelp.ts`.

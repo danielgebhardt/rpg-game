@@ -4,7 +4,7 @@
  */
 import { CLASSES, type Stats } from '../data/classes';
 import { ITEMS, type Item } from '../data/items';
-import { canEquip, heroStats, statsWith, type GameState, type Hero } from './state';
+import { allHeroes, canEquip, heroStats, statsWith, type GameState, type Hero } from './state';
 
 export type Slot = 'weapon' | 'armor' | 'accessory';
 export type StatKey = keyof Stats;
@@ -44,10 +44,25 @@ const RULE = 10;
 const CUT = 150;
 const extra = (id?: string) => (ITEMS[id ?? '']?.perk ? RULE : 0) + (ITEMS[id ?? '']?.cut ?? 0) * CUT;
 
-/** Better (above 0) or worse (below 0) for this hero, all stats and rules taken together. */
-export function gain(h: Hero, slot: Slot, id: string | undefined): number {
+/** All stats and rules taken together. */
+function sum(h: Hero, slot: Slot, id: string | undefined): number {
   const w = worthOf(h.id);
   return changes(h, slot, id).reduce((n, c) => n + (c.to - c.from) * w[c.stat], 0) + extra(id) - extra(h.equip[slot]);
+}
+
+/** The stat a hero lives by: what Tobin heals with, what Vex hits with. */
+const lifeOf = (heroId: string): StatKey => (worthOf(heroId).mag > worthOf(heroId).atk ? 'mag' : 'atk');
+
+/**
+ * Better (above 0) or worse (below 0) for this hero. A weapon or armor that costs them any of the stat they live by is never better,
+ * whatever else it brings: that is for the player to weigh up. Accessories are about such trades.
+ */
+export function gain(h: Hero, slot: Slot, id: string | undefined): number {
+  const n = sum(h, slot, id);
+  if (slot === 'accessory') return n;
+  const life = lifeOf(h.id);
+  const lost = heroStats(h)[life] - statsWith(h, slot, id)[life];
+  return lost > 0 ? Math.min(n, -lost * worthOf(h.id)[life]) : n;
 }
 
 /** "+14 MAG +2 ATK": at most `max` changes, then "..". '' when nothing changes. */
@@ -55,6 +70,9 @@ export function shortChanges(cs: Change[], max = 9): string {
   const parts = cs.slice(0, max).map((c) => `${c.to > c.from ? '+' : ''}${c.to - c.from} ${c.stat.toUpperCase()}`);
   return parts.join(' ') + (cs.length > max ? '..' : '');
 }
+
+/** Good news (1), bad news (-1) or neither for one change, or for a list of them by the first, the one that is always shown: a minus is never green. `n` decides where no stat changes. */
+export const tone = (cs: Change[], n = 0): number => Math.sign(cs.length ? cs[0].to - cs[0].from : Math.abs(n) > 0.01 ? n : 0);
 
 /** "MAG 57>71 ATK 28>30". */
 export const longChanges = (cs: Change[]) => cs.map((c) => `${c.stat.toUpperCase()} ${c.from}>${c.to}`).join(' ');
@@ -91,6 +109,25 @@ export function sellPrice(id: string): number {
   const n = KEYS.reduce((s, k) => s + Math.max(0, it.bonus![k] ?? 0) * PER_POINT[k], 0);
   return Math.floor(n / 10) * 10;
 }
+
+/**
+ * Spare gear that nobody would put on, for selling in one go: whoever can wear it has better, with those who are away or not met yet
+ * counted too, and it has no rule of its own.
+ */
+export function oldGear(st: GameState): string[] {
+  const all = allHeroes(st);
+  return Object.keys(st.inv).filter((id) => {
+    const it = ITEMS[id];
+    if (!(st.inv[id] > 0) || !isGear(it) || it.perk || !sellPrice(id)) return false;
+    const who = Object.keys(CLASSES).filter((h) => canEquip(h, id));
+    return who.length > 0 && who.every((w) => {
+      const h = all.find((x) => x.id === w);
+      return !!h && !!h.equip[it.kind] && sum(h, it.kind, id) <= 0.01;
+    });
+  });
+}
+/** What a shop pays for all of these, every copy. */
+export const worthAll = (st: GameState, ids: string[]) => ids.reduce((n, id) => n + sellPrice(id) * st.inv[id], 0);
 
 /** Amounts to offer when buying or selling: a few round ones, and as many as can be had. */
 export const amounts = (most: number): number[] => [...new Set([1, 5, 10, most])].filter((n) => n >= 1 && n <= most).sort((a, b) => a - b);

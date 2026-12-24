@@ -12,6 +12,7 @@ import './style.css';
 import { sfx, unlockAudio } from '../../core/game/audio';
 import { beside, menuKey, pageKey, type MenuKey, type PageKey } from '../../core/game/keys';
 import { settings } from '../../core/game/session';
+import type { Choice, ChoiceOpts } from '../../core/data/notice';
 
 export type Key = MenuKey;
 
@@ -20,6 +21,12 @@ export interface Row {
   right?: string;
   rightColor?: number;
   disabled?: boolean;
+  /** with `disabled`: looks like any other row, there is only nothing to pick */
+  plain?: boolean;
+  /** in a list whose rows are read first: one tap picks this one */
+  once?: boolean;
+  /** in place of `right`: words that each have a colour of their own */
+  parts?: [text: string, color?: number][];
   color?: number;
   /** an inline SVG (see icons.ts) */
   icon?: string;
@@ -68,6 +75,8 @@ export interface ChooseOpts {
   /** with tapSelects: the word on the button beside the description */
   action?: string | ((i: number) => string);
   onMove?: (i: number) => void;
+  /** a row that can't be picked was: say why */
+  refuse?: (i: number) => void;
   place?: 'center' | 'bottom' | 'right' | 'left';
   maxHeight?: number;
   info?: (i: number) => Info;
@@ -337,7 +346,7 @@ export class UI {
         const b = h('button', `row ${it.cls ?? ''}`.trim());
         b.type = 'button';
         b.tabIndex = -1;
-        if (it.disabled) b.classList.add('off');
+        if (it.disabled && !it.plain) b.classList.add('off');
         if (it.el) b.append(it.el);
         else {
           if (it.icon) {
@@ -351,11 +360,19 @@ export class UI {
             const r = b.appendChild(h('span', 'row-right', it.right));
             if (it.rightColor !== undefined && !it.disabled) r.style.color = css(it.rightColor);
           }
+          if (it.parts) {
+            const r = b.appendChild(h('span', 'row-right'));
+            it.parts.forEach(([t, c], n) => {
+              if (n) r.append(', ');
+              const e = r.appendChild(h('span', '', t));
+              if (c !== undefined) e.style.color = css(c);
+            });
+          }
           if (it.tag) b.append(h('span', 'chip gilt', it.tag));
         }
         b.addEventListener('click', () => {
           if (over) return;
-          if (o.tapSelects && (i !== sel || !read)) {
+          if (o.tapSelects && !it.once && (i !== sel || !read)) {
             read = true;
             sfx('cursor');
             move(i);
@@ -367,6 +384,8 @@ export class UI {
         (it.host ?? list).append(b);
         return b;
       });
+      goesOn(list);
+      if (o.head?.classList.contains('sheet')) goesOn(o.head);
       const showInfo = () => {
         if (!infoBox || !o.info || !items.length) return;
         const v = o.info(sel);
@@ -413,7 +432,7 @@ export class UI {
       };
       const pick = () => {
         if (!items.length) return;
-        if (items[sel].disabled) return sfx('bump');
+        if (items[sel].disabled) return sfx('bump'), o.refuse?.(sel);
         sfx('confirm');
         done(sel);
       };
@@ -557,6 +576,22 @@ export class UI {
     p.remove();
     return r;
   }
+}
+
+/** Puts a small arrow at the foot of a list or page for as long as there is more of it below. */
+function goesOn(el: HTMLElement) {
+  const mark = el.appendChild(h('i', 'goes-on'));
+  const look = () => mark.classList.toggle('on', el.scrollHeight - el.clientHeight - el.scrollTop > 6);
+  el.addEventListener('scroll', look, { passive: true });
+  // looks once it is laid out, and again when a longer description leaves it less room
+  new ResizeObserver(look).observe(el);
+}
+
+/** A story's menu. One whose rows are read first (`info`) has a box under the list about the row the cursor is on, with a button. */
+export function storyMenu(ui: UI, rows: (string | Choice)[], title?: string, o: ChoiceOpts = {}): Promise<number> {
+  const { info, action, start } = o;
+  if (!info) return ui.choose(rows, { title, start });
+  return ui.choose(rows, { title, start, cls: 'reading', tapSelects: true, action, info: (i) => ({ text: info(i)[0], facts: info(i)[1] }) });
 }
 
 /** Fades an element away, then removes it. */

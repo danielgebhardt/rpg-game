@@ -294,32 +294,44 @@ export async function bountyBoard(c: Ctx, board: string) {
     flag(c, 'tut_bounty');
     await c.say('A bounty board! Take a notice, beat the beast where it says, then come back to be paid.', '');
   }
+  const list = bountiesOn(board);
+  const status = (i: number) => bountyStatus(c.st, list[i].id);
+  // a notice is read beside the list and taken with one more tap; the cursor then goes on to the next one that wants something
+  const wants = (from: number) => list.map((_, i) => (from + i) % list.length).find((i) => ['open', 'slain'].includes(status(i)));
+  let at = wants(0) ?? 0;
   for (;;) {
-    const list = bountiesOn(board);
-    const tag = (id: string) => (({ open: 'New', hunting: 'Hunting', slain: 'Claim!', paid: 'Done' }) as const)[bountyStatus(c.st, id)];
-    const pick = await c.choose([...list.map((b) => notice(b.name, tag(b.id))), 'Leave'], 'Bounties');
-    if (pick < 0 || pick >= list.length) return;
+    const act = (i: number) => (i >= list.length ? '' : (({ open: 'Take it', hunting: '', slain: 'Claim it', paid: '' }) as const)[status(i)]);
+    const pick = await c.choose(
+      [...list.map((b, i) => ({ ...notice(b.name, ({ open: 'New', hunting: 'Hunting', slain: 'Claim!', paid: 'Done' } as const)[status(i)]), disabled: !act(i), plain: true })), { label: 'Leave', once: true }],
+      'Bounties',
+      {
+        start: at,
+        action: act,
+        info: (i) => {
+          const b = list[i];
+          if (!b) return ['Leave the board.'];
+          if (status(i) === 'paid') return ['Claimed. Someone has scrawled "THANK YOU" across the notice.'];
+          const pay = `${b.gold} gold and the ${ITEMS[b.item].name.replace(/^The /, '')} (${ITEMS[b.item].desc.replace(/\.$/, '')})`;
+          return status(i) === 'slain' ? [`${b.name} is beaten. The reward: ${pay}.`] : [b.blurb, `Last seen: ${b.where}. Reward: ${pay}.`];
+        },
+      },
+    );
     const b = list[pick];
-    const s = bountyStatus(c.st, b.id);
-    if (s === 'open') {
-      await c.say(b.blurb, b.name);
-      if (await c.ask(`Last seen: ${b.where}. Reward: ${b.gold} gold and the ${ITEMS[b.item].name.replace(/^The /, '')} (${ITEMS[b.item].desc.replace(/\.$/, '')}). Take it?`, b.name)) {
-        flag(c, `bounty:${b.id}`);
-        c.sfx('confirm');
-        c.refresh();
-        c.toast(`${b.name}: notice taken.`);
-      }
-    } else if (s === 'hunting') {
-      await c.say(`${b.name} was last seen at ${b.where}.`, '');
-    } else if (s === 'slain') {
+    if (!b) return;
+    at = pick;
+    if (status(pick) === 'open') {
+      flag(c, `bounty:${b.id}`);
+      c.sfx('confirm');
+      c.refresh();
+      c.toast(`${b.name}: notice taken.`);
+    } else if (status(pick) === 'slain') {
       flag(c, `bounty_paid:${b.id}`);
       c.st.gold += b.gold;
       c.sfx('chest');
       c.refresh();
       await c.say(`The bounty on ${b.name} is paid: ${b.gold} gold!`, '');
       await give(c, b.item);
-    } else {
-      await c.say(`${b.name}: claimed. Someone has scrawled "THANK YOU" across the notice.`, '');
     }
+    at = wants(pick) ?? pick;
   }
 }

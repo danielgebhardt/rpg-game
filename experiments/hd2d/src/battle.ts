@@ -6,10 +6,11 @@ import * as THREE from 'three';
 import { ITEMS } from '../core/data/items';
 import { ELEMENT_TINT, shiftTint, SKILLS, type Element } from '../core/data/skills';
 import { MAPS } from '../core/data/maps';
+import { sawIcons } from '../core/data/help';
 import { battleSong } from '../core/game/battlesong';
 import { currentMusic, playMusic, sfx } from '../core/game/audio';
 import { rewards, runRound, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Status, type TidePhase, type Unit, wounds, WOUND_TINT } from '../core/game/battle';
-import { autoOrders, autoShouldStop, battleBag, foesUp, friendsFor, repeatOrders, Round, standing, type AutoMode, type Orders, type Standing } from '../core/game/orders';
+import { autoOrders, autoShouldStop, battleBag, commandWhy, foesUp, friendsFor, repeatOrders, Round, standing, type AutoMode, type Orders, type Standing } from '../core/game/orders';
 import { mechBrace } from '../core/game/bossmech';
 import { LABEL_MS, readMs } from '../core/game/readtime';
 import { autoKept, game, keepAuto } from '../core/game/session';
@@ -515,7 +516,7 @@ export class BattleView {
     this.setActive(i);
     for (;;) {
       const bag = battleBag(this.b, game(), this.round.orders, i);
-      const c = await this.bui.chooseCommand(i, { first, canBack: this.round.canBack, canRun: this.b.canRun, hasItems: bag.length > 0, hasRepeat: !!this.lastActs });
+      const c = await this.bui.chooseCommand(i, { first, canBack: this.round.canBack, why: (k) => commandWhy(this.b, k, bag), hasRepeat: !!this.lastActs });
       if (c === 'back' || c === 'auto' || c === 'allout' || c === 'repeat') return c;
       if (c === 'defend') return { kind: 'defend' };
       if (c === 'run') return { kind: 'run' };
@@ -1142,6 +1143,7 @@ export class BattleView {
     if (u.m?.eyes) keys.unshift('eyes');
     if (u.m?.gulp) keys.unshift('swallow');
     if (s?.inside) keys.splice(0, keys.length, 'inside');
+    sawIcons(game(), keys);
     v.keys = keys;
   }
 

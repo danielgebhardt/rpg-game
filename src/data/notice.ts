@@ -3,6 +3,22 @@ export interface Choice {
   label: string;
   right?: string;
   rightColor?: number;
+  /** nothing to pick, only to read */
+  disabled?: boolean;
+  /** ... and shown like any other row all the same */
+  plain?: boolean;
+  /** one tap picks it, also in a list whose rows are read first */
+  once?: boolean;
+}
+
+/** More about a story menu. */
+export interface ChoiceOpts {
+  /** the row the cursor starts on */
+  start?: number;
+  /** what a row is about, read before it is picked: the text, and small print */
+  info?: (i: number) => [text: string, facts?: string];
+  /** what picking a row does ("Take it"), or '' */
+  action?: (i: number) => string;
 }
 
 /** Where a notice on a bounty board stands, each in its own colour so it never reads as part of the name. */

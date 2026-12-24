@@ -7,12 +7,13 @@ import { ITEMS } from '../../data/items';
 import { ELEMENT_TINT, shiftTint, SKILLS, type Element, type Fx } from '../../data/skills';
 import { MAPS, type MapDef } from '../../data/maps';
 import { skillFacts } from '../../data/skillinfo';
+import { sawIcons } from '../../data/help';
 import { addTexture, textWidth, FONT } from '../../engine/textures';
 import { foeArt } from '../../art/monsters';
 import { COLORS, DEPTH_UI, UI, drawWindow, wrap } from '../../ui/ui';
 import { currentMusic, playMusic, sfx } from '../audio';
 import { rewards, skillBlock, wounds, WOUND_TINT, WOUND_WORD, runRound, skillCost, startBattle, syncHeroes, takeStolen, tidePhase, type Action, type Battle, type Ev, type Memory, type Status, type TidePhase, type Unit } from '../battle';
-import { autoOrders, autoShouldStop, battleBag, foesUp, friendsFor, repeatOrders, Round, standing, type AutoMode, type Orders, type Standing } from '../orders';
+import { autoOrders, autoShouldStop, battleBag, commandWhy, foesUp, friendsFor, repeatOrders, Round, standing, type AutoMode, type Orders, type Standing } from '../orders';
 import { backdropFor, type Backdrop } from '../battleground';
 import { battleSong } from '../battlesong';
 import { mechBrace } from '../bossmech';
@@ -861,7 +862,8 @@ export class BattleScene extends Phaser.Scene {
     for (;;) {
       const cmds = ['Attack', 'Skill', 'Item', 'Defend', 'Run'];
       const bag = battleBag(this.b, st, this.round.orders, i);
-      const rows = cmds.map((c, k) => ({ label: c, disabled: (k === 4 && !this.b.canRun) || (k === 2 && !bag.length) }));
+      const why = cmds.map((c) => commandWhy(this.b, c.toLowerCase(), bag));
+      const rows = cmds.map((label, k) => ({ label, disabled: !!why[k] }));
       this.showBack(this.round.canBack);
       // Auto, All out and Repeat are offered at the start of a round, before anyone has chosen
       this.showRoundButtons(first);
@@ -877,6 +879,7 @@ export class BattleScene extends Phaser.Scene {
         w: 82,
         maxRows: 5,
         row: CMD_ROW,
+        refuse: (k) => this.message(why[k]),
         outside: (x, y) => {
           if (!first) return undefined;
           if (this.autoBtn.visible && this.inRect(this.autoRect, x, y)) return -2;
@@ -887,6 +890,7 @@ export class BattleScene extends Phaser.Scene {
       });
       this.input.keyboard?.off('keydown', key);
       this.showRoundButtons(false);
+      this.message('');
       if (pick === -2) return 'auto';
       if (pick === -3) return 'repeat';
       if (pick === -4) return 'allout';
@@ -1540,6 +1544,7 @@ export class BattleScene extends Phaser.Scene {
     // chapter 10: how many eyes are open, and someone in its jaws
     if (u.m?.eyes) keys.unshift('eyes');
     if (u.m?.gulp) keys.unshift('swallow');
+    sawIcons(game(), this.gone[idx] && side === 'hero' ? ['inside'] : keys);
     const big = (k: string) => k === 'charge' || k === 'shell' || k === 'barrier' || k === 'blades' || k === 'mirror' || k === 'rewind' || k === 'echo' || k === 'swallow';
     const count = (x: number, y: number, scale: number, depth: number, n = st.doom) =>
       v.counts.push(this.add.bitmapText(x, y, FONT, `${n}`).setOrigin(1, 0.5).setScale(scale).setTint(COLORS.gold).setDepth(depth));

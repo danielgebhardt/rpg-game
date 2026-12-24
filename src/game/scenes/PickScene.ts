@@ -9,6 +9,7 @@ import { HERO_IDS, HEROES } from '../../noon/data/heroes';
 import { latest } from '../../noon/save';
 import { COLORS, drawWindow } from '../../ui/ui';
 import { sfx, unlockAudio } from '../audio';
+import { menuKey } from '../keys';
 import { applySettings } from '../session';
 import { latestSave } from '../state';
 
@@ -71,12 +72,13 @@ export class PickScene extends Phaser.Scene {
       else this.go(p.y < mid ? 0 : 1);
     });
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        this.sel = e.key === 'ArrowUp' ? 0 : 1;
+      const k = menuKey(e);
+      if (k === 'up' || k === 'down') {
+        this.sel = k === 'up' ? 0 : 1;
         sfx('cursor');
         this.mark();
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.flip(this.sel === 0 ? 1 : 2);
-      else if (['Enter', ' ', 'z', 'Z'].includes(e.key)) this.go(this.sel);
+      } else if (k === 'left' || k === 'right') this.flip(this.sel === 0 ? 1 : 2);
+      else if (k === 'ok') this.go(this.sel);
     });
 
     // another screen shape: draw it again. Coming back from the second game's page can bring this one back as it was left.
