@@ -2,7 +2,7 @@
 import { SKILLS } from '../src/noon/data/skills';
 import { act, canAct, canUse, canWait, current, inShade, shadeAt, startBattle, type Action, type Battle, type Unit } from '../src/noon/rules/battle';
 import { allOutAct } from '../src/noon/rules/auto';
-import { HEROES } from '../src/noon/data/heroes';
+import { HEROES, HERO_IDS } from '../src/noon/data/heroes';
 import { newGame, newHero, type Hero, type NoonState } from '../src/noon/rules/state';
 
 export function seeded(seed: number) {
@@ -88,4 +88,10 @@ export function many(make: () => NoonState, troop: string, sharp: boolean, n = 6
   const won = rs.filter((r) => r.result === 'win');
   const mean = (f: (r: (typeof rs)[0]) => number) => won.reduce((s, r) => s + f(r), 0) / Math.max(1, won.length);
   return { wins: won.length, hp: mean((r) => r.hp), low: mean((r) => r.low), falls: mean((r) => r.falls), turns: mean((r) => r.turns), stuck: rs.filter((r) => !r.result).length };
+}
+
+/** A party for trying out rules: level 10, a few skills into every calling. */
+export function trialState(): NoonState {
+  const cp = { warrior: 400, mage: 600, cleric: 600, thief: 400, lancer: 400, bellringer: 400 };
+  return { ...newGame(), party: HERO_IDS.map((id) => newHero(id, 10, { ...cp })), inv: { strongtonic: 4, coolwater: 3, bitterleaf: 3, smelling: 2 }, gold: 0 };
 }

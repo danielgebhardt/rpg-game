@@ -45,13 +45,15 @@ export const press = (label: string) => page.evaluate((label) => {
   all.at(-1)?.click();
   return all.length > 0;
 }, label);
+/** Every word on the screen. */
+export const words = () => page.evaluate(() => (window as any).__flat?.words() ?? [...document.querySelectorAll('#ui > *')].filter((e) => !e.matches('.leaving, .stale')).map((e) => e.textContent).join(' | ')) as Promise<string>;
 export const until = (f: string, what: string, timeout = 20_000) => page.waitForFunction(f, undefined, { timeout }).catch(() => fail(`timed out: ${what}`));
 
-/** What has the player's attention: text to read ('say'), a list ('choose') or nothing (''). */
+/** What has the player's attention: text or a card to read ('say'), a list ('choose') or nothing (''). */
 export const TOP = FLAT ? 'window.__flat.top()' : `(() => {
   if (!window.__rpg?.ui.busy) return '';
-  const up = [...document.querySelectorAll('#ui .say-layer, #ui .list')].filter((e) => !e.closest('.leaving, .ghost, .stale'));
-  return up.at(-1)?.matches('.say-layer') ? 'say' : 'choose';
+  const up = [...document.querySelectorAll('#ui .say-layer, #ui .results, #ui .list')].filter((e) => !e.closest('.leaving, .ghost, .stale'));
+  return up.at(-1)?.matches('.say-layer, .results') ? 'say' : 'choose';
 })()`;
 export const top = (what: 'say' | 'choose', why: string, timeout?: number) => until(`${TOP} === '${what}'`, why, timeout);
 export const look = () => page.evaluate(([top]) => {

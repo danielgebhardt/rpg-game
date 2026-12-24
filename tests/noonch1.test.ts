@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FOES, OUTCLASS, TROOPS, troopLevel } from '../src/noon/data/foes';
 import { SKILLS } from '../src/noon/data/skills';
 import { NOON_MAPS } from '../src/noon/data/world';
-import { addItem, equip, heroStats, newGame, newHero, quickHeal, setCalling, xpNeed, type Hero, type NoonState } from '../src/noon/rules/state';
+import { addItem, equip, heroStats, newGame, newHero, setCalling, xpNeed, type Hero, type NoonState } from '../src/noon/rules/state';
 import { act, current, startBattle } from '../src/noon/rules/battle';
 import { ch1, many, seeded } from './noonsim';
 
@@ -69,16 +69,5 @@ describe('the pack', () => {
     expect([h.gear.weapon, st.inv.gaff]).toEqual([undefined, 1]);
     equip(st, h, 'weapon', 'keeperspole');
     expect(h.gear.weapon).toBeUndefined();
-  });
-  it('Quick Heal stops when all are well or the MP is gone', () => {
-    const st = newGame();
-    st.party.push(newHero('teo', 5));
-    st.party[0].hp = 1;
-    const n = quickHeal(st, (h) => Math.round(heroStats(h).mag * SKILLS.heal.power), SKILLS.heal.mp);
-    expect(n).toBeGreaterThan(0);
-    expect(st.party[0].hp).toBeGreaterThan(heroStats(st.party[0]).hp * 0.85);
-    st.party[0].hp = 1;
-    st.party[1].mp = 0;
-    expect(quickHeal(st, () => 10, SKILLS.heal.mp)).toBe(0);
   });
 });

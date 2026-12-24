@@ -22,7 +22,7 @@ export const HELP_LESSONS: { title: string; text: string }[] = [
   { title: 'Charms', text: 'Each one is a rule of its own, and each hero carries one. Sea glass makes a charm stronger, at a campfire.' },
   { title: 'Campfires', text: 'Rest, save, change callings, and talk. A mark over the fire says that somebody would like a word. A talk can teach two heroes a duet.' },
 ];
-/** The status icons in battle . `met`: only after this flag. */
+/** The status icons in battle. `met`: only after this flag. */
 export const HELP_ICONS: { icon: string; name: string; text: string; met?: string }[] = [
   { icon: 'poison', name: 'Poison', text: 'Loses some HP at each of its turns. It ends with the battle.' },
   { icon: 'sleep', name: 'Asleep', text: 'Loses turns until it wakes, or is hit.' },

@@ -1,14 +1,35 @@
 /**
- * The Long Noon's opening screen, menus and test battles in a phone-sized browser: each kind of move, Auto, a boss fight,
- * callings, every page of the menu, and that the first game's saves are left alone.
+ * The Long Noon's opening screen, the menu of a new game and two battles in a phone-sized browser: each kind of move, Auto, a
+ * boss fight, and that the first game's saves are left alone. The menus of a party that has been about: noonmenus.ts.
  * Needs `npm run build` and `npx tsx scripts/experiments.ts` first.
  */
 import { sleep } from './lib';
-import { HOME, TOP, back, enter, fail, finish, key, leave, look, page, press, settle, shot, srv, top, until } from './noonplay';
+import { newHero, rest } from '../src/noon/rules/state';
+import { FLAT, HOME, TOP, enter, fail, finish, key, leave, look, page, press, settle, shot, top, until, words } from './noonplay';
 
 const MENU = `window.__rpg.battle.on && !window.__rpg.battle.b.over && ${TOP} === 'choose'`;
 const battle = <T,>(f: string) => page.evaluate((f) => (0, eval)(`((b) => ${f})(window.__rpg.battle)`), f) as Promise<T>;
-const words = () => page.evaluate(() => (window as any).__flat?.labels().join(' ') ?? document.querySelector('#ui')!.textContent!);
+const ALL = FLAT ? 'window.__flat.words()' : `document.querySelector('#ui').textContent`;
+const cp = { warrior: 400, mage: 600, cleric: 600, thief: 400, lancer: 400, bellringer: 400 };
+const PARTY = (['maris', 'smudge', 'teo', 'juno'] as const).map((id) => rest(newHero(id, 10, { ...cp })));
+/** Four heroes of level 10 against a troop, losing allowed. */
+const fight = (troop: string) => page.evaluate(([troop, party]) => {
+  const r = (window as any).__rpg;
+  Object.assign(r.noon(), { party, inv: { strongtonic: 4, coolwater: 3, bitterleaf: 3 } });
+  for (const id of ['strip', 'sun', 'shade', 'wait', 'push']) if (!r.noon().flags.includes(`taught:${id}`)) r.noon().flags.push(`taught:${id}`);
+  r.noonScripts.e2eFight = async (c: any) => void (await c.battle(troop, { loseOk: true }));
+  void r.world.run('e2eFight');
+}, [troop, PARTY] as const).then(async () => {
+  for (let i = 0; i < 80 && !(await page.evaluate(MENU)); i++) {
+    if ((await look()).top === 'say') await key('Enter');
+    await sleep(50);
+  }
+});
+/** Reads the card at the end, and is back on the map. */
+async function closed() {
+  const s = await settle();
+  if (s.dial) fail('the fight never closed');
+}
 
 /** Fights on with a button until the battle is over; it hands the turn back when things go wrong. */
 async function toTheEnd(button: string) {
@@ -26,25 +47,30 @@ await finish(async () => {
   await shot('1-open');
 
   await top('choose', 'the title menu');
-  await press('Test battles');
-  await sleep(100);
+  if ((await words()).includes('Test battles')) fail('the test battles are still on the title');
+  await enter('New Game');
+  await settle();
+  const st = await page.evaluate(() => ({ ...(window as any).__rpg.noon() }));
+  if (st.party.length !== 1) fail('a new game starts with somebody else in it');
+  console.log('ok: opening screen and a new game');
 
-  // callings: the first hero's second calling changes
-  await press('Callings');
-  await sleep(80);
-  await shot('3-callings');
-  await key('Enter');
-  await sleep(80);
-  await shot('4-change');
-  await key('Escape', 'Escape', 'Escape');
-  await sleep(80);
-  console.log('ok: opening screen and callings');
+  // the menu of a game that has hardly begun: every entry opens and closes
+  await key('x');
+  await top('choose', 'the menu');
+  if (/Charms|Map & travel|Heal all/.test(await words())) fail('the menu has entries for things not met yet');
+  for (const p of ['Items', 'Quests', 'Save', 'Settings', 'Help']) {
+    await press(p);
+    await sleep(80);
+    await shot(`menu-${p.toLowerCase()}`);
+    await key('Escape');
+    await until(`${ALL}.includes('Settings') && ${ALL}.includes('Help')`, `the menu after ${p}`);
+  }
+  await leave();
+  if ((await look()).title) fail('left the game by backing out of the menu');
+  console.log('ok: every page of the first menu');
 
-  // the first fight: a skill, Wait, then Auto
-  await top('choose', 'the title menu again');
-  await press('Test battles');
-  await sleep(80);
-  await press('Dune pack');
+  // a fight: a skill, Wait, then Auto
+  await fight('pack');
   await until(MENU, 'first turn');
   await shot('5-battle');
   await press('Skill');
@@ -59,45 +85,21 @@ await finish(async () => {
   await press('Wait');
   await until(MENU, 'a turn after waiting');
   await toTheEnd('Auto');
-  for (let i = 0; i < 40 && (await battle<boolean>('b.on')); i++) await key('Enter'), await sleep(60);
-  if (await battle<boolean>('b.on')) fail('the fight never closed');
+  await closed();
   console.log('ok: skill, Wait, Auto');
 
-  // the boss, all out, to the end whichever way it goes
-  await top('choose', 'test battles again');
-  await press('Boss: The Gnomon');
-  for (let i = 0; i < 40 && !(await page.evaluate(MENU)); i++) await key('Enter'), await sleep(60);
+  // a boss, all out, to the end whichever way it goes
+  await fight('gnomon');
+  await until(MENU, 'first turn against the boss');
   await shot('8-boss');
+  // hardy enough to be there when it winds up
+  await battle('b.b.heroes.forEach((h) => (h.hp = h.mhp = 2000))');
   await press('All out');
   await until(`window.__rpg.battle.shown.foe[0].charging`, 'the boss to wind up', 60_000);
   await shot('9-windup');
   await toTheEnd('All out');
-  for (let i = 0; i < 40 && (await battle<boolean>('b.on')); i++) await key('Enter'), await sleep(60);
+  await closed();
   console.log('ok: a boss from start to finish');
-
-  // a new game: every page of the menu
-  await sleep(200);
-  await back();
-  await enter('New Game');
-  await settle();
-  const st = await page.evaluate(() => ({ ...(window as any).__rpg.noon() }));
-  if (st.party.length !== 1) fail('a new game starts with somebody else in it');
-  await page.evaluate(() => { const r = (window as any).__rpg; r.noon().gold = 5000; });
-  await key('x');
-  await top('choose', 'the menu');
-  for (const p of ['Items', 'Skills', 'Gear', 'Heroes', 'Quests', 'Settings']) {
-    if (!(await words()).includes(p)) continue;
-    await press(p);
-    await sleep(60);
-    await shot(`menu-${p.toLowerCase()}`);
-    await key('Escape');
-    if (p === 'Skills' || p === 'Gear' || p === 'Heroes') await sleep(60);
-    if (!(await words()).includes('Settings')) await key('Escape');
-    await top('choose', `the menu after ${p}`);
-  }
-  await leave();
-  if ((await look()).title) fail('left the game by backing out of the menu');
-  console.log('ok: every page of the menu');
 
   if ((await page.evaluate(() => localStorage.getItem('dawnshard.save.v1'))) !== '{"keep":"me"}') fail('the first game\'s save was touched');
 });

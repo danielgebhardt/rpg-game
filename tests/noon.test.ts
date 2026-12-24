@@ -8,8 +8,8 @@ import { NOON_SONGS, noonBattleSong } from '../src/noon/songs';
 import { act, canAct, current, forecast, shadeAt, skillCost, startBattle, type Battle, type Unit } from '../src/noon/rules/battle';
 import { allOutAct, repeatAct } from '../src/noon/rules/auto';
 import { CHARMS, MAX_RANK } from '../src/noon/data/charms';
-import { carry, gainCp, heroSkills, newHero, setCalling, strengthen, trialState } from '../src/noon/rules/state';
-import { choose, many, seeded } from './noonsim';
+import { carry, gainCp, heroSkills, newHero, setCalling, strengthen } from '../src/noon/rules/state';
+import { choose, many, seeded, trialState } from './noonsim';
 
 /** Plays until it is a waking hero's turn. */
 function toHero(b: Battle, id?: string): Unit {
