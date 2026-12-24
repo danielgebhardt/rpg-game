@@ -136,6 +136,7 @@ describe('people', () => {
       if (ch(4)) flags.push('ch5_start', 'long_night');
       for (const n of [5, 6, 7, 8, 9]) if (ch(n)) flags.push(`ch${n + 1}_start`);
       const late = flags.includes('beat_wyrm') ? ['long_night_over'] : [];
+      if (ch(10)) late.push('game_clear');
       states.push({ name: `${ORDER[i - 1]} + ${side.length}`, st: withFlags(...flags, ...late, ...side) });
     }
 
@@ -146,11 +147,14 @@ describe('people', () => {
 
   it('nobody stands in two places at once', () => {
     const wrong = new Set<string>();
-    for (const { name, st } of states)
-      for (const [who, ids] of Object.entries(PEOPLE)) {
-        const at = Object.values(MAPS).filter((m) => !shut(st, m)).flatMap((m) => m.npcs.filter((n) => ids.includes(n.id) && there(st, n)).map(() => m.id));
-        if (at.length > 1) wrong.add(`${who} at ${at.join(' and ')} (after ${name})`);
-      }
+    const who = new Map(Object.entries(PEOPLE).flatMap(([w, ids]) => ids.map((id) => [id, w] as const)));
+    const maps = Object.values(MAPS).map((m) => ({ m, known: m.npcs.filter((n) => who.has(n.id)) })).filter(({ known }) => known.length);
+    for (const { name, st } of states) {
+      const at = new Map<string, string[]>();
+      for (const { m, known } of maps)
+        if (!shut(st, m)) for (const n of known) if (there(st, n)) at.set(who.get(n.id)!, [...(at.get(who.get(n.id)!) ?? []), m.id]);
+      for (const [w, places] of at) if (places.length > 1) wrong.add(`${w} at ${places.join(' and ')} (after ${name})`);
+    }
     expect([...wrong]).toEqual([]);
   });
 
