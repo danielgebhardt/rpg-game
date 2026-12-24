@@ -23,9 +23,6 @@ const ROWS = [
   '..~~~~~~~~~~~~~~~~~..', '.T.~~~~~~~~~~~~~~..T.', '...,.~~~~~~~~~~~.....', 'T.,,....~~~~......,.T', '..b........,.....b...', '.T..,...........,..T.', '........,............', '.b.....,.......,...b.',
 ];
 
-/** The game to play, or the test battles. */
-export type Pick = NoonState | 'trial';
-
 export class TitleView {
   on = false;
   anim = new Anim();
@@ -103,7 +100,7 @@ function saveCard(st: NoonState) {
   return c;
 }
 
-export async function titleMenu(ui: UI, version: string, lost: boolean): Promise<Pick> {
+export async function titleMenu(ui: UI, version: string, lost: boolean): Promise<NoonState> {
   const el = ui.root.appendChild(h('div', 'title noon'));
   el.append(h('h1', 'logo', 'DAWNSHARD II'), h('p', 'tagline', 'The Long Noon'), h('div', 'version', version));
   playMusic('noonTitle');
@@ -118,7 +115,7 @@ export async function titleMenu(ui: UI, version: string, lost: boolean): Promise
       const menu = el.appendChild(h('div', 'title-menu'));
       const host = menu.appendChild(h('div', 'panel'));
       if (mine) menu.append(saveCard(mine));
-      const opts = [...(mine ? ['Continue'] : []), 'New Game', ...(mine ? [] : ['Bring in a game']), 'Test battles', 'Look', 'Other game'];
+      const opts = [...(mine ? ['Continue'] : []), 'New Game', ...(mine ? [] : ['Bring in a game']), 'Look', 'Other game'];
       const r = opts[await ui.choose(opts.map((label) => ({ label, right: label === 'Look' ? LOOK_NAME.hd2d : undefined })), { host, cancel: false })];
       menu.remove();
       unlockAudio();
@@ -140,7 +137,6 @@ export async function titleMenu(ui: UI, version: string, lost: boolean): Promise
         if (st) return st;
       }
       if (r === 'Bring in a game') await bringInto(win);
-      if (r === 'Test battles') return 'trial';
       if (r === 'New Game' && (!mine || (await ui.ask(NEW_GAME)))) return newGame();
     }
   } finally {

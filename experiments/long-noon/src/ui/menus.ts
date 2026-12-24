@@ -1,344 +1,462 @@
-/** The Long Noon's menus in HD-2D: the field menu, the campfire, the shop, and the callings screen. */
+/** The Long Noon's menus in HD-2D: the field menu by hero, the campfire, the shop, and the callings page. What they know is src/noon/menudata.ts. */
 import { sfx } from '../../../hd2d/core/game/audio';
-import { settings, updateSettings } from '../../../hd2d/core/game/session';
+import { amounts } from '../../../hd2d/core/game/gear';
+import { controls } from '../../../../src/noon/orders';
+import { settingRows, settings, updateSettings } from '../../../hd2d/core/game/session';
 import { fmtTime } from '../../../hd2d/src/ui/fieldmenu';
-import { ICONS, type IconName } from '../../../hd2d/src/ui/icons';
-import { bar, stat } from '../../../hd2d/src/ui/screen';
+import { ICONS, STATUS_ICONS, type IconName } from '../../../hd2d/src/ui/icons';
+import { bar, HERO, Screen, stat, type Company } from '../../../hd2d/src/ui/screen';
 import { figure, portrait } from '../../../hd2d/src/ui/sprites';
-import { TAB, delay, h, leave as remove, type ChooseOpts, type Info, type Row, type UI } from '../../../hd2d/src/ui/ui';
+import { ACT, MORE, TAB, delay, h, type Row, type Tabs, type UI } from '../../../hd2d/src/ui/ui';
 import { CALLINGS, CALLING_IDS, type CallingId } from '../../../../src/noon/data/callings';
 import { CHARMS } from '../../../../src/noon/data/charms';
-import { HEROES, type Stats } from '../../../../src/noon/data/heroes';
+import { HEROES } from '../../../../src/noon/data/heroes';
 import { ITEMS, SHOPS, SLOTS, type Item, type Slot } from '../../../../src/noon/data/items';
-import { SKILLS, skillFacts, type Skill } from '../../../../src/noon/data/skills';
-import { addItem, carry, equip, has, heroDuets, heroSkills, heroStats, learned, nextSkill, quickHeal, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
+import { SKILLS, skillFacts } from '../../../../src/noon/data/skills';
+import { equip, has, heroDuets, heroSkills, heroStats, rankCost, rest, setCalling, strengthen, xpNeed, type Hero, type NoonState } from '../../../../src/noon/rules/state';
+import { asCalling, bagList, BAG_TABS, betterFor, betterForText, betterSlots, buy, callingKnows, callingLines, changes, charmRule, charmsFor, charmTaken, CP_TEXT, fits, freeCharms, gearOptions, giveCharm, haveText, healAll, healKnown, healPreview, heroName, heroNote, holder, isGear, listed, longChanges, nextRule, RANK, sell, sellPrice, SELL_TABS, shortChanges, SLOT_NAME, STATS, the, wear, wearBest, type CallingLine, type GearOption } from '../../../../src/noon/menudata';
 import { LOOK_NAME, switchLook } from '../../../../src/look';
 import { autosave } from '../../../../src/noon/save';
-import { savesMenu, toTitle, type SaveRow, type SaveWindows } from '../../../../src/noon/savemenu';
+import { savesMenu, type SaveRow, type SaveWindows } from '../../../../src/noon/savemenu';
 import { noon } from '../../../../src/noon/session';
-import { questLog } from '../../../../src/noon/story/quests';
+import { nextStep, questLog, QUEST_TABS } from '../../../../src/noon/story/quests';
+import { canLookUp, places, travelBlock, type Stop } from '../../../../src/noon/story/travel';
 import { WAIT_HERE } from '../../../../src/noon/story/ctx';
-import { castSkill, healBy, itemBlock, itemHelps, skillBlock, skillHelps, useItem } from '../../../../src/noon/useitem';
-import { HELP } from '../../../../src/noon/lessons';
+import { castSkill, itemBlock, itemNoNeed, skillBlock, skillNoNeed, useItem } from '../../../../src/noon/useitem';
+import { HELP_ICONS, HELP_LESSONS } from '../../../../src/noon/lessons';
 
-const NAMES: [string, keyof Stats][] = [['HP', 'hp'], ['MP', 'mp'], ['Attack', 'atk'], ['Magic', 'mag'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'spd']];
-const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
-/** "Attack +7, Speed −1" */
-const statLine = (it: Item) => NAMES.filter(([, k]) => it.stats?.[k]).map(([n, k]) => `${n} ${signed(it.stats![k]!)}`).join(', ');
-const changes = (a: Stats, b: Stats) => NAMES.filter(([, k]) => a[k] !== b[k]).map(([n, k]) => `${n} ${signed(b[k] - a[k])}`).join(', ');
+const GOOD = 0xa5dc7c;
+const BAD = 0xf0907a;
+const GOLD = 0xffe08a;
 const itemIcon = (it: Item) => ICONS[({ use: 'item', weapon: 'weapon', armor: 'armor', key: 'key' } as Record<string, IconName>)[it.kind]];
+const nice = (t: string) => t.replace(/-(?=\d)/g, '−').replaceAll('>', ' → ');
 
-/** Full-screen pages: a heading with Back and gold, then whatever the page needs. */
-class Pages {
-  private el = h('div', 'screen');
-  private inner = this.el.appendChild(h('div', 'screen-in'));
-  constructor(readonly ui: UI, readonly st: NoonState) {
-    ui.root.append(this.el);
-    ui.root.classList.add('paged');
-  }
-  /** Starts a new page. Back does what the cancel key does. */
-  page(title: string, sub = '', extra = '') {
-    this.inner.replaceChildren();
-    const head = this.inner.appendChild(h('div', 'head'));
-    const back = head.appendChild(h('button', 'iconbtn'));
-    back.type = 'button';
-    back.tabIndex = -1;
-    back.innerHTML = ICONS.back;
-    back.setAttribute('aria-label', 'Back');
-    back.addEventListener('click', () => this.ui.key('cancel'));
-    const t = head.appendChild(h('h2', '', title));
-    if (sub) t.append(h('small', '', sub));
-    head.appendChild(h('div', 'purse')).append(h('span', 'gold', `${this.st.gold}`), h('div', '', extra));
-  }
-  box(cls = '') {
-    return this.inner.appendChild(h('div', `panel ${cls}`));
-  }
-  close() {
-    this.ui.root.classList.remove('paged');
-    void remove(this.el, 150);
-  }
-  /** A page that is one list, described at its foot. */
-  list(rows: Row[], info: (i: number) => Info, o: Pick<ChooseOpts, 'start' | 'action' | 'keep' | 'view' | 'tabs'> = {}) {
-    return this.ui.choose(rows, { host: this.box('body'), infoHost: this.box('info'), tapSelects: true, info, ...o });
-  }
-  /** Choose a hero from full party cards. -1 = never mind. */
-  hero(title: string, sub = '', ok: (u: Hero) => boolean = () => true) {
-    this.page(title, sub);
-    const rows = this.st.party.map((u) => ({ label: HEROES[u.id].name, el: heroCard(u), disabled: !ok(u) }));
-    return this.ui.choose(rows, { host: this.box('body fit'), start: Math.max(0, rows.findIndex((r) => !r.disabled)) });
-  }
-  /** Something to read, until it is closed. */
-  read(box: HTMLElement): Promise<void> {
-    return new Promise((resolve) => {
-      const pop = this.ui.modal((k) => {
-        if (k === 'up' || k === 'down') return box.scrollBy({ top: k === 'up' ? -80 : 80 });
-        if (k !== 'cancel' && k !== 'ok') return;
-        sfx('cancel');
-        pop();
-        resolve();
-      });
-    });
-  }
-}
+const company = (st: NoonState): Company => ({
+  gold: () => st.gold,
+  heroes: () => st.party.map((u) => ({ name: heroName(u), look: u.id, dot: !!heroNote(st, u) })),
+});
+const pages = (ui: UI, st: NoonState, closable = false) => new Screen(ui, closable, company(st));
 
-/** One hero: face, name, level and callings, HP and MP. */
-function heroCard(u: Hero) {
+/** One hero: face, name, level and calling (or a note in its place), HP and MP, and a tag for good news. */
+function heroCard(u: Hero, note = '', tag = '') {
   const s = heroStats(u);
   const c = h('div', `card${u.hp <= 0 ? ' ko' : ''}`);
   c.appendChild(h('div', 'face')).append(portrait(u.id, 56));
   const who = c.appendChild(h('div', 'who'));
-  who.append(h('b', '', HEROES[u.id].name), h('span', '', `Lv ${u.level} ${CALLINGS[u.main].name}`));
+  who.append(h('b', '', heroName(u)), h('span', '', note || `Lv ${u.level} ${CALLINGS[u.main].name}`));
+  if (tag) who.append(h('br'), h('span', 'chip', tag));
   c.appendChild(h('div', 'bars')).append(stat('HP', u.hp, s.hp, 'hp'), stat('MP', u.mp, s.mp, 'mp'));
   return c;
 }
 
-/** The numbers, and with `was` which of them go up or down. */
-function statGrid(now: Stats, was?: Stats) {
-  const g = h('div', 'stats wide');
+/** The numbers of a hero; with `was`, which of them go up or down. HP and MP only where they are what changes. */
+function statGrid(u: Hero, was?: Hero, all = false) {
+  const g = h('div', `stats ${all ? 'wide' : 'five'}`);
   g.style.margin = '0';
-  for (const [n, k] of NAMES) {
-    const c = g.appendChild(h('div', !was || was[k] === now[k] ? '' : now[k] > was[k] ? 'up' : 'down'));
+  const [now, old] = [heroStats(u), heroStats(was ?? u)];
+  for (const [k, n] of all ? STATS : STATS.slice(0, 5)) {
+    const c = g.appendChild(h('div', old[k] === now[k] ? '' : now[k] > old[k] ? 'up' : 'down'));
     c.append(h('b', '', `${now[k]}`), n);
   }
   return g;
 }
 
+/** Choose a hero from full party cards. `why` says why one can't be picked, `note` what it would do for them. */
+function pickHero(s: Screen, st: NoonState, title: string, sub: string, why: (u: Hero) => string = () => '', note?: (u: Hero) => string) {
+  s.page(title, sub);
+  const rows = st.party.map((u): Row => ({ label: heroName(u), el: heroCard(u, why(u) || note?.(u)), disabled: !!why(u) }));
+  return s.choose(rows, { host: s.box('body fit'), start: Math.max(0, rows.findIndex((r) => !r.disabled)) });
+}
+
 export const saveRow = ({ label, sub, save }: SaveRow): Row => (save ? { label, sub: `${save.place}, Lv ${save.level}`, right: fmtTime(save.time) } : { label, sub: sub?.replace(/^./, (c) => c.toUpperCase()) });
-/** The windows of the save lists (savemenu.ts), as this look draws them. */
-export const saveWindows = (ui: UI): SaveWindows => ({
+/** The windows of the save lists (savemenu.ts), as this look draws them: on the page `s`, if there is one. */
+export const saveWindows = (ui: UI, s?: Screen): SaveWindows => ({
   ask: (t) => ui.ask(t),
   say: (t) => ui.say(t),
   toast: (t) => ui.toast(t),
-  pick: (rows, title, start, must) => ui.choose(rows.map(saveRow), { title, start, cancel: !must }),
+  pick: (rows, title, start, must) => {
+    if (!s) return ui.choose(rows.map(saveRow), { title, start, cancel: !must });
+    s.page(title);
+    return s.choose(rows.map(saveRow), { host: s.box('body fit'), start, cancel: !must });
+  },
 });
 
-export async function fieldMenu(ui: UI, place: string): Promise<'title' | void> {
+/** Where the menu was left, so it opens there again: a hero's tab, and the entry of the first page. */
+const left = { tab: 0, row: '' };
+
+/** Resolves as 'title', or as the place to travel to. */
+export async function fieldMenu(ui: UI, place: string): Promise<'title' | Stop | void> {
   const st = noon();
   sfx('confirm');
-  const p = new Pages(ui, st);
+  const s = pages(ui, st, true);
   try {
-    for (let start = 0; ; ) {
-      p.page(place, '', `Time ${fmtTime(st.playtime)}`);
-      // the party, for a look: a tap on a hero opens their page
-      const party = p.box('party');
-      let tapped = -1;
-      st.party.forEach((u, i) => {
-        const b = party.appendChild(h('button', 'row'));
-        b.type = 'button';
-        b.tabIndex = -1;
-        b.append(heroCard(u));
-        b.addEventListener('click', () => {
-          tapped = i;
-          ui.key('cancel');
-        });
-      });
-      const opts: [string, IconName][] = [
-        ['Items', 'item'], ...(st.party.some((u) => heroSkills(u).includes('heal')) ? ([['Quick Heal', 'heal']] as [string, IconName][]) : []), ['Skills', 'skill'], ['Gear', 'equip'],
-        ...(Object.keys(st.charms).length ? ([['Charms', 'accessory']] as [string, IconName][]) : []), ['Heroes', 'status'], ['Quests', 'quests'], ['Save', 'save'], ['Settings', 'settings'], ['Help', 'quests'], ['Title', 'run'],
+    for (;;) {
+      s.page(place, '', `Time ${fmtTime(st.playtime)}`, false);
+      // messages at the foot, clear of the party's HP
+      ui.root.classList.add('home');
+      const next = nextStep(st);
+      if (next) s.box('next').append(h('b', '', 'Next'), next.text);
+      const party = s.box('party');
+      const heal = healPreview(st);
+      const free = freeCharms(st).length;
+      const paid = questLog(st).filter((q) => q.reward).length;
+      const opts: Row[] = [
+        ...(healKnown(st) ? [{ label: 'Heal all', icon: ICONS.heal, right: heal.mp ? `${heal.mp} MP` : '', disabled: !!heal.why }] : []),
+        { label: 'Items', icon: ICONS.item },
+        ...(Object.keys(st.charms).length ? [{ label: 'Charms', icon: ICONS.accessory, tag: free ? `${free}` : undefined }] : []),
+        { label: 'Quests', icon: ICONS.quests, tag: paid ? `${paid}` : undefined },
+        ...(canLookUp(st) ? [{ label: 'Map & travel', icon: ICONS.map }] : []),
+        { label: 'Save', icon: ICONS.save },
+        { label: 'Settings', icon: ICONS.settings },
+        { label: 'Help', icon: ICONS.help },
       ];
-      const r = await ui.choose(opts.map(([label, i]) => ({ label, icon: ICONS[i] })), { host: p.box('body fit'), cls: 'menu-grid', cols: 2, start });
-      if (tapped >= 0) {
-        await heroPage(p, tapped);
+      const heroes = st.party.map((u): Row => ({ label: heroName(u), el: heroCard(u, '', heroNote(st, u)), host: party }));
+      const n = heroes.length;
+      const at = opts.findIndex((o) => o.label === left.row && !o.disabled);
+      const r = await s.choose([...heroes, ...opts], { host: s.box('body fit'), cls: 'menu-grid', cols: 2, start: n + Math.max(0, at) });
+      ui.root.classList.remove('home');
+      if (r < 0) return;
+      if (r < n) {
+        await heroPage(s, st, r);
         continue;
       }
-      if (r < 0) return;
-      start = r;
-      switch (opts[r][0]) {
-        case 'Items': await items(p); break;
-        case 'Quick Heal': {
-          const n = quickHeal(st, (u) => healBy(SKILLS.heal, u), SKILLS.heal.mp);
-          sfx(n ? 'heal' : 'bump');
-          ui.toast(n ? `Healed, with ${n} cast${n > 1 ? 's' : ''}.` : 'Nobody needs it, or no MP.');
+      left.row = opts[r - n].label;
+      switch (left.row) {
+        case 'Heal all': {
+          ui.root.classList.add('home');
+          const { casts, mp } = healAll(st);
+          sfx(casts ? 'heal' : 'bump');
+          ui.toast(casts ? `Healed for ${mp} MP.` : heal.why);
           break;
         }
-        case 'Skills': await skills(p); break;
-        case 'Gear': await gear(p); break;
-        case 'Charms': await charms(p); break;
-        case 'Heroes': {
-          const who = await p.hero('Heroes', 'Look at whom?');
-          if (who >= 0) await heroPage(p, who);
+        case 'Items': await items(s, st); break;
+        case 'Charms': await charms(s, st); break;
+        case 'Quests': await quests(s, st); break;
+        case 'Map & travel': {
+          const to = await mapPage(s, st);
+          if (to) return to;
           break;
         }
-        case 'Quests': await quests(p); break;
         case 'Save':
-          if (await savesMenu(saveWindows(ui))) return 'title';
+          if (await savesMenu(saveWindows(ui, s))) return 'title';
           break;
-        case 'Settings': await options(p); break;
-        case 'Help':
-          for (const l of HELP) await ui.say(l);
-          break;
-        case 'Title':
-          if (await toTitle(saveWindows(ui))) return 'title';
+        case 'Settings': await options(s); break;
+        case 'Help': await helpPage(s, st);
       }
     }
   } finally {
-    p.close();
+    ui.root.classList.remove('home');
+    s.close();
   }
 }
 
-async function items(p: Pages) {
-  const { st, ui } = p;
-  for (let at = 0; ; ) {
-    const order = ['use', 'weapon', 'armor', 'key'];
-    const ids = Object.keys(st.inv).sort((a, b) => order.indexOf(ITEMS[a].kind) - order.indexOf(ITEMS[b].kind));
-    if (!ids.length) return ui.toast('Your bag is empty.');
-    p.page('Items');
-    const why = (it: Item) => itemBlock(st, it);
-    const r = await p.list(ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: !!why(ITEMS[i]) })), (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: [statLine(ITEMS[ids[i]]), why(ITEMS[ids[i]])].filter(Boolean).join('\n') }), { start: Math.min(at, ids.length - 1), action: 'Use' });
+/** The bag: a tab for things to use, one for gear and one for key items. */
+async function items(s: Screen, st: NoonState) {
+  const view = { top: 0 };
+  for (let at = 0, tab = 0; ; ) {
+    const ids = bagList(st, tab);
+    s.page('Items');
+    const why = (id: string) => (tab === 0 ? itemBlock(st, ITEMS[id]) : '');
+    const r = await s.choose(
+      ids.map((i) => ({ label: ITEMS[i].name, right: `×${st.inv[i]}`, icon: itemIcon(ITEMS[i]), disabled: !!why(i), tag: betterFor(st, i).length ? 'Better' : undefined })),
+      {
+        host: s.box('body'), infoHost: s.info(), start: Math.min(at, Math.max(0, ids.length - 1)), view, tapSelects: true, action: ['Use', 'Equip', ''][tab],
+        tabs: { names: BAG_TABS.map((t) => t.name), at: tab, dim: BAG_TABS.map((_, i) => !bagList(st, i).length), none: BAG_TABS[tab].none },
+        info: (i) => ({ head: ITEMS[ids[i]].name, text: ITEMS[ids[i]].desc, facts: why(ids[i]) || betterForText(st, ids[i]) }),
+      },
+    );
     if (r < 0) return;
-    at = r;
-    const it = ITEMS[ids[r]];
-    const who = await p.hero(it.name, 'Use it on whom?', (u) => itemHelps(it, u));
-    if (who < 0) continue;
-    const u = st.party[who];
-    const s = heroStats(u);
-    useItem(st, it, u);
-    sfx('heal');
-    ui.toast(`${HEROES[u.id].name}: HP ${u.hp}/${s.hp}, MP ${u.mp}/${s.mp}`);
-  }
-}
-
-async function skills(p: Pages) {
-  const { st, ui } = p;
-  const who = await p.hero('Skills', 'Whose skills?', (u) => u.hp > 0);
-  if (who < 0) return;
-  const u = st.party[who];
-  for (let at = 0; ; ) {
-    const sk = [...heroSkills(u), ...heroDuets(st, u)].map((id) => SKILLS[id]);
-    const why = (s: Skill) => skillBlock(st, u, s);
-    p.page(`${HEROES[u.id].name}'s skills`, `MP ${u.mp}/${heroStats(u).mp}`);
-    const r = await p.list(sk.map((s) => ({ label: s.name, right: `${s.mp} MP`, disabled: !!why(s) })), (i) => ({ head: sk[i].name, text: sk[i].desc, facts: `${skillFacts(sk[i])}. ${why(sk[i])}` }), { start: at, action: 'Cast' });
-    if (r < 0) return;
-    at = r;
-    const s = sk[r];
-    const t = s.target === 'allies' ? undefined : await p.hero(s.name, 'Cast it on whom?', (x) => skillHelps(s, x));
-    if (t !== undefined && t < 0) continue;
-    const to = castSkill(st, u, s, t === undefined ? undefined : st.party[t]);
-    sfx('heal');
-    ui.toast(to.map((x) => `${HEROES[x.id].name}: HP ${x.hp}/${heroStats(x).hp}`).join('\n'));
-  }
-}
-
-async function gear(p: Pages) {
-  const { st, ui } = p;
-  const who = await p.hero('Gear', 'Whose gear?');
-  if (who < 0) return;
-  const u = st.party[who];
-  const LABEL: Record<Slot, string> = { weapon: 'Weapon', armor: 'Armor' };
-  for (let at = 0; ; ) {
-    p.page(HEROES[u.id].name, `Level ${u.level} ${CALLINGS[u.main].name}`);
-    p.box('sheet').append(statGrid(heroStats(u)));
-    const s = await ui.choose(SLOTS.map((k) => ({ label: ITEMS[u.gear[k] ?? '']?.name ?? 'Nothing', sub: LABEL[k], icon: ICONS[k], right: '›' })), { host: p.box('body fit'), start: at });
-    if (s < 0) return;
-    at = s;
-    const slot = SLOTS[s];
-    const ids = [...Object.keys(st.inv).filter((i) => ITEMS[i].kind === slot), ...(u.gear[slot] ? [''] : [])];
-    if (!ids.length) {
-      sfx('bump');
-      ui.toast('Nothing in the bag for that.');
+    if (r >= TAB) {
+      tab = r - TAB;
+      at = view.top = 0;
       continue;
     }
-    const was = heroStats(u);
-    const then = (id: string) => heroStats({ ...u, gear: { ...u.gear, [slot]: id || undefined } });
-    const main = slot === 'weapon' ? 'atk' : 'def';
-    p.page(`${HEROES[u.id].name}'s ${slot}`, `Now: ${ITEMS[u.gear[slot] ?? '']?.name ?? 'nothing'}`);
-    const grid = p.box('sheet');
-    const r = await p.list(ids.map((id) => {
-      const d = then(id)[main] - was[main];
-      return { label: id ? ITEMS[id].name : 'Take it off', icon: id ? ICONS[slot] : ICONS.close, right: d ? `${signed(d)} ${main.toUpperCase()}` : 'same' };
-    }), (i) => {
-      grid.replaceChildren(statGrid(then(ids[i]), was));
-      return { head: ids[i] ? ITEMS[ids[i]].name : 'Take it off', text: ids[i] ? ITEMS[ids[i]].desc : 'Put it back in the bag.', facts: changes(was, then(ids[i])) || 'No change.' };
-    }, { action: (i) => (ids[i] ? 'Wear' : 'Remove') });
-    if (r < 0) continue;
-    equip(st, u, slot, ids[r]);
-    sfx('buy');
+    at = r;
+    const it = ITEMS[ids[r]];
+    if (it.kind === 'key') continue;
+    if (isGear(it)) {
+      const { kind } = it;
+      const who = await pickHero(s, st, it.name, 'Who puts it on?', undefined, (u) => nice(shortChanges(changes(u, kind, it.id), 2)) || 'Same as now');
+      if (who < 0) continue;
+      equip(st, st.party[who], kind, it.id);
+      sfx('confirm');
+      s.ui.toast(`${heroName(st.party[who])} puts on ${the(it.name)}.`);
+      continue;
+    }
+    const who = await pickHero(s, st, it.name, 'Use it on whom?', (u) => itemNoNeed(it, u));
+    if (who < 0) continue;
+    const u = st.party[who];
+    useItem(st, it, u);
+    sfx('heal');
+    s.ui.toast(`${heroName(u)}: HP ${u.hp}/${heroStats(u).hp}, MP ${u.mp}/${heroStats(u).mp}`);
   }
 }
 
-const RANK = ['', 'I', 'II', 'III'];
-const holder = (st: NoonState, id: string) => st.party.find((u) => u.charm === id);
-const charmRow = (st: NoonState, id: string): Row => ({ label: `${CHARMS[id].name} ${RANK[st.charms[id]]}`, icon: ICONS.accessory, right: holder(st, id) ? HEROES[holder(st, id)!.id].name : '' });
-const charmRule = (st: NoonState, id: string, rank = st.charms[id]) => CHARMS[id].rule(CHARMS[id].power[rank - 1]);
+// ------------------------------------------------------------------ a hero
 
-async function charms(p: Pages) {
-  const { st, ui } = p;
+type HeroTab = (s: Screen, st: NoonState, u: Hero, tabs: Tabs, start: number[]) => Promise<number>;
+
+/** One hero: gear and charm, skills, callings, and how they are, a tab each. The row of faces turns to the others. */
+async function heroPage(s: Screen, st: NoonState, who: number) {
+  const start = [0, 0, 0, 0];
+  for (;;) {
+    const u = st.party[who];
+    s.page(heroName(u), `${CALLINGS[u.main].name}, level ${u.level}`);
+    s.heroes(who);
+    const r = await [gearTab, skillsTab, callingsTab, statusTab][left.tab](s, st, u, { names: ['Gear', 'Skills', 'Callings', 'Status'], at: left.tab }, start);
+    if (r < 0) return;
+    if (r >= HERO) {
+      if (r !== HERO + who) start.fill(0);
+      who = r - HERO;
+    } else if (r >= TAB) left.tab = r - TAB;
+  }
+}
+
+const gearTab: HeroTab = async (s, st, u, tabs, start) => {
+  const better = betterSlots(st, u);
+  const rows: Row[] = SLOTS.map((k) => ({ label: ITEMS[u.gear[k] ?? '']?.name ?? 'Nothing', sub: SLOT_NAME[k], icon: ICONS[k], right: better.includes(k) ? 'Better in bag ›' : '›', rightColor: better.includes(k) ? GOOD : undefined }));
+  if (Object.keys(st.charms).length) {
+    const free = !u.charm && freeCharms(st).length;
+    rows.push({ label: u.charm ? CHARMS[u.charm].name : 'No charm', sub: u.charm ? charmRule(st, u.charm) : 'Charm', icon: ICONS.accessory, right: free ? 'One is free ›' : '›', rightColor: free ? GOOD : undefined });
+  }
+  rows.push({ label: 'Best gear', cls: 'act-row', disabled: !better.length });
+  const r = await s.choose(rows, { host: s.box('body fit'), start: start[0], tabs, head: statGrid(u) });
+  if (r < 0 || r >= TAB) return r;
+  start[0] = r;
+  if (rows[r].label === 'Best gear') {
+    s.ui.toast(`${heroName(u)} puts on ${listed(wearBest(st, u).map(the))}.`, 2400);
+    start[0] = 0;
+    return TAB;
+  }
+  return r < SLOTS.length ? slotPage(s, st, st.party.indexOf(u), SLOTS[r]) : charmPage(s, st, st.party.indexOf(u));
+};
+
+/** What a hero could wear in one slot, best first, with what the others are wearing. Resolves as the page to show next (see `heroPage`). */
+async function slotPage(s: Screen, st: NoonState, who: number, slot: Slot): Promise<number> {
+  for (;;) {
+    const u = st.party[who];
+    const now = u.gear[slot];
+    const opts = gearOptions(st, u, slot);
+    const owner = (o: GearOption) => (o.from && o.from !== u ? heroName(o.from) : '');
+    s.page(`${heroName(u)}'s ${slot}`, `Now: ${now ? ITEMS[now].name : 'nothing'}`);
+    s.heroes(who);
+    const r = await s.choose(
+      opts.map((o): Row => ({
+        label: o.id ? ITEMS[o.id].name : now ? 'Take it off' : 'Leave it empty',
+        sub: o.from === u ? 'Wearing' : owner(o) ? `${owner(o)} is wearing it` : undefined,
+        icon: o.id ? ICONS[slot] : ICONS.close,
+        right: nice(shortChanges(changes(u, slot, o.id), 2)) || 'same',
+        rightColor: o.gain > 0.01 ? GOOD : o.gain < -0.01 ? BAD : undefined,
+      })),
+      {
+        host: s.box('body'), infoHost: s.info(), tapSelects: true,
+        action: (i) => (opts[i].from === u || opts[i].id === now ? '' : !opts[i].id ? 'Remove' : owner(opts[i]) ? 'Swap' : 'Equip'),
+        info: (i) => {
+          const o = opts[i];
+          const swap = owner(o) ? `${owner(o)} gets ${now ? the(ITEMS[now].name) : 'nothing'} in return.` : '';
+          return { head: o.id ? ITEMS[o.id].name : now ? 'Take it off' : 'Leave it empty', text: o.id ? ITEMS[o.id].desc : now ? 'Put it back in the bag.' : 'Nothing in this slot.', facts: [o.id === now ? '' : nice(longChanges(changes(u, slot, o.id))) || 'No change.', swap].filter(Boolean).join('\n') };
+        },
+      },
+    );
+    if (r >= HERO) {
+      // the same slot, on somebody else
+      who = r - HERO;
+      continue;
+    }
+    if (r >= 0) wear(st, u, slot, opts[r]);
+    return s.closing ? -1 : HERO + who;
+  }
+}
+
+/** ◆◆◇: how strong a charm is. */
+const rankPips = (n: number) => '◆'.repeat(n) + '◇'.repeat(3 - n);
+const charmRow = (st: NoonState, id: string, right: string, rightColor?: number): Row => ({ label: CHARMS[id].name, sub: `Rank ${RANK[st.charms[id]]} ${rankPips(st.charms[id])}`, icon: ICONS.accessory, right, rightColor });
+/** The rule now, and what sea glass would make of it. */
+const charmInfo = (st: NoonState, id: string, more = '') => ({
+  head: CHARMS[id].name, text: charmRule(st, id),
+  facts: [more, nextRule(st, id) ? `At rank ${RANK[st.charms[id] + 1]}: ${nextRule(st, id)} ${rankCost(st, id)} sea glass, at a campfire.` : 'As strong as it gets.'].filter(Boolean).join('\n'),
+});
+
+/** Which charm a hero carries: their own, the free ones, then the others'. */
+async function charmPage(s: Screen, st: NoonState, who: number): Promise<number> {
+  for (;;) {
+    const u = st.party[who];
+    const ids = charmsFor(st, u);
+    s.page(`${heroName(u)}'s charm`, 'One for each hero');
+    s.heroes(who);
+    const rows = ids.map((id) => charmRow(st, id, u.charm === id ? 'Carrying' : holder(st, id) ? heroName(holder(st, id)!) : 'Free', holder(st, id) ? undefined : GOOD));
+    const r = await s.choose(rows, {
+      host: s.box('body'), infoHost: s.info(), tapSelects: true, start: 0,
+      action: (i) => (u.charm === ids[i] ? 'Put away' : holder(st, ids[i]) ? (u.charm ? 'Swap' : 'Take it') : 'Carry'),
+      info: (i) => charmInfo(st, ids[i], charmTaken(st, u, ids[i])),
+    });
+    if (r >= HERO) {
+      who = r - HERO;
+      continue;
+    }
+    if (r >= 0) {
+      s.ui.toast(giveCharm(st, u, u.charm === ids[r] ? '' : ids[r]), 2200);
+      sfx('buy');
+    }
+    return s.closing ? -1 : HERO + who;
+  }
+}
+
+const skillsTab: HeroTab = async (s, st, u, tabs, start) => {
+  const sk = [...heroSkills(u), ...heroDuets(st, u)].map((id) => SKILLS[id]);
+  const r = await s.choose(sk.map((k) => ({ label: k.name, right: `${k.mp} MP`, disabled: !!skillBlock(st, u, k), color: k.pair ? GOLD : undefined })), {
+    host: s.box('body'), infoHost: s.info(), start: start[1], tapSelects: true, tabs: { ...tabs, none: 'No skills yet.' }, action: 'Cast',
+    info: (i) => ({ head: sk[i].name, text: sk[i].desc, facts: `${skillFacts(sk[i])}. ${skillBlock(st, u, sk[i])}` }),
+  });
+  if (r < 0 || r >= TAB) return r;
+  start[1] = r;
+  const k = sk[r];
+  const t = k.target === 'allies' ? undefined : k.target === 'self' ? st.party.indexOf(u) : await pickHero(s, st, k.name, 'Cast it on whom?', (x) => skillNoNeed(k, x));
+  if (t !== undefined && t < 0) return s.closing ? -1 : TAB + 1;
+  const to = castSkill(st, u, k, t === undefined ? undefined : st.party[t]);
+  sfx('heal');
+  s.ui.toast(to.map((x) => `${heroName(x)}: HP ${x.hp}/${heroStats(x).hp}`).join('\n'));
+  return TAB + 1;
+};
+
+/** A calling in a list: how much of it is learned, what comes next, and whether it is the hero's. */
+function callingRow(c: CallingLine): Row {
+  const el = h('div', 'calling');
+  el.append(h('b', '', c.name), h('em', c.role ? 'on' : '', c.role || `${c.known} of ${c.total}`), h('small', '', c.role ? `${c.known} of ${c.total} skills. ${c.next}` : c.next), bar(c.share * 100, 100, 'cp'));
+  return { label: c.name, el };
+}
+
+/** The callings a hero can take up and how far along each is. They are changed at a campfire. */
+const callingsTab: HeroTab = async (s, st, u, tabs, start) => {
+  const cs = callingLines(st, u);
+  const r = await s.choose(cs.map(callingRow), {
+    host: s.box('body'), infoHost: s.info(), tapSelects: true, start: start[2], tabs, action: '',
+    info: (i) => ({ head: cs[i].name, text: `${CALLINGS[cs[i].id].desc} ${callingKnows(u, cs[i].id)}`, facts: 'Callings are changed at a campfire.' }),
+  });
+  if (r < 0 || r >= TAB) return r;
+  start[2] = r;
+  return TAB + 2;
+};
+
+const statusTab: HeroTab = (s, st, u, tabs) => {
+  const d = HEROES[u.id];
+  const hs = heroStats(u);
+  const p = h('div', 'sheet');
+  const top = p.appendChild(h('div', 'hero-top'));
+  top.appendChild(h('div', 'pedestal')).append(figure(u.id, 96));
+  const bio = top.appendChild(h('div'));
+  bio.style.flex = '1';
+  bio.append(h('p', '', d.about));
+  const bars = bio.appendChild(h('div', 'bars'));
+  bars.style.cssText = 'width:100%;margin-top:8px';
+  bars.append(stat('HP', u.hp, hs.hp), stat('MP', u.mp, hs.mp, 'mp'));
+  const g = statGrid(u);
+  g.style.margin = '';
+  const xp = h('div', 'stat');
+  xp.style.cssText = 'grid-template-columns:auto 1fr;margin-bottom:14px';
+  xp.append(h('span', '', 'Next level'), h('i', '', `${(xpNeed(u.level) - u.xp).toLocaleString('en')} XP`), bar(u.xp, xpNeed(u.level), 'mp'));
+  const dl = h('dl');
+  const duets = heroDuets(st, u).map((k) => `${SKILLS[k].name}, with ${HEROES[SKILLS[k].pair!.find((x) => x !== u.id) as Hero['id']].name}`);
+  for (const [k, v] of [[d.talent.name, d.talent.desc], ['Callings', `${CALLINGS[u.main].name}, and some ${CALLINGS[u.second].name}`], ...(u.charm ? [['Charm', `${CHARMS[u.charm].name}. ${charmRule(st, u.charm)}`]] : []), ...(duets.length ? [['Duets', duets.join('; ')]] : [])]) dl.append(h('dt', '', k), h('dd', '', v));
+  p.append(g, xp, dl);
+  return s.choose([], { host: s.box('body'), head: p, tabs });
+};
+
+// ------------------------------------------------------------------ charms, quests, help, settings
+
+/** Every charm there is, who carries it, and what it does. */
+async function charms(s: Screen, st: NoonState) {
   for (let at = 0; ; ) {
     const ids = Object.keys(st.charms);
-    p.page('Charms', 'One for each hero');
-    const r = await p.list(ids.map((id) => charmRow(st, id)), (i) => ({ head: CHARMS[ids[i]].name, text: charmRule(st, ids[i]), facts: CHARMS[ids[i]].about }), { start: at, action: 'Give to…' });
+    s.page('Charms', 'One for each hero');
+    const r = await s.choose(ids.map((id) => charmRow(st, id, holder(st, id) ? heroName(holder(st, id)!) : 'Free', holder(st, id) ? undefined : GOOD)), { host: s.box('body'), infoHost: s.info(), tapSelects: true, start: at, action: 'Give to…', info: (i) => charmInfo(st, ids[i]) });
     if (r < 0) return;
     at = r;
-    const who = await p.hero(CHARMS[ids[r]].name, 'Who carries it?');
+    const who = await pickHero(s, st, CHARMS[ids[r]].name, charmRule(st, ids[r]), undefined, (u) => (u.charm === ids[r] ? 'Carries it. Tap to put it away' : u.charm ? `Has ${the(CHARMS[u.charm].name)}` : 'Has no charm'));
     if (who < 0) continue;
     const u = st.party[who];
-    // giving it to whoever has it already means putting it away
-    carry(st, u, u.charm === ids[r] ? '' : ids[r]);
+    s.ui.toast(giveCharm(st, u, u.charm === ids[r] ? '' : ids[r]), 2200);
     sfx('buy');
-    ui.toast(u.charm ? `${HEROES[u.id].name} carries the ${CHARMS[u.charm].name}.` : 'Put away.');
   }
 }
 
 /** At a campfire: sea glass for the next rank. */
-async function strengthenMenu(p: Pages) {
-  const { st, ui } = p;
+async function strengthenMenu(s: Screen, st: NoonState) {
   for (let at = 0; ; ) {
     const ids = Object.keys(st.charms);
     const glass = st.inv.seaglass ?? 0;
-    p.page('Strengthen a charm', `Sea glass: ${glass}`);
-    const r = await p.list(ids.map((id) => ({ ...charmRow(st, id), right: rankCost(st, id) ? `${rankCost(st, id)} glass` : 'Best', disabled: (rankCost(st, id) ?? Infinity) > glass })), (i) => ({
-      head: CHARMS[ids[i]].name, text: rankCost(st, ids[i]) ? `Next: ${charmRule(st, ids[i], st.charms[ids[i]] + 1)}` : 'As strong as it gets.', facts: `Now: ${charmRule(st, ids[i])}`,
-    }), { start: at, action: 'Strengthen' });
+    s.page('Strengthen charms', `You have ${glass} sea glass`);
+    const r = await s.choose(ids.map((id) => ({ ...charmRow(st, id, rankCost(st, id) ? `${rankCost(st, id)} glass` : 'Best'), disabled: (rankCost(st, id) ?? Infinity) > glass })), {
+      host: s.box('body'), infoHost: s.info(), tapSelects: true, start: at, action: (i) => `Use ${rankCost(st, ids[i])} glass`,
+      info: (i) => ({ head: CHARMS[ids[i]].name, text: nextRule(st, ids[i]) ? `Next: ${nextRule(st, ids[i])}` : 'As strong as it gets.', facts: [`Now: ${charmRule(st, ids[i])}`, (rankCost(st, ids[i]) ?? 0) > glass ? 'Not enough sea glass.' : ''].filter(Boolean).join('\n') }),
+    });
     if (r < 0) return;
     at = r;
     if (!strengthen(st, ids[r])) continue;
     sfx('levelup');
-    ui.toast(`${CHARMS[ids[r]].name} ${RANK[st.charms[ids[r]]]}!`);
+    s.ui.toast(`${CHARMS[ids[r]].name}, rank ${RANK[st.charms[ids[r]]]}!`);
   }
 }
 
-async function heroPage(p: Pages, who: number) {
-  const u = p.st.party[who];
-  const d = HEROES[u.id];
-  const s = heroStats(u);
-  p.page(d.name, `Level ${u.level}`);
-  const box = p.box('body sheet');
-  const top = box.appendChild(h('div', 'hero-top'));
-  top.appendChild(h('div', 'pedestal')).append(figure(u.id, 96));
-  const bio = top.appendChild(h('div'));
-  bio.append(h('h3', '', d.name), h('p', '', `${CALLINGS[u.main].name}, and some ${CALLINGS[u.second].name}`), h('p', '', d.about));
-  const bars = box.appendChild(h('div', 'bars'));
-  bars.style.cssText = 'width:100%;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px';
-  bars.append(stat('HP', u.hp, s.hp), stat('MP', u.mp, s.mp, 'mp'));
-  box.append(statGrid(s));
-  const xp = box.appendChild(h('div', 'stat'));
-  xp.style.cssText = 'grid-template-columns:auto 1fr;margin:14px 0';
-  xp.append(h('span', '', 'Next level'), h('i', '', `${xpNeed(u.level) - u.xp} XP`), bar(u.xp, xpNeed(u.level), 'mp'));
-  const dl = box.appendChild(h('dl'));
-  const line = (k: string, v: string) => dl.append(h('dt', '', k), h('dd', '', v));
-  line('Talent', `${d.talent.name}: ${d.talent.desc}`);
-  for (const k of ['main', 'second'] as const) {
-    const n = nextSkill(u, u[k]);
-    line(CALLINGS[u[k]].name, n ? `${SKILLS[n.skill].name} in ${n.left} CP` : 'Everything learned');
+/** The places visited, what waits at their boards, and the way to go at once. */
+async function mapPage(s: Screen, st: NoonState): Promise<Stop | undefined> {
+  const stops = places(st);
+  const why = travelBlock(st);
+  for (let start = Math.max(0, stops.findIndex((t) => t.here)); ; ) {
+    s.page('Map & travel', why || 'Pick a place to travel to');
+    const r = await s.choose(stops.map((t) => ({ label: t.name, sub: t.here ? 'You are here' : undefined, tag: t.tag || undefined })), {
+      host: s.box('body'), infoHost: s.info(), tapSelects: true, start,
+      action: (i) => (why || stops[i].here ? '' : 'Travel'),
+      info: (i) => ({ head: stops[i].name, text: stops[i].here ? 'You are here.' : why || 'You can go there at once.', facts: stops[i].note }),
+    });
+    if (r < 0) return undefined;
+    start = r;
+    if (why || stops[r].here) sfx('bump');
+    else return stops[r].stop;
   }
-  for (const k of SLOTS) line(k === 'weapon' ? 'Weapon' : 'Armor', ITEMS[u.gear[k] ?? '']?.name ?? 'None');
-  if (Object.keys(p.st.charms).length) line('Charm', u.charm ? CHARMS[u.charm].name : 'None');
-  line('Skills', heroSkills(u).map((k) => SKILLS[k].name).join(', '));
-  const duets = heroDuets(p.st, u);
-  if (duets.length) line('Duets', duets.map((k) => `${SKILLS[k].name}, with ${HEROES[SKILLS[k].pair!.find((x) => x !== u.id) as Hero['id']].name}`).join('; '));
-  await p.read(box);
 }
 
-async function quests(p: Pages) {
-  const log = questLog(p.st);
-  if (!log.length) return p.ui.toast('Nothing to do yet.');
-  p.page('Quests', `${log.filter((q) => !q.done).length} open`);
-  const host = p.box('body');
-  const infoHost = p.box('info');
-  for (let start = 0; ; ) {
+async function quests(s: Screen, st: NoonState) {
+  const log = questLog(st);
+  if (!log.length) return s.ui.toast('Nothing to do yet.');
+  const lists = QUEST_TABS.map((t) => log.filter(t.has));
+  for (let start = 0, tab = Math.max(0, lists.findIndex((l) => l.length)); ; ) {
+    const list = lists[tab];
+    s.page('Quests', `${lists[0].length + lists[1].length} open`);
     // tapping a row again does nothing more; Back closes
-    start = await p.ui.choose(log.map((q) => ({ label: q.title, right: q.done ? 'Done' : q.side ? 'Side' : 'Story', color: q.done ? 0x8d8780 : q.side ? undefined : 0xffe08a })), { host, infoHost, start, tapSelects: true, info: (i) => ({ head: log[i].title, text: log[i].text }) });
-    if (start < 0) return;
+    const r = await s.choose(list.map((q) => ({ label: q.title.replace(/^Wanted: /, ''), right: q.reward ? 'Reward' : q.side || q.done ? '' : 'Story', rightColor: GOLD })), {
+      host: s.box('body'), infoHost: s.info(), start, tapSelects: true, info: (i) => ({ head: list[i].title, text: list[i].text }),
+      tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length), none: 'Nothing here.' },
+    });
+    if (r < 0) return;
+    if (r >= TAB) {
+      tab = r - TAB;
+      start = 0;
+    } else start = r;
+  }
+}
+
+/** What the icons mean, how turns work, and the controls. */
+async function helpPage(s: Screen, st: NoonState, tab = 0) {
+  for (;;) {
+    s.page('Help');
+    const p = h('div', 'sheet');
+    if (tab === 0) for (const l of HELP_LESSONS) p.append(h('h4', 'sec', l.title), h('p', 'lesson', l.text));
+    else if (tab === 1)
+      for (const i of HELP_ICONS.filter((x) => !x.met || has(st, x.met))) {
+        const row = p.appendChild(h('div', 'helpline'));
+        row.appendChild(h('div')).innerHTML = STATUS_ICONS[i.icon];
+        row.appendChild(h('span', '', i.text)).prepend(h('b', '', i.name));
+      }
+    else
+      for (const { head, lines } of controls) {
+        p.append(h('h4', 'sec', head));
+        const dl = p.appendChild(h('dl', 'keys'));
+        for (const [what, does] of lines) dl.append(h('dt', '', what), h('dd', '', does));
+      }
+    const r = await s.choose([], { host: s.box('body'), head: p, tabs: { names: ['Lessons', 'Icons', 'Controls'], at: tab } });
+    if (r < 0) return;
+    tab = r - TAB;
   }
 }
 
@@ -355,28 +473,25 @@ async function toFlat(ui: UI) {
   await new Promise(() => {});
 }
 
-async function options(p: Pages) {
-  const on = (b: boolean) => (b ? 'On' : 'Off');
+async function options(s: Screen) {
+  const view = { top: 0 };
   for (let start = 0; ; ) {
     const c = settings();
-    p.page('Settings');
-    start = await p.ui.choose([
-      { label: 'Music', right: on(c.music) },
-      { label: 'Sound', right: on(c.sound) },
-      { label: 'Text speed', right: ['Slow', 'Normal', 'Fast', 'Instant'][c.textSpeed] },
-      { label: 'Party bar', sub: 'The party strip while exploring', right: on(c.partyBar) },
-      { label: 'Keep Auto on', sub: 'From one roaming fight to the next', right: on(!!c.keepAuto) },
-      { label: 'Minimap', sub: 'The map in the corner; tap it to enlarge', right: on(c.minimap !== false) },
-      { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0] },
-      { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: on(!!c.saver) },
+    s.page('Settings');
+    const rows = [
+      ...settingRows(),
+      { label: 'View', sub: 'How far you see; pinching the screen also works', right: VIEWS[near(c.view)][0], next: () => ({ view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }) },
+      { label: 'Battery saver', sub: 'Fewer frames, no blur, simple shadows', right: c.saver ? 'On' : 'Off', next: () => ({ saver: !c.saver }) },
       { label: 'Look', sub: 'Carry on from here in the original 2D', right: LOOK_NAME.hd2d },
-    ], { host: p.box('body fit'), start });
-    if (start < 0) return;
-    if (start === 8) {
-      await toFlat(p.ui);
-      continue;
-    }
-    updateSettings([{ music: !c.music }, { sound: !c.sound }, { textSpeed: (c.textSpeed + 1) % 4 }, { partyBar: !c.partyBar }, { keepAuto: !c.keepAuto }, { minimap: c.minimap === false }, { view: VIEWS[(near(c.view) + 1) % VIEWS.length][1] }, { saver: !c.saver }][start]);
+      { label: 'Controls', sub: 'Every tap and key', right: '›' },
+    ];
+    const r = await s.choose(rows, { host: s.box('body fit'), start, view });
+    if (r < 0) return;
+    start = r;
+    const row = rows[r];
+    if ('next' in row && row.next) updateSettings(row.next());
+    else if (row.label === 'Controls') await helpPage(s, noon(), 2);
+    else await toFlat(s.ui);
   }
 }
 
@@ -385,15 +500,15 @@ async function options(p: Pages) {
 /** Returns which talk was picked, or -1 when the party gets up again, or WAIT_HERE to pick a time of day. `leave`: to the title, for good. */
 export async function campMenu(ui: UI, talks: { name: string; title: string }[], dark: () => Promise<void>, light: () => Promise<void>, leave: () => Promise<void>): Promise<number> {
   const st = noon();
-  const page = async (f: (p: Pages) => Promise<void>) => {
-    const p = new Pages(ui, st);
+  const page = async (f: (s: Screen, st: NoonState) => Promise<void>) => {
+    const s = pages(ui, st, true);
     try {
-      await f(p);
+      await f(s, st);
     } finally {
-      p.close();
+      s.close();
     }
   };
-  const opts = ['Rest', ...(talks.length ? ['Talk'] : []), 'Callings', ...(Object.keys(st.charms).length ? ['Charms'] : []), ...(has(st, 'ch10_done') ? ['Wait for...'] : []), 'Save', 'Leave'];
+  const opts = ['Rest', ...(talks.length ? ['Talk'] : []), 'Callings', ...(Object.keys(st.charms).length ? ['Strengthen charms'] : []), ...(has(st, 'ch10_done') ? ['Wait for...'] : []), 'Save', 'Leave'];
   for (let at = 0; ; ) {
     const r = await ui.choose(opts.map((label) => (label === 'Talk' ? { label, right: `${talks.length}` } : { label })), { title: 'Campfire', start: at });
     if (r < 0 || opts[r] === 'Leave') return -1;
@@ -411,7 +526,7 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
       const t = await ui.choose(talks.map((x) => ({ label: x.name, sub: x.title })), { title: 'Sit down with...' });
       if (t >= 0) return t;
     } else if (opts[r] === 'Callings') await callingsMenu(ui, st);
-    else if (opts[r] === 'Charms') await page(strengthenMenu);
+    else if (opts[r] === 'Strengthen charms') await page(strengthenMenu);
     else if (await savesMenu(saveWindows(ui))) await leave();
   }
 }
@@ -419,40 +534,74 @@ export async function campMenu(ui: UI, talks: { name: string; title: string }[],
 export async function shop(ui: UI, id: string) {
   const st = noon();
   const { name, stock } = SHOPS[id];
-  const p = new Pages(ui, st);
+  const s = pages(ui, st);
   try {
     for (let top = 0; ; ) {
-      p.page(name);
-      top = await ui.choose([{ label: 'Buy', icon: ICONS.item }, { label: 'Sell', icon: ICONS.accessory }, { label: 'Leave', icon: ICONS.run }], { host: p.box('body fit'), cls: 'menu-grid', start: top });
+      s.page(name);
+      top = await s.choose([{ label: 'Buy', icon: ICONS.item }, { label: 'Sell', icon: ICONS.accessory }, { label: 'Leave', icon: ICONS.run }], { host: s.box('body fit'), cls: 'menu-grid', start: top });
       if (top < 0 || top === 2) return;
-      await trade(p, top === 0, stock);
+      await (top === 0 ? buying(s, st, stock) : selling(s, st));
     }
   } finally {
-    p.close();
+    s.close();
   }
 }
 
-/** The tabs of the Sell page. */
-const SELL_TABS: { name: string; kind: Item['kind'] }[] = [{ name: 'Items', kind: 'use' }, { name: 'Weapons', kind: 'weapon' }, { name: 'Armor', kind: 'armor' }];
-
-async function trade(p: Pages, buying: boolean, stock: string[]) {
-  const { st, ui } = p;
+async function buying(s: Screen, st: NoonState, stock: string[]) {
+  const { ui } = s;
   const view = { top: 0 };
-  let tab = -1;
+  const price = (id: string) => ITEMS[id].price!;
   for (let at = 0; ; ) {
-    const all = buying ? stock : Object.keys(st.inv).filter((i) => ITEMS[i].price);
+    s.page('Buy');
+    // gear that helps someone can go straight to them
+    const forWhom = (id: string) => betterFor(st, id)[0];
+    const pick = await s.choose(stock.map((i) => ({ label: ITEMS[i].name, right: `${price(i)} G`, icon: itemIcon(ITEMS[i]), disabled: price(i) > st.gold, tag: forWhom(i) ? 'Better' : undefined })), {
+      host: s.box('body'), infoHost: s.info(), start: at, view, tapSelects: true, keep: true,
+      action: (i) => (forWhom(stock[i]) ? `Buy for ${heroName(forWhom(stock[i]))}` : 'Buy'),
+      more: (i) => (forWhom(stock[i]) ? 'Buy' : undefined),
+      info: (i) => ({ head: ITEMS[stock[i]].name, text: `${ITEMS[stock[i]].desc} ${haveText(st, stock[i])}`, facts: [...fits(st, stock[i]).map(nice), price(stock[i]) > st.gold ? 'Not enough gold.' : ''].filter(Boolean).join('\n') }),
+    });
+    if (pick < 0) return;
+    // a button beside the description says it all; a second tap on the row asks
+    at = pick % ACT % (MORE - ACT);
+    const id = stock[at];
+    const it = ITEMS[id];
+    let who = pick >= ACT && pick < MORE ? forWhom(id) : undefined;
+    let n = 1;
+    if (!isGear(it)) {
+      const opts = amounts(Math.min(99, Math.floor(st.gold / price(id))));
+      const q = await ui.choose(opts.map((k) => ({ label: `×${k}`, right: `${k * price(id)} G` })), { title: `How many ${it.name}?` });
+      if (q < 0) continue;
+      n = opts[q];
+    } else if (pick < ACT) {
+      const best = betterFor(st, id);
+      const r = await ui.choose([...best.map((u) => ({ label: `Buy for ${heroName(u)}`, right: nice(shortChanges(changes(u, it.kind, id), 2)), rightColor: GOOD })), { label: best.length ? 'Buy, keep in bag' : 'Buy', right: `${price(id)} G` }, 'Cancel'], { title: it.name });
+      if (r < 0 || r > best.length) continue;
+      who = best[r];
+    }
+    buy(st, id, n, who);
+    sfx('buy');
+    s.refreshGold();
+    ui.toast(who ? `${heroName(who)} puts on ${the(it.name)}.` : `Bought ${it.name}${n > 1 ? ` ×${n}` : ''}.`);
+  }
+}
+
+async function selling(s: Screen, st: NoonState) {
+  const { ui } = s;
+  const view = { top: 0 };
+  for (let at = 0, tab = -1; ; ) {
+    const all = Object.keys(st.inv).filter((i) => sellPrice(i) > 0);
     if (!all.length) return ui.toast('Nothing to sell.');
     const of = (t: number) => all.filter((i) => ITEMS[i].kind === SELL_TABS[t].kind);
     const dim = SELL_TABS.map((_, t) => !of(t).length);
     if (tab < 0) tab = dim.indexOf(false);
-    const ids = buying ? stock : of(tab);
-    const price = (i: string) => (buying ? ITEMS[i].price! : Math.floor(ITEMS[i].price! / 2));
-    // how it would sit on each hero, against what they wear now
-    const fits = (it: Item) => (SLOTS as string[]).includes(it.kind) ? st.party.map((u) => `${HEROES[u.id].name}: ${u.gear[it.kind as Slot] === it.id ? 'wearing one' : changes(heroStats(u), heroStats({ ...u, gear: { ...u.gear, [it.kind]: it.id } })) || 'no change'}`) : [];
-    p.page(buying ? 'Buy' : 'Sell');
-    const r = await p.list(ids.map((i) => ({ label: ITEMS[i].name, right: `${price(i)} G`, icon: itemIcon(ITEMS[i]), disabled: buying && price(i) > st.gold })), (i) => ({
-      head: ITEMS[ids[i]].name, text: `${ITEMS[ids[i]].desc} You have ${st.inv[ids[i]] ?? 0}.`, facts: [...fits(ITEMS[ids[i]]), ...(buying && price(ids[i]) > st.gold ? ['Not enough gold.'] : [])].join('\n'),
-    }), { start: Math.min(at, ids.length - 1), view, tabs: buying ? undefined : { names: SELL_TABS.map((t) => t.name), at: tab, dim, none: 'You have none of these to sell.' }, action: buying ? 'Buy' : 'Sell', keep: true });
+    const ids = of(tab);
+    s.page('Sell');
+    const r = await s.choose(ids.map((i) => ({ label: `${ITEMS[i].name} ×${st.inv[i]}`, right: `${sellPrice(i)} G`, icon: itemIcon(ITEMS[i]) })), {
+      host: s.box('body'), infoHost: s.info(), start: Math.min(at, Math.max(0, ids.length - 1)), view, tapSelects: true, keep: true, action: 'Sell',
+      tabs: { names: SELL_TABS.map((t) => t.name), at: tab, dim, none: 'You have none of these to sell.' },
+      info: (i) => ({ head: ITEMS[ids[i]].name, text: `${ITEMS[ids[i]].desc} ${haveText(st, ids[i])}`, facts: betterForText(st, ids[i]) }),
+    });
     if (r < 0) return;
     if (r >= TAB) {
       tab = r - TAB;
@@ -460,45 +609,50 @@ async function trade(p: Pages, buying: boolean, stock: string[]) {
       continue;
     }
     at = r;
-    st.gold += (buying ? -1 : 1) * price(ids[r]);
-    addItem(st, ids[r], buying ? 1 : -1);
+    const id = ids[r];
+    // one, or how many of a stack
+    const opts = amounts(st.inv[id]);
+    const n = await ui.choose([...(opts.length === 1 ? [`Sell for ${sellPrice(id)} G`] : opts.map((k) => ({ label: k === st.inv[id] ? `All ${k}` : `×${k}`, right: `${k * sellPrice(id)} G` }))), 'Cancel'], { title: ITEMS[id].name });
+    if (n < 0 || n >= opts.length) continue;
+    sell(st, id, opts[n]);
     sfx('buy');
+    s.refreshGold();
   }
 }
 
 // ------------------------------------------------------------------ callings
 
+/** At a campfire: what each hero does for a living. A tab for the main calling and one for the second, with the numbers as they would be. */
 export async function callingsMenu(ui: UI, st: NoonState, known: CallingId[] = st.callings) {
-  const ids = CALLING_IDS.filter((c) => known.includes(c));
-  const p = new Pages(ui, st);
-  const names = (l: string[]) => l.map((s) => SKILLS[s].name).join(', ') || 'none yet';
+  const s = pages(ui, st, true);
   try {
-    for (;;) {
-      const who = await p.hero('Callings', 'What each hero does for a living');
-      if (who < 0) return;
+    for (let who = 0, tab = 0; ; ) {
       const u = st.party[who];
-      const d = HEROES[u.id];
-      for (let slot = 0; ; ) {
-        p.page(d.name, `${d.talent.name}: ${d.talent.desc}`);
-        p.box('sheet').append(statGrid(heroStats(u)));
-        slot = await ui.choose([{ label: CALLINGS[u.main].name, sub: 'Main calling: stats and skills', right: '›' }, { label: CALLINGS[u.second].name, sub: 'Second calling: its skills only', right: '›' }], { host: p.box('body fit'), start: slot });
-        if (slot < 0) break;
-        const key = slot === 0 ? 'main' : 'second';
-        p.page(slot === 0 ? 'Main calling' : 'Second calling', d.name);
-        const grid = p.box('sheet');
-        const c = await p.list(ids.map((id) => ({ label: CALLINGS[id].name, right: u.main === id ? 'main' : u.second === id ? 'second' : '' })), (i) => {
-          const then = { ...u, gear: { ...u.gear } };
-          setCalling(then, key, ids[i]);
-          grid.replaceChildren(statGrid(heroStats(then), heroStats(u)));
-          const n = nextSkill(u, ids[i]);
-          return { head: CALLINGS[ids[i]].name, text: CALLINGS[ids[i]].desc, facts: `Knows: ${names(learned(u, ids[i]))}${n ? `\nNext: ${SKILLS[n.skill].name}, in ${n.left} CP` : ''}` };
-        }, { start: Math.max(0, ids.indexOf(u[key])), action: 'Choose' });
-        if (c < 0) continue;
-        setCalling(u, key, ids[c]);
+      const key = tab === 0 ? 'main' : 'second';
+      const cs = callingLines(st, u, known);
+      s.page('Callings', tab === 0 ? 'The main one: stats and skills' : 'The second one: only its skills');
+      s.heroes(who);
+      const grid = h('div', 'grid-host');
+      const r = await s.choose(cs.map(callingRow), {
+        host: s.box('body'), infoHost: s.info(), tapSelects: true, start: cs.findIndex((c) => c.id === u[key]), head: grid,
+        tabs: { names: [`Main: ${CALLINGS[u.main].name}`, `Second: ${CALLINGS[u.second].name}`], at: tab },
+        action: (i) => (cs[i].role === '' ? `Make it ${heroName(u)}'s ${key}` : cs[i].id === u[key] ? '' : 'Swap the two'),
+        info: (i) => {
+          const then = asCalling(u, key, cs[i].id);
+          grid.replaceChildren(statGrid(then, u, true));
+          return { head: cs[i].name, text: `${CALLINGS[cs[i].id].desc} ${callingKnows(u, cs[i].id)}`, facts: cs[i].id === u[key] ? CP_TEXT : '' };
+        },
+      });
+      if (r < 0) return;
+      if (r >= HERO) who = r - HERO;
+      else if (r >= TAB) tab = r - TAB;
+      else if (cs[r].id !== u[key]) {
+        setCalling(u, key, cs[r].id);
         sfx('buy');
+        ui.toast(`${heroName(u)}: ${CALLINGS[u.main].name}, and some ${CALLINGS[u.second].name}.`);
       }
     }
   } finally {
-    p.close();
+    s.close();
   }
 }

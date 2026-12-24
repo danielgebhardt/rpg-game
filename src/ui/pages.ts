@@ -33,7 +33,20 @@ export function bar(g: Phaser.GameObjects.Graphics, x: number, y: number, w: num
 /** What the box at the foot of a page says about a row: what it is, small print, and what a second tap does. */
 export type About = [text: string, facts?: string, act?: string];
 
-export class Pages {
+/** Whose pages these are: the gold and the heroes on them. The second game brings its own. */
+export interface Company<H> {
+  gold: () => number;
+  party: () => H[];
+  /** `ail`: a word beside the name; `dot`: something good waits on this hero's page */
+  about: (h: H, scene: Phaser.Scene) => { name: string; sprite: string; line: string; ail?: string; dot: boolean; hp: number; mp: number; maxHp: number; maxMp: number };
+}
+const FIRST: Company<Hero> = {
+  gold: () => game().gold,
+  party: () => game().party,
+  about: (h) => ({ name: CLASSES[h.id].hero, sprite: `ch_${h.id}`, line: lineOf(h), ail: h.poison ? 'Poison' : undefined, dot: betterSlots(game(), h).length > 0, hp: h.hp, mp: h.mp, maxHp: heroStats(h).hp, maxMp: heroStats(h).mp }),
+};
+
+export class Pages<H = Hero> {
   /** the close button was pressed: every list after that answers "back" at once, down to the game */
   closing = false;
   /** where the page goes on under its bar (and the heroes) */
@@ -44,7 +57,10 @@ export class Pages {
   private stripY = 0;
   private stripH = 0;
 
-  constructor(readonly ui: UI) {}
+  constructor(readonly ui: UI, private company = FIRST as unknown as Company<H>) {}
+  private about(h: H) {
+    return this.company.about(h, this.ui.scene);
+  }
 
   /** A phone on its side, or a small window: things go side by side. */
   get short() {
@@ -76,7 +92,7 @@ export class Pages {
     this.text(x + (o.main ? 9 : 22), 10, title, COLORS.name);
     if (o.sub) this.text(x + (o.main ? 9 : 22), 22, o.sub, COLORS.dim);
     this.text(x + w - 11, mid, 'x', COLORS.dim).setOrigin(1, 0);
-    this.text(x + w - 26, mid, `${game().gold} G`, COLORS.gold).setOrigin(1, 0);
+    this.text(x + w - 26, mid, `${this.company.gold()} G`, COLORS.gold).setOrigin(1, 0);
     this.y = 4 + h + 3;
     this.who = o.who ?? -1;
     if (this.who >= 0) this.heroes();
@@ -84,7 +100,7 @@ export class Pages {
 
   private heroes() {
     const ui = this.ui;
-    const party = game().party;
+    const party = this.company.party();
     const w = ui.panelW / party.length;
     this.stripY = this.y;
     this.stripH = this.short ? 18 : 40;
@@ -93,11 +109,10 @@ export class Pages {
       const cw = Math.round(ui.panelX + (i + 1) * w) - x;
       const on = i === this.who;
       this.add(ui.win(x, this.stripY, cw, this.stripH, on ? 1 : 0.75).setDepth(D));
-      const name = CLASSES[m.id].hero;
-      if (!this.short) this.add(ui.scene.add.sprite(x + Math.floor(cw / 2), this.stripY + 25, `ch_${m.id}`, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 1));
+      const { name, sprite, dot } = this.about(m);
+      if (!this.short) this.add(ui.scene.add.sprite(x + Math.floor(cw / 2), this.stripY + 25, sprite, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 1));
       this.text(x + Math.floor((cw - textWidth(name)) / 2), this.stripY + this.stripH - 14, name, on ? COLORS.gold : COLORS.dim);
-      // better gear in the bag
-      if (betterSlots(game(), m).length) this.add(ui.scene.add.rectangle(x + cw - 7, this.stripY + 7, 4, 4, COLORS.good).setScrollFactor(0).setDepth(D + 1));
+      if (dot) this.add(ui.scene.add.rectangle(x + cw - 7, this.stripY + 7, 4, 4, COLORS.good).setScrollFactor(0).setDepth(D + 1));
     });
     this.y += this.stripH + 3;
   }
@@ -107,14 +122,14 @@ export class Pages {
     const ui = this.ui;
     if (py < 40 && px > ui.panelX + ui.panelW - 26 && py < this.y) return CLOSE;
     if (this.who >= 0 && py >= this.stripY && py < this.stripY + this.stripH) {
-      const n = game().party.length;
+      const n = this.company.party().length;
       const i = Math.floor(((px - ui.panelX) * n) / ui.panelW);
       if (i >= 0 && i < n) return HERO + i;
     }
     return undefined;
   }
   private turn(k: 'prev' | 'next' | 'close') {
-    const n = game().party.length;
+    const n = this.company.party().length;
     if (k === 'close') return CLOSE;
     return this.who >= 0 && n > 1 ? HERO + ((this.who + (k === 'next' ? 1 : -1) + n) % n) : undefined;
   }
@@ -160,27 +175,27 @@ export class Pages {
   }
 
   /** The party's cards from `top` down; `line` is what stands under each name. */
-  cards(top: number, line: (m: Hero) => [text: string, color: number], x = this.ui.panelX, w = this.ui.panelW) {
+  cards(top: number, line: (m: H) => [text: string, color: number], x = this.ui.panelX, w = this.ui.panelW) {
     const ui = this.ui;
-    const party = game().party;
+    const party = this.company.party();
     this.add(ui.win(x, top, w, party.length * CARD + 10).setDepth(D));
     const g = this.add(ui.scene.add.graphics().setScrollFactor(0).setDepth(D + 1));
     const cells = party.map((m, i) => {
       const y = top + 6 + i * CARD;
-      const s = heroStats(m);
-      const down = m.hp <= 0;
-      const spr = this.add(ui.scene.add.sprite(x + 16, y + 24, `ch_${m.id}`, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 1));
+      const s = this.about(m);
+      const down = s.hp <= 0;
+      const spr = this.add(ui.scene.add.sprite(x + 16, y + 24, s.sprite, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 1));
       if (down) spr.setTint(0x606070);
-      this.text(x + 30, y, CLASSES[m.id].hero, down ? COLORS.low : COLORS.name);
-      if (m.poison) this.text(x + 34 + textWidth(CLASSES[m.id].hero), y, 'Poison', 0xd8a0ff);
+      this.text(x + 30, y, s.name, down ? COLORS.low : COLORS.name);
+      if (s.ail) this.text(x + 34 + textWidth(s.name), y, s.ail, 0xd8a0ff);
       const [t, color] = line(m);
       this.text(x + 30, y + 11, t, color);
       const bw = Math.min(100, Math.floor(w * 0.42));
       const bx = x + w - 9 - bw;
-      this.text(bx, y, `HP ${m.hp}/${s.hp}`, m.hp <= s.hp / 4 ? COLORS.low : COLORS.text);
-      this.text(bx, y + 13, `MP ${m.mp}/${s.mp}`);
-      bar(g, bx, y + 9, bw, m.hp, s.hp, COLORS.hp);
-      bar(g, bx, y + 22, bw, m.mp, s.mp, COLORS.mp);
+      this.text(bx, y, `HP ${s.hp}/${s.maxHp}`, s.hp <= s.maxHp / 4 ? COLORS.low : COLORS.text);
+      this.text(bx, y + 13, `MP ${s.mp}/${s.maxMp}`);
+      bar(g, bx, y + 9, bw, s.hp, s.maxHp, COLORS.hp);
+      bar(g, bx, y + 22, bw, s.mp, s.maxMp, COLORS.mp);
       return { left: x + 4, top: y - 1, width: w - 8, height: CARD - 1 };
     });
     return { cells, bottom: top + party.length * CARD + 10 };
@@ -199,15 +214,15 @@ export class Pages {
   }
 
   /** Choose a hero from full party cards. `why` says why one can't be picked ('' if they can), `note` what it would do for them. */
-  async pickHero(title: string, sub: string, why: (m: Hero) => string, note?: (m: Hero) => string): Promise<number> {
+  async pickHero(title: string, sub: string, why: (m: H) => string, note?: (m: H) => string): Promise<number> {
     if (this.closing) return -1;
     this.page(title, { sub });
-    const party = game().party;
-    const { cells } = this.cards(this.y, (m) => (why(m) ? [why(m), COLORS.off] : [note?.(m) || lineOf(m), COLORS.dim]));
+    const party = this.company.party();
+    const { cells } = this.cards(this.y, (m) => (why(m) ? [why(m), COLORS.off] : [note?.(m) || this.about(m).line, COLORS.dim]));
     const start = party.findIndex((m) => !why(m));
     return this.tiles(
       cells.map((c, i) => ({ ...c, disabled: !!why(party[i]) })),
-      { start: Math.max(0, start), paint: this.light(cells), refuse: (i) => this.ui.toast(`${CLASSES[party[i].id].hero}: ${why(party[i])}`) },
+      { start: Math.max(0, start), paint: this.light(cells), refuse: (i) => this.ui.toast(`${this.about(party[i]).name}: ${why(party[i])}`) },
     );
   }
 

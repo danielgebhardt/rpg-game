@@ -36,8 +36,6 @@ export interface Skill {
   repeats?: boolean;
   /** a duet: one move by these two, when the other's turn is right behind; it takes both turns, and both pay */
   pair?: [string, string];
-  /** usable outside battle */
-  field?: boolean;
 }
 
 const list: Skill[] = [
@@ -62,11 +60,11 @@ const list: Skill[] = [
   { id: 'blaze', name: 'Blaze', mp: 10, target: 'enemies', kind: 'magic', power: 1.15, element: 'fire', fx: 'fire', desc: 'Fire magic on every foe.' },
   { id: 'umbral', name: 'Umbral Bolt', mp: 10, target: 'enemy', kind: 'magic', power: 1.8, element: 'dark', inShade: 1.4, fx: 'dark', desc: 'Dark magic on one foe, stronger from the shade.' },
   // Cleric
-  { id: 'heal', name: 'Heal', mp: 4, target: 'ally', kind: 'heal', power: 1.8, fx: 'heal', desc: 'Restores one ally\'s HP.', field: true },
-  { id: 'purify', name: 'Purify', mp: 3, target: 'ally', kind: 'status', power: 0, status: 'cure', time: 0.6, fx: 'heal', desc: 'Cures poison, sleep and slowness.', field: true },
+  { id: 'heal', name: 'Heal', mp: 4, target: 'ally', kind: 'heal', power: 1.8, fx: 'heal', desc: 'Restores one ally\'s HP.' },
+  { id: 'purify', name: 'Purify', mp: 3, target: 'ally', kind: 'status', power: 0, status: 'cure', time: 0.6, fx: 'heal', desc: 'Cures poison, sleep and slowness.' },
   { id: 'ward', name: 'Ward', mp: 7, target: 'allies', kind: 'status', power: 0, status: 'defUp', fx: 'buff', desc: 'Takes a quarter off every hit on the party for 3 turns each.' },
-  { id: 'mendall', name: 'Mend All', mp: 11, target: 'allies', kind: 'heal', power: 1.15, fx: 'heal', desc: 'Restores the whole party\'s HP.', field: true },
-  { id: 'raise', name: 'Raise', mp: 12, target: 'deadAlly', kind: 'status', power: 0.4, status: 'revive', time: 1.2, fx: 'holy', desc: 'Brings a fallen ally back with 40% HP.', field: true },
+  { id: 'mendall', name: 'Mend All', mp: 11, target: 'allies', kind: 'heal', power: 1.15, fx: 'heal', desc: 'Restores the whole party\'s HP.' },
+  { id: 'raise', name: 'Raise', mp: 12, target: 'deadAlly', kind: 'status', power: 0.4, status: 'revive', time: 1.2, fx: 'holy', desc: 'Brings a fallen ally back with 40% HP.' },
   { id: 'parasol', name: 'Parasol', mp: 6, target: 'self', kind: 'status', power: 0, shade: 4, time: 0.6, fx: 'buff', desc: 'Covers the next 4 turns with shade, foes\' turns too.' },
   // Thief
   { id: 'quickcut', name: 'Quick Cut', mp: 3, target: 'enemy', kind: 'phys', power: 0.85, time: 0.5, fx: 'slash', desc: 'A light cut. Your next turn comes twice as soon.' },
@@ -166,7 +164,7 @@ const list: Skill[] = [
   { id: 'stagefright', name: 'Stage Fright', mp: 8, target: 'enemy', kind: 'status', power: 0, push: 0.4, status: 'slow', chance: 1, fx: 'sleep', desc: 'One foe forgets its lines: its turn comes later, and it is slowed.' },
   { id: 'curtain', name: 'Curtain', mp: 14, target: 'allies', kind: 'status', power: 0, status: 'defUp', shade: 3, time: 0.8, fx: 'buff', desc: 'Takes a quarter off every hit on the party for 3 turns each, and brings three turns of shade.' },
   // Steward
-  { id: 'aperitif', name: 'Aperitif', mp: 5, target: 'ally', kind: 'heal', power: 1.2, time: 0.5, fx: 'heal', desc: 'A small glass of something: heals one ally, and takes only a moment.', field: true },
+  { id: 'aperitif', name: 'Aperitif', mp: 5, target: 'ally', kind: 'heal', power: 1.2, time: 0.5, fx: 'heal', desc: 'A small glass of something: heals one ally, and takes only a moment.' },
   { id: 'showout', name: 'Show the Door', mp: 7, target: 'enemy', kind: 'phys', power: 1.1, push: 0.5, fx: 'slash', desc: 'Sends one foe\'s next turn a long way back.' },
   { id: 'nightcap', name: 'Nightcap', mp: 10, target: 'allies', kind: 'heal', power: 0.85, shade: 2, fx: 'heal', desc: 'Heals the party, and turns the lights down for two turns.' },
   { id: 'silverservice', name: 'Silver Service', mp: 9, target: 'enemies', kind: 'phys', power: 1.05, push: 0.12, fx: 'slash', desc: 'Strikes every foe, and holds up all of their turns a little.' },
@@ -174,8 +172,8 @@ const list: Skill[] = [
   { id: 'lastorders', name: 'Last Orders', mp: 15, target: 'allies', kind: 'status', power: 0, status: 'atkUp', push: -0.3, fx: 'buff', desc: 'Brings the whole party\'s turns sooner, and raises their attack for 3 turns each.' },
   // chapter 7
   // Chorister: songs, most of them for everybody
-  { id: 'hum', name: 'Hum', mp: 5, target: 'allies', kind: 'heal', power: 0.5, time: 0.6, fx: 'heal', desc: 'Heals the whole party a little, and quickly.', field: true },
-  { id: 'descant', name: 'Descant', mp: 7, target: 'enemy', kind: 'magic', power: 1.35, element: 'light', inShade: 1.4, fx: 'holy', desc: 'One high note of light at a foe, stronger out of the shade.' },
+  { id: 'hum', name: 'Hum', mp: 5, target: 'allies', kind: 'heal', power: 0.5, time: 0.6, fx: 'heal', desc: 'Heals the whole party a little, and quickly.' },
+  { id: 'descant', name: 'Descant', mp: 7, target: 'enemy', kind: 'magic', power: 1.35, element: 'light', inShade: 1.4, fx: 'holy', desc: 'One high note of light at a foe, stronger from the shade.' },
   { id: 'groundbass', name: 'Ground Bass', mp: 9, target: 'enemies', kind: 'magic', power: 0.9, element: 'dark', push: 0.15, fx: 'dark', desc: 'A note so low that every foe loses its place a little.' },
   { id: 'roundelay', name: 'Round', mp: 12, target: 'allies', kind: 'status', power: 0, status: 'defUp', time: 0.8, fx: 'buff', desc: 'Everybody comes in one after another: blows do a quarter less to the whole party for 3 turns each.' },
   { id: 'dawnchorus', name: 'Dawn Chorus', mp: 14, target: 'enemies', kind: 'magic', power: 1.15, element: 'light', shade: -3, fx: 'holy', desc: 'Light on every foe, and the shade burned off the next three turns.' },
@@ -354,6 +352,8 @@ const WHO: Record<Target, string> = { enemy: 'One foe', enemies: 'All foes', all
 const NAME: Record<Element, string> = { fire: 'fire', ice: 'ice', bolt: 'lightning', light: 'light', dark: 'dark' };
 
 /** The numbers under a skill's description. */
+/** What a status does, where the name of it doesn't say. */
+const WORDS: Partial<Record<string, string>> = { atkUp: '+30% attack and magic for 3 turns', defUp: '-25% damage taken for 3 turns' };
 export function skillFacts(s: Skill): string {
   const out = [WHO[s.target]];
   if (s.pair) out.unshift('Duet');
@@ -362,8 +362,9 @@ export function skillFacts(s: Skill): string {
   if (s.kind === 'magic') out.push(`${x(s.power)} ${s.pair ? 'the best of both' : 'MAG'}`);
   if (s.kind === 'heal') out.push(`heals ${x(s.power)} ${s.pair ? 'the best of both' : 'MAG'}`);
   if (s.element) out.push(NAME[s.element]);
-  if (s.inSun) out.push(`${x(s.inSun)} more in the sun`);
-  if (s.inShade) out.push(`${x(s.inShade)} more in the shade`);
+  if (s.inSun) out.push(`${x(s.inSun)} in the sun`);
+  if (s.inShade) out.push(`${x(s.inShade)} in the shade`);
+  if (s.status && WORDS[s.status]) out.push(WORDS[s.status]!);
   if (s.chance && s.chance < 1) out.push(`${Math.round(s.chance * 100)}% chance`);
   if (s.time && s.time < 1) out.push('quick');
   if (s.time && s.time > 1) out.push('slow to recover');

@@ -5,7 +5,9 @@ import { ITEMS } from './data/items';
 import type { NoonMap } from './data/maps';
 import { SKILLS } from './data/skills';
 import { rewards, xpFor, type Battle } from './rules/battle';
-import { addItem, gainCp, gainXp, has, set } from './rules/state';
+import type { HeroResult, Results } from '../game/results';
+import { callingLines, STATS } from './menudata';
+import { addItem, gainCp, gainXp, has, heroStats, MAX_LEVEL, set, xpNeed, type Hero } from './rules/state';
 import { noon, remember } from './session';
 import type { Ctx } from './story/ctx';
 import { SCRIPTS } from './story/scripts';
@@ -51,21 +53,38 @@ export async function playScene(id: string, c: Ctx, o: { here: () => boolean; ke
   if (id !== 'campfire' && talksFor(st).some((t) => !talks.includes(talkFlag(t)))) c.toast('Somebody would like a talk by the campfire.');
 }
 
-/** Hands out what a won battle pays. */
-export function pay(b: Battle) {
+/** What a won battle paid. `lines`: levels and skills, for where there is no card. */
+export interface Pay extends Results { cp: number; lines: string[] }
+
+/** Hands out what a won battle pays, and says what changed, for the card after it. */
+export function pay(b: Battle): Pay {
   const st = noon();
   const { gold, cp } = rewards(b);
   // everyone learns by their own level; what is told is the most anyone got
   const xp = Math.max(...st.party.map((h) => xpFor(b, h.level)));
   st.gold += gold;
   const lines: string[] = [];
-  for (const h of st.party) {
-    const name = HEROES[h.id].name;
-    if (gainXp(h, xpFor(b, h.level))) lines.push(`${name} is now level ${h.level}!`);
-    for (const s of gainCp(h, cp)) lines.push(`${name} learned ${SKILLS[s].name}!`);
-  }
-  return { xp, gold, cp, lines };
+  const share = (h: Hero) => (h.level >= MAX_LEVEL ? 1 : Math.min(1, h.xp / xpNeed(h.level)));
+  const heroes = st.party.map((h): HeroResult => {
+    const { name } = HEROES[h.id];
+    const was = { share: share(h), stats: heroStats(h) };
+    const up = gainXp(h, xpFor(b, h.level));
+    const now = heroStats(h);
+    const learned = gainCp(h, cp).map((s) => SKILLS[s].name);
+    if (up) lines.push(`${name} is now level ${h.level}!`);
+    lines.push(...learned.map((s) => `${name} learned ${s}!`));
+    const main = callingLines(st, h)[0];
+    return {
+      id: h.id, name, level: h.level, up, from: up ? 0 : was.share, to: share(h), capped: h.level >= MAX_LEVEL,
+      stats: STATS.filter(([k]) => now[k] > was.stats[k]).map(([k, n]) => `${n} +${now[k] - was.stats[k]}`),
+      news: learned.map((s) => `Learned ${s}!`),
+      next: main.known < main.total ? main.next : undefined,
+    };
+  });
+  return { xp, gold, cp, heroes, found: [], lines };
 }
+/** Something on the card is worth a fanfare. */
+export const goodNews = (p: Pay) => p.lines.length > 0;
 
 /** So far beneath the party that it falls without a fight. */
 export function outclassed(troop: string) {

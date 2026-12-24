@@ -413,7 +413,7 @@ export const CH8: Record<string, Script> = {
 
 interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string; after?: string }
 /** Notices say what a thing does, never what to do about it. */
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_wreck', beat: 'beat_wreck', paid: 'paid_wreck', name: 'The Wrecklight', notice: 'THE WRECKLIGHT. On the sands, east of the scrub and south of the road. It used to call ships in on to the rocks. If the light finds it, it wakes right up, and does whatever it was doing twice. In the shade it is as slow as any other building.', gold: 2200, glass: 4 },
   { take: 'b_hare', beat: 'beat_hare', paid: 'paid_hare', name: 'The Hare', notice: 'THE HARE. Aboard the Moon, on the Quiet Side, in the south-east. Professor Hale has watched her for forty years through a telescope. She counts everybody\'s steps but her own. On three, she jumps.', gold: 2300, glass: 4, charm: 'haresfoot', after: 'saw_moon' },
 ];

@@ -666,7 +666,7 @@ async function homeAgain(c: Ctx) {
 
 interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number }
 /** Notices say what a thing does, never what to do about it. */
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_owl', beat: 'beat_owl', paid: 'paid_owl', name: 'The Overslept Owl', notice: 'THE OVERSLEPT OWL. In the wood at the west end of the hills, south of the road. It was due up at dusk, and there hasn\'t been one. It can sleep through one bang, or two. A great deal of noise all at once gets it up, and then it is up, and it is not at its best. It never stays up long.', gold: 3200, glass: 5 },
   { take: 'b_dog', beat: 'beat_dog', paid: 'paid_dog', name: 'The Long Dog', notice: 'THE LONG DOG. On the hillside in the south-east. It is only ever as long as the light makes it. At midday you could step over it. We have not had a midday for a while, and it now reaches the pond.', gold: 3300, glass: 5 },
 ];

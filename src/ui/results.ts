@@ -9,7 +9,8 @@ const D = DEPTH_UI + 1;
 const FILL_MS = 600;
 const NEWS = 0x9ad8ff;
 
-export function showResults(ui: UI, r: Results): Promise<void> {
+/** `look`: the texture that a hero is drawn from. */
+export function showResults(ui: UI, r: Results, look = (id: string) => `ch_${id}`): Promise<void> {
   const { scene } = ui;
   const plan = (cols: number) => {
     const w = cols > 1 ? Math.min(ui.W - 8, 440) : ui.panelW;
@@ -18,6 +19,7 @@ export function showResults(ui: UI, r: Results): Promise<void> {
       const lines: [string, number][] = [
         ...(h.stats.length ? wrap(h.stats.map((s) => s.replace(' ', '')).join(' '), cw - 38) : []).map((t): [string, number] => [t, COLORS.text]),
         ...h.news.flatMap((n) => wrap(n, cw - 38)).map((t): [string, number] => [t, NEWS]),
+        ...(h.next ? wrap(h.next, cw - 38) : []).map((t): [string, number] => [t, COLORS.dim]),
       ];
       return { h, lines, height: Math.max(28, 18 + lines.length * ROW + 4) };
     });
@@ -39,14 +41,14 @@ export function showResults(ui: UI, r: Results): Promise<void> {
   };
   const middle = (ty: number, s: string, color: number) => text(Math.floor((ui.W - textWidth(s)) / 2), ty, s, color);
   middle(top + 7, 'Victory!', COLORS.gold);
-  middle(top + 20, `${r.xp} XP   ${r.gold} G`, COLORS.text);
+  middle(top + 20, `${r.xp} XP   ${r.gold} G${r.cp ? `   ${r.cp} CP` : ''}`, COLORS.text);
   const g = scene.add.graphics().setScrollFactor(0).setDepth(D);
   objs.push(g);
   const bars: { h: HeroResult; x: number; y: number; w: number }[] = [];
   let y = top + 36;
   p.cards.forEach((c, i) => {
     const cx = x + 6 + (i % p.cols) * p.cw;
-    objs.push(scene.add.sprite(cx + 13, y + 23, `ch_${c.h.id}`, 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D));
+    objs.push(scene.add.sprite(cx + 13, y + 23, look(c.h.id), 0).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D));
     text(cx + 28, y, c.h.name, COLORS.name);
     const right = c.h.up ? `Level ${c.h.level}!` : `Lv ${c.h.level}`;
     text(cx + p.cw - 6, y, right, c.h.up ? COLORS.gold : COLORS.dim).setOrigin(1, 0);

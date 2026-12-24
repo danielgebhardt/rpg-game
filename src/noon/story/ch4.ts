@@ -263,7 +263,7 @@ export const CH4: Record<string, Script> = {
 
 interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
 /** Notices say what a thing does, never what to do about it. */
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_devil', beat: 'beat_devil', paid: 'paid_devil', name: 'The Dust Devil', notice: 'THE DUST DEVIL. On the flats, away to the south-west. Throw a stone at it and it comes round quicker. Throw another and it comes round quicker still. We have stopped throwing stones.', gold: 800, glass: 3 },
   { take: 'b_thorn', beat: 'beat_thorn', paid: 'paid_thorn', name: 'Old Thornglass', notice: 'OLD THORNGLASS. North of the ford, in the far west. It never seems to do much. But everyone who has gone out and hit it, in broad daylight, has come home with sunburn.', gold: 900, glass: 3, charm: 'glasseye' },
 ];

@@ -65,7 +65,7 @@ const list: Item[] = [
   { id: 'oilskin', name: 'Oilskin Coat', kind: 'armor', price: 20, desc: 'Keeps off rain and, to a point, crabs.', stats: { def: 3, mdef: 2 } },
   { id: 'corkvest', name: 'Cork Vest', kind: 'armor', price: 80, desc: 'It floats. It also takes a knock.', stats: { def: 7, mdef: 3 } },
   { id: 'smokedcloak', name: 'Smoked Cloak', kind: 'armor', price: 95, desc: 'Cured over a slow fire. Light slides off it.', stats: { def: 4, mdef: 8 } },
-  { id: 'crabplate', name: 'Pinch Plate', kind: 'armor', desc: 'Somebody large is going to miss this.', stats: { def: 11, mdef: 5, spd: -1 } },
+  { id: 'crabplate', name: 'Pinch Plate', kind: 'armor', price: 240, desc: 'Somebody large is going to miss this.', stats: { def: 11, mdef: 5, spd: -1 } },
   { id: 'sailcoat', name: 'Sailcloth Coat', kind: 'armor', price: 300, desc: 'Double stitched, against weather that is not coming.', stats: { def: 12, mdef: 7 } },
   { id: 'quiltcoat', name: 'Night Quilt', kind: 'armor', price: 310, desc: 'Half a bed. Kind to those who cast spells.', stats: { def: 8, mdef: 14 } },
   { id: 'starcoat', name: 'Star Coat', kind: 'armor', price: 640, desc: 'Cut from a chart of a sky that used to turn.', stats: { def: 13, mdef: 16, mp: 6 } },

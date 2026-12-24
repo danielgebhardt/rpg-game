@@ -27,7 +27,9 @@ import { has, set } from '../../../src/noon/rules/state';
 import { autosaveNews } from '../../../src/noon/save';
 import { noon, remember } from '../../../src/noon/session';
 import type { Ctx } from '../../../src/noon/story/ctx';
+import { boardCalls, boardsOf } from '../../../src/noon/story/boards';
 import { SCRIPTS } from '../../../src/noon/story/scripts';
+import { talksFor } from '../../../src/noon/story/talks';
 import { foeSheet, person, WALK } from './cast';
 import { makeChest, OPEN, type Chest } from './chest';
 import type { DialReq, Result } from './dial';
@@ -180,6 +182,7 @@ export class Roam {
     const st = noon();
     this.dio = scene(this.map, st.flags);
     this.builtFor = this.flagKey();
+    for (const b of boardsOf(this.map)) this.dio.boards.push({ ...b, ...this.dio.call(b.x, b.y, 2.1) });
     this.stage.scene.add(this.dio.group);
     old?.dispose();
     this.span?.removeFromParent();
@@ -252,6 +255,9 @@ export class Roam {
     if (this.builtFor !== this.flagKey()) this.makeScene();
     else this.light();
     const on = (o: { showIf?: string; hideIf?: string }) => (!o.showIf || has(st, o.showIf)) && (!o.hideIf || !has(st, o.hideIf));
+    const talk = talksFor(st).length > 0;
+    for (const f of this.dio.fires) f.o.visible = talk;
+    for (const b of this.dio.boards) b.o.visible = boardCalls(st, b.board);
     for (const n of this.people) n.spr.visible = on(n.def);
     for (const b of this.beasts) b.spr.visible = on(b.spot) && !b.gone;
     this.me.spr.setSheet(person(st.party[0].id), 0.95);
@@ -563,7 +569,9 @@ export class Roam {
     const st = noon();
     const out: MapMark[] = this.map.warps.filter((w) => !w.showIf || has(st, w.showIf)).map((w) => ({ x: w.x, y: w.y, kind: 'exit' }));
     for (const e of this.dio.exits) out.push({ ...e.cells[e.cells.length >> 1], kind: 'exit' });
-    this.dio.cells.forEach((r, y) => r.forEach((c, x) => c.obj === 'campfire' && out.push({ x, y, kind: 'fire' })));
+    // fires always, boards while something waits there
+    for (const o of this.map.objects ?? []) if (o.script === 'campfire') out.push({ x: o.x, y: o.y, kind: 'fire' });
+    for (const b of boardsOf(this.map)) if (boardCalls(st, b.board)) out.push({ x: b.x, y: b.y, kind: 'board' });
     // a town keeps its hidden chests to itself
     if (this.map.kind !== 'town' || this.map.wild) for (const c of this.map.chests) if (!has(st, `chest:${c.id}`)) out.push({ x: c.x, y: c.y, kind: 'chest' });
     for (const n of this.people) if (n.spr.visible) out.push({ x: n.x, y: n.y, kind: 'person' });
@@ -979,7 +987,12 @@ export class Roam {
     this.stop();
     this.busy = true;
     try {
-      if ((await this.covered(() => fieldMenu(this.ui, this.map.name))) === 'title') return this.onTitle();
+      const r = await this.covered(() => fieldMenu(this.ui, this.map.name));
+      if (r === 'title') return this.onTitle();
+      if (r) {
+        sfx('door');
+        return void (await this.warp(r.map, r.x, r.y, r.dir));
+      }
     } finally {
       this.busy = false;
       if (this.active) this.refresh();

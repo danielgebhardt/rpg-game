@@ -1,40 +1,31 @@
-/** The Long Noon's title in the 2D look, and its test battles. */
+/** The Long Noon's title in the 2D look. */
 import Phaser from 'phaser';
 import { FONT, FONT_BIG } from '../../engine/textures';
 import { playMusic, unlockAudio } from '../../game/audio';
 import { applySettings } from '../../game/session';
 import { switchLook, LOOK_NAME } from '../../look';
 import { fmtTime } from '../../ui/fieldmenu';
-import { COLORS, drawWindow, UI, wrap } from '../../ui/ui';
-import { CALLING_IDS } from '../data/callings';
+import { COLORS, drawWindow, UI } from '../../ui/ui';
 import { HERO_IDS } from '../data/heroes';
-import { newGame, rest, trialState, type NoonState } from '../rules/state';
+import { newGame, type NoonState } from '../rules/state';
 import { latest } from '../save';
 import { afterDefeat, bringInto, NEW_GAME, pickSave, placeName } from '../savemenu';
-import { HELP } from '../lessons';
 import { setNoon } from '../session';
 import { backdrop } from './backdrop';
-import { callingsMenu, saveWindows } from './menus';
+import { saveWindows } from './menus';
 import { common, person } from './tex';
 
-const FIGHTS = [
-  { troop: 'pack', label: 'Dune pack', note: 'Three quick beasts.' },
-  { troop: 'haze', label: 'Heat haze', note: 'Foes that use magic.' },
-  { troop: 'gnomon', label: 'Boss: The Gnomon', note: 'It reads the sun, and it reads where you stand.' },
-];
 const ROW = 22;
 
 export class NoonTitle extends Phaser.Scene {
   private ui!: UI;
-  /** the test battles' party, kept between fights so callings stay as they were set */
-  private st: NoonState = trialState();
   private card: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super('noontitle');
   }
 
-  create(data: { lost?: boolean; trial?: number }) {
+  create(data: { lost?: boolean }) {
     common(this);
     applySettings();
     this.card = [];
@@ -69,7 +60,7 @@ export class NoonTitle extends Phaser.Scene {
     this.time.delayedCall(270, f);
   }
 
-  private async menu(data: { lost?: boolean; trial?: number }) {
+  private async menu(data: { lost?: boolean }) {
     const { ui } = this;
     const win = saveWindows(ui, Math.round(this.scale.gameSize.height * 0.56));
     const play = (st: NoonState) => {
@@ -80,31 +71,31 @@ export class NoonTitle extends Phaser.Scene {
       const st = await afterDefeat(win);
       if (st) return play(st);
     }
-    if (data.trial !== undefined && (await this.trials(data.trial))) return;
     for (;;) {
       const mine = latest();
-      const opts = [...(mine ? ['Continue'] : []), 'New Game', ...(mine ? [] : ['Bring in a game']), 'Test battles', 'Look', 'Other game'];
+      const opts = [...(mine ? ['Continue'] : []), 'New Game', ...(mine ? [] : ['Bring in a game']), 'Look', 'Other game'];
       const y = Math.round(this.scale.gameSize.height * 0.56);
-      if (mine) this.saveCard(mine, y + opts.length * ROW + 16);
+      if (mine) this.saveCard(mine, y, opts.length * ROW + 10);
       const r = opts[await ui.choose(opts.map((label) => ({ label, right: label === 'Look' ? LOOK_NAME['2d'] : undefined })), { y, w: 150, row: ROW, cancel: false })];
       this.clear();
       if (r === 'Continue') {
         const st = await pickSave(win);
         if (st) return play(st);
       } else if (r === 'Bring in a game') await bringInto(win);
-      else if (r === 'Test battles') {
-        if (await this.trials(0)) return;
-      } else if (r === 'Look') {
+      else if (r === 'Look') {
         if (await ui.ask('Switch to HD-2D? It has the same saved games. It looks richer, but uses more battery.')) return switchLook(2, 'hd2d', false);
       } else if (r === 'Other game') return this.leave(() => this.scene.start('pick'));
       else if (!mine || (await ui.ask(NEW_GAME))) return play(newGame());
     }
   }
 
-  private saveCard(st: NoonState, y: number) {
-    const W = this.scale.gameSize.width;
-    const w = Math.min(W - 24, 196);
-    const x = Math.round((W - w) / 2);
+  /** The newest save: under the menu, or beside it where the window is too low for that. */
+  private saveCard(st: NoonState, menuTop: number, menuH: number) {
+    const { width: W, height: H } = this.scale.gameSize;
+    const under = menuTop + menuH + 6 + 34 <= H - 2;
+    const w = Math.min(W - 24, under ? 196 : Math.floor(W / 2) - 75 - 12);
+    const x = under ? Math.round((W - w) / 2) : Math.round(W / 2) + 75 + 6;
+    const y = under ? menuTop + menuH + 6 : menuTop;
     const g = this.add.graphics();
     drawWindow(g, x, y, w, 34, 0.9);
     this.card = [g, this.ui.text(x + 9, y + 7, placeName(st.map)), this.ui.text(x + 9, y + 19, `Lv${st.party[0].level}`, COLORS.gold), this.ui.text(x + w - 9, y + 19, fmtTime(st.playtime), COLORS.dim).setOrigin(1, 0)];
@@ -113,33 +104,5 @@ export class NoonTitle extends Phaser.Scene {
   private clear() {
     for (const o of this.card) o.destroy();
     this.card = [];
-  }
-
-  /** Fights to try things out in: nothing in them touches a save. True when one has begun. */
-  private async trials(at: number): Promise<boolean> {
-    const { ui } = this;
-    for (;;) {
-      const rows = [...FIGHTS.map((f) => f.label), 'Callings', 'How turns work', 'Back'];
-      const y = Math.round(this.scale.gameSize.height * 0.52);
-      const note = (i: number) => {
-        this.clear();
-        const lines = wrap(FIGHTS[i]?.note ?? ['Change what each hero can do.', 'The strip at the top of a battle.', 'To the title.'][i - FIGHTS.length], ui.panelW - 18);
-        const top = y + 6 * ROW + 14;
-        this.card = [ui.win(ui.panelX, top, ui.panelW, 14 + lines.length * 11), ui.text(ui.panelX + 9, top + 7, lines.join('\n'))];
-      };
-      const r = await ui.choose(rows, { y, w: 180, row: ROW, maxRows: 6, start: at, onMove: note });
-      this.clear();
-      if (r < 0 || r === 5) return false;
-      at = r;
-      if (r === 3) await callingsMenu(ui, this.st, CALLING_IDS);
-      else if (r === 4) for (const s of HELP) await ui.say(s);
-      else {
-        for (const h of this.st.party) rest(h);
-        this.st.inv = trialState().inv;
-        if (FIGHTS[r].troop === 'gnomon') await ui.say('A stone figure as tall as a house. Its shadow is the only one for miles, and the sand it has not touched is burned to glass.');
-        this.leave(() => this.scene.start('noondial', { state: this.st, troop: FIGHTS[r].troop, ground: { bg: 'desert', skin: 'flats' }, onDone: () => this.scene.start('noontitle', { trial: r }) }));
-        return true;
-      }
-    }
   }
 }

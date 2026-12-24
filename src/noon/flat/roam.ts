@@ -11,6 +11,7 @@ import { playMusic, sfx, unlockAudio } from '../../game/audio';
 import { safeInsets } from '../../game/platform';
 import { settings } from '../../game/session';
 import { TILESET } from '../../game/scenes/BootScene';
+import { Minimap, type MapMark } from '../../ui/minimap';
 import { DEPTH_UI, UI } from '../../ui/ui';
 import { areaExits, areaName, exitGroups, fillerFor, roomName, sideDoors, type Cell, type ExitDir, type ExitGroup } from '../../world/legend';
 import { findPath } from '../../world/path';
@@ -22,7 +23,9 @@ import { startBattle, type Battle } from '../rules/battle';
 import { has, set } from '../rules/state';
 import { autosaveNews } from '../save';
 import { noon, remember, tick } from '../session';
+import { boardCalls, boardsOf } from '../story/boards';
 import { SCRIPTS } from '../story/scripts';
+import { talksFor } from '../story/talks';
 import type { Ctx } from '../story/ctx';
 import type { Ground } from './backdrop';
 import { campMenu, fieldMenu, shop } from './menus';
@@ -66,6 +69,9 @@ export class RoamScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Image;
   private menuBtn!: Phaser.GameObjects.Image;
   private strip!: Strip;
+  mini!: Minimap;
+  /** a "!" over each campfire and notice board, shown while something waits there */
+  private calls: { mark: Phaser.GameObjects.Image; board?: string }[] = [];
   private hudOff = 0;
   private dark?: Phaser.GameObjects.Container;
   private wash!: Phaser.GameObjects.Rectangle;
@@ -225,6 +231,13 @@ export class RoamScene extends Phaser.Scene {
       this.markExit({ cells: [{ x: d.x, y: d.y }], dir: 'up' } as ExitGroup);
       this.label(roomName(NOON_MAPS[d.to] as unknown as MapDef), d.x * T + 8, d.y * T - 14);
     }
+    const call = (x: number, y: number, board?: string) => {
+      const mark = this.keep(this.add.image(x * T + 8, y * T - 1, 'boardCall').setOrigin(0.5, 1).setDepth(MARK + 1));
+      this.tweens.add({ targets: mark, y: mark.y - 3, yoyo: true, repeat: -1, duration: 500, ease: 'Sine.inOut' });
+      return { mark, board };
+    };
+    this.calls = [...(m.objects ?? []).filter((o) => o.script === 'campfire').map((o) => call(o.x, o.y)), ...boardsOf(m).map((b) => call(b.x, b.y, b.board))];
+    this.mini?.enter(this.plain, this.cells);
     const night = nightX(m, st.flags);
     if (night !== undefined) {
       // the line runs on past the map's edges, and is soft for a tile either side
@@ -387,6 +400,8 @@ export class RoamScene extends Phaser.Scene {
     const st = noon();
     if (this.builtFor !== this.flagKey()) this.lay();
     const on = (o: { showIf?: string; hideIf?: string }) => (!o.showIf || has(st, o.showIf)) && (!o.hideIf || !has(st, o.hideIf));
+    const talk = talksFor(st).length > 0;
+    for (const c of this.calls) c.mark.setVisible(c.board ? boardCalls(st, c.board) : talk);
     for (const n of this.people) n.shadow.setVisible(n.spr.setVisible(on(n.def)).visible);
     for (const b of this.beasts) b.shadow.setVisible(b.spr.setVisible(on(b.spot) && !b.gone).visible);
     const [tint, alpha] = washOf(this.map, st.flags);
@@ -428,6 +443,8 @@ export class RoamScene extends Phaser.Scene {
   private hud() {
     this.menuBtn = this.add.image(0, 0, 'menuBtn').setScrollFactor(0).setDepth(DEPTH_UI - 1).setAlpha(0.9);
     this.strip = new Strip(this.ui);
+    this.mini = new Minimap(this.ui, () => (noon().seen ??= {}));
+    this.mini.enter(this.plain, this.cells);
     this.layoutHud();
     this.ui.toast(this.map.name.split(':')[0]);
   }
@@ -435,11 +452,14 @@ export class RoamScene extends Phaser.Scene {
     const ins = safeInsets(this);
     this.menuBtn.setPosition(this.scale.gameSize.width - 14 - ins.right, 14 + ins.top);
     this.strip.top = 4 + ins.top;
+    this.mini.layout(this.scale.gameSize.width - 4 - ins.right, 32 + ins.top);
     this.syncHud();
   }
   private syncHud() {
     this.strip.update(noon(), settings().partyBar !== false && !this.hudOff);
     this.ui.topInset = this.strip.bottom;
+    this.mini.setShown(settings().minimap !== false && !this.hudOff);
+    if (this.mini.big && (this.ui.busy || this.busy)) this.mini.toggle();
   }
   private async covered<R>(f: () => Promise<R>): Promise<R> {
     this.hudOff++;
@@ -450,6 +470,20 @@ export class RoamScene extends Phaser.Scene {
       this.hudOff--;
       this.syncHud();
     }
+  }
+
+  /** What the corner map points out. */
+  private mapMarks(): MapMark[] {
+    const st = noon();
+    const out: MapMark[] = this.map.warps.filter((w) => !w.showIf || has(st, w.showIf)).map((w) => ({ x: w.x, y: w.y, kind: 'exit' }));
+    for (const e of this.exits) out.push({ ...e.cells[e.cells.length >> 1], kind: 'exit' });
+    for (const o of this.map.objects ?? []) if (o.script === 'campfire') out.push({ x: o.x, y: o.y, kind: 'fire' });
+    for (const b of boardsOf(this.map)) if (boardCalls(st, b.board)) out.push({ x: b.x, y: b.y, kind: 'board' });
+    // a town keeps its hidden chests to itself
+    if (this.map.kind !== 'town' || this.map.wild) for (const c of this.map.chests) if (!has(st, `chest:${c.id}`)) out.push({ x: c.x, y: c.y, kind: 'chest' });
+    for (const n of this.people) if (n.spr.visible) out.push({ x: n.x, y: n.y, kind: 'person' });
+    for (const b of this.beasts) if (b.spr.visible) out.push({ x: b.x, y: b.y, kind: 'foe' });
+    return out;
   }
 
   private stop() {
@@ -511,6 +545,7 @@ export class RoamScene extends Phaser.Scene {
       drop();
       if (!mine || dragged || !free() || Math.hypot(p.upX - p.downX, p.upY - p.downY) > 10) return;
       if (Math.hypot(p.x - this.menuBtn.x, p.y - this.menuBtn.y) < 16 || this.strip.contains(p.x, p.y)) return void this.menu();
+      if (this.mini.contains(p.x, p.y)) return this.mini.toggle();
       this.tap(Math.floor(p.worldX / T), Math.floor(p.worldY / T));
     });
   }
@@ -586,6 +621,7 @@ export class RoamScene extends Phaser.Scene {
     }
     this.dark?.setPosition(this.me.spr.x, this.me.spr.y - 8);
     this.syncHud();
+    this.mini.update(this.me.x, this.me.y, this.me.dir, () => this.mapMarks(), time);
     if (this.busy || this.ui.busy) return this.dropJoy();
     this.wander(time);
     this.prowl(time);
@@ -1012,7 +1048,12 @@ export class RoamScene extends Phaser.Scene {
     this.stop();
     this.busy = true;
     try {
-      if ((await this.covered(() => fieldMenu(this.ui, this.map.name))) === 'title') return void this.scene.start('noontitle');
+      const r = await this.covered(() => fieldMenu(this.ui, this.map.name));
+      if (r === 'title') return void this.scene.start('noontitle');
+      if (r) {
+        sfx('door');
+        return void (await this.warp(r.map, r.x, r.y, r.dir));
+      }
     } finally {
       this.busy = false;
       this.refresh();

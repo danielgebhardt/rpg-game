@@ -35,6 +35,16 @@
 
 /* menus */
 #ui .stats.wide { grid-template-columns: repeat(4, 1fr); }
+#ui .stats.five { grid-template-columns: repeat(5, 1fr); }
+#ui .grid-host { flex: none; margin: 0 0 8px; }
+/* a calling in a list: its name, whose it is, what comes next, and how far along it is */
+#ui .calling { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 3px 0 5px; text-align: left; }
+#ui .calling b { font-weight: 500; font-size: 18px; }
+#ui .calling em { align-self: center; font: 700 14px/1.2 'Alegreya Sans'; color: var(--dim); }
+#ui .calling em.on { color: var(--gold-hi); }
+#ui .calling small { grid-column: 1 / 3; font-size: 14px; color: var(--dim); }
+#ui .calling .bar { grid-column: 1 / 3; margin-top: 3px; }
+#ui .bar.cp u { background: linear-gradient(180deg, #ffe49a, #d09a3c); }
 /* a long list scrolls; it never squeezes the numbers above it */
 #ui .stats { flex: none; }
 #ui .stats .up b { color: #a5e08a; }

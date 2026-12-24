@@ -416,7 +416,7 @@ export const CH7: Record<string, Script> = {
 
 interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
 /** Notices say what a thing does, never what to do about it. */
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_peacock', beat: 'beat_peacock', paid: 'paid_peacock', name: 'The Imperial Peacock', notice: 'THE IMPERIAL PEACOCK. On the lawn north-east of the avenue. It cannot bear not to be looked at. Whoever did something last, it takes for its audience, and it goes for them. It has had the hat off four gardeners.', gold: 1900, glass: 4 },
   { take: 'b_lion', beat: 'beat_lion', paid: 'paid_lion', name: 'The Hedge Lion', notice: 'THE HEDGE LION. In the south-west garden. It eats anything, once. We have tried it with axes, and it minded. We tried it with axes again, and it didn\'t so much as look round.', gold: 2000, glass: 4, charm: 'placecard' },
 ];

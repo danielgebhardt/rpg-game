@@ -409,7 +409,7 @@ async function moot(c: Ctx) {
 
 interface Bounty { take: string; beat: string; paid: string; name: string; notice: string; gold: number; glass: number; charm?: string }
 /** Notices say what a thing does, never what to do about it. */
-const BOUNTIES: Bounty[] = [
+export const BOUNTIES: Bounty[] = [
   { take: 'b_play', beat: 'beat_play', paid: 'paid_play', name: 'The Understudy', notice: 'THE UNDERSTUDY. On the stage of the Playhouse. It watches, and then it does what you did. Our tenor sang at it, and it sang back. Our swordsman drew his sword. Our nurse bandaged it, out of pity, and it has been in the best of health ever since.', gold: 1400, glass: 4 },
   { take: 'b_ink', beat: 'beat_ink', paid: 'paid_ink', name: 'The Inkwell', notice: 'THE INKWELL. In the east hall of the Still Water. It drinks whatever is standing in the dark. Three spell casters have gone in after it. They came out quite well, but they can\'t remember any spells.', gold: 1500, glass: 4, charm: 'inkwell' },
 ];
