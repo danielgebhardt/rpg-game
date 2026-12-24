@@ -25,6 +25,10 @@ export class Anim {
   wait(ms: number) {
     return this.run(ms, () => {});
   }
+  /** something is on its way */
+  get busy() {
+    return this.list.length > 0;
+  }
   tick(dtMs: number) {
     this.now += dtMs;
     // tweens started by a tween's end begin next frame

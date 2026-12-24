@@ -241,7 +241,7 @@ parts.saver = async () => {
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'looks-settings-hd.png') });
   await row(p, 'Battery saver');
   await p.waitForFunction(() => (window as any).__hd.stage.saver, null, { timeout: 15000 });
-  const due = () => p.evaluate(() => { const s = (window as any).__hd.stage; let n = 0; for (let t = 1e9; t < 1e9 + 1000; t += 1000 / 120) n += s.due(t) ? 1 : 0; s.lastDraw = 0; return n; });
+  const due = () => p.evaluate(() => { const s = (window as any).__hd.stage; let n = 0; for (let t = 1e9; t < 1e9 + 1000; t += 1000 / 120) n += s.due(t, true) ? 1 : 0; s.pace.drawn = s.pace.stirred = -Infinity; return n; });
   const n = await due();
   ok(n >= 28 && n <= 31, `${n} frames in a second on a 120 Hz screen`);
   await p.reload();
@@ -249,7 +249,7 @@ parts.saver = async () => {
   ok((await size()) > 0, 'and it stays on after a reload');
   await p.evaluate(() => (window as any).__hd.updateSettings({ saver: false }));
   await p.waitForFunction(() => !(window as any).__hd.stage.saver, null, { timeout: 15000 });
-  ok((await due()) === 120, 'off again: every frame');
+  ok((await due()) === 60, 'off again: 60 while something moves');
   ok(!errors.length, `saver: no page errors ${errors}`);
   await done();
 };
