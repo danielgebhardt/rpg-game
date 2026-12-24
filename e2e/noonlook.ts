@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { newGame, newHero, type NoonState } from '../src/noon/rules/state';
-import { phone, serve, sleep } from './lib';
+import { phone, serve, sleep, tapRow } from './lib';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SHOTS = process.argv.includes('--shots') ? path.join(import.meta.dirname, 'shots') : '';
@@ -56,16 +56,14 @@ const yes2d = async () => {
   for (let i = 0; i < 30 && !(await page.evaluate(() => { const r = (window as any).__rpg; return (r.game.scene.isActive('noontitle') ? r.title : r.world).ui.objs.flat().some((o: any) => o.text === 'Yes'); })); i++) await key('Enter');
   await key('Enter');
 };
-/** the field menu's Settings, and the last row there */
+/** the field menu's Settings, and Look there */
 const switch2d = async () => {
   await key('x');
   await top2d('choose');
-  // Close is above the top row, then Title, Help and Settings
-  await key('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter');
+  await tapRow(page, 'Settings');
   await sleep(200);
-  await key('ArrowUp');
   await shot('settings-2d');
-  await key('Enter');
+  await tapRow(page, 'Look');
 };
 
 try {

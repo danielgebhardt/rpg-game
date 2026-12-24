@@ -5,7 +5,7 @@
  * Needs `npm run build` and `npx tsx scripts/experiments.ts long-noon`.
  */
 import { sleep } from './lib';
-import { continueFrom, fail, finish, FLAT, key, look, page, press, settle, shot, top, until } from './noonplay';
+import { continueFrom, fail, finish, FLAT, key, look, page, press, settle, shot, top, until, words } from './noonplay';
 import { NOON_MAPS } from '../src/noon/data/world';
 import { newGame, newHero } from '../src/noon/rules/state';
 
@@ -124,8 +124,8 @@ await finish(async () => {
     await top('choose', 'the menu again');
   }
   await press('Help');
-  await top('say', 'a line of help');
-  await read();
-  await top('choose', 'the menu after the help');
+  await sleep(200);
+  await shot('help');
+  if (!/The strip.*Wait/s.test(await words())) fail('Help says nothing about turns');
   ok(true, 'Help tells it all again');
 });
