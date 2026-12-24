@@ -10,7 +10,6 @@ import { COLORS, DEPTH_UI, ROW, TAB, UI, wrap } from './ui';
 
 /** A small window with the party's gold, plus an info box; returns updaters and a destroy. */
 function shopChrome(ui: UI) {
-  const s = ui.scene;
   const x = ui.panelX;
   const w = ui.panelW;
   const goldG = ui.win(x + w - 90, 8, 90, 20);
@@ -26,7 +25,6 @@ function shopChrome(ui: UI) {
       .slice(0, 6)
       .join('\n'));
   gold();
-  void s;
   return { gold, info, top: infoY, destroy: () => objs.forEach((o) => o.destroy()) };
 }
 

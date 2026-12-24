@@ -950,7 +950,7 @@ function enemyAction(b: Battle, u: Unit): Action {
     const targets = reachable(b.heroes);
     return targets.length ? targets[Math.floor(b.rand() * targets.length)].idx : 0;
   };
-  const forced = mechAction(b, u);
+  const forced = mechAction(u);
   if (forced) return forced;
   if (!u.charging) u.winding = undefined;
   const wound = u.charging ? (u.winding ?? u.charge) : undefined;
@@ -1281,4 +1281,3 @@ export function rewards(b: Battle) {
   return { xp, gold, drops };
 }
 
-export const unitOf = (b: Battle, side: Unit['side'], idx: number) => sideOf(b, side)[idx];

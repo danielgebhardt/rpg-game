@@ -1,6 +1,6 @@
 /**
  * Chapter 5, The Long Night: new gear, and the Lanternrest shops. Prices and bonuses
- * are a first pass, one tier above Greyfen's (chapter 4); retune once chapter 4's gear is known.
+ * are one tier above Greyfen's (chapter 4).
  */
 import type { Item } from './items';
 

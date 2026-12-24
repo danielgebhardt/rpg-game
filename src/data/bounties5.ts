@@ -1,4 +1,4 @@
-/** Chapter 5 bounties, posted on the Lanternrest board (rewards are first-pass). */
+/** Chapter 5 bounties, posted on the Lanternrest board. */
 import type { Bounty } from './bounties';
 
 export const BOUNTIES5: Bounty[] = [

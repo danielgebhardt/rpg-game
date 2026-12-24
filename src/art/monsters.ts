@@ -787,7 +787,7 @@ const ART: Record<string, Art> = {
         [6, 22],
         [10, 8],
       ],
-      (x, y) => mix(lighten(t, 0.15), darken(t, 0.5), y / 46),
+      (_x, y) => mix(lighten(t, 0.15), darken(t, 0.5), y / 46),
     );
     p.ellipse(19, 12, 6, 6.5, 0x0a0610);
     glowEye(p, 16, 11, 0x80f0ff);
@@ -1192,4 +1192,3 @@ export function foeArt(e: { id: string; art: string; tint?: RGB }, tint: RGB = e
   return (BOSS_ART[e.id] ?? ART[e.art] ?? ART.slime)(tint);
 }
 
-export const MONSTER_ARTS = Object.keys(ART);

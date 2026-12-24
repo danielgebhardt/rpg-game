@@ -1,5 +1,4 @@
 /** The bosses of chapter 7, sculpted for HD-2D: a grand house, its garden, and one very long night. All of them face right, towards the party. */
-import { type RGB } from '../../../hd2d/core/engine/pixel';
 import type { Drawn } from '../../../hd2d/src/art/mon1';
 import { GOLD, INK, Kit, glass, mat } from '../../../hd2d/src/art/monkit';
 import { type P2 } from '../../../hd2d/src/art/monsculpt';

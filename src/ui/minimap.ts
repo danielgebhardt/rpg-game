@@ -25,7 +25,6 @@ const ARROW = ['..#..', '.###.', '#####'];
 
 export class Minimap {
   private img: Phaser.GameObjects.Image;
-  private map!: MapDef;
   private cells: Cell[][] = [];
   private seen!: Seen;
   private at = '';
@@ -44,7 +43,6 @@ export class Minimap {
 
   /** A new map. `cells` is kept, so a gate that opens later shows too. */
   enter(map: MapDef, cells: Cell[][]) {
-    this.map = map;
     this.cells = cells;
     this.seen = new Seen(map, this.store);
     this.at = '';

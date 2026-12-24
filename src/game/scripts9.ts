@@ -11,66 +11,26 @@
  * Optional: scouts_quest > scout_1..4 > scouts_done (Reeve Alder); rider_quest > stables_open > beat_rider >
  * rider_done (Marra); well_quest > well_open > beat_answerer > well_done (Ansel); three Lastlight bounties.
  */
-import { BOUNTIES, bountyStatus } from '../data/bounties';
-import { ITEMS } from '../data/items';
+import { bountyStatus } from '../data/bounties';
 import { CLOCK_HALL_AT, CORRIDOR_AT, LASTLIGHT_AT } from '../data/maps9';
 import { scoutsBack } from './quests';
-import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
+import { hasFlag, healAll, setFlag, type GameState } from './state';
 import { chapterDone } from './chapterend';
 import { SCRIPTS } from './scriptbook';
+import { boss, flag, give, has, hunt, lever } from './scriptkit';
 import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
 import { gullLedger } from './scripts4';
 import { keeperBusiness } from './scripts8';
 
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
 const drop = (st: GameState, f: (x: string) => boolean) => {
   st.flags = st.flags.filter((x) => !f(x));
 };
-
-/** The Long Night still holds: story fights open deep in the Dusk. */
-const DUSK = -60;
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
 
 async function pay(c: Ctx, gold: number) {
   c.st.gold += gold;
   c.sfx('chest');
   await c.say(`Received ${gold} gold!`);
-}
-
-async function boss(c: Ctx, troop: string, f: string, opts: { noRun?: boolean; music?: string } = {}) {
-  const r = await c.battle(troop, { music: 'boss', tide: DUSK, ...opts });
-  if (r !== 'win') return false;
-  flag(c, f);
-  c.refresh();
-  return true;
-}
-
-async function hunt(c: Ctx, id: string, growl: string) {
-  const b = BOUNTIES.find((x) => x.id === id)!;
-  if (bountyStatus(c.st, id) !== 'hunting') return;
-  c.shake();
-  await c.say(growl, b.name);
-  if (!(await boss(c, b.troop, `bounty_slain:${id}`))) return;
-  await c.say(`${b.name}: beaten! Report back to the board in Lastlight to claim the reward.`, '');
-}
-
-async function lever(c: Ctx, f: string, what: string) {
-  if (has(c, f)) {
-    await c.say('The lever is down. It won\'t move back.', '');
-    return;
-  }
-  flag(c, f);
-  c.shake();
-  c.sfx('door');
-  c.refresh();
-  await c.say(`The lever groans down. Somewhere nearby, ${what}.`, '');
 }
 
 // ------------------------------------------------------------------ the lost scouts

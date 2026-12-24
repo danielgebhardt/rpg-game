@@ -35,7 +35,6 @@ const tap = async (x: number, y: number) => {
   await page.evaluate(([x, y]) => (window as any).__rpg.world.tapAt(x * 16 + 8, y * 16 + 8), [x, y]);
 };
 const idle = () => ev(() => { const r = (window as any).__rpg; return r.game.scene.isActive('world') && !r.game.scene.isActive('battle') && !r.world.busy && !r.world.ui.busy && !r.world.moving && !r.world.path.length; });
-const waitIdle = async (ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await idle()) return true; await sleep(150); } return false; };
 const settle = async (max = 200) => {
   for (let i = 0; i < max; i++) {
     if (await idle()) return true;
@@ -51,7 +50,6 @@ const toMenu = async (max = 30) => {
   }
   return false;
 };
-const at = async (x: number, y: number) => { const s = await st(); return s.x === x && s.y === y; };
 const has = async (f: string) => (await st()).flags.includes(f);
 
 

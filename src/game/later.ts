@@ -6,10 +6,9 @@ import { ITEMS } from '../data/items';
 import { MAPS } from '../data/maps';
 import { STAND_INS } from '../data/standins';
 import { chapelRest } from './rest';
+import { has } from './scriptkit';
 import type { Ctx } from './scripts';
 import { addItem, hasFlag, setFlag, type GameState } from './state';
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
 
 /** The chests of each Brindle that can't be gone back to. Whatever is still in them is handed over by whoever is there now. */
 export const LOST_MAPS: Record<'day' | 'siege' | 'vigil', string[]> = {

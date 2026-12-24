@@ -249,7 +249,7 @@ export class Diorama {
     for (const a of this.arrows) a.o.matrixAutoUpdate = true;
     this.markExits();
     this.callBoards();
-    if (cut && walls) dressDungeon(this, flags, walls.height);
+    if (cut && walls) dressDungeon(this, walls.height);
     if (home && walls) furnish(this, walls.height);
   }
 

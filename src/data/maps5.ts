@@ -1,12 +1,11 @@
 /**
- * Chapter 5, The Long Night: maps. A scaffold, to be tuned once chapter 4 has landed.
+ * Chapter 5, The Long Night: maps.
  * Brindle under siege, Thornveil Wood (a night forest east of Brindle), Lanternrest (the lamplighters'
  * refuge in the hills), the four-floor Siegeworks (Sable's fortress) and the optional Drowned Lighthouse.
  *
- * Nothing here is reachable in normal play yet: the world map's Brindle tile only leads to
- * `brindle_siege` once the Long Night has begun (see src/game/night.ts), and nothing sets that flag
- * until chapter 4's ending calls the `ch5Begin` script (itself closed until CH5_OPEN). The Drowned
- * Lighthouse stands on a rock in the bay south-east of Port Wyn; its world warp opens with the night.
+ * The world map's Brindle tile leads to `brindle_siege` once the Long Night has begun (see src/game/night.ts),
+ * which chapter 4's ending starts (`ch5Begin`). The Drowned Lighthouse stands on a rock in the bay
+ * south-east of Port Wyn; its world warp opens with the night.
  */
 import type { MapDef } from './maps';
 
@@ -709,6 +708,3 @@ export const MAPS5: Record<string, MapDef> = {
     objects: [{ x: 10, y: 2, script: 'beaconLamp' }],
   },
 };
-
-/** The Drowned Lighthouse's tile on the world map, and the warp onto it (open only during the Long Night). */
-export const LIGHTHOUSE_TILE = { x: 44, y: 22 };

@@ -1,6 +1,5 @@
 /**
- * Chapter 6: Scattered. A scaffold: every beat is playable end to end, but the words, pacing and rewards
- * are a first pass, to be tuned once chapters 4 and 5 have been played.
+ * Chapter 6: Scattered.
  *
  * Chapter 5 ends at Lanternrest (chapter5_done). Its ending calls `ch6Begin`, which splits the party:
  * Kael and Tobin go north to the Frostmarch, Lyra and Vex go south to Tidewell. The player switches
@@ -15,65 +14,18 @@
  * wreck_quest > beat_gristle > gull_reward (Vex's old crew, the Black Gull wreck), and the
  * Hearthwick and Tidewell bounties.
  */
-import { BOUNTIES, bountyStatus } from '../data/bounties';
-import { ITEMS } from '../data/items';
 import { NORTH_START, SOUTH_START } from '../data/maps6';
-import { addItem, hasFlag, healAll, setFlag, type GameState } from './state';
+import { healAll } from './state';
 import { attuneScene } from './attunescene';
+import { DUSK, flag, give, has, hunt, inParty, lever } from './scriptkit';
 import type { Ctx } from './scripts';
 import { bountyBoard } from './scripts3';
 import { chapterDone } from './chapterend';
 import { CH7 } from './scripts7';
 import { awayNames, catchUp, isSplit, reunite, splitParty, switchPairs } from './split';
 
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-const inParty = (c: Ctx, id: string) => c.st.party.some((h) => h.id === id);
-
-/**
- * Chapter 6 is open in play: chapter 5's ending (or Ysolde, for a save that finished chapter 5 before
- * this) splits the party. Set this to false to close it again; tests and e2e also open it with `ch6_open`.
- */
-export const CH6_OPEN = true;
-export const ch6Open = (st: GameState) => CH6_OPEN || hasFlag(st, 'ch6_open');
-
-/** The night still holds: story fights open deep in the Dusk. */
-const DUSK = -60;
-
 /** The pair that goes north; the other two go south. */
 export const NORTH_PAIR = ['kael', 'tobin'];
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
-
-/** Fight a Hearthwick or Tidewell bounty monster standing on the map, from the Dusk. */
-async function hunt(c: Ctx, id: string, growl: string, town: string) {
-  const b = BOUNTIES.find((x) => x.id === id)!;
-  if (bountyStatus(c.st, id) !== 'hunting') return;
-  c.shake();
-  await c.say(growl, b.name);
-  const r = await c.battle(b.troop, { music: 'boss', tide: DUSK });
-  if (r !== 'win') return;
-  flag(c, `bounty_slain:${id}`);
-  c.refresh();
-  await c.say(`${b.name} is beaten! Report back to the board in ${town} to claim the reward.`, '');
-}
-
-/** Pull one of the vault levers (they open a portcullis or drain a flooded passage). */
-async function lever(c: Ctx, f: string, what: string) {
-  if (has(c, f)) {
-    await c.say('The lever is down. It won\'t move back.', '');
-    return;
-  }
-  flag(c, f);
-  c.shake();
-  c.sfx('door');
-  c.refresh();
-  await c.say(`The lever groans down. Somewhere nearby, ${what}.`, '');
-}
 
 /**
  * Switch to the other pair (from a campfire). The pair being played waits where it stands; play goes on
@@ -110,7 +62,7 @@ async function shardFound(c: Ctx) {
 export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ the split (called by chapter 5's ending)
   async ch6Begin(c) {
-    if (has(c, 'ch6_start') || !ch6Open(c.st)) return;
+    if (has(c, 'ch6_start')) return;
     flag(c, 'ch6_start');
     await c.say('The lamplighters keep a sled road to the north and a barge on the river south. Both can leave within the hour.', 'Warden Ysolde');
     await c.say('Kael and I go north. If the vault up there is ice and old stone, I want a healer who can stand the cold.', 'Tobin');
@@ -139,7 +91,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     if (inParty(c, 'tobin')) await c.say('Village first. Village with fires. Please.', 'Tobin');
   },
   async huntFrostjaw(c) {
-    await hunt(c, 'frostjaw', 'A white shape rises out of the snowdrift, much too big to be a wolf. Then it opens its mouth.', 'Hearthwick');
+    await hunt(c, 'frostjaw', 'A white shape rises out of the snowdrift, much too big to be a wolf. Then it opens its mouth.');
   },
 
   // ------------------------------------------------------------ Hearthwick
@@ -409,7 +361,7 @@ export const CH6: Record<string, (c: Ctx) => Promise<void>> = {
     await c.say('The Archivist\'s key turns with a grinding sound. Deep below, something opens, and the water drains from the steps with a long sigh.', '');
   },
   async huntReefking(c) {
-    await hunt(c, 'reefking', 'The rock in the shallows stands up. It has a crown of coral and claws like anchors.', 'Tidewell');
+    await hunt(c, 'reefking', 'The rock in the shallows stands up. It has a crown of coral and claws like anchors.');
   },
 
   // ------------------------------------------------------------ the Sunken Archive

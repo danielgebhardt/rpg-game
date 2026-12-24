@@ -5,38 +5,14 @@
  * keeperseal > chapter3_done. Bounties use bounty:<id>, bounty_slain:<id>, bounty_paid:<id>.
  */
 import { notice } from '../data/notice';
-import { BOARD_TOWN, BOUNTIES, bountiesOn, bountyStatus } from '../data/bounties';
+import { bountiesOn, bountyStatus } from '../data/bounties';
 import { ITEMS } from '../data/items';
-import { addItem, hasFlag, setFlag } from './state';
+import { flag, give, has, hunt, inParty } from './scriptkit';
 import type { Ctx } from './scripts';
 import { chapterDone } from './chapterend';
 
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-const inParty = (c: Ctx, id: string) => c.st.party.some((h) => h.id === id);
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
-
 /** Where Bram's ship waits at first: the beach south of Port Wyn. */
 export const SHIP_HOME = { x: 37, y: 22 };
-
-
-/** Fight a bounty monster standing on the map. */
-export async function hunt(c: Ctx, id: string, growl: string) {
-  const b = BOUNTIES.find((x) => x.id === id)!;
-  if (bountyStatus(c.st, id) !== 'hunting') return;
-  c.shake();
-  await c.say(growl, b.name);
-  const r = await c.battle(b.troop, { music: 'boss' });
-  if (r !== 'win') return;
-  flag(c, `bounty_slain:${id}`);
-  c.refresh();
-  await c.say(`${b.name} is beaten! Report back to the bounty board in ${BOARD_TOWN[b.board] ?? 'town'} to claim the reward.`, '');
-}
 
 export const CH3: Record<string, (c: Ctx) => Promise<void>> = {
   // ------------------------------------------------------------ Port Wyn: Bram's ship
@@ -315,7 +291,6 @@ async function sluice(c: Ctx, f: string) {
 /** A town's bounty board: take notices, and claim the reward for beasts slain. */
 export async function bountyBoard(c: Ctx, board: string) {
   if (!has(c, 'tut_bounty')) {
-    flag(c, 'tut_bounty');
     flag(c, 'tut_bounty');
     await c.say('A bounty board! Take a notice, beat the beast where it says, then come back to be paid.', '');
   }

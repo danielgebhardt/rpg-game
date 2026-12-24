@@ -8,28 +8,18 @@
  * (beat_gloamheart), Maud's locket (maud_told), the Greyfen bounty board. Campfires hold the Bond talks.
  */
 import { CLASSES } from '../data/classes';
-import { PAIRS, TALKS, artGrowth, bondFlag, talkLines, talksOpen, type BondTalk } from '../data/bonds';
-import { ITEMS } from '../data/items';
+import { PAIRS, artGrowth, bondFlag, talkLines, talksOpen, type BondTalk } from '../data/bonds';
 import { MAPS } from '../data/maps';
 import { SKILLS } from '../data/skills';
-import { attune, addItem, hasFlag, healAll, homeSlot, loadGame, MANUAL_SLOTS, saveGame, setFlag, slotName, wouldLose, type ManualSlot } from './state';
+import { attune, addItem, healAll, homeSlot, loadGame, MANUAL_SLOTS, saveGame, slotName, wouldLose, type ManualSlot } from './state';
 import { attuneScene } from './attunescene';
+import { flag, give, has, hunt, inParty } from './scriptkit';
 import type { Ctx } from './scripts';
-import { bountyBoard, hunt } from './scripts3';
-import { CH5, ch5Open } from './scripts5';
+import { bountyBoard } from './scripts3';
+import { CH5 } from './scripts5';
 import { switchScene } from './scripts6';
 import { awayNames } from './split';
 import { chapterDone } from './chapterend';
-
-const has = (c: Ctx, f: string) => hasFlag(c.st, f);
-const flag = (c: Ctx, f: string) => setFlag(c.st, f);
-const inParty = (c: Ctx, id: string) => c.st.party.some((h) => h.id === id);
-
-async function give(c: Ctx, item: string, n = 1) {
-  addItem(c.st, item, n);
-  c.sfx('chest');
-  await c.say(`Received ${n > 1 ? n + ' x ' : ''}${ITEMS[item].name}!`);
-}
 
 /** One campfire talk: the lines, then the bond grows (and the pair learns their Dawn Art, or it gets stronger). */
 async function talk(c: Ctx, t: BondTalk) {
@@ -416,7 +406,7 @@ export const CH4: Record<string, (c: Ctx) => Promise<void>> = {
     if (inParty(c, 'tobin')) await c.say('It means he doesn\'t need to keep anyone out any more. That\'s what frightens me.', 'Tobin');
     await c.say('Then we get stronger. And we go back to Brindle, and we warn the Elder. Morvane has one shard now. We still have two.', 'Kael');
     await chapterDone(c, 4);
-    if (ch5Open(c.st)) await CH5.ch5Begin(c);
+    await CH5.ch5Begin(c);
   },
 };
 
@@ -452,6 +442,3 @@ async function lever(c: Ctx, f: string) {
   c.refresh();
   await c.say('The lever grinds down. Far off, chains rattle, and a portcullis groans upward.', '');
 }
-
-/** The story beats that still need a talk at the campfires, for tests. */
-export const ch4Talks = () => TALKS.filter((t) => t.rank === 1);

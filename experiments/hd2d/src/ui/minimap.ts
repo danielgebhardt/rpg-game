@@ -28,7 +28,7 @@ export class Minimap {
   private shown = false;
   big = false;
 
-  constructor(private ui: Pick<UI, 'root' | 'busy'>) {
+  constructor(ui: Pick<UI, 'root' | 'busy'>) {
     this.el.tabIndex = -1;
     this.el.setAttribute('aria-label', 'Map');
     this.el.append(this.cv);

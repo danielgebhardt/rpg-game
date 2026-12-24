@@ -4,7 +4,7 @@
  * Needs `npm run build` and `npx tsx scripts/experiments.ts` first.
  */
 import { sleep } from './lib';
-import { HOME, TOP, back, enter, fail, finish, key, leave, look, page, press, settle, shot, srv, top, until } from './noonplay';
+import { HOME, TOP, back, enter, fail, finish, key, leave, look, page, press, settle, shot, top, until } from './noonplay';
 
 const MENU = `window.__rpg.battle.on && !window.__rpg.battle.b.over && ${TOP} === 'choose'`;
 const battle = <T,>(f: string) => page.evaluate((f) => (0, eval)(`((b) => ${f})(window.__rpg.battle)`), f) as Promise<T>;

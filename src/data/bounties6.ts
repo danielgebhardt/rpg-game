@@ -1,4 +1,4 @@
-/** Chapter 6 bounties: one on each half's board, Hearthwick in the north and Tidewell in the south (rewards are first-pass). */
+/** Chapter 6 bounties: one on each half's board, Hearthwick in the north and Tidewell in the south. */
 import type { Bounty } from './bounties';
 
 export const BOUNTIES6: Bounty[] = [

@@ -295,7 +295,7 @@ export const ART9: Record<string, (t: RGB) => PixelCanvas> = {
     p.line(22, 51, 55, 50, 0xb08838);
     // rider
     p.poly([[30, 16], [46, 16], [48, 36], [28, 36]], (x) => (x < 37 ? lighten(t, 0.22) : t));
-    p.poly([[30, 17], [16, 28], [10, 46], [24, 40], [30, 34]], (x, y) => mix(t, 0x08050c, y / 70));
+    p.poly([[30, 17], [16, 28], [10, 46], [24, 40], [30, 34]], (_x, y) => mix(t, 0x08050c, y / 70));
     p.rect(33, 34, 7, 14, darken(t, 0.1));
     p.ellipse(28, 19, 5, 4, shade3(lighten(t, 0.2), 0.3, 0.3));
     p.ellipse(47, 19, 5, 4, shade3(lighten(t, 0.1), 0.3, 0.3));

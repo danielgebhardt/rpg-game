@@ -1,8 +1,8 @@
 /**
  * Chapter 6, Scattered: monsters, bosses and troops. The party is split into two pairs (Kael and Tobin in
  * the Frostmarch, Lyra and Vex at the Saltmere and the Sunken Archive), so troops are small and bosses are
- * sized for two heroes of about level 22-26. Rough first-pass stats, checked by simulated fights in
- * tests/chapter6.test.ts; tune once chapters 4 and 5 have been played.
+ * sized for two heroes of about level 22-26. Checked by simulated fights in
+ * tests/chapter6.test.ts.
  */
 import type { EnemyDef } from './enemies';
 

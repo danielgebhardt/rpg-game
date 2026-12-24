@@ -4,7 +4,7 @@ import { play } from './late';
 
 const GEAR = { kael: ['vigilblade', 'vigilplate', 'brindlecharm'], lyra: ['lampstaff', 'vigilrobe', 'brindlecharm'], tobin: ['watchmace', 'vigilrobe', 'brindlecharm'], vex: ['thresholdknife', 'vigilcoat', 'brindlecharm'] };
 const DONE = [...FLAGS9, 'beat_mossback', 'shard1', 'ch9_start', 'beat_morvane', 'morvane_home', 'chapter9_done', 'corin_home', 'grotto_reward', 'heart_vex', 'glass_reward', 'cm_lamps', 'cm_bell', 'wick_reward', 'freed_prisoners'];
-const DOWN = [...DONE, 'ch10_open', 'ch10_start', 'vigil_seen', 'oldwell_open', 'vg_oil', 'hollow_seen', 'ribs_seen', 'ribs_a', 'ribs_b', 'beat_thousandeyed', 'bounty:unlitrider'];
+const DOWN = [...DONE, 'ch10_start', 'vigil_seen', 'oldwell_open', 'vg_oil', 'hollow_seen', 'ribs_seen', 'ribs_a', 'ribs_b', 'beat_thousandeyed', 'bounty:unlitrider'];
 const part = process.argv[3];
 const only = (p: string) => !part || part === p;
 
@@ -28,7 +28,7 @@ await play('ch10', async ({ g, D, ok, has, shot }) => {
     ok(await D('return D.has("ch10_start") && __hd.game().map === "brindle_vigil"'), 'so does the Elder in Brindle');
   }
   if (only('hollow')) {
-    await begin('lastlight', 14, 14, [...DONE, 'ch10_open']);
+    await begin('lastlight', 14, 14, DONE);
     await D('await D.run("ch10Begin")');
     await has('ch10_start', 'vigil_seen');
     await shot('vigil');

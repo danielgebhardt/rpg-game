@@ -168,10 +168,9 @@ function glasssentinel(t: RGB): Drawn {
   // the head
   k.gem(g2, x, 42, 20, 22, 26, 6, 0.8, 0.52), k.shard(g1, x, 56, 34, 9, x, 18, 0.9);
   k.L(lead, [[x - 20, 36, 34, 2.6], [x, 42, 46, 2.8], [x + 20, 36, 34, 2.6]]);
-  const p = k.render({ soften: 0, contrast: 1.1 });
+  k.render({ soften: 0, contrast: 1.1 });
   k.both((d) => k.eye(x + d * 10, 46, 5.6, 3, core, d * -0.3, 1.4));
   if (hot) for (const [a, b, c, e] of [[-40, 70, -14, 116], [24, 62, 44, 112], [-90, 126, -80, 170], [30, 140, 44, 200], [-44, 150, -36, 196], [80, 60, 92, 118]]) k.ember([[x + a, b], [x + (a + c) / 2 + 5, (b + e) / 2 - 4], [x + (a + c) / 2 - 3, (b + e) / 2 + 5], [x + c, e]], 0xff8030);
-  void p;
   k.wash(x, 96, 60, core, 0.7);
   k.motes(16, [core, 0xffffff], 200);
   return k.out();
@@ -272,9 +271,8 @@ function drownedkeeper(t: RGB): Drawn {
   for (let i = -5; i <= 5; i++) k.L(i % 2 ? kelp : mat(0x7a9a80, 'skin', { gloss: 0.7 }), [[x + i * 3.4, 56 + Math.abs(i), 30 - Math.abs(i), 5], [x + i * 5 + (i % 2) * 3, 78, 36 - Math.abs(i), 4.6], [x + i * 5.4 - (i % 3) * 3, 98 + (i % 3) * 7 - Math.abs(i) * 3, 34, 1]]);
   k.B(deep, x, 28, 14, 38, 9, 26), k.B(coat, x, 20, 14, 23, 19, 20), k.L(deep, [[x - 34, 30, 22, 4], [x, 36, 42, 5], [x + 34, 30, 22, 4]]);
   k.L(brass, [[x - 22, 24, 26, 2], [x, 28, 36, 2.2], [x + 22, 24, 26, 2]]), k.B(barn, x + 14, 14, 30, 5, 4.4, 4);
-  const p = k.render({ soften: 1, limit: 2.6, rim: 0xa0fff0 });
+  k.render({ soften: 1, limit: 2.6, rim: 0xa0fff0 });
   k.eye(x - 8, 43, 4.6, 3.4, 0x90ffd8, 0.14, 2), k.eye(x + 9, 43, 4.6, 3.4, 0x90ffd8, -0.14, 2);
-  void p;
   k.wash(x - 72, 68, 58, 0xa0ffe0, 1), k.motes(12, [0xb0ffe8, 0x70d0e0], 220);
   k.mist(206, 224, 0.7);
   return k.out();
@@ -461,7 +459,7 @@ const beast = (o: Beast): HdArt => (t) => {
   for (const [a, l] of [[16, 9], [24, 7], [31, 8], [38, 10], [44, 14]] as const) k.S(o.sabre && a === 38 ? ice : tooth, hx + a, hy + 17, 42, o.sabre && a === 38 ? 5.4 : 3.2, hx + a + 1, hy + 17 + (o.sabre && a === 38 ? 40 : l));
   for (const a of [18, 26, 34]) k.S(tooth, hx + a, hy + 36, 40, 2.8, hx + a, hy + 26);
   if (o.mane === 'bone') k.P(tooth, 40, [[hx - 6, hy - 12], [hx + 14, hy - 14], [hx + 34, hy - 2], [hx + 50, hy + 6], [hx + 44, hy + 14], [hx + 20, hy + 13], [hx + 2, hy + 8]], 6, 8, { slope: [0.02, -0.06] });
-  const p = k.render({ soften: 1, limit: 3.2, rim: o.mane === 'smoke' ? 0xb080ff : 0xc0d8ff });
+  k.render({ soften: 1, limit: 3.2, rim: o.mane === 'smoke' ? 0xb080ff : 0xc0d8ff });
   k.eye(hx + 16, hy - 1, 6.4, 3.8, o.eye, 0.3, 2.2);
   if (o.eyes > 1) for (const [a, c, r] of [[4, -9, 4], [27, 2, 3.4], [-8, 0, 3], [8, 9, 2.8], [-34, 26, 3], [-52, 12, 3.4], [-88, 30, 3], [-44, 46, 2.6]].slice(0, o.eyes - 1)) k.eye(hx + a, hy + c, r, r * 0.66, o.eye, 0.25, 1.4);
   if (o.mane === 'smoke') {
@@ -475,7 +473,6 @@ const beast = (o: Beast): HdArt => (t) => {
     for (const [a, c] of [[hx + 58, hy + 28], [hx + 60, hy + 36]]) for (let i = 0; i < 9; i++) if (hash(i, c) < 0.6) k.lit(a + i * 1.4 - 14, c + Math.sin(i) * 3, 0xd0f0ff);
     k.motes(26, [0xffffff, 0xa0e0ff], 170);
   }
-  void p;
   return k.out();
 };
 
@@ -520,9 +517,8 @@ const crabking = (o: Shell): HdArt => (t) => {
     for (const [a, b] of [[-10, 14], [8, 20], [2, 2]]) k.B(dark, cx + a * s, cy + b * s, 40 + 17 * s, 5 * s, 4 * s, 4);
   };
   claw(-1, x - 104, 72, 0.72, shell), claw(1, x + 100, 74, 1.06, shell);
-  const p = k.render({ soften: 1, limit: 3 });
+  k.render({ soften: 1, limit: 3 });
   k.both((d) => k.eye(x + d * 26, 82, 5, 5, o.crown === 'salt' ? 0x80e8ff : 0xffe060, 0, 1));
-  void p;
   k.motes(10, [0xffffff, 0xa0e0ff], 160);
   return k.out();
 };
