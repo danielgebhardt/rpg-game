@@ -87,6 +87,8 @@ export async function settle(ms = 120_000): Promise<Now> {
       if (++losses > 4) fail('lost too many fights');
       console.log(`lost a fight on ${s.map}, trying again`);
       await enter('Try again');
+      // as worn out as before, the same fight would only be lost again
+      await mend();
       continue;
     }
     if (!s.dial && !s.top && s.still && s.zoom !== 1) fail('the map stayed zoomed in');
@@ -117,9 +119,9 @@ export async function settle(ms = 120_000): Promise<Now> {
 /** What a player does between fights: drinks a tonic when hurt. */
 export const mend = () => page.evaluate(() => {
   const st = (window as any).__rpg.noon();
-  for (const h of st.party) while (h.hp < 45 + h.level * 4 && st.inv.tonic > 0) {
-    h.hp += 40;
-    if (!--st.inv.tonic) delete st.inv.tonic;
+  for (const [id, hp] of [['tonic', 40], ['strongtonic', 120]] as const) for (const h of st.party) while (h.hp < 45 + h.level * 4 && st.inv[id] > 0) {
+    h.hp += hp;
+    if (!--st.inv[id]) delete st.inv[id];
   }
 });
 /** Goes up to every foe roaming this map, as most players would, resting nowhere. */
