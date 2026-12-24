@@ -468,20 +468,74 @@
   #ui .screen-in:has(> .mapbox) { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.25fr) minmax(0, 1fr); }
   #ui .screen-in:has(> .mapbox) > .head { grid-column: 1 / 3; }
   #ui .screen-in:has(> .mapbox) > .mapbox { grid-row: 2 / 4; align-self: start; }
-  #ui .screen-in:has(> .heropick):has(> .info) { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); }
-  #ui .screen-in:has(> .heropick):has(> .info) > :is(.head, .heropick) { grid-column: 1 / 3; }
-  #ui .screen-in:has(> .heropick):has(> .info) > .info { align-self: start; }
+  #ui .screen-in:has(> .body ~ .info):not(:has(> .mapbox)) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); }
+  #ui .screen-in:has(> .body ~ .info):has(> :is(.heropick, .next)) { grid-template-rows: auto auto minmax(0, 1fr); }
+  #ui .screen-in:has(> .body ~ .info) > :is(.head, .heropick, .next) { grid-column: 1 / 3; }
+  #ui .screen-in:has(> .body ~ .info) > .info { align-self: start; max-height: 100%; overflow-y: auto; }
+  /* a shard's card on the left, who or what to pick and its button on the right */
+  #ui .screen-in:has(> .sheet ~ .info) { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+  #ui .screen-in:has(> .sheet ~ .info):has(> .heropick) { grid-template-rows: auto auto minmax(0, 1fr) auto !important; }
+  #ui .screen-in:has(> .sheet ~ .info) > .sheet { grid-column: 1; grid-row: -3 / -1; }
+  #ui .screen-in:has(> .sheet ~ .info) > :is(.fit, .info) { grid-column: 2; }
 }
 #ui .next small { display: block; font-size: 15px; color: var(--dim); }
 /* small phones: the first page in one piece */
 @media (max-width: 400px) { #ui .menu-grid .row { padding: 7px 9px; gap: 7px; } #ui .menu-grid .row-label { font-size: 15px; } }
 @media (max-height: 700px) {
   #ui .next b { display: inline; margin-right: 8px; }
-  #ui .next small { display: none; }
-  #ui .home .menu-grid .row, #ui.home .menu-grid .row { min-height: 40px; }
+  #ui.home .menu-grid .row { min-height: 40px; }
+  /* two lines a hero: poison beside the name, and good news in place of the level */
   #ui.home .party .face { width: 40px; height: 40px; }
-  #ui.home .party .chip { padding: 1px 8px; margin-top: 1px; }
+  #ui.home .party .who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 7px; }
+  #ui.home .party .who br, #ui.home .party .who:has(.chip) .lv { display: none; }
+  #ui.home .party .who .lv { flex-basis: 100%; order: 1; }
+  #ui.home .party .chip { order: 1; padding: 0 8px; margin: 1px 0 0; }
 }
+/* the name of the place: two lines at the most */
+@media (max-width: 400px) { #ui.home .head h2 { font-size: 17px; } }
+#ui.home .head h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* a low, wide screen: the party beside the entries, and a hero's numbers beside their gear */
+@media (max-height: 560px) {
+  #ui.home .screen-in { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(350px, 1fr); }
+  #ui.home .screen-in > :is(.head, .next) { grid-column: 1 / 3; }
+  #ui .next { padding: 5px 16px; font-size: 15px; }
+  #ui .next small { display: inline; margin-left: 8px; font-size: 14px; }
+  #ui.home .party { grid-template-columns: 1fr; align-self: start; max-height: 100%; overflow-y: auto; gap: 2px; }
+  #ui.home .party .row { padding: 1px 8px; }
+  #ui.home .party .face { width: 34px; height: 34px; }
+  #ui.home .party .stat { grid-template-columns: 24px 1fr; }
+  #ui.home .party .bars { gap: 0; width: 78px; }
+  #ui.home .party .chip { padding: 0 6px; font-size: 11px; white-space: nowrap; }
+  #ui.home .party .psn { font-size: 13px; }
+  #ui.home .body { align-self: start; max-height: 100%; }
+  #ui.home .menu-grid { grid-template-columns: 1fr 1fr !important; }
+  #ui.home .menu-grid .row { padding: 5px 9px; gap: 7px; }
+  #ui.home .menu-grid .row-label { font-size: 15px; }
+  #ui .info { padding: 10px 14px; }
+  #ui .body:has(> .stats) { display: grid; grid-template: auto minmax(0, 1fr) / 148px minmax(0, 1fr); column-gap: 10px; }
+  #ui .body:has(> .stats) > .tabs { grid-column: 1 / 3; }
+  #ui .body > .stats { grid-template-columns: 1fr 1fr !important; align-self: start; }
+  #ui .body .stats { gap: 4px; }
+  #ui .body .stats div { padding: 3px 0 2px; }
+  #ui .body .stats div b { font-size: 18px; }
+  #ui .body:has(> .stats) .row:not(.act-row) { min-height: 0; padding-top: 1px; padding-bottom: 1px; }
+}
+/* a list or page goes on below */
+#ui .goes-on { display: none; position: sticky; bottom: 0; grid-column: 1 / -1; height: 0; pointer-events: none; }
+#ui .goes-on.on { display: block; }
+#ui .goes-on::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(transparent, rgba(13, 12, 23, 0.85)); }
+#ui .goes-on::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 10px; height: 10px; margin-left: -5px; border: solid var(--gold-hi); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+/* a notice board: read here, take it here */
+#ui .win:has(> .reading) { width: 100%; }
+#ui .reading + .win-info { flex: none; min-height: 236px; }
+@media (max-height: 560px) {
+  #ui .win:has(> .reading) { display: grid; grid-template: auto minmax(0, 1fr) / 1fr 1fr; column-gap: 8px; max-width: 700px; }
+  #ui .win:has(> .reading) > .win-title { grid-column: 1 / 3; }
+  #ui .reading + .win-info { min-height: 0; margin-top: 0; border-top: 0; border-left: 1px solid var(--gold-faint); overflow-y: auto; }
+}
+/* a line and a button */
+#ui .info.slim { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 12px 8px 18px; }
+#ui .slim .act { float: none; margin: 0 !important; }
 /* the card after a win */
 #ui .results .win { width: 100%; max-width: 460px; padding: 16px 18px 14px; overflow-y: auto; }
 #ui .results h3 { margin: 0; text-align: center; font: 700 25px/1.2 Cinzel, serif; letter-spacing: 0.04em; color: var(--gold-hi); }

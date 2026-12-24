@@ -44,6 +44,12 @@ const now = (h: Hero) => {
   return `${CLASSES[h.id].hero}: HP ${h.hp}/${s.hp}, MP ${h.mp}/${s.mp}`;
 };
 
+/** What a seed would do to a hero, to look at before it is gone: "HP 320>335, for good". */
+export function seedText(it: Item, h: Hero): string {
+  const s = heroStats(h);
+  return `${Object.entries(it.effect?.grow ?? {}).map(([k, n]) => `${k.toUpperCase()} ${s[k as keyof Stats]}>${s[k as keyof Stats] + n}`).join(', ')}, for good`;
+}
+
 /** Uses one on a hero; returns what to tell the player, or '' if it would be wasted (then nothing is used). */
 export function useItem(st: GameState, it: Item, h: Hero): string {
   if (!(st.inv[it.id] > 0) || itemNoNeed(it, h)) return '';

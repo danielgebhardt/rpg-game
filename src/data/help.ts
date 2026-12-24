@@ -1,15 +1,15 @@
 /**
  * The Help page: what the icons in battle mean, and the lessons the game gives once, to read again. Icons and lessons
- * appear once the party has met them. They say what a thing does, never how to beat anyone (the owner's rule).
+ * appear once the party has met them: an icon the first time it shows in a battle (`sawIcons`), or by a flag of the story in older saves. They say what a thing does, never how to beat anyone (the owner's rule).
  */
-import { hasFlag, heroSkills, type GameState } from '../game/state';
+import { hasFlag, heroSkills, setFlag, type GameState } from '../game/state';
 import { SKILLS } from './skills';
 
 export interface HelpIcon {
   icon: string;
   name: string;
   text: string;
-  /** any of these flags shows it; none: always there */
+  /** any of these flags shows it too; none: always there */
   met?: string[];
 }
 
@@ -25,7 +25,7 @@ export const HERO_ICONS: HelpIcon[] = [
   { icon: 'inside', name: 'Swallowed', text: 'Out of reach, inside a foe.', met: ['beat_wyrm'] },
 ];
 
-export const BOSS_ICONS: HelpIcon[] = [
+export const FOE_ICONS: HelpIcon[] = [
   { icon: 'charge', name: 'Winding up', text: 'Something heavy is on its way.', met: ['beat_sentinel', 'beat_drownedkeeper'] },
   { icon: 'shell', name: 'Shell', text: 'Little gets through until it breaks.', met: ['beat_glasswyrm'] },
   { icon: 'blades', name: 'Raised blades', text: 'Attacks are answered.', met: ['beat_mirrorqueen', 'heart_kael', 'beat_shadow'] },
@@ -58,6 +58,13 @@ export const LESSONS: Lesson[] = [
 ];
 
 export const isMet = (st: GameState, met?: string[]) => !met || met.some((f) => hasFlag(st, f));
+
+const LATER = new Set([...HERO_ICONS, ...FOE_ICONS].filter((i) => i.met).map((i) => i.icon));
+/** Both looks' battles say which icons they are showing: Help explains each from the first time on. */
+export function sawIcons(st: GameState, icons: string[]) {
+  for (const i of icons) if (LATER.has(i)) setFlag(st, `icon:${i}`);
+}
+export const iconMet = (st: GameState, i: HelpIcon) => isMet(st, i.met) || hasFlag(st, `icon:${i.icon}`);
 
 /** The lessons the party has had so far. */
 export const lessons = (st: GameState) => LESSONS.filter((l) => isMet(st, l.met) && (!l.skill || st.party.some((h) => heroSkills(h).includes(l.skill!))));

@@ -2,15 +2,21 @@
 import { CLASSES } from '../../core/data/classes';
 import { ITEMS, SHOPS, type Item, type ItemKind } from '../../core/data/items';
 import { sfx } from '../../core/game/audio';
-import { amounts, betterFor, betterForText, changes, isGear, longChanges, sellPrice, shortChanges, type Slot } from '../../core/game/gear';
+import { amounts, betterFor, betterForText, changes, isGear, longChanges, oldGear, sellPrice, shortChanges, tone, worthAll, type Change, type Slot } from '../../core/game/gear';
 import { game } from '../../core/game/session';
 import { addItem, canEquip, equip, healAll, heroStats } from '../../core/game/state';
 import { itemIcon } from './fieldmenu';
 import { ICONS } from './icons';
 import { Screen } from './screen';
-import { ACT, MORE, TAB, type UI } from './ui';
+import { ACT, MORE, TAB, type Row, type UI } from './ui';
 
 export const delta = (d: string) => d.replace(/ (?=[A-Z])/g, ', ').replaceAll('>', ' → ');
+
+const TONE: Record<number, number> = { 1: 0xa5dc7c, [-1]: 0xf0907a };
+/** The first changes for the end of a row, "+14 DEF, −3 MAG": good ones green, bad ones red. */
+export const parts = (cs: Change[], max = 2): Row['parts'] => cs.slice(0, max).map((c, i) => [shortChanges([c]).replace('-', '−') + (i === max - 1 && cs.length > max ? '..' : ''), TONE[tone([c])]]);
+/** One word in place of changes: a rule that is worth having, or nothing at all. */
+export const same = (n: number): Row['parts'] => [['same', TONE[tone([], n)]]];
 
 /** The tabs of the Sell page. */
 const SELL_TABS: { name: string; kind: ItemKind }[] = [
@@ -37,18 +43,21 @@ export async function shopFlow(ui: UI, id: string, who: string) {
     let at = 0;
     for (;;) {
       s.page(who, 'What can I do for you?');
+      const old = oldGear(game());
       const top = await ui.choose(
         [
           { label: 'Buy', icon: ICONS.item },
           { label: 'Sell', icon: ICONS.accessory },
+          ...(old.length ? [{ label: 'Sell old gear', icon: ICONS.weapon, right: `${worthAll(game(), old)} G` }] : []),
           { label: 'Leave', icon: ICONS.run },
         ],
         { host: s.box('body fit'), cls: 'menu-grid', start: at },
       );
       if (top === 0) await buy(s, list);
       else if (top === 1) await sell(s);
+      else if (top === 2 && old.length) await sellOld(s, old);
       else break;
-      at = top;
+      at = top === 2 ? 1 : top;
     }
   } finally {
     s.close();
@@ -98,7 +107,7 @@ async function buy(s: Screen, list: string[]) {
       const best = betterFor(st, it.id);
       const r = await ui.choose(
         [
-          ...best.map((m) => ({ label: `Buy for ${CLASSES[m.id].hero}`, right: comma(shortChanges(changes(m, it.kind as Slot, it.id), 2)), rightColor: 0xa5dc7c })),
+          ...best.map((m) => ({ label: `Buy for ${CLASSES[m.id].hero}`, parts: parts(changes(m, it.kind as Slot, it.id)) })),
           { label: best.length ? 'Buy, keep in bag' : 'Buy', right: `${it.price} G` },
           'Cancel',
         ],
@@ -115,7 +124,6 @@ async function buy(s: Screen, list: string[]) {
     else ui.toast(`Bought ${it.name}${qty > 1 ? ` ×${qty}` : ''}`);
   }
 }
-const comma = (t: string) => t.replace(/ (?=[+-])/g, ', ');
 /** The hero a piece of gear in a shop would help most. */
 const forWhom = (id: string) => betterFor(game(), id)[0];
 
@@ -159,6 +167,23 @@ async function sell(s: Screen) {
     st.gold += opts[n] * price(id);
     sfx('buy');
   }
+}
+
+/** All the gear nobody would wear, in one go: the list first, and a button to sell it. */
+async function sellOld(s: Screen, ids: string[]) {
+  const st = game();
+  const all = worthAll(st, ids);
+  s.page('Sell old gear');
+  const r = await s.ui.choose(
+    [{ label: 'Sell all of these', right: `${all} G`, icon: ICONS.accessory, color: 0xffe08a }, ...ids.map((i): Row => ({ label: `${ITEMS[i].name} ×${st.inv[i]}`, right: `${sellPrice(i) * st.inv[i]} G`, icon: itemIcon(ITEMS[i]), disabled: true, plain: true }))],
+    { host: s.box('body'), infoHost: s.info(), tapSelects: true, preview: true, action: 'Sell all', info: (i) => (i ? { head: ITEMS[ids[i - 1]].name, text: ITEMS[ids[i - 1]].desc, facts: betterForText(st, ids[i - 1]) } : { text: 'Nobody in the party would gain from any of these, and none has a rule of its own.' }) },
+  );
+  if (r !== 0) return;
+  for (const i of ids) addItem(st, i, -st.inv[i]);
+  st.gold += all;
+  sfx('buy');
+  s.refreshGold();
+  s.ui.toast(`Sold for ${all} G.`);
 }
 
 export async function innFlow(ui: UI, price: number, who: string, sleep: () => Promise<void>) {

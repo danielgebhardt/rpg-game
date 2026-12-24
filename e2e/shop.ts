@@ -91,6 +91,20 @@ try {
   const at = weapons.indexOf(sold[0]);
   if (at < 4 || sold.join() !== weapons.slice(at, at + 3).join()) fail(`the list moved between sales: sold ${sold}, wanted ${weapons.slice(at, at + 3)}`);
   else console.log('ok: the sell list has tabs and stays put after a sale');
+  // the rest of what nobody would wear, in one go
+  for (let i = 0; i < 10 && (await page.evaluate(() => (window as any).__rpg.world.ui.busy)); i++) { await page.keyboard.press('x'); await sleep(300); }
+  await page.evaluate(() => { const s = (window as any).__rpg.world.ctx().st; s.inv = { herb: 3, shortsword: 2, knife: 1 }; s.party[0].equip.weapon = 'steelsword'; s.gold = 0; });
+  await page.evaluate(() => void (window as any).__rpg.world.runScript('smith'));
+  for (let i = 0; i < 10 && (await top()) !== 'choose'; i++) { await page.keyboard.press('z'); await sleep(300); }
+  await tapRow(page, 'Sell old gear');
+  await sleep(300);
+  await shot('shop-06-old-gear');
+  if ((await gold()) !== 0) fail('old gear was sold unseen');
+  await page.keyboard.press('z');
+  await sleep(300);
+  const left = await inv();
+  if ((await gold()) <= 0 || left.includes('shortsword') || !left.includes('herb') || !left.includes('knife')) fail(`old gear: ${await gold()} G, left ${left}`);
+  else console.log('ok: old gear goes in one tap, and what someone not met yet could use stays');
   if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
 } catch (e) {
   fail(String(e));

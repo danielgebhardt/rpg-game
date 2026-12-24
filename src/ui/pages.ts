@@ -9,7 +9,8 @@ import { sfx } from '../game/audio';
 import { betterSlots } from '../game/menudata';
 import { game } from '../game/session';
 import { heroStats, type Hero } from '../game/state';
-import { COLORS, DEPTH_UI, ROW, UI, wrap, type Row } from './ui';
+import type { Choice, ChoiceOpts } from '../data/notice';
+import { clip, COLORS, DEPTH_UI, ROW, UI, wrap, type Row } from './ui';
 
 export const D = DEPTH_UI + 3;
 /** What a page's list resolves as when another hero was tapped: `HERO` plus their place in the party. */
@@ -89,10 +90,13 @@ export class Pages<H = Hero> {
     this.add(ui.win(x, 4, w, h).setDepth(D));
     const mid = 4 + Math.floor((h - ROW) / 2) + 1;
     if (!o.main) this.text(x + 9, mid, '<', COLORS.dim);
-    this.text(x + (o.main ? 9 : 22), 10, title, COLORS.name);
+    // a first page has a second line, and the gold goes there: some places have long names
+    const low = o.main && !!o.sub;
+    const purse = `${this.company.gold()} G`;
+    this.text(x + (o.main ? 9 : 22), low ? 9 : 10, clip(title, w - (o.main ? 9 : 22) - 26 - (low ? 0 : textWidth(purse) + 6)), COLORS.name);
     if (o.sub) this.text(x + (o.main ? 9 : 22), 22, o.sub, COLORS.dim);
     this.text(x + w - 11, mid, 'x', COLORS.dim).setOrigin(1, 0);
-    this.text(x + w - 26, mid, `${this.company.gold()} G`, COLORS.gold).setOrigin(1, 0);
+    this.text(x + w - 26, low ? 22 : mid, purse, COLORS.gold).setOrigin(1, 0);
     this.y = 4 + h + 3;
     this.who = o.who ?? -1;
     if (this.who >= 0) this.heroes();
@@ -234,6 +238,19 @@ export class Pages<H = Hero> {
 }
 
 export const lineOf = (m: Hero) => `Lv ${m.level} ${CLASSES[m.id].className}`;
+
+/** A story's menu. One whose rows are read first (`info`) stands over a box about the row the cursor is on, which says what a second tap does. */
+export async function storyMenu(ui: UI, rows: (string | Choice)[], title?: string, o: ChoiceOpts = {}): Promise<number> {
+  const { info, action, start } = o;
+  if (!info) return ui.choose(rows, { title, start });
+  const about = (i: number): About => [...(info(i).concat('', '').slice(0, 2) as [string, string]), action?.(i) ? `Tap again: ${action(i).toLowerCase()}.` : ''];
+  const help = helpWindow(ui, rows.map((_, i) => about(i)));
+  const head = title ? ROW + 2 : 0;
+  const n = Math.max(1, Math.min(rows.length, Math.floor((help.top - 8 - 14 - head) / 18)));
+  const r = await ui.choose(rows, { title, start, x: ui.panelX, y: help.top - n * 18 - 14 - head, w: ui.panelW, row: 18, maxRows: n, tapSelects: true, onMove: (i) => help.show(about(i)) });
+  help.destroy();
+  return r;
+}
 
 /** The box at the foot of the screen, as tall as the longest text it will have to show, so it doesn't jump about. */
 export function helpWindow(ui: UI, all: About[]) {

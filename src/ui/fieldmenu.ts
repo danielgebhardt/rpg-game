@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { textWidth } from '../engine/textures';
 import { CLASSES } from '../data/classes';
-import { BOSS_ICONS, HERO_ICONS, isMet, lessons } from '../data/help';
+import { FOE_ICONS, HERO_ICONS, iconMet, lessons } from '../data/help';
 import { ITEMS, type Item } from '../data/items';
 import { MAPS, type Dir } from '../data/maps';
 import { SHARDS, TIER2, nodesFor, nodesOpen, tier2For, tier2Open } from '../data/shards';
@@ -10,7 +10,7 @@ import { SKILLS, type Skill } from '../data/skills';
 import { skillFacts } from '../data/skillinfo';
 import { heroArts, skillFor } from '../data/bonds';
 import { sfx } from '../game/audio';
-import { betterFor, betterForText, changes, DODGE_TEXT, isGear, longChanges, shortChanges, type Slot } from '../game/gear';
+import { betterFor, betterForText, changes, DODGE_TEXT, isGear, longChanges, shortChanges, tone, type Slot } from '../game/gear';
 import { CONTROLS } from '../game/keys';
 import { bagList, BAG_TABS, betterSlots, freeShards, gearOptions, healKnown, healPreview, heroBonds, heroNote, heroStrengths, leftWith, mapStops, nextStep, partySpot, rewards, shardLine, SLOT_NAME, SLOTS, traveller, travelBlock, wear, wearBest, type GearOption } from '../game/menudata';
 import { quickHeal, quickHealMessage } from '../game/quickheal';
@@ -18,13 +18,13 @@ import { questLog, questTag, type QuestEntry } from '../game/quests';
 import { game, settingRows, updateSettings } from '../game/session';
 import { allHeroes, attune, autosave, canEquip, equip, heroSkills, heroStats, shardHolder, shardsAtHand, shardSp, xpLeft, type Hero } from '../game/state';
 import { arrival } from '../game/teleport';
-import { castInField, itemBlock, itemNoNeed, skillNoNeed, skillWasted, useItem } from '../game/useitem';
+import { castInField, itemBlock, itemNoNeed, skillNoNeed, seedText, skillWasted, useItem } from '../game/useitem';
 import { savesMenu } from './saves';
 import { switchLook } from '../look';
 import { cellAt } from '../world/legend';
 import { mapColor } from '../world/mapcolor';
 import { bar, D, HERO, lineOf, Pages, type About } from './pages';
-import { COLORS, ROW, TAB, UI, wrap, type Head, type Row, type Tabs } from './ui';
+import { COLORS, ROW, TAB, toneColor, UI, wrap, type Head, type Row, type Tabs } from './ui';
 
 const DAWN = 0xffe080;
 
@@ -99,23 +99,26 @@ export async function openFieldMenu(ui: UI, place: string): Promise<FieldMenuRes
   }
 }
 
+/** Where the story goes next, from `y` down, if the screen has `spare` room under it. Returns where the page goes on. */
+function nextBox(p: Pages, y: number, spare: number): number {
+  const { ui } = p;
+  const next = nextStep(game());
+  const lines = [...wrap(next.step, ui.panelW - 18).map((t) => [t, COLORS.text] as const), ...wrap(`Where: ${next.place}`, ui.panelW - 18).map((t) => [t, COLORS.dim] as const)];
+  const h = (lines.length + 1) * ROW + 11;
+  if (y + h + spare >= ui.H) return y;
+  p.add(ui.win(ui.panelX, y, ui.panelW, h).setDepth(D));
+  p.text(ui.panelX + 9, y + 6, 'Next', COLORS.gold);
+  lines.forEach(([t, c], i) => p.text(ui.panelX + 9, y + 6 + (i + 1) * ROW, t, c));
+  return y + h + 3;
+}
+
 /** The first page. Resolves as a hero's place in the party, the entry that was picked, or '' to leave. */
 async function mainPage(p: Pages, place: string): Promise<number | string> {
   const { ui } = p;
   const st = game();
   const wide = p.short && ui.W >= 300;
   p.page(place, { main: true, sub: p.short ? undefined : `Time ${fmtTime(st.playtime)}` });
-  let y = p.y;
-  // where the story goes next, if the screen has room for it
-  const next = nextStep(st);
-  const lines = [...wrap(next.step, ui.panelW - 18).map((t) => [t, COLORS.text] as const), ...wrap(`Where: ${next.place}`, ui.panelW - 18).map((t) => [t, COLORS.dim] as const)];
-  const nextH = (lines.length + 1) * ROW + 11;
-  if (y + nextH + st.party.length * 30 + 10 + 4 * 18 + 20 < ui.H) {
-    p.add(ui.win(ui.panelX, y, ui.panelW, nextH).setDepth(D));
-    p.text(ui.panelX + 9, y + 6, 'Next', COLORS.gold);
-    lines.forEach(([t, c], i) => p.text(ui.panelX + 9, y + 6 + (i + 1) * ROW, t, c));
-    y += nextH + 3;
-  }
+  const y = nextBox(p, p.y, st.party.length * 30 + 10 + 4 * 18 + 20);
   const full = wide ? Math.min(ui.W - 8, 460) : ui.panelW;
   const x0 = Math.floor((ui.W - full) / 2);
   const cardW = wide ? Math.floor(full / 2) - 2 : full;
@@ -191,6 +194,12 @@ async function itemsMenu(p: Pages) {
     }
     const who = await p.pickHero(it.name, 'Use it on whom?', (m) => itemNoNeed(it, m));
     if (who < 0) continue;
+    if (it.effect?.grow) {
+      // gone for good, so there is a look at it first
+      const name = CLASSES[st.party[who].id].hero;
+      p.page(it.name);
+      if ((await p.choose([`Give it to ${name}`, 'Not now'], { title: `${name}: ${seedText(it, st.party[who])}`, row: 20 })) !== 0) continue;
+    }
     const said = useItem(st, it, st.party[who]);
     sfx(said ? 'heal' : 'bump');
     if (said) p.ui.toast(said);
@@ -268,14 +277,15 @@ async function slotPage(p: Pages, who: number, sl: Slot): Promise<number> {
     const opts = gearOptions(st, m, sl);
     const owner = (o: GearOption) => (o.from && o.from !== m ? CLASSES[o.from.id].hero : '');
     const rows = opts.map((o): Row => {
-      const right = o.from === m ? 'On' : shortChanges(changes(m, sl, o.id), 1) || 'same';
+      const cs = changes(m, sl, o.id);
+      const right = o.from === m ? 'On' : shortChanges(cs, 1) || 'same';
       const name = o.id ? ITEMS[o.id].name : now ? 'Take it off' : 'Leave it empty';
       const whose = owner(o) ? `${name} (${owner(o)})` : name;
       return {
         // whose it is, where the row has room; the box below always says
         label: textWidth(whose) + textWidth(right) + 36 <= p.ui.panelW ? whose : name,
         right,
-        rightColor: o.gain > 0.01 ? COLORS.good : o.gain < -0.01 ? COLORS.bad : COLORS.dim,
+        rightColor: toneColor(tone(cs, o.gain)),
       };
     });
     p.page(`${CLASSES[m.id].hero}'s ${sl}`, { who });
@@ -338,7 +348,7 @@ async function shardPage(p: Pages, who: number): Promise<number> {
     });
     if (m.attuned) rows.push({ label: 'Set it down' });
     const start = m.attuned ? ids.indexOf(m.attuned.id) : ids.findIndex((id) => !shardHolder(st, id));
-    const r = await underCard(p, rows, (i, at) => (ids[i] ? shardCard(p.ui, ids[i], pageOf(ids[i]), at, m.id, true) : () => {}), { start: Math.max(0, start) });
+    const r = await underCard(p, rows, (i, at) => (ids[i] ? shardCard(p.ui, ids[i], pageOf(ids[i]), at, m.id, true) : () => {}), { start: Math.max(0, start), title: 'Tap again to attune' });
     if (r >= HERO) {
       who = r - HERO;
       continue;
@@ -359,7 +369,7 @@ const skillsTab: HeroTab = async (p, m, tabs, start) => {
   // every skill is listed so it can be read; field spells can be cast from here
   const sk = [...heroSkills(m), ...heroArts(st, m.id)].map((id) => skillFor(st, id));
   const pick = await p.list(
-    sk.map((k) => ({ label: k.name, right: k.tide && !k.mp ? (k.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${k.mp} MP`, disabled: !!fieldBlock(k, m), color: k.tide ? DAWN : undefined })),
+    sk.map((k) => ({ label: k.name, right: k.tide && !k.mp ? (k.tide === 'dawn' ? 'Dawn' : 'Dusk') : `${k.mp} MP`, disabled: !!fieldBlock(k, m), plain: m.hp > 0 && m.mp >= k.mp, color: k.tide ? DAWN : undefined })),
     (i) => {
       const why = fieldBlock(sk[i], m);
       return [sk[i].desc, `${skillFacts(sk[i], m.id).replace(/ (Usable in the field|Field menu only, not in battle)\.$/, '')} ${why}`.trim(), why ? '' : 'Tap again to cast.'];
@@ -450,7 +460,7 @@ async function shardsMenu(p: Pages) {
         p,
         st.party.map((h) => ({ label: CLASSES[h.id].hero, right: (page === 2 ? tier2For(id, h.id) : nodesFor(id, h.id))[2].name, color: h === holder ? COLORS.name : undefined })),
         (i, at) => shardCard(p.ui, id, page, at, st.party[i].id, true),
-        { title: 'Attune to...', start: Math.max(0, holder ? st.party.indexOf(holder) : 0) },
+        { title: 'Attune to... (tap again)', start: Math.max(0, holder ? st.party.indexOf(holder) : 0) },
       );
       if (who >= 0) giveShard(p, id, st.party[who]);
     }
@@ -525,18 +535,19 @@ const QUEST_TABS: { name: string; has: (e: QuestEntry) => boolean }[] = [
 /** Quest log: side quests and bounties taken on, a tab for each; the box below says where to go next. */
 async function questsMenu(p: Pages) {
   const log = questLog(game());
-  if (!log.length) return p.none('No quests yet.\nTownsfolk and boards will have work.');
   const lists = QUEST_TABS.map((t) => log.filter(t.has));
   let tab = Math.max(0, lists.findIndex((l) => l.length));
   let start = 0;
   for (;;) {
     const list = lists[tab];
     p.page('Quests');
+    // the main story over the rest, where there is room for both
+    p.y = nextBox(p, p.y, 190);
     // tapping a row shows it below; tapping it again does nothing more
     const r = await p.list(
       list.map((e) => ({ label: e.title, right: e.state === 'report' ? questTag(e) : undefined, rightColor: COLORS.gold })),
       (i) => [list[i].step, `From ${list[i].from}`],
-      { start, title: list.length ? undefined : 'Nothing here.', tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length) } },
+      { start, title: list.length ? undefined : log.length ? 'Nothing here.' : 'No quests yet.\nTownsfolk and boards\nwill have work.', tabs: { names: QUEST_TABS.map((t, i) => (i < 2 && lists[i].length ? `${t.name} ${lists[i].length}` : t.name)), at: tab, dim: lists.map((l) => !l.length) } },
     );
     if (r < 0) return;
     if (r >= TAB) {
@@ -640,8 +651,8 @@ async function helpPage(p: Pages, tab = 0) {
     p.page('Help');
     const rows: Row[] = [];
     if (tab === 0)
-      for (const [head, icons] of [['On heroes and foes', HERO_ICONS], ['On bosses you have met', BOSS_ICONS]] as const) {
-        const met = icons.filter((i) => isMet(st, i.met));
+      for (const [head, icons] of [['On heroes and foes', HERO_ICONS], ['On foes you have met', FOE_ICONS]] as const) {
+        const met = icons.filter((i) => iconMet(st, i));
         if (met.length) rows.push({ label: head, color: COLORS.gold });
         for (const i of met) rows.push({ label: i.name, icon: `st_${i.icon}`, indent: 14 }, ...text(i.text, 14));
         rows.push(gap);

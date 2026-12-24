@@ -45,13 +45,14 @@ async function again(c: Ctx, n: number, r: Remembered) {
 }
 
 async function remember(c: Ctx) {
-  for (;;) {
+  for (let at = 0; ; ) {
     const rows: Choice[] = MEMORIES.map((list, i) => {
       const won = list.filter((r) => wonAgain(c.st, r)).length;
       return { label: `Chapter ${i + 1}`, right: `${won} of ${list.length}`, rightColor: won === list.length ? GREEN : DIM };
     });
-    const n = await c.choose(rows, 'Remember whom?');
+    const n = await c.choose(rows, 'Remember whom?', { start: at });
     if (n < 0) return;
+    at = n;
     const k = await c.choose(
       MEMORIES[n].map((r) => (!has(c, r.beat) ? { label: '???', right: 'Never met', rightColor: DIM } : { label: r.name, right: wonAgain(c.st, r) ? 'Won' : 'New', rightColor: wonAgain(c.st, r) ? GREEN : 0x7ac8ff })),
       `Chapter ${n + 1}`,
@@ -66,9 +67,10 @@ async function remember(c: Ctx) {
 /** What is still to be done, and who asks for it. */
 async function left(c: Ctx) {
   const list = undone(c.st);
-  for (;;) {
-    const k = await c.choose(list.map((q) => ({ label: q.title })), `Left to do: ${list.length}`);
+  for (let at = 0; ; ) {
+    const k = await c.choose(list.map((q) => ({ label: q.title })), `Left to do: ${list.length}`, { start: at });
     if (k < 0) return;
+    at = k;
     await c.say(`${list[k].title}. Where to ask: ${list[k].from}.`);
   }
 }

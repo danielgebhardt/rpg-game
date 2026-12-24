@@ -43,7 +43,7 @@ function heroCard(u: Hero, note = '', tag = '') {
   const c = h('div', `card${u.hp <= 0 ? ' ko' : ''}`);
   c.appendChild(h('div', 'face')).append(portrait(u.id, 56));
   const who = c.appendChild(h('div', 'who'));
-  who.append(h('b', '', heroName(u)), h('span', '', note || `Lv ${u.level} ${CALLINGS[u.main].name}`));
+  who.append(h('b', '', heroName(u)), h('span', note ? '' : 'lv', note || `Lv ${u.level} ${CALLINGS[u.main].name}`));
   if (tag) who.append(h('br'), h('span', 'chip', tag));
   c.appendChild(h('div', 'bars')).append(stat('HP', u.hp, s.hp, 'hp'), stat('MP', u.mp, s.mp, 'mp'));
   return c;
@@ -113,7 +113,7 @@ export async function fieldMenu(ui: UI, place: string): Promise<'title' | Stop |
       const heroes = st.party.map((u): Row => ({ label: heroName(u), el: heroCard(u, '', heroNote(st, u)), host: party }));
       const n = heroes.length;
       const at = opts.findIndex((o) => o.label === left.row && !o.disabled);
-      const r = await s.choose([...heroes, ...opts], { host: s.box('body fit'), cls: 'menu-grid', cols: 2, start: n + Math.max(0, at) });
+      const r = await s.choose([...heroes, ...opts], { host: s.box('body fit'), cls: 'menu-grid', cols: 2, start: n + Math.max(0, at), refuse: () => ui.toast(heal.why) });
       ui.root.classList.remove('home');
       if (r < 0) return;
       if (r < n) {
